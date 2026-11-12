@@ -1,0 +1,5 @@
+id = "zombie-rawlook"
+name = "SK_ZombieRawLook"
+class = "character"
+route = "dropin"
+yaw_deg = -90.0

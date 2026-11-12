@@ -1,0 +1,7 @@
+id = "crypt"
+name = "SM_Crypt"
+class = "prop_large"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 4.42

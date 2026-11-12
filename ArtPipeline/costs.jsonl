@@ -1,0 +1,4 @@
+{"at": "2026-11-10T01:49:24+00:00", "asset": "zombie-basic", "provider": "tripo", "task_id": "d525259c-ab2e-44b1-a998-81ca8b86b3aa", "estimate_usd": 0.3, "actual_usd": 0.3, "status": "success", "note": ""}
+{"at": "2026-11-10T10:21:29+00:00", "asset": "zombie-basic", "provider": "tripo", "task_id": "784cad8c-45ef-49f1-8e50-c03414415c55", "estimate_usd": 0.3, "actual_usd": 0.3, "status": "success", "note": ""}
+{"at": "2026-11-10T23:21:58+00:00", "asset": "corpse-basic", "provider": "tripo", "task_id": "5594db10-cc59-4806-801e-1a4c6c514def", "estimate_usd": 0.3, "actual_usd": 1.1, "status": "success", "note": ""}
+{"at": "2026-11-11T01:43:38+00:00", "asset": "zombie-basic", "provider": "tripo", "task_id": "d931450d-d457-414e-8696-42876ae36aea", "estimate_usd": 1.1, "actual_usd": 1.1, "status": "success", "note": ""}

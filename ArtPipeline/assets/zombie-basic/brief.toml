@@ -1,0 +1,7 @@
+id = "zombie-basic"
+name = "SK_ZombieBasic"
+class = "character"
+route = "tripo"
+description = "a small cute zombie groundskeeper in a torn vest, both feet bare, sleepy half-closed eyes, friendly and harmless, with no scars, stitches or other one-sided marks"
+views = ["front", "right", "back"]
+kind = "character"

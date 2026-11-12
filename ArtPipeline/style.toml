@@ -1,0 +1,97 @@
+# AssetForge style profile for The Graveyard Shift.
+# Everything that makes this game's assets look like one game lives here.
+# Paths are relative to this Unity project's root folder.
+# Tool and instructions: %USERPROFILE%\Desktop\Game Projects\AssetForge (read its AGENTS.md).
+
+[game]
+name = "The Graveyard Shift"
+engine = "unity"
+
+[look]
+# flat-palette: every face snaps to a swatch of the palette image (most coherent).
+# graded:       keeps painted detail but pulls colours toward the palette.
+# as-is:        leaves the model's own textures alone.
+texture_mode = "flat-palette"
+# Swatch order in T_Palette.png is append-only: never reorder, existing models point at swatch positions.
+palette_image = "Assets/_Game/Art/Textures/Palette/T_Palette.png"
+palette_grid = [8, 4]
+material = "Assets/_Game/Art/Materials/M_Toon_Palette.mat"
+
+[look.graded]
+size = 256
+levels = 6
+palette_pull = 0.35
+
+# Player eye height is 1.6 m; skeleton minions about 1.1 to 1.3 m; headstones 0.7 to 1.1 m.
+[classes.character]
+tris = 4000
+height_m = 1.2
+prefix = "SK_"
+kind = "character"
+
+[classes.prop_large]
+tris = 1500
+prefix = "SM_"
+
+[classes.prop]
+tris = 600
+prefix = "SM_"
+
+[classes.loot]
+tris = 300
+prefix = "SM_"
+
+[unity]
+models_dir = "Assets/_Game/Art/Models"
+prefabs_dir = "Assets/_Game/Art/Prefabs"
+textures_dir = "Assets/_Game/Art/Models/Textures"
+
+# Wording added to every concept-sheet prompt, so generated assets match the anchors
+# (KayKit Skeletons, CC0, in ArtSource/KayKit_Skeletons).
+[concept]
+prompt_block = "Chunky low-poly toy-like 3D game character, flat colours with soft gradient shading, no fine texture detail, thick simple shapes, rounded edges. Slightly cute and friendly with grim undertones: dead but harmless-looking, no gore, no blood."
+# Measured on the KayKit minion: skull plus jaw is about 45% of total height.
+proportions = "Very large head, nearly half of total height, with big round eye sockets. Small torso, short thick limbs, oversized hands and feet."
+
+# Tripo generation settings. Per textured model: v3.1 $0.30, P1 $0.50, P2 $1.10.
+[generate.tripo]
+# P2 is Tripo's low-poly model, chosen by the owner on 2026-11-10 for the best result ($1.10 per character).
+# The zombie was made with v3.1-20260211 ($0.30, softer shapes). P1 ($0.50) is untested.
+model = "P2-20260801"
+face_limit = 5000
+texture = true
+pbr = false
+texture_quality = "standard"
+# Flat colours with no painted-in lighting, so faces snap cleanly to the palette.
+texture_version = "v3.5-20260815"
+delight = true
+
+# Characters share one animation controller, built from the KayKit minion (CC0) by: forge animation
+[rig]
+controller = "Assets/_Game/Art/Animations/AC_Character.controller"
+
+[rig.clips]
+Idle = "Idle"
+Walk = "Walking_A"
+Run = "Running_A"
+Death = "Death_A"
+PickUp = "PickUp"
+Hit = "Hit_A"
+
+# Names for palette swatch positions, used by props built from a parts list (forge new --route code).
+[look.colours]
+bone = 0
+bone_shadow = 1
+stone_light = 16
+stone = 17
+stone_dark = 18
+iron = 22
+iron_dark = 7
+wood = 9
+wood_dark = 10
+moss = 12
+glow = 24
+gold = 24
+gold_dark = 25
+curse_glow = 26
+curse = 27

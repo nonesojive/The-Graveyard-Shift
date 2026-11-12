@@ -1,0 +1,7 @@
+id = "fence-broken"
+name = "SM_Fence_Broken"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 1.22

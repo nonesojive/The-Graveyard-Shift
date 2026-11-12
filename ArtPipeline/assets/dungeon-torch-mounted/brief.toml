@@ -1,0 +1,7 @@
+id = "dungeon-torch-mounted"
+name = "SM_Dungeon_Torch_Lit"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.85

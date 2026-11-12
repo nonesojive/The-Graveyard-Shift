@@ -1,0 +1,7 @@
+id = "goods-key"
+name = "SM_Goods_Key"
+class = "loot"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.23

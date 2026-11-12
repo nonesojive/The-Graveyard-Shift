@@ -1,0 +1,7 @@
+id = "dungeon-chest"
+name = "SM_Dungeon_Chest"
+class = "prop_large"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.73

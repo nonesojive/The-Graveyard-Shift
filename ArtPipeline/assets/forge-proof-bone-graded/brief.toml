@@ -1,0 +1,5 @@
+id = "forge-proof-bone-graded"
+name = "SM_ForgeProof_BoneGraded"
+class = "loot"
+route = "dropin"
+yaw_deg = 0.0

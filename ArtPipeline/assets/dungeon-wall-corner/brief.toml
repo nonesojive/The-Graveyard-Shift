@@ -1,0 +1,7 @@
+id = "dungeon-wall-corner"
+name = "SM_Dungeon_Wall_Corner"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 4.4

@@ -1,0 +1,7 @@
+id = "hand-lantern"
+name = "SM_Hand_Lantern"
+class = "prop_large"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.35

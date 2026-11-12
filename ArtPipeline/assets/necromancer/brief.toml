@@ -1,0 +1,8 @@
+id = "necromancer"
+name = "SK_Necromancer"
+class = "character"
+route = "dropin"
+kind = "character"
+yaw_deg = 0.0
+height_m = 1.35
+rig = "keep"

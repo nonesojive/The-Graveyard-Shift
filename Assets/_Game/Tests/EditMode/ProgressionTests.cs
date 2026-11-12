@@ -1,0 +1,262 @@
+using System.Collections.Generic;
+using GraveyardShift.Core.Economy;
+using GraveyardShift.Core.Rng;
+using GraveyardShift.Core.Stats;
+using GraveyardShift.Data;
+using GraveyardShift.Gameplay.Progression;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace GraveyardShift.Tests
+{
+    public class UpgradeServiceTests
+    {
+        StatSheet _stats;
+        Wallet _wallet;
+        UpgradeService _svc;
+        UpgradeDef _sack;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _stats = new StatSheet();
+            _stats.SetBase(StatId.CarryCapacity, 3f);
+            _wallet = new Wallet();
+            _svc = new UpgradeService(_stats, _wallet);
+            _sack = MakeUpgrade("Sack", 2, 10, 2f, StatId.CarryCapacity, StatOp.Add, 1f);
+        }
+
+        [TearDown]
+        public void TearDown() => Object.DestroyImmediate(_sack);
+
+        static UpgradeDef MakeUpgrade(string name, int max, double cost, float growth, StatId stat, StatOp op, float v,
+            Resource resource = Resource.Power)
+        {
+            var d = ScriptableObject.CreateInstance<UpgradeDef>();
+            d.name = name;
+            d.maxLevel = max;
+            d.baseCost = cost;
+            d.costGrowth = growth;
+            d.costResource = resource;
+            d.modifiersPerLevel = new[] { new StatModifierSpec { stat = stat, op = op, valuePerLevel = v } };
+            return d;
+        }
+
+        [Test]
+        public void CostCurve_Grows()
+        {
+            Assert.AreEqual(10, _sack.CostForLevel(0));
+            Assert.AreEqual(20, _sack.CostForLevel(1));
+            Assert.AreEqual(40, _sack.CostForLevel(2));
+        }
+
+        [Test]
+        public void Purchase_SpendsAndAppliesModifier()
+        {
+            _wallet.Add(Resource.Power, 100);
+            Assert.IsTrue(_svc.TryPurchase(_sack));
+            Assert.AreEqual(90, _wallet.Get(Resource.Power));
+            Assert.AreEqual(4, _stats.GetInt(StatId.CarryCapacity));
+            Assert.IsTrue(_svc.TryPurchase(_sack));
+            Assert.AreEqual(70, _wallet.Get(Resource.Power));
+            Assert.AreEqual(5, _stats.GetInt(StatId.CarryCapacity));
+        }
+
+        [Test]
+        public void Purchase_PaysInTheUpgradesOwnResource()
+        {
+            var shovel = MakeUpgrade("Shovel", 3, 5, 1f, StatId.DigSpeed, StatOp.Add, 1f, Resource.Metal);
+            _wallet.Add(Resource.Power, 1000);
+            Assert.AreEqual(PurchaseCheck.TooExpensive, _svc.Check(shovel), "Power can't buy a Metal upgrade");
+            _wallet.Add(Resource.Metal, 5);
+            Assert.IsTrue(_svc.TryPurchase(shovel));
+            Assert.AreEqual(0, _wallet.Get(Resource.Metal));
+            Assert.AreEqual(1000, _wallet.Get(Resource.Power));
+            Object.DestroyImmediate(shovel);
+        }
+
+        [Test]
+        public void Purchase_BlockedByCostMaxLevelAndPrereq()
+        {
+            Assert.AreEqual(PurchaseCheck.TooExpensive, _svc.Check(_sack));
+            _wallet.Add(Resource.Power, 1000);
+            _svc.TryPurchase(_sack);
+            _svc.TryPurchase(_sack);
+            Assert.AreEqual(PurchaseCheck.MaxLevel, _svc.Check(_sack));
+
+            var gated = MakeUpgrade("Gated", 1, 1, 1f, StatId.DigSpeed, StatOp.Add, 1f);
+            var other = MakeUpgrade("Other", 1, 1, 1f, StatId.DigSpeed, StatOp.Add, 1f);
+            gated.prerequisites = new[] { new UpgradePrerequisite { upgrade = other, minLevel = 1 } };
+            Assert.AreEqual(PurchaseCheck.Locked, _svc.Check(gated));
+            _svc.TryPurchase(other);
+            Assert.AreEqual(PurchaseCheck.Ok, _svc.Check(gated));
+            Object.DestroyImmediate(gated);
+            Object.DestroyImmediate(other);
+        }
+
+        [Test]
+        public void MultiplyModifier_Compounds()
+        {
+            var mult = MakeUpgrade("Mult", 3, 1, 1f, StatId.PowerMult_Bones, StatOp.Multiply, 1.5f);
+            _stats.SetBase(StatId.PowerMult_Bones, 1f);
+            _svc.SetLevel(mult, 2);
+            Assert.AreEqual(2.25f, _stats.Get(StatId.PowerMult_Bones), 1e-5f);
+            _svc.SetLevel(mult, 0);
+            Assert.AreEqual(1f, _stats.Get(StatId.PowerMult_Bones), 1e-5f);
+            Object.DestroyImmediate(mult);
+        }
+    }
+
+    public class LootValueTests
+    {
+        static LootDef Make(LootKind kind, int slots, params (Resource r, double a)[] yields)
+        {
+            var d = ScriptableObject.CreateInstance<LootDef>();
+            d.kind = kind;
+            d.slots = slots;
+            d.yields = new ResourceAmount[yields.Length];
+            for (int i = 0; i < yields.Length; i++) d.yields[i] = new ResourceAmount(yields[i].r, yields[i].a);
+            return d;
+        }
+
+        [Test]
+        public void Remains_PayPowerWithTheRemainsAndGlobalMultipliers()
+        {
+            var stats = new StatSheet();
+            stats.SetBase(StatId.PowerMult_Bones, 2f);
+            stats.SetBase(StatId.PowerMult_All, 1.5f);
+            var corpse = Make(LootKind.Remains, 5, (Resource.Power, 50));
+            var v = LootValue.Evaluate(new LootItem(corpse), stats);
+            Assert.AreEqual(50 * 2 * 1.5, v.power, 1e-6);
+            Assert.AreEqual(0, v.metal);
+            Object.DestroyImmediate(corpse);
+        }
+
+        [Test]
+        public void Goods_PayEachResourceWithItsOwnMultiplier()
+        {
+            var stats = new StatSheet();
+            stats.SetBase(StatId.PowerMult_Bones, 2f); // must not touch goods
+            stats.SetBase(StatId.PowerMult_All, 1f);
+            stats.SetBase(StatId.MetalMult, 3f);
+            stats.SetBase(StatId.WoodMult, 1f);
+            var shovel = Make(LootKind.Goods, 2, (Resource.Metal, 3), (Resource.Wood, 2));
+            var trinket = Make(LootKind.Goods, 1, (Resource.Power, 15));
+            var v = LootValue.Evaluate(new LootItem(shovel), stats);
+            Assert.AreEqual(9, v.metal, 1e-6);
+            Assert.AreEqual(2, v.wood, 1e-6);
+            Assert.AreEqual(15, LootValue.Evaluate(new LootItem(trinket), stats).power, 1e-6, "remains bonus is for remains only");
+            Object.DestroyImmediate(shovel);
+            Object.DestroyImmediate(trinket);
+        }
+    }
+
+    public class GraveLootTests
+    {
+        LootDef _bone, _skeleton, _coin;
+        GraveTypeDef _grave;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _bone = ScriptableObject.CreateInstance<LootDef>();
+            _bone.kind = LootKind.Remains;
+            _skeleton = ScriptableObject.CreateInstance<LootDef>();
+            _skeleton.kind = LootKind.Remains;
+            _coin = ScriptableObject.CreateInstance<LootDef>();
+            _coin.kind = LootKind.Goods;
+            _grave = ScriptableObject.CreateInstance<GraveTypeDef>();
+            _grave.remainsTable = new[] { new LootEntry { loot = _bone, weight = 85 }, new LootEntry { loot = _skeleton, weight = 15 } };
+            _grave.goodsTable = new[] { new LootEntry { loot = _coin, weight = 1 } };
+            _grave.goodsRolls = 1;
+            _grave.goodsChance = 0.1f;
+            _grave.goodsPityStep = 0.04f;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Object.DestroyImmediate(_bone);
+            Object.DestroyImmediate(_skeleton);
+            Object.DestroyImmediate(_coin);
+            Object.DestroyImmediate(_grave);
+        }
+
+        [Test]
+        public void EveryGrave_HasExactlyOneSetOfRemains()
+        {
+            var roller = new GraveLootRoller();
+            var rng = new RngStream(7);
+            var got = new List<LootDef>();
+            for (int i = 0; i < 2000; i++)
+            {
+                got.Clear();
+                roller.Roll(_grave, rng, got);
+                Assert.AreEqual(1, got.FindAll(d => d.kind == LootKind.Remains).Count);
+                Assert.LessOrEqual(got.Count, 1 + _grave.goodsRolls);
+            }
+        }
+
+        [Test]
+        public void Goods_AreRareButPityEndsDryStreaks()
+        {
+            var roller = new GraveLootRoller();
+            var rng = new RngStream(11);
+            var got = new List<LootDef>();
+            int finds = 0, streak = 0, longest = 0;
+            const int graves = 4000;
+            for (int i = 0; i < graves; i++)
+            {
+                got.Clear();
+                roller.Roll(_grave, rng, got);
+                bool found = got.Contains(_coin);
+                finds += found ? 1 : 0;
+                streak = found ? 0 : streak + 1;
+                longest = Mathf.Max(longest, streak);
+            }
+            // 10% base climbing 4% per miss: chance reaches 100% after 23 misses, so a streak can't pass 23.
+            Assert.LessOrEqual(longest, 23);
+            float rate = finds / (float)graves;
+            Assert.Greater(rate, 0.1f, "pity lifts the rate above the base chance");
+            Assert.Less(rate, 0.3f, "but goods stay uncommon in shallow graves");
+        }
+
+        [Test]
+        public void SameSeed_SameLoot()
+        {
+            var a = new List<LootDef>();
+            var b = new List<LootDef>();
+            var ra = new RngStream(99);
+            var rb = new RngStream(99);
+            var rollerA = new GraveLootRoller();
+            var rollerB = new GraveLootRoller();
+            for (int i = 0; i < 200; i++)
+            {
+                rollerA.Roll(_grave, ra, a);
+                rollerB.Roll(_grave, rb, b);
+            }
+            CollectionAssert.AreEqual(a, b);
+        }
+    }
+
+    public class CarryRulesTests
+    {
+        [Test]
+        public void Slots_FillTheStack()
+        {
+            Assert.IsTrue(CarryRules.CanFit(usedSlots: 0, itemCount: 0, capacity: 3, itemSlots: 1));
+            Assert.IsTrue(CarryRules.CanFit(2, 2, 3, 1));
+            Assert.IsFalse(CarryRules.CanFit(2, 1, 3, 2), "a partial skeleton won't fit beside two bones in three slots");
+            Assert.IsTrue(CarryRules.IsFull(3, 3, 3));
+            Assert.IsFalse(CarryRules.IsFull(2, 2, 3));
+        }
+
+        [Test]
+        public void AnEmptyStack_CanAlwaysTakeOneItem()
+        {
+            Assert.IsTrue(CarryRules.CanFit(0, 0, 3, 5), "a fresh corpse can be carried alone before any upgrades");
+            Assert.IsTrue(CarryRules.IsFull(5, 1, 3), "and then nothing else fits");
+            Assert.IsFalse(CarryRules.CanFit(5, 1, 3, 1));
+        }
+    }
+}

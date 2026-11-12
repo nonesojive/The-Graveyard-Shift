@@ -1,0 +1,7 @@
+id = "grave-a"
+name = "SM_Grave_A"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 1.18

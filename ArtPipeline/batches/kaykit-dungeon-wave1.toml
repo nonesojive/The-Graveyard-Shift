@@ -1,0 +1,172 @@
+# KayKit Dungeon Pack wave 1: the Necromancer's workshop under the crypt (Editor/CryptWorkshop.cs).
+# All drop-in route (free). Source: KayKit Dungeon Pack 1.1 FREE, CC0.
+#
+# HOW TO RUN:
+#   1. forge batch new "<game root>" ArtPipeline/batches/kaykit-dungeon-wave1.toml
+#   2. Fill each asset's inbox from the `# source:` line: <name>.gltf + <name>.bin + dungeon_texture.png,
+#      all from ArtSource/KayKit_DungeonPack/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/
+#   3. forge batch run "<game root>" --all, then the style board: forge batch board "<game root>" style
+#
+# SCALE (two factors, unlike the graveyard props):
+#   ARCHITECTURE x1.1: KayKit dungeon pieces sit on a 4-unit grid and walls are 4 units tall. At the
+#     skeleton factor (0.553) a wall would be 2.2 m, lower than the 4.5 m workshop and barely above the
+#     1.8 m player. At x1.1 the grid is 4.4 m and a wall is a full room height.
+#   FURNITURE x0.75: a KayKit table is 1 unit, so 0.75 m (a normal table for the player; the 1.6 m
+#     Necromancer stands behind it). Chairs, barrels, crates, chests, banners and torches use this.
+#   SMALL PROPS x0.553: candles and bottles, matching the graveyard props and the hand lantern.
+# `height` below = KayKit height (y) x factor.
+#
+# FACING: KayKit glTF faces +Z, imported facing -Y in Blender: no yaw.
+# GROUNDING: cleanup puts min z at 0. Floor and ceiling tiles (ymin -0.10 / -0.25) and the shelves
+# (ymin +0.75, wall-mounted) lose that offset; CryptWorkshop places them by their bounds.
+#
+# TRY FIRST: wall, floor-tile-large, table-long, candle-lit. The dungeon atlas has not been through
+# the palette yet: check its stone greys, the wood (it went grey once before, see palette cells 13/20)
+# and the warm candle flame on their style sheets before running the rest.
+
+# ---------------------------------------------------------------- architecture (x1.1)
+
+# source: wall.gltf   (494 tris, 4.00 units)
+[dungeon-wall]
+class = "prop"
+name = "SM_Dungeon_Wall"
+height = 4.4
+
+# wall_doorway with its door removed: the door is a child node, detached in a copy
+# (inbox/wall_doorway_open.gltf, same .bin) so the frame has a real opening for the stairs.
+# (wall_arched was tried first: its arch is only a relief, the wall is solid.)
+# source: wall_doorway.gltf minus node wall_doorway_door   (frame only) - the stair entrance into the workshop
+[dungeon-wall-doorway]
+class = "prop_large"
+name = "SM_Dungeon_Wall_Doorway"
+height = 4.4
+
+# source: wall_corner.gltf   (443 tris, 4.00 units)
+[dungeon-wall-corner]
+class = "prop"
+name = "SM_Dungeon_Wall_Corner"
+height = 4.4
+
+# source: wall_pillar.gltf   (540 tris, 4.00 units) - variation along long walls
+[dungeon-wall-pillar]
+class = "prop"
+name = "SM_Dungeon_Wall_Pillar"
+height = 4.4
+
+# source: floor_tile_large.gltf   (188 tris, 4 x 0.15 x 4 units)
+[dungeon-floor-tile-large]
+class = "prop"
+name = "SM_Dungeon_Floor_Tile_Large"
+height = 0.165
+
+# source: ceiling_tile.gltf   (60 tris, 4 x 0.35 x 4 units)
+[dungeon-ceiling-tile]
+class = "prop"
+name = "SM_Dungeon_Ceiling_Tile"
+height = 0.385
+
+# Swapped 2026-11-11: pillar_decorated carries a knight's shield and swords (off theme).
+# source: pillar.gltf   (136 tris, 4.00 units) - free-standing columns in the room
+[dungeon-pillar-decorated]
+class = "prop_large"
+name = "SM_Dungeon_Pillar"
+height = 4.4
+
+# 2 wide x 4 rise x 8 run units. Stretched in Unity to the stairwell's 6 m drop over 9 m.
+# source: stairs_long_modular_center.gltf   (54 tris)
+[dungeon-stairs-long]
+class = "prop"
+name = "SM_Dungeon_Stairs_Long"
+height = 4.4
+
+# ---------------------------------------------------------------- furniture (x0.75)
+
+# The Necromancer's counter and the bone workbench.
+# source: table_long.gltf   (280 tris, 1.00 units)
+[dungeon-table-long]
+class = "prop"
+name = "SM_Dungeon_Table_Long"
+height = 0.75
+
+# source: table_medium_decorated_A.gltf   (1186 tris, 1.89 units, things on it)
+[dungeon-table-medium-decorated]
+class = "prop_large"
+name = "SM_Dungeon_Table_Medium_Decorated"
+height = 1.42
+
+# Wall-mounted (ymin 0.75 in the source): placed against a wall by CryptWorkshop.
+# source: shelves.gltf   (152 tris, 1.95 units)
+[dungeon-shelves]
+class = "prop"
+name = "SM_Dungeon_Shelves"
+height = 1.46
+
+# source: barrel_large.gltf   (561 tris, 2.00 units)
+[dungeon-barrel-large]
+class = "prop"
+name = "SM_Dungeon_Barrel_Large"
+height = 1.5
+
+# source: barrel_small_stack.gltf   (1149 tris, 1.77 units)
+[dungeon-barrel-stack]
+class = "prop_large"
+name = "SM_Dungeon_Barrel_Stack"
+height = 1.33
+
+# source: crates_stacked.gltf   (1331 tris, 2.14 units)
+[dungeon-crates-stacked]
+class = "prop_large"
+name = "SM_Dungeon_Crates_Stacked"
+height = 1.6
+
+# source: chest.gltf   (728 tris, 0.97 units)
+[dungeon-chest]
+class = "prop_large"
+name = "SM_Dungeon_Chest"
+height = 0.73
+
+# source: chair.gltf   (294 tris, 1.23 units)
+[dungeon-chair]
+class = "prop"
+name = "SM_Dungeon_Chair"
+height = 0.92
+
+# Necromancer green. Hangs from a wall (ymin 0.53 in the source).
+# source: banner_thin_green.gltf   (83 tris, 3.17 units)
+[dungeon-banner-green]
+class = "prop"
+name = "SM_Dungeon_Banner_Green"
+height = 2.38
+
+# Swapped 2026-11-11: torch_mounted is unlit. torch_lit has a flame.
+# source: torch_lit.gltf   (270 tris, 1.13 units)
+[dungeon-torch-mounted]
+class = "prop"
+name = "SM_Dungeon_Torch_Lit"
+height = 0.85
+
+# ---------------------------------------------------------------- small props (x0.553)
+
+# source: shelf_small_candles.gltf   (231 tris, 0.99 units)
+[dungeon-shelf-candles]
+class = "prop"
+name = "SM_Dungeon_Shelf_Candles"
+height = 0.55
+
+# source: candle_lit.gltf   (120 tris, 1.05 units)
+[dungeon-candle-lit]
+class = "prop"
+name = "SM_Dungeon_Candle_Lit"
+height = 0.58
+
+# source: candle_triple.gltf   (198 tris, 0.87 units)
+[dungeon-candle-triple]
+class = "prop"
+name = "SM_Dungeon_Candle_Triple"
+height = 0.48
+
+# source: bottle_A_green.gltf   (144 tris, 0.89 units)
+[dungeon-bottle-green]
+class = "prop"
+name = "SM_Dungeon_Bottle_Green"
+height = 0.49

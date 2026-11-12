@@ -1,0 +1,7 @@
+id = "goods-bucket-metal"
+name = "SM_Goods_Bucket_Metal"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.42

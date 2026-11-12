@@ -1,0 +1,7 @@
+id = "dungeon-shelf-candles"
+name = "SM_Dungeon_Shelf_Candles"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.55

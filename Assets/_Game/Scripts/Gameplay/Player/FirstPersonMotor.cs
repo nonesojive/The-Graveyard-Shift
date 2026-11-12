@@ -1,0 +1,110 @@
+using GraveyardShift.Core.Stats;
+using UnityEngine;
+
+namespace GraveyardShift.Gameplay.Player
+{
+    /// <summary>
+    /// CharacterController first-person movement. Input never lives here — callers use the
+    /// verbs <see cref="SetMoveInput"/>, <see cref="Look"/>, <see cref="Jump"/>, <see cref="Teleport"/>.
+    /// </summary>
+    [RequireComponent(typeof(CharacterController))]
+    public sealed class FirstPersonMotor : MonoBehaviour
+    {
+        [SerializeField] Transform cameraPivot;
+        [SerializeField] Camera cam;
+
+        [Header("Movement")]
+        [SerializeField] float fallbackMoveSpeed = 4.5f;
+        [SerializeField] float sprintMultiplier = 1.6f;
+        [SerializeField] float acceleration = 12f;
+        [SerializeField] float jumpHeight = 0.9f;
+        [SerializeField] float gravity = -20f;
+
+        [Header("Look")]
+        [Tooltip("Turn per unit of mouse delta at sensitivity 1. 0.1 was far too slow on 150% display scaling, where Unity reports smaller deltas.")]
+        [SerializeField] float degreesPerPixel = 0.25f;
+        [SerializeField] float pitchLimit = 85f;
+
+        CharacterController _cc;
+        Vector3 _planarVelocity;
+        float _verticalVelocity;
+        float _pitch;
+        Vector2 _moveInput;
+        bool _sprint;
+        bool _jumpQueued;
+
+        public Camera Camera => cam;
+        public Vector3 Velocity => _cc != null ? _cc.velocity : Vector3.zero;
+
+        void Awake()
+        {
+            _cc = GetComponent<CharacterController>();
+            if (cam == null) cam = GetComponentInChildren<Camera>();
+            if (cameraPivot == null && cam != null) cameraPivot = cam.transform;
+        }
+
+        void OnEnable()
+        {
+            GameSettings.Changed += ApplySettings;
+            ApplySettings();
+        }
+
+        void OnDisable() => GameSettings.Changed -= ApplySettings;
+
+        void ApplySettings()
+        {
+            if (cam != null) cam.fieldOfView = GameSettings.FieldOfView;
+        }
+
+        public void SetMoveInput(Vector2 move, bool sprint)
+        {
+            _moveInput = Vector2.ClampMagnitude(move, 1f);
+            _sprint = sprint;
+        }
+
+        /// <param name="deltaPixels">Mouse delta this frame (pixels). Stick input should be pre-scaled by dt.</param>
+        public void Look(Vector2 deltaPixels)
+        {
+            float k = GameSettings.MouseSensitivity * degreesPerPixel;
+            transform.Rotate(0f, deltaPixels.x * k, 0f, Space.Self);
+            float invert = GameSettings.InvertY ? -1f : 1f;
+            _pitch = Mathf.Clamp(_pitch - deltaPixels.y * k * invert, -pitchLimit, pitchLimit);
+            if (cameraPivot != null) cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+        }
+
+        public void Jump() => _jumpQueued = true;
+
+        public void Teleport(Vector3 position, Quaternion rotation)
+        {
+            bool was = _cc.enabled;
+            _cc.enabled = false;
+            transform.SetPositionAndRotation(position, Quaternion.Euler(0f, rotation.eulerAngles.y, 0f));
+            _cc.enabled = was;
+            _planarVelocity = Vector3.zero;
+            _verticalVelocity = 0f;
+            _pitch = 0f;
+            if (cameraPivot != null) cameraPivot.localRotation = Quaternion.identity;
+        }
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            var s = GameSession.Current;
+            float speed = s != null && s.Stats != null ? s.Stats.Get(StatId.MoveSpeed) : fallbackMoveSpeed;
+            if (_sprint) speed *= sprintMultiplier;
+
+            var target = transform.TransformDirection(new Vector3(_moveInput.x, 0f, _moveInput.y)) * speed;
+            _planarVelocity = Vector3.MoveTowards(_planarVelocity, target, acceleration * Mathf.Max(1f, speed) * dt);
+
+            if (_cc.isGrounded)
+            {
+                if (_verticalVelocity < 0f) _verticalVelocity = -2f;
+                if (_jumpQueued) _verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            }
+            _jumpQueued = false;
+            _verticalVelocity += gravity * dt;
+
+            _cc.Move((_planarVelocity + Vector3.up * _verticalVelocity) * dt);
+        }
+    }
+}

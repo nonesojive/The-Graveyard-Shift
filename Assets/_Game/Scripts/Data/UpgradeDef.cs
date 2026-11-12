@@ -1,0 +1,56 @@
+using System;
+using GraveyardShift.Core.Economy;
+using UnityEngine;
+
+namespace GraveyardShift.Data
+{
+    public enum UpgradeBranch
+    {
+        Graveyard = 0,
+        Tools = 1,
+        Minions = 2,
+        Portal = 3,
+        Night = 4,
+    }
+
+    [Serializable]
+    public struct UpgradePrerequisite
+    {
+        public UpgradeDef upgrade;
+        [Min(1)] public int minLevel;
+    }
+
+    /// <summary>One purchasable upgrade. New upgrades are new assets, not new code.</summary>
+    [CreateAssetMenu(menuName = "Graveyard Shift/Upgrade", fileName = "Upgrade_")]
+    public sealed class UpgradeDef : ScriptableObject
+    {
+        [Tooltip("Stable save/lookup key. Defaults to the asset name if empty.")]
+        [SerializeField] string id;
+        public string displayName;
+        [TextArea] public string description;
+        public UpgradeBranch branch;
+
+        [Min(1)] public int maxLevel = 5;
+        [Tooltip("Power: minions and the Necromancer's magic. Metal: tools and equipment. Wood: building and expansion.")]
+        public Resource costResource = Resource.Power;
+        [Min(0)] public double baseCost = 10;
+        [Tooltip("Cost multiplier per level owned. cost = baseCost × growth^level")]
+        [Min(1)] public float costGrowth = 1.6f;
+
+        [Tooltip("Optional name per level, e.g. Garden Spade / Wooden Shovel / Iron Shovel. Index 0 = level 1.")]
+        public string[] levelNames = Array.Empty<string>();
+
+        public UpgradePrerequisite[] prerequisites = Array.Empty<UpgradePrerequisite>();
+        public StatModifierSpec[] modifiersPerLevel = Array.Empty<StatModifierSpec>();
+
+        public string Id => string.IsNullOrEmpty(id) ? name : id;
+
+        /// <summary>Name of level <paramref name="level"/> (1-based) if levelNames has one, else the display name.</summary>
+        public string NameForLevel(int level) =>
+            levelNames != null && level >= 1 && level <= levelNames.Length && !string.IsNullOrEmpty(levelNames[level - 1])
+                ? levelNames[level - 1] : displayName;
+
+        /// <param name="ownedLevel">Levels already owned; returns the price of the next one.</param>
+        public double CostForLevel(int ownedLevel) => Math.Round(baseCost * Math.Pow(costGrowth, ownedLevel));
+    }
+}

@@ -1,0 +1,30 @@
+{
+  "controller": "Assets/_Game/Art/Animations/AC_Character.controller",
+  "source_model": "Assets/_Game/Art/Animations/KayKit/Skeleton_Minion.fbx",
+  "states": [
+    {
+      "state": "Idle",
+      "clip": "Idle"
+    },
+    {
+      "state": "Walk",
+      "clip": "Walking_A"
+    },
+    {
+      "state": "Run",
+      "clip": "Running_A"
+    },
+    {
+      "state": "Death",
+      "clip": "Death_A"
+    },
+    {
+      "state": "PickUp",
+      "clip": "PickUp"
+    },
+    {
+      "state": "Hit",
+      "clip": "Hit_A"
+    }
+  ]
+}

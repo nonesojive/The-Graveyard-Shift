@@ -1,0 +1,7 @@
+id = "goods-axe"
+name = "SM_Goods_Axe"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.58

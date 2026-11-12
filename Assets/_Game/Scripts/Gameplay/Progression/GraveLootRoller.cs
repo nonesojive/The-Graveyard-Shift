@@ -1,0 +1,34 @@
+using System.Collections.Generic;
+using GraveyardShift.Core.Rng;
+using GraveyardShift.Data;
+
+namespace GraveyardShift.Gameplay.Progression
+{
+    /// <summary>
+    /// Decides what comes out of an opened grave: exactly one set of remains from the type's remains table,
+    /// then goodsRolls chances at grave goods. Each grave type keeps its own pity counter for the run, so a
+    /// long streak of empty shallow graves ends in a find. Plain C# so tests and the progression sim use it.
+    /// </summary>
+    public sealed class GraveLootRoller
+    {
+        readonly Dictionary<GraveTypeDef, PityRoll> _goodsPity = new();
+
+        public void Roll(GraveTypeDef type, RngStream rng, List<LootDef> into)
+        {
+            if (type == null) return;
+
+            var remains = WeightedPicker.Pick(type.remainsTable, e => e.loot != null ? e.weight : 0f, rng);
+            if (remains.loot != null) into.Add(remains.loot);
+
+            if (type.goodsRolls <= 0 || type.goodsTable == null || type.goodsTable.Length == 0) return;
+            if (!_goodsPity.TryGetValue(type, out var pity))
+                _goodsPity[type] = pity = new PityRoll(type.goodsChance, type.goodsPityStep);
+            for (int i = 0; i < type.goodsRolls; i++)
+            {
+                if (!pity.Roll(rng)) continue;
+                var goods = WeightedPicker.Pick(type.goodsTable, e => e.loot != null ? e.weight : 0f, rng);
+                if (goods.loot != null) into.Add(goods.loot);
+            }
+        }
+    }
+}

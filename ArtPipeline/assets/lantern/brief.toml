@@ -1,0 +1,7 @@
+id = "lantern"
+name = "SM_Lantern"
+class = "prop"
+route = "code"
+kind = "prop"
+yaw_deg = 0.0
+description = "an iron graveyard lantern with a glowing glass box, 0.4 m tall, to stand beside a grave"

@@ -1,0 +1,7 @@
+id = "goods-pitchfork"
+name = "SM_Goods_Pitchfork"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 1.28

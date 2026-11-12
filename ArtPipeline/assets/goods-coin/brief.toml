@@ -1,0 +1,7 @@
+id = "goods-coin"
+name = "SM_Goods_Coin"
+class = "loot"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.072

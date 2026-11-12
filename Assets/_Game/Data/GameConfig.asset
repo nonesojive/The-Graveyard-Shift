@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22e0dc8f10b01d1468f348dd7840783f, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.GameConfig
+  baseStats:
+  - stat: 0
+    value: 0.5
+  - stat: 3
+    value: 0
+  - stat: 1
+    value: 3
+  - stat: 2
+    value: 4.5
+  - stat: 10
+    value: 60
+  - stat: 20
+    value: 12
+  - stat: 21
+    value: 0
+  - stat: 30
+    value: 2.5
+  - stat: 31
+    value: 1
+  - stat: 32
+    value: 1
+  - stat: 33
+    value: 1
+  - stat: 34
+    value: 1
+  - stat: 35
+    value: 1
+  - stat: 36
+    value: 1
+  - stat: 40
+    value: 0
+  - stat: 41
+    value: 0
+  - stat: 42
+    value: 0.5
+  - stat: 43
+    value: 2
+  - stat: 44
+    value: 3
+  upgrades:
+  - {fileID: 11400000, guid: 51548ef545b531e48aed497498c39ded, type: 2}
+  - {fileID: 11400000, guid: 96c61d8e8584ee54ebd70896f15bcfab, type: 2}
+  - {fileID: 11400000, guid: 9520ca91fa4c495479ec62dc828b9134, type: 2}
+  - {fileID: 11400000, guid: 957f7fec03a5adc48a6c0d9b4157eb46, type: 2}
+  - {fileID: 11400000, guid: e6e5027009525a441ae62baf3e7c13a7, type: 2}
+  - {fileID: 11400000, guid: d543d40eb5908ec45b79f08ad26c1055, type: 2}
+  - {fileID: 11400000, guid: b05d5f2d986b51345a23269715cba933, type: 2}
+  - {fileID: 11400000, guid: ddf5a98129eca904b8bafc9ac1e33dc5, type: 2}
+  - {fileID: 11400000, guid: 66aad898891760b41955800f74379e25, type: 2}
+  - {fileID: 11400000, guid: ee4762a077f7dca4a9de81f8b2347736, type: 2}
+  - {fileID: 11400000, guid: 281d981fe75059d458208ca156068002, type: 2}
+  graveTypes:
+  - {fileID: 11400000, guid: 04676ccba92375e40a40a40afc4e7896, type: 2}
+  - {fileID: 11400000, guid: 55d6ea461c7f27b4ca75171092974c14, type: 2}
+  - {fileID: 11400000, guid: 3bdaddb021ecf4040ba85e4a39657677, type: 2}
+  yardSize: {x: 30, y: 40}
+  yardMargin: 2.5
+  plotSpacing: 3
+  portalClearRadius: 5
+  spawnClearRadius: 3
+  winPowerThreshold: 1000000

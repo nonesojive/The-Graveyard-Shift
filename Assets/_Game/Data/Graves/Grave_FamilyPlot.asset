@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f56479c1ba6dc1a4089a577d4a036eeb, type: 3}
+  m_Name: Grave_FamilyPlot
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.GraveTypeDef
+  displayName: Family Plot
+  tier: 2
+  spawnWeight: 4
+  digTime: 5
+  remainsTable:
+  - loot: {fileID: 11400000, guid: 1882e5cb7dfd2154ea67e44783a48021, type: 2}
+    weight: 25
+  - loot: {fileID: 11400000, guid: 52f3362270033d0429b4d646503be2ed, type: 2}
+    weight: 45
+  - loot: {fileID: 11400000, guid: 488bf08636a8a464e999deb9e9e0f0ab, type: 2}
+    weight: 25
+  - loot: {fileID: 11400000, guid: 1a2b5b033d23b184fbd67eeb946bbcbe, type: 2}
+    weight: 5
+  goodsRolls: 2
+  goodsChance: 0.45
+  goodsPityStep: 0.04
+  goodsTable:
+  - loot: {fileID: 11400000, guid: 91386067929ced24a8af3b48eec3b17a, type: 2}
+    weight: 4
+  - loot: {fileID: 11400000, guid: 2c08ad8cbe1bb064ba38bc1b3c8b16e0, type: 2}
+    weight: 3
+  - loot: {fileID: 11400000, guid: ae97b35ccbeda3e41bad25f75bb8fe47, type: 2}
+    weight: 3
+  - loot: {fileID: 11400000, guid: e0211329fdf813e41ab789bd1980180b, type: 2}
+    weight: 3
+  - loot: {fileID: 11400000, guid: 1b5339718e618a847aa296cf5021cb11, type: 2}
+    weight: 3
+  - loot: {fileID: 11400000, guid: 9385e35b4589a7c47bbb825bf0afb6bf, type: 2}
+    weight: 2
+  - loot: {fileID: 11400000, guid: efc8eae3508750d4c9ced9905781de86, type: 2}
+    weight: 3
+  - loot: {fileID: 11400000, guid: 1cc399ac9d1dd9346b97944d75c4a6d9, type: 2}
+    weight: 2
+  - loot: {fileID: 11400000, guid: 424785c534c96ab479bb34986bc56295, type: 2}
+    weight: 2
+  - loot: {fileID: 11400000, guid: 2dae8b1f3803d4944b253fd3c0dc568b, type: 2}
+    weight: 2
+  - loot: {fileID: 11400000, guid: 5852067383723844fa0c7c8b88e521bd, type: 2}
+    weight: 3
+  - loot: {fileID: 11400000, guid: 1ae1e0aae0cd6de4abed447677e9cf66, type: 2}
+    weight: 2
+  - loot: {fileID: 11400000, guid: aee7ec11bc465e64d8013dcbd2ad1215, type: 2}
+    weight: 0.5
+  - loot: {fileID: 11400000, guid: 2ba20d604fbfd3b4bb1f312d790855b4, type: 2}
+    weight: 1
+  prefab: {fileID: 342609897610169681, guid: f30dddb514ff19b4482c0298e3f6ffd0, type: 3}
+  greyboxColor: {r: 0.7, g: 0.68, b: 0.6, a: 1}
+  rarityGlow: {r: 0.8, g: 0.4, b: 1, a: 1}

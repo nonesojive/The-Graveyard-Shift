@@ -1,0 +1,100 @@
+# KayKit goods wave 1: things buried with the dead (grave goods). They pay Metal and/or Wood at the portal.
+# All drop-in route (free). Sources: KayKit Dungeon Pack 1.1 FREE, RPG Tools Bits, Halloween Bits and
+# Skeletons EXTRA, all CC0, unpacked in ArtSource/.
+#
+# Inbox per asset: <name>.gltf + <name>.bin + the pack texture named inside the .gltf:
+#   Dungeon:   ArtSource/KayKit_DungeonPack/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/  + dungeon_texture.png
+#   Tools:     ArtSource/KayKit_RPGToolsBits/gltf/                                       + tools_bits_texture.png
+#   Halloween: ArtSource/KayKit_HalloweenBits/gltf/                                      + halloweenbits_texture.png
+#   Skeletons: ArtSource/KayKit_Skeletons_EXTRA/assets/gltf/                             + skeleton_texture_A.png
+#
+# SCALE: the graveyard-prop factor, height = KayKit height x 0.553 (the bones and skulls already use it).
+# The grave sign is the one exception (marked), shrunk so it fits a carry stack.
+# FACING: KayKit glTF faces +Z: no yaw.
+#
+# TRY FIRST: coin, sword-shield-gold, bucket-metal, skeleton-shield. Gold, iron and the skeleton atlas
+# have not been through the palette yet; check them before the rest.
+
+# ---------------------------------------------------------------- metal
+
+# Dungeon. source: coin.gltf   (80 tris, 0.13 units, lying flat)
+[goods-coin]
+class = "loot"
+name = "SM_Goods_Coin"
+height = 0.072
+
+# Dungeon. source: coin_stack_medium.gltf   (968 tris, 0.64 units)
+[goods-coin-stack]
+class = "prop_large"
+name = "SM_Goods_Coin_Stack"
+height = 0.354
+
+# Dungeon, the rare one. source: sword_shield_gold.gltf   (542 tris, 1.67 units)
+[goods-sword-shield-gold]
+class = "prop"
+name = "SM_Goods_Sword_Shield_Gold"
+height = 0.92
+
+# Dungeon. source: sword_shield_broken.gltf   (396 tris, 1.96 units)
+[goods-sword-shield-broken]
+class = "prop"
+name = "SM_Goods_Sword_Shield_Broken"
+height = 1.08
+
+# Tools. source: key_A.gltf   (272 tris, 0.42 units)
+[goods-key]
+class = "loot"
+name = "SM_Goods_Key"
+height = 0.23
+
+# Tools. source: bucket_metal.gltf   (466 tris, 0.76 units)
+[goods-bucket-metal]
+class = "prop"
+name = "SM_Goods_Bucket_Metal"
+height = 0.42
+
+# Skeletons EXTRA. source: Skeleton_Dagger.gltf   (680 tris, 1.28 units)
+[goods-skeleton-dagger]
+class = "prop_large"
+name = "SM_Goods_Dagger"
+height = 0.71
+
+# Skeletons EXTRA. source: Skeleton_Blade.gltf   (457 tris, 1.50 units)
+[goods-skeleton-blade]
+class = "prop"
+name = "SM_Goods_Blade"
+height = 0.83
+
+# Skeletons EXTRA. source: Skeleton_Shield_Small_A.gltf   (500 tris, 0.83 units)
+[goods-skeleton-shield]
+class = "prop"
+name = "SM_Goods_Shield"
+height = 0.46
+
+# ---------------------------------------------------------------- wood
+
+# Swapped 2026-11-11: the mallet's pale wood snapped to the bone swatch. The hammer is iron on wood.
+# Tools. source: hammer.gltf   (396 tris, 0.82 units)
+[goods-mallet]
+class = "prop"
+name = "SM_Goods_Hammer"
+height = 0.45
+
+# Tools. source: axe.gltf   (508 tris, 1.05 units)
+[goods-axe]
+class = "prop"
+name = "SM_Goods_Axe"
+height = 0.58
+
+# Halloween. source: pitchfork.gltf   (390 tris, 2.31 units)
+[goods-pitchfork]
+class = "prop"
+name = "SM_Goods_Pitchfork"
+height = 1.28
+
+# Halloween. Exception: 2.0 units would be 1.1 m; shrunk to 0.8 m for the carry stack.
+# source: sign_left.gltf   (126 tris)
+[goods-grave-sign]
+class = "prop"
+name = "SM_Goods_Grave_Sign"
+height = 0.8

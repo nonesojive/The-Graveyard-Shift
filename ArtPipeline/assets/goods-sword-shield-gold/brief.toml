@@ -1,0 +1,7 @@
+id = "goods-sword-shield-gold"
+name = "SM_Goods_Sword_Shield_Gold"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.92

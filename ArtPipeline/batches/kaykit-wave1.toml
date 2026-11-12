@@ -1,0 +1,204 @@
+# KayKit wave 1: graveyard props, loot, player tools, Necromancer and Golem.
+# All drop-in route (free, no Tripo spend). All sources are CC0 (License.txt beside each pack).
+#
+# HOW TO RUN (forge session):
+#   1. forge batch new "<game root>" ArtPipeline/batches/kaykit-wave1.toml
+#   2. Fill each asset's inbox from the `# source:` line above its table. A .gltf needs its
+#      .bin and the pack texture beside it in the inbox (only the .gltf counts as the model file):
+#        Halloween: <name>.gltf + <name>.bin + halloweenbits_texture.png
+#        Tools:     <name>.gltf + <name>.bin + tools_bits_texture.png
+#        Characters are self-contained .glb files.
+#      Sources live in ArtSource/ (paths below are relative to the game root).
+#   3. forge batch run "<game root>" --all, then show the owner the style board:
+#        forge batch board "<game root>" style
+#
+# SCALE: one factor for everything, so props stay in KayKit's proportions next to the skeletons.
+# The KayKit minion is 2.17 units tall and became 1.2 m (SK_SkeletonMinion), so
+# height = KayKit height x 0.553. Exceptions are marked. `height` is the model's z (up) size.
+#
+# FACING: KayKit glTF faces +Z, which imports facing -Y in Blender, so no yaw (as with the minion).
+#
+# TRY FIRST: KayKit's warm colours (oranges, lantern yellows) have not been through the palette yet.
+# Run grave-a, crypt, post-lantern and bone-a first and check their style sheets before the rest.
+
+# ---------------------------------------------------------------- graves
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/grave_A.gltf   (323 tris, 2.13 units)
+[grave-a]
+class = "prop"
+name = "SM_Grave_A"
+height = 1.18
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/grave_B.gltf   (190 tris, 2.20 units)
+[grave-b]
+class = "prop"
+name = "SM_Grave_B"
+height = 1.22
+
+# Swapped in when a grave is fully dug (replaces the flat sinking mound).
+# source: ArtSource/KayKit_HalloweenBits/gltf/grave_A_destroyed.gltf   (416 tris, 2.11 units)
+[grave-a-dug]
+class = "prop"
+name = "SM_Grave_A_Dug"
+height = 1.17
+
+# The open hole for a dug grave. 1.53 units tall because the hole goes below the ground plane:
+# check the base lands at ground level (the cleanup grounds min z at 0, which would lift it).
+# source: ArtSource/KayKit_HalloweenBits/gltf/floor_dirt_grave.gltf   (132 tris)
+[grave-hole]
+class = "prop"
+name = "SM_Grave_Hole"
+height = 0.85
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/gravestone.gltf   (271 tris, 1.60 units)
+[gravestone]
+class = "prop"
+name = "SM_Gravestone"
+height = 0.88
+
+# Wooden cross: the cheap "Shallow" grave tier.
+# source: ArtSource/KayKit_HalloweenBits/gltf/gravemarker_A.gltf   (56 tris, 1.20 units)
+[gravemarker-a]
+class = "prop"
+name = "SM_GraveMarker_A"
+height = 0.66
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/gravemarker_B.gltf   (136 tris, 1.18 units)
+[gravemarker-b]
+class = "prop"
+name = "SM_GraveMarker_B"
+height = 0.65
+
+# Family Plot tier / set piece. 6 x 8 units footprint becomes 3.3 x 4.4 m.
+# source: ArtSource/KayKit_HalloweenBits/gltf/crypt.gltf   (952 tris, 8.00 units)
+[crypt]
+class = "prop_large"
+name = "SM_Crypt"
+height = 4.42
+
+# What a deep grave reveals. (coffin_decorated is 2064 tris: left out.)
+# source: ArtSource/KayKit_HalloweenBits/gltf/coffin.gltf   (316 tris, 1.32 units)
+[coffin]
+class = "prop"
+name = "SM_Coffin"
+height = 0.73
+
+# ---------------------------------------------------------------- yard
+
+# One fence span is 4 units, so 2.2 m: tile them at 2.2 m.
+# source: ArtSource/KayKit_HalloweenBits/gltf/fence.gltf   (380 tris, 2.20 units)
+[fence]
+class = "prop"
+name = "SM_Fence"
+height = 1.22
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/fence_broken.gltf   (446 tris, 2.20 units)
+[fence-broken]
+class = "prop"
+name = "SM_Fence_Broken"
+height = 1.22
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/fence_pillar.gltf   (94 tris, 2.20 units)
+[fence-pillar]
+class = "prop"
+name = "SM_Fence_Pillar"
+height = 1.22
+
+# Graveyard entrance.
+# source: ArtSource/KayKit_HalloweenBits/gltf/arch_gate.gltf   (868 tris, 4.41 units)
+[arch-gate]
+class = "prop_large"
+name = "SM_Arch_Gate"
+height = 2.44
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/tree_dead_large.gltf   (256 tris, 5.07 units)
+[tree-dead-large]
+class = "prop"
+name = "SM_Tree_Dead_Large"
+height = 2.80
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/tree_dead_small.gltf   (184 tris, 2.99 units)
+[tree-dead-small]
+class = "prop"
+name = "SM_Tree_Dead_Small"
+height = 1.65
+
+# Glow from the palette emission only: no Light component (the WebGL budget is two realtime lights).
+# source: ArtSource/KayKit_HalloweenBits/gltf/post_lantern.gltf   (568 tris, 3.30 units)
+[post-lantern]
+class = "prop"
+name = "SM_Post_Lantern"
+height = 1.82
+
+# ---------------------------------------------------------------- loot
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/bone_A.gltf   (204 tris; 0.28 units tall, 0.71 long)
+[bone-a]
+class = "loot"
+name = "SM_Loot_Bone_A"
+height = 0.155
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/bone_B.gltf   (220 tris; 0.17 units tall)
+[bone-b]
+class = "loot"
+name = "SM_Loot_Bone_B"
+height = 0.094
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/bone_C.gltf   (204 tris; 0.28 units tall, 1.11 long)
+[bone-c]
+class = "loot"
+name = "SM_Loot_Bone_C"
+height = 0.155
+
+# EXCEPTION: the 0.553 factor gives a 0.50 m skull, too big to carry in a stack. 0.30 m.
+# source: ArtSource/KayKit_HalloweenBits/gltf/skull.gltf   (344 tris, 0.90 units)
+[skull]
+class = "loot"
+name = "SM_Loot_Skull"
+height = 0.30
+
+# 1240 tris is four times the loot budget, so class prop (600) to keep the ribs readable.
+# EXCEPTION: 0.30 m to match the skull.
+# source: ArtSource/KayKit_HalloweenBits/gltf/ribcage.gltf   (1240 tris, 0.86 units)
+[ribcage]
+class = "prop"
+name = "SM_Loot_Ribcage"
+height = 0.30
+
+# ---------------------------------------------------------------- player tools
+# The Tools pack is on a different scale from Halloween Bits, so these use real sizes.
+
+# First-person dig tool, and for the skeleton diggers. 810 tris, so class prop_large.
+# source: ArtSource/KayKit_RPGToolsBits/gltf/shovel.gltf   (810 tris, 1.58 units)
+[shovel]
+class = "prop_large"
+name = "SM_Shovel"
+height = 1.0
+
+# The player's off-hand lantern (the realtime light stays on the player rig, not the prop).
+# source: ArtSource/KayKit_RPGToolsBits/gltf/lantern.gltf   (772 tris, 1.11 units)
+[hand-lantern]
+class = "prop_large"
+name = "SM_Hand_Lantern"
+height = 0.35
+
+# ---------------------------------------------------------------- characters
+# Rigged KayKit characters: keep their own skeletons (same bone names as the minion).
+
+# The Necromancer at the portal. 6032 tris, reduced to the 4000 character budget.
+# source: ArtSource/KayKit_Skeletons_EXTRA/characters/gltf/Necromancer.glb   (2.44 units)
+[necromancer]
+class = "character"
+name = "SK_Necromancer"
+keep_rig = true
+height = 1.35
+
+# Big hauler upgrade. KayKit's *Large* rig: its bone names are not confirmed in
+# AssetForgeBones.cs yet. If the Unity import fails on bone names, add them to that table.
+# 4.23 units tall (5.83 wide in T-pose).
+# source: ArtSource/KayKit_Skeletons_EXTRA/characters/gltf/Skeleton_Golem.glb   (5822 tris)
+[golem]
+class = "character"
+name = "SK_SkeletonGolem"
+keep_rig = true
+height = 2.34

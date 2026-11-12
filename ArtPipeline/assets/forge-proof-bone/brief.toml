@@ -1,0 +1,5 @@
+id = "forge-proof-bone"
+name = "SM_ForgeProof_Bone"
+class = "loot"
+route = "dropin"
+yaw_deg = 0.0

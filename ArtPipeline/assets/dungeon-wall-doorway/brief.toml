@@ -1,0 +1,7 @@
+id = "dungeon-wall-doorway"
+name = "SM_Dungeon_Wall_Doorway"
+class = "prop_large"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 4.4

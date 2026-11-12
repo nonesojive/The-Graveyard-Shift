@@ -1,0 +1,7 @@
+id = "dungeon-barrel-stack"
+name = "SM_Dungeon_Barrel_Stack"
+class = "prop_large"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 1.33

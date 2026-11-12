@@ -1,0 +1,7 @@
+id = "dungeon-crates-stacked"
+name = "SM_Dungeon_Crates_Stacked"
+class = "prop_large"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 1.6

@@ -1,0 +1,7 @@
+id = "dungeon-table-medium-decorated"
+name = "SM_Dungeon_Table_Medium_Decorated"
+class = "prop_large"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 1.42

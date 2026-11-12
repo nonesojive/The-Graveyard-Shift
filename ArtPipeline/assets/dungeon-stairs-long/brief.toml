@@ -1,0 +1,7 @@
+id = "dungeon-stairs-long"
+name = "SM_Dungeon_Stairs_Long"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 4.4

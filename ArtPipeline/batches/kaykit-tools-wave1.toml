@@ -1,0 +1,10 @@
+# The player's first real digging tool (after bare hands): KayKit RPG Tools Bits trowel, CC0.
+# Inbox: trowel.gltf + trowel.bin + tools_bits_texture.png from ArtSource/KayKit_RPGToolsBits/gltf/.
+# Shown first-person in the right hand (Editor/ViewModelSetup.cs), so its absolute size matters less;
+# graveyard-prop factor x0.553 like the rest of the tools.
+
+# source: trowel.gltf
+[tool-garden-spade]
+class = "loot"
+name = "SM_Tool_Garden_Spade"
+height = 0.5

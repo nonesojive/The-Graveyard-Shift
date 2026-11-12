@@ -1,0 +1,7 @@
+id = "dungeon-wall"
+name = "SM_Dungeon_Wall"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 4.4

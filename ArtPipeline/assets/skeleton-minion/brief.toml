@@ -1,0 +1,7 @@
+id = "skeleton-minion"
+name = "SK_SkeletonMinion"
+class = "character"
+route = "dropin"
+kind = "character"
+yaw_deg = 0.0
+rig = "keep"

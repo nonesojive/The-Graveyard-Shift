@@ -1,0 +1,29 @@
+using System;
+using UnityEngine;
+
+namespace GraveyardShift.Data
+{
+    /// <summary>Root content asset: base stats and every upgrade / grave type in the game.</summary>
+    [CreateAssetMenu(menuName = "Graveyard Shift/Game Config", fileName = "GameConfig")]
+    public sealed class GameConfig : ScriptableObject
+    {
+        public StatBaseValue[] baseStats = Array.Empty<StatBaseValue>();
+        public UpgradeDef[] upgrades = Array.Empty<UpgradeDef>();
+        public GraveTypeDef[] graveTypes = Array.Empty<GraveTypeDef>();
+
+        [Header("Layout")]
+        [Tooltip("Walled yard, metres: x = width, y = length (world Z). Sized after Can 'Em All's factory floor.")]
+        public Vector2 yardSize = new(30f, 40f);
+        [Tooltip("No graves closer than this to a wall.")]
+        [Min(0f)] public float yardMargin = 2.5f;
+        [Min(1f)] public float plotSpacing = 3f;
+        [Tooltip("Open apron in front of the portal's deposit point.")]
+        [Min(0f)] public float portalClearRadius = 5f;
+        [Tooltip("Open ground around the player's start point.")]
+        [Min(0f)] public float spawnClearRadius = 3f;
+
+        [Header("Ending")]
+        [Tooltip("Lifetime Power that raises the Necromancer's army.")]
+        public double winPowerThreshold = 1_000_000;
+    }
+}

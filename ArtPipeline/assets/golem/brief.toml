@@ -1,0 +1,8 @@
+id = "golem"
+name = "SK_SkeletonGolem"
+class = "character"
+route = "dropin"
+kind = "character"
+yaw_deg = 0.0
+height_m = 2.34
+rig = "keep"

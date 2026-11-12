@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f56479c1ba6dc1a4089a577d4a036eeb, type: 3}
+  m_Name: Grave_Shallow
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.GraveTypeDef
+  displayName: Shallow Grave
+  tier: 0
+  spawnWeight: 10
+  digTime: 2
+  remainsTable:
+  - loot: {fileID: 11400000, guid: 26d887ee9ff93904cb8465af81c10624, type: 2}
+    weight: 85
+  - loot: {fileID: 11400000, guid: 1882e5cb7dfd2154ea67e44783a48021, type: 2}
+    weight: 15
+  goodsRolls: 1
+  goodsChance: 0.08
+  goodsPityStep: 0.01
+  goodsTable:
+  - loot: {fileID: 11400000, guid: 2c08ad8cbe1bb064ba38bc1b3c8b16e0, type: 2}
+    weight: 6
+  - loot: {fileID: 11400000, guid: 7c16f4cd2a7b194438d6463f63c9d67a, type: 2}
+    weight: 3
+  - loot: {fileID: 11400000, guid: 23e8f9fadde54af4aa147712969c99db, type: 2}
+    weight: 3
+  - loot: {fileID: 11400000, guid: c3f8a90b71b09a740a70b85819f74cdc, type: 2}
+    weight: 5
+  - loot: {fileID: 11400000, guid: 424785c534c96ab479bb34986bc56295, type: 2}
+    weight: 3
+  - loot: {fileID: 11400000, guid: c9326d0499d453e48a568858cf8d41b5, type: 2}
+    weight: 2
+  - loot: {fileID: 11400000, guid: 02e9f1ef9e695474f869cb0e14a81e9e, type: 2}
+    weight: 2
+  prefab: {fileID: 8153560503221335632, guid: 89726c18b1abe264eab2ebaed04fd3cb, type: 3}
+  greyboxColor: {r: 0.5, g: 0.5, b: 0.52, a: 1}
+  rarityGlow: {r: 0, g: 0, b: 0, a: 1}

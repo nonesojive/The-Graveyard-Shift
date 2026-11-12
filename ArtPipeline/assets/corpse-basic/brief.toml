@@ -1,0 +1,7 @@
+id = "corpse-basic"
+name = "SK_CorpseBasic"
+class = "character"
+route = "tripo"
+kind = "character"
+description = "a small cute half-rotted corpse groundskeeper, halfway between a zombie and a skeleton: grey-green skin worn away to show bone at the jaw, hands, knees and feet, ribs showing through an open torn vest, both feet bare, hollow dark eye sockets with small pale pupils, friendly and harmless, with nothing that appears on only one side"
+views = ["front", "right", "back"]

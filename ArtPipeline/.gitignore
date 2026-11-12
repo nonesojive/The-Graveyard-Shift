@@ -1,0 +1,4 @@
+# Raw and intermediate files stay out of git; briefs are kept.
+assets/**
+!assets/*/
+!assets/*/brief.toml

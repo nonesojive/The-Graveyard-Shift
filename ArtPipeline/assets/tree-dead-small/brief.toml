@@ -1,0 +1,7 @@
+id = "tree-dead-small"
+name = "SM_Tree_Dead_Small"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 1.65

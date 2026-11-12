@@ -1,0 +1,7 @@
+id = "dungeon-bottle-green"
+name = "SM_Dungeon_Bottle_Green"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.49

@@ -1,0 +1,7 @@
+id = "dungeon-table-long"
+name = "SM_Dungeon_Table_Long"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.75

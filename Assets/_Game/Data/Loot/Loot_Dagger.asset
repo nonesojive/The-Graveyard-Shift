@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2681f77fd364fb44912109baae4b3ca, type: 3}
+  m_Name: Loot_Dagger
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.LootDef
+  displayName: Rusty Dagger
+  kind: 1
+  yields:
+  - resource: 1
+    amount: 4
+  slots: 1
+  prefab: {fileID: 2312980238908433210, guid: 513c800c011c494408a6200bec49e504, type: 3}
+  greyboxColor: {r: 0.5, g: 0.55, b: 0.65, a: 1}
+  stackHeight: 0.15

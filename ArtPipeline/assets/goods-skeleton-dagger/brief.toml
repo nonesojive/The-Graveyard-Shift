@@ -1,0 +1,7 @@
+id = "goods-skeleton-dagger"
+name = "SM_Goods_Dagger"
+class = "prop_large"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.71

@@ -1,0 +1,36 @@
+Progression sim, seed 1, efficiency 70 %
+Night  1: dug  7  earned +7 Power  +2 Metal               bought Slow Dawn (6 Power), Garden Spade (2 Metal)
+Night  2: dug 12  earned +14 Power  +2 Metal  +5 Wood     bought Skeleton Digger (10 Power)
+Night  3: dug 12  earned +12 Power  +11 Wood              bought More Plots (6 Wood), Portal Pull (12 Power)
+Night  4: dug 16  earned +24 Power  +2 Metal              bought Slow Dawn (13 Power)
+Night  5: dug 16  earned +20 Power  +2 Metal              bought Bone Appetit (20 Power), Wooden Shovel (6 Metal)
+Night  6: dug 16  earned +33 Power  +4 Metal  +3 Wood     bought Portal Pull (23 Power), More Plots (11 Wood), Skeleton Digger (26 Power)
+Night  7: dug 20  earned +48 Power  +8 Wood               bought Slow Dawn (29 Power)
+Night  8: dug 20  earned +42 Power  +2 Metal  +10 Wood    bought Skeleton Hauler (40 Power), Deeper Records (15 Wood), Bigger Sack (6 Metal)
+Night  9: dug 20  earned +58 Power  +8 Metal  +4 Wood     bought Bone Appetit (40 Power), Grave-Robber Boots (8 Metal)
+Night 10: dug 20  earned +110 Power  +8 Metal  +5 Wood    bought Portal Pull (43 Power), Slow Dawn (64 Power)
+
+Progression sim, seed 2, efficiency 70 %
+Night  1: dug  7  earned +9 Power                         bought Slow Dawn (6 Power)
+Night  2: dug  8  earned +10 Power  +5 Wood               bought Skeleton Digger (10 Power)
+Night  3: dug 12  earned +12 Power  +4 Metal  +8 Wood     bought More Plots (6 Wood), Garden Spade (2 Metal), Portal Pull (12 Power)
+Night  4: dug 16  earned +30 Power  +4 Metal  +5 Wood     bought Slow Dawn (13 Power), More Plots (11 Wood), Wooden Shovel (6 Metal), Bone Appetit (20 Power)
+Night  5: dug 20  earned +30 Power  +10 Metal  +8 Wood    bought Bigger Sack (6 Metal), Portal Pull (23 Power)
+Night  6: dug 20  earned +42 Power                        bought Skeleton Digger (26 Power)
+Night  7: dug 20  earned +39 Power  +2 Metal  +5 Wood     bought Slow Dawn (29 Power)
+Night  8: dug 20  earned +36 Power  +4 Metal              bought Skeleton Hauler (40 Power), Grave-Robber Boots (8 Metal)
+Night  9: dug 20  earned +36 Power  +7 Metal              bought Bone Appetit (40 Power)
+Night 10: dug 20  earned +45 Power  +4 Metal  +1 Wood     bought Portal Pull (43 Power), Bigger Sack (10 Metal), Deeper Records (15 Wood)
+
+Progression sim, seed 3, efficiency 70 %
+Night  1: dug  7  earned +9 Power                         bought Slow Dawn (6 Power)
+Night  2: dug  9  earned +9 Power  +4 Metal  +2 Wood      bought Garden Spade (2 Metal), Skeleton Digger (10 Power)
+Night  3: dug 12  earned +22 Power  +4 Metal  +2 Wood     bought Portal Pull (12 Power), Wooden Shovel (6 Metal)
+Night  4: dug 12  earned +20 Power  +2 Metal  +5 Wood     bought Slow Dawn (13 Power), More Plots (6 Wood)
+Night  5: dug 16  earned +18 Power  +4 Metal              bought Bone Appetit (20 Power), Bigger Sack (6 Metal)
+Night  6: dug 16  earned +30 Power  +2 Metal  +5 Wood     bought Portal Pull (23 Power)
+Night  7: dug 16  earned +30 Power  +2 Metal  +5 Wood     bought Skeleton Digger (26 Power), More Plots (11 Wood)
+Night  8: dug 20  earned +42 Power  +4 Metal  +4 Wood     bought Slow Dawn (29 Power), Skeleton Hauler (40 Power), Grave-Robber Boots (8 Metal)
+Night  9: dug 20  earned +39 Power  +4 Metal              bought Bone Appetit (40 Power)
+Night 10: dug 20  earned +63 Power  +3 Wood               bought Portal Pull (43 Power)
+

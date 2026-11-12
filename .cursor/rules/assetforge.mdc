@@ -1,0 +1,12 @@
+---
+description: Art assets for this game are made with AssetForge
+alwaysApply: true
+---
+
+<!-- assetforge:start -->
+## Art assets: use AssetForge
+
+Models, props and characters for this game are made with AssetForge, the shared pipeline at
+`%USERPROFILE%\Desktop\Game Projects\AssetForge`. Read its `AGENTS.md` before making or changing
+an asset. This game's look lives in `ArtPipeline/style.toml`. Do not write project-local art scripts.
+<!-- assetforge:end -->

@@ -1,0 +1,384 @@
+fileFormatVersion: 2
+guid: 2076d85dd6feb0645a531c406be16d9d
+ModelImporter:
+  serializedVersion: 24200
+  internalIDToNameTable: []
+  externalObjects: {}
+  materials:
+    materialImportMode: 0
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 0
+    importLights: 0
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
+  importAnimation: 0
+  humanDescription:
+    serializedVersion: 3
+    human:
+    - boneName: hips
+      humanName: Hips
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: spine
+      humanName: Spine
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: chest
+      humanName: Chest
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: head
+      humanName: Head
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: upperarm.l
+      humanName: LeftUpperArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: lowerarm.l
+      humanName: LeftLowerArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: wrist.l
+      humanName: LeftHand
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: upperarm.r
+      humanName: RightUpperArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: lowerarm.r
+      humanName: RightLowerArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: wrist.r
+      humanName: RightHand
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: upperleg.l
+      humanName: LeftUpperLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: lowerleg.l
+      humanName: LeftLowerLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: foot.l
+      humanName: LeftFoot
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: toes.l
+      humanName: LeftToes
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: upperleg.r
+      humanName: RightUpperLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: lowerleg.r
+      humanName: RightLowerLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: foot.r
+      humanName: RightFoot
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: toes.r
+      humanName: RightToes
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    skeleton:
+    - name: SK_Necromancer(Clone)
+      parentName: 
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Rig_Medium
+      parentName: SK_Necromancer(Clone)
+      position: {x: -0, y: 0, z: 0}
+      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
+      scale: {x: 1, y: 1, z: 1}
+    - name: root
+      parentName: Rig_Medium
+      position: {x: 0.02910326, y: 0.059787683, z: 0.00047218663}
+      rotation: {x: 0.7071068, y: -0.00000008515793, z: -0.00000008515794, w: 0.7071067}
+      scale: {x: 1, y: 1, z: 1}
+    - name: hips
+      parentName: root
+      position: {x: -0.02910325, y: 0.22465196, z: 0.05978769}
+      rotation: {x: -0, y: 0.00000013754575, z: 2.6645353e-15, w: 1}
+      scale: {x: 1, y: 0.99999994, z: 1}
+    - name: upperleg.l
+      parentName: hips
+      position: {x: -0.09466752, y: 0.06290339, z: 0.000000004123061}
+      rotation: {x: 0.9998491, y: 0.00000006099934, z: 0.00000010028829, w: 0.01737392}
+      scale: {x: 1, y: 1, z: 1.0000002}
+    - name: lowerleg.l
+      parentName: upperleg.l
+      position: {x: 0.0000000038189727, y: 0.12575305, z: -0.0000000110448255}
+      rotation: {x: 0.10622715, y: -0.00000007605291, z: 0.0000000685948, w: 0.99434197}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: foot.l
+      parentName: lowerleg.l
+      position: {x: 0.000000014675998, y: 0.08275666, z: -0.000000004833679}
+      rotation: {x: -0.45523983, y: -0.00000007555125, z: 0.000000037398372, w: 0.8903688}
+      scale: {x: 1, y: 1.0000001, z: 0.9999999}
+    - name: toes.l
+      parentName: foot.l
+      position: {x: -9.529747e-10, y: 0.0917352, z: 0.0000000030334109}
+      rotation: {x: 0.00000001083393, y: 0.9203548, z: -0.39108455, w: -0.00000017919969}
+      scale: {x: 1, y: 0.99999994, z: 1.0000001}
+    - name: spine
+      parentName: hips
+      position: {x: 1.8379702e-10, y: 0.10631506, z: 0.0000000014339563}
+      rotation: {x: 3.096202e-23, y: -0.000000034228542, z: -8.881784e-16, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: chest
+      parentName: spine
+      position: {x: -1.8380208e-10, y: 0.20766428, z: -2.8065905e-10}
+      rotation: {x: -3.6705647e-22, y: 7.1054274e-15, z: 3.5527137e-15, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: head
+      parentName: chest
+      position: {x: -1.8380145e-10, y: 0.14885664, z: -0.0000000011758324}
+      rotation: {x: 2.7529236e-22, y: -7.1054274e-15, z: -2.6645353e-15, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: upperarm.l
+      parentName: chest
+      position: {x: -0.11740738, y: 0.07428092, z: 0.000000049271975}
+      rotation: {x: -0.5141244, y: 0.48546466, z: 0.48546508, w: 0.51412433}
+      scale: {x: 0.9999999, y: 1, z: 1}
+    - name: lowerarm.l
+      parentName: upperarm.l
+      position: {x: 0.0000000014595969, y: 0.1339601, z: -0.00000007939299}
+      rotation: {x: 0.0000007152558, y: 0.00000007450581, z: 0.05529647, w: 0.99847}
+      scale: {x: 0.9999999, y: 1.0000001, z: 1.0000001}
+    - name: wrist.l
+      parentName: lowerarm.l
+      position: {x: -0.0000000030661695, y: 0.14400947, z: -0.000000047283546}
+      rotation: {x: -0.0000005261972, y: 0.00000015931127, z: -0.026658183, w: 0.99964464}
+      scale: {x: 1, y: 1, z: 1}
+    - name: hand.l
+      parentName: wrist.l
+      position: {x: 0.0000000016507011, y: 0.04088399, z: -0.000000012498392}
+      rotation: {x: -0, y: -0, z: 8.382914e-14, w: 1}
+      scale: {x: 1, y: 1.0000001, z: 1}
+    - name: handslot.l
+      parentName: hand.l
+      position: {x: 3.4074077e-10, y: 0.053233057, z: -0.03184284}
+      rotation: {x: 0.000000036142183, y: -0.00000007766549, z: 0.7071069, w: 0.7071067}
+      scale: {x: 1.0000001, y: 1.0000001, z: 1.0000001}
+    - name: upperarm.r
+      parentName: chest
+      position: {x: 0.11740738, y: 0.07428092, z: 0.0000000412346}
+      rotation: {x: -0.5141245, y: -0.4854646, z: -0.48546514, w: 0.5141243}
+      scale: {x: 1, y: 1, z: 1}
+    - name: lowerarm.r
+      parentName: upperarm.r
+      position: {x: 4.5108095e-10, y: 0.13396011, z: -0.000000074746964}
+      rotation: {x: -0.0000009834766, y: 0.000000044703484, z: 0.05529645, w: -0.99847007}
+      scale: {x: 1.0000002, y: 1.0000002, z: 1.0000002}
+    - name: wrist.r
+      parentName: lowerarm.r
+      position: {x: 0.000000005777629, y: 0.14400943, z: -0.00000013309648}
+      rotation: {x: 0.0000005892765, y: 0.00000011086085, z: -0.026658177, w: -0.9996447}
+      scale: {x: 1.0000002, y: 1.0000004, z: 1.0000004}
+    - name: hand.r
+      parentName: wrist.r
+      position: {x: -0.0000000013005668, y: 0.040883917, z: -0.000000073190705}
+      rotation: {x: -0, y: -0, z: -6.532769e-14, w: 1}
+      scale: {x: 1.0000002, y: 1.0000001, z: 1}
+    - name: handslot.r
+      parentName: hand.r
+      position: {x: 7.891501e-10, y: 0.05323308, z: -0.031842902}
+      rotation: {x: -0.000000032504936, y: -0.000000019474863, z: 0.7071068, w: -0.7071068}
+      scale: {x: 0.9999998, y: 0.9999998, z: 1}
+    - name: upperleg.r
+      parentName: hips
+      position: {x: 0.09466753, y: 0.06290339, z: 0.000000010603714}
+      rotation: {x: 0.9998491, y: -0.00000006040501, z: -0.00000006608582, w: 0.01737392}
+      scale: {x: 1, y: 1, z: 1.0000002}
+    - name: lowerleg.r
+      parentName: upperleg.r
+      position: {x: -0.000000010879083, y: 0.12575306, z: -0.000000013399649}
+      rotation: {x: 0.10622715, y: 0.00000007617971, z: -0.00000006741225, w: 0.99434197}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: foot.r
+      parentName: lowerleg.r
+      position: {x: -0.000000014676083, y: 0.08275666, z: -0.0000000049908113}
+      rotation: {x: -0.45523983, y: -0.000000074553896, z: 0.000000039348876, w: 0.8903688}
+      scale: {x: 1, y: 1.0000001, z: 0.9999999}
+    - name: toes.r
+      parentName: foot.r
+      position: {x: -0.000000008421613, y: 0.0917352, z: 0.0000000026869014}
+      rotation: {x: -0.00000003702454, y: 0.9203548, z: -0.39108455, w: -0.00000006948485}
+      scale: {x: 1, y: 0.99999994, z: 1.0000001}
+    - name: SK_Necromancer
+      parentName: SK_Necromancer(Clone)
+      position: {x: -0, y: 0, z: 0}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 3
+  humanoidOversampling: 1
+  avatarSetup: 1
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

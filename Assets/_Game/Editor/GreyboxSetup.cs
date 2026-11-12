@@ -1,0 +1,639 @@
+using System.IO;
+using GraveyardShift.Core.Economy;
+using GraveyardShift.Core.Stats;
+using GraveyardShift.Data;
+using GraveyardShift.Gameplay;
+using GraveyardShift.Gameplay.Minions;
+using GraveyardShift.Gameplay.Player;
+using GraveyardShift.UI;
+using Unity.AI.Navigation;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+
+namespace GraveyardShift.EditorTools
+{
+    /// <summary>
+    /// One-click greybox setup. Both commands are idempotent-ish: content creation skips
+    /// assets that already exist; the scene builder overwrites the greybox scene.
+    /// </summary>
+    public static class GreyboxSetup
+    {
+        const string DataRoot = "Assets/_Game/Data";
+        const string ScenePath = "Assets/_Game/Scenes/Graveyard.unity";
+        const string InputActionsPath = "Assets/InputSystem_Actions.inputactions";
+
+        // ───────────────────────────── Content ─────────────────────────────
+
+        [MenuItem("Graveyard Shift/Create Default Content", priority = 0)]
+        public static GameConfig CreateDefaultContent()
+        {
+            EnsureFolder($"{DataRoot}/Loot");
+            EnsureFolder($"{DataRoot}/Graves");
+            EnsureFolder($"{DataRoot}/Upgrades");
+
+            // Remains: every grave holds exactly one. Fresher and more intact pays more Power and takes more room.
+            var bone = Loot("Bones", "Bone", LootKind.Remains, 1, 0.25f, new Color(0.93f, 0.9f, 0.8f), (Resource.Power, 1));
+            var partial = Loot("PartialSkeleton", "Partial Skeleton", LootKind.Remains, 2, 0.35f, new Color(0.88f, 0.84f, 0.72f), (Resource.Power, 3));
+            var skeleton = Loot("FullSkeleton", "Full Skeleton", LootKind.Remains, 3, 0.35f, new Color(0.95f, 0.93f, 0.85f), (Resource.Power, 8));
+            var rotted = Loot("HalfRottedCorpse", "Half-Rotted Corpse", LootKind.Remains, 4, 0.4f, new Color(0.55f, 0.6f, 0.42f), (Resource.Power, 20));
+            var fresh = Loot("FreshCorpse", "Fresh Corpse", LootKind.Remains, 5, 0.45f, new Color(0.62f, 0.72f, 0.5f), (Resource.Power, 50));
+
+            // Grave goods: Metal and Wood (the Cursed Trinket is a rare bit of Power for the Necromancer's magic).
+            // Coins, helmets, armour and swords arrive with the goods art batch.
+            var tooth = Loot("GoldTooth", "Gold Tooth", LootKind.Goods, 1, 0.25f, new Color(1f, 0.8f, 0.2f), (Resource.Metal, 3));
+            var cross = Loot("WoodenCross", "Wooden Cross", LootKind.Goods, 1, 0.3f, new Color(0.45f, 0.3f, 0.2f), (Resource.Wood, 3));
+            var oldLantern = Loot("OldLantern", "Old Lantern", LootKind.Goods, 1, 0.3f, new Color(0.6f, 0.55f, 0.45f), (Resource.Metal, 2), (Resource.Wood, 1));
+            var shovelGoods = Loot("RustyShovel", "Rusty Shovel", LootKind.Goods, 2, 0.25f, new Color(0.55f, 0.4f, 0.3f), (Resource.Metal, 3), (Resource.Wood, 2));
+            var graveLantern = Loot("GraveLantern", "Grave Lantern", LootKind.Goods, 2, 0.4f, new Color(0.35f, 0.35f, 0.4f), (Resource.Metal, 6));
+            var cursed = Loot("CursedTrinket", "Cursed Trinket", LootKind.Goods, 1, 0.25f, new Color(0.6f, 0.3f, 0.9f), (Resource.Power, 15));
+            // KayKit goods wave 1 (2026-11-11).
+            var coin = Loot("Coin", "Coin", LootKind.Goods, 1, 0.1f, new Color(1f, 0.8f, 0.2f), (Resource.Metal, 2));
+            var coinStack = Loot("CoinStack", "Coin Stack", LootKind.Goods, 1, 0.3f, new Color(1f, 0.8f, 0.2f), (Resource.Metal, 8));
+            var key = Loot("OldKey", "Old Key", LootKind.Goods, 1, 0.15f, new Color(0.8f, 0.65f, 0.4f), (Resource.Metal, 2));
+            var bucket = Loot("MetalBucket", "Metal Bucket", LootKind.Goods, 2, 0.42f, new Color(0.5f, 0.55f, 0.65f), (Resource.Metal, 4));
+            var dagger = Loot("Dagger", "Rusty Dagger", LootKind.Goods, 1, 0.15f, new Color(0.5f, 0.55f, 0.65f), (Resource.Metal, 4));
+            var blade = Loot("OldSword", "Old Sword", LootKind.Goods, 2, 0.15f, new Color(0.5f, 0.55f, 0.65f), (Resource.Metal, 6));
+            var shield = Loot("Shield", "Dented Shield", LootKind.Goods, 2, 0.15f, new Color(0.5f, 0.4f, 0.3f), (Resource.Metal, 5), (Resource.Wood, 1));
+            var brokenArms = Loot("BrokenArms", "Broken Sword and Shield", LootKind.Goods, 3, 0.2f, new Color(0.5f, 0.55f, 0.65f), (Resource.Metal, 8), (Resource.Wood, 2));
+            var knightsArms = Loot("KnightsArms", "Knight's Gilded Arms", LootKind.Goods, 3, 0.2f, new Color(1f, 0.8f, 0.2f), (Resource.Metal, 25));
+            var hammer = Loot("Hammer", "Hammer", LootKind.Goods, 1, 0.15f, new Color(0.5f, 0.55f, 0.65f), (Resource.Metal, 2), (Resource.Wood, 2));
+            var axe = Loot("Axe", "Woodcutter's Axe", LootKind.Goods, 2, 0.15f, new Color(0.45f, 0.3f, 0.2f), (Resource.Wood, 3), (Resource.Metal, 2));
+            var pitchfork = Loot("Pitchfork", "Pitchfork", LootKind.Goods, 2, 0.12f, new Color(0.45f, 0.3f, 0.2f), (Resource.Wood, 4), (Resource.Metal, 1));
+            var sign = Loot("GraveSign", "Grave Sign", LootKind.Goods, 2, 0.15f, new Color(0.45f, 0.3f, 0.2f), (Resource.Wood, 5));
+
+            var shallow = GraveType("Shallow", "Shallow Grave", 0, 10, 2f, new Color(0.5f, 0.5f, 0.52f), Color.black,
+                remains: new[] { (bone, 85f), (partial, 15f) },
+                goodsRolls: 1, goodsChance: 0.08f, pityStep: 0.01f, // ~13% of shallow graves hold anything (pity included)
+                goods: new[] { (coin, 6f), (key, 3f), (tooth, 3f), (cross, 5f), (sign, 3f), (oldLantern, 2f), (hammer, 2f) });
+            var plain = GraveType("Plain", "Plain Grave", 1, 6, 3.5f, new Color(0.62f, 0.62f, 0.66f), new Color(0.3f, 0.5f, 1f),
+                remains: new[] { (bone, 40f), (partial, 40f), (skeleton, 20f) },
+                goodsRolls: 1, goodsChance: 0.30f, pityStep: 0.03f, // ~35%
+                goods: new[] { (coin, 5f), (coinStack, 2f), (key, 3f), (tooth, 3f), (cross, 3f), (sign, 3f), (oldLantern, 3f), (hammer, 3f),
+                               (dagger, 2f), (bucket, 2f), (shovelGoods, 2f), (pitchfork, 2f), (axe, 2f), (graveLantern, 1f) });
+            var family = GraveType("FamilyPlot", "Family Plot", 2, 4, 5f, new Color(0.7f, 0.68f, 0.6f), new Color(0.8f, 0.4f, 1f),
+                remains: new[] { (partial, 25f), (skeleton, 45f), (rotted, 25f), (fresh, 5f) },
+                goodsRolls: 2, goodsChance: 0.45f, pityStep: 0.04f, // ~49% per roll
+                goods: new[] { (coinStack, 4f), (coin, 3f), (dagger, 3f), (blade, 3f), (shield, 3f), (bucket, 2f), (axe, 3f), (pitchfork, 2f),
+                               (sign, 2f), (shovelGoods, 2f), (graveLantern, 3f), (brokenArms, 2f), (knightsArms, 0.5f), (cursed, 1f) });
+
+            var sack = Upgrade("BiggerSack", "Bigger Sack", "+1 carry slot.", UpgradeBranch.Tools, Resource.Metal, 5, 6, 1.7f,
+                (StatId.CarryCapacity, StatOp.Add, 1));
+            // You start digging with your bare hands. Each level is a better tool in hand and +0.5 dig speed.
+            var tool = Upgrade("DiggingTool", "Digging Tool", "Dig faster with a proper tool.", UpgradeBranch.Tools, Resource.Metal, 3, 2, 3f,
+                (StatId.ToolTier, StatOp.Add, 1), (StatId.DigSpeed, StatOp.Add, 0.5f));
+            tool.levelNames = new[] { "Garden Spade", "Wooden Shovel", "Iron Shovel" };
+            EditorUtility.SetDirty(tool);
+            var shovel = Upgrade("SharperShovel", "Sharper Shovel", "+20% dig speed.", UpgradeBranch.Tools, Resource.Metal, 5, 5, 1.6f,
+                (StatId.DigSpeed, StatOp.PercentAdd, 0.2f));
+            var boots = Upgrade("GraveRobberBoots", "Grave-Robber Boots", "+10% move speed.", UpgradeBranch.Tools, Resource.Metal, 3, 8, 1.8f,
+                (StatId.MoveSpeed, StatOp.PercentAdd, 0.1f));
+            var plots = Upgrade("MorePlots", "More Plots", "+4 graves each night.", UpgradeBranch.Graveyard, Resource.Wood, 6, 6, 1.8f,
+                (StatId.PlotCount, StatOp.Add, 4));
+            var tier = Upgrade("NewGraveTypes", "Deeper Records", "Unlocks the next grave type.", UpgradeBranch.Graveyard, Resource.Wood, 2, 15, 3f,
+                (StatId.GraveTier, StatOp.Add, 1));
+            var diggers = Upgrade("SkeletonDigger", "Skeleton Digger", "A skeleton that digs and hauls for you.", UpgradeBranch.Minions, Resource.Power, 5, 10, 2.6f,
+                (StatId.MinionDiggers, StatOp.Add, 1));
+            var haulers = Upgrade("SkeletonHauler", "Skeleton Hauler", "A skeleton that ferries loose loot.", UpgradeBranch.Minions, Resource.Power, 5, 40, 2.4f,
+                (StatId.MinionHaulers, StatOp.Add, 1));
+            var boneApp = Upgrade("BoneAppetit", "Bone Appetit", "×1.5 Power from remains.", UpgradeBranch.Portal, Resource.Power, 5, 20, 2f,
+                (StatId.PowerMult_Bones, StatOp.Multiply, 1.5f));
+            var pull = Upgrade("PortalPull", "Portal Pull", "+0.75 m deposit radius.", UpgradeBranch.Portal, Resource.Power, 4, 12, 1.9f,
+                (StatId.PortalRadius, StatOp.Add, 0.75f));
+            var night = Upgrade("LongerNight", "Slow Dawn", "+15 s night length.", UpgradeBranch.Night, Resource.Power, 4, 6, 2.2f,
+                (StatId.NightLength, StatOp.Add, 15));
+
+            // Balance targets (owner, 2026-11-11): something to buy after night 1 (Slow Dawn, 6 Power), and a
+            // helper (Skeleton Digger, 10 Power) or the first tool (Garden Spade, 2 Metal) by the end of night 2.
+            // BalanceTests checks both against the progression sim.
+            diggers.prerequisites = System.Array.Empty<UpgradePrerequisite>();
+            haulers.prerequisites = new[] { new UpgradePrerequisite { upgrade = diggers, minLevel = 1 } };
+            shovel.prerequisites = new[] { new UpgradePrerequisite { upgrade = tool, minLevel = 3 } }; // sharpen the iron shovel
+            EditorUtility.SetDirty(shovel);
+            EditorUtility.SetDirty(diggers);
+            EditorUtility.SetDirty(haulers);
+
+            var configPath = $"{DataRoot}/GameConfig.asset";
+            var config = AssetDatabase.LoadAssetAtPath<GameConfig>(configPath);
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<GameConfig>();
+                AssetDatabase.CreateAsset(config, configPath);
+            }
+
+            config.baseStats = new[]
+            {
+                Base(StatId.DigSpeed, 0.5f), // bare hands
+                Base(StatId.ToolTier, 0f),
+                Base(StatId.CarryCapacity, 3f),
+                Base(StatId.MoveSpeed, 4.5f),
+                Base(StatId.NightLength, 60f),
+                Base(StatId.PlotCount, 12f),
+                Base(StatId.GraveTier, 0f),
+                Base(StatId.PortalRadius, 2.5f),
+                Base(StatId.PowerMult_Bones, 1f),
+                Base(StatId.PowerMult_Gold, 1f),
+                Base(StatId.PowerMult_Cursed, 1f),
+                Base(StatId.PowerMult_All, 1f),
+                Base(StatId.MetalMult, 1f),
+                Base(StatId.WoodMult, 1f),
+                Base(StatId.MinionDiggers, 0f),
+                Base(StatId.MinionHaulers, 0f),
+                Base(StatId.MinionDigSpeed, 0.5f),
+                Base(StatId.MinionCarryCapacity, 2f),
+                Base(StatId.MinionMoveSpeed, 3f),
+            };
+            config.upgrades = new[] { plots, tier, tool, sack, shovel, boots, diggers, haulers, boneApp, pull, night };
+            config.graveTypes = new[] { shallow, plain, family };
+            EditorUtility.SetDirty(config);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Graveyard Shift] Default content ready at " + DataRoot);
+            return config;
+        }
+
+        /// <summary>
+        /// The Necromancer's green magic (grave summon / banish): URP Particles/Unlit, additive, so the rune disc
+        /// and beam glow and see-through; GraveSummon fades them per grave through _BaseColor alpha.
+        /// </summary>
+        static Material SummonMaterial()
+        {
+            const string path = "Assets/_Game/Art/Materials/M_Summon_Additive.mat";
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(shader);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.shader = shader;
+            m.SetFloat("_Surface", 1f);   // transparent
+            m.SetFloat("_Blend", 2f);     // additive
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            m.SetFloat("_ZWrite", 0f);
+            m.SetFloat("_Cull", 0f);      // both sides of the beam
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            m.SetColor("_BaseColor", new Color(0.35f, 1f, 0.55f, 0.75f));
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static StatBaseValue Base(StatId id, float v) => new() { stat = id, value = v };
+
+        static LootDef Loot(string file, string display, LootKind kind, int slots, float stackHeight, Color color,
+            params (Resource resource, double amount)[] yields)
+        {
+            var def = LoadOrCreate<LootDef>($"{DataRoot}/Loot/Loot_{file}.asset", out _);
+            def.displayName = display;
+            def.kind = kind;
+            def.slots = slots;
+            def.stackHeight = stackHeight;
+            def.greyboxColor = color;
+            def.yields = new ResourceAmount[yields.Length];
+            for (int i = 0; i < yields.Length; i++) def.yields[i] = new ResourceAmount(yields[i].resource, yields[i].amount);
+            EditorUtility.SetDirty(def);
+            return def;
+        }
+
+        static GraveTypeDef GraveType(string file, string display, int tier, float weight, float digTime, Color color, Color glow,
+            (LootDef loot, float weight)[] remains, int goodsRolls, float goodsChance, float pityStep, (LootDef loot, float weight)[] goods)
+        {
+            var def = LoadOrCreate<GraveTypeDef>($"{DataRoot}/Graves/Grave_{file}.asset", out _);
+            def.displayName = display;
+            def.tier = tier;
+            def.spawnWeight = weight;
+            def.digTime = digTime;
+            def.greyboxColor = color;
+            def.rarityGlow = glow;
+            def.remainsTable = Table(remains);
+            def.goodsRolls = goodsRolls;
+            def.goodsChance = goodsChance;
+            def.goodsPityStep = pityStep;
+            def.goodsTable = Table(goods);
+            EditorUtility.SetDirty(def);
+            return def;
+        }
+
+        static LootEntry[] Table((LootDef loot, float weight)[] rows)
+        {
+            var t = new LootEntry[rows.Length];
+            for (int i = 0; i < rows.Length; i++) t[i] = new LootEntry { loot = rows[i].loot, weight = rows[i].weight };
+            return t;
+        }
+
+        static UpgradeDef Upgrade(string file, string display, string desc, UpgradeBranch branch, Resource costResource,
+            int maxLevel, double baseCost, float growth, params (StatId stat, StatOp op, float value)[] mods)
+        {
+            var def = LoadOrCreate<UpgradeDef>($"{DataRoot}/Upgrades/Upgrade_{file}.asset", out _);
+            def.displayName = display;
+            def.costResource = costResource;
+            def.description = desc;
+            def.branch = branch;
+            def.maxLevel = maxLevel;
+            def.baseCost = baseCost;
+            def.costGrowth = growth;
+            def.modifiersPerLevel = new StatModifierSpec[mods.Length];
+            for (int i = 0; i < mods.Length; i++)
+                def.modifiersPerLevel[i] = new StatModifierSpec { stat = mods[i].stat, op = mods[i].op, valuePerLevel = mods[i].value };
+            EditorUtility.SetDirty(def);
+            return def;
+        }
+
+        static T LoadOrCreate<T>(string path, out bool created) where T : ScriptableObject
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (existing != null) { created = false; return existing; }
+            var asset = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(asset, path);
+            created = true;
+            return asset;
+        }
+
+        // ───────────────────────────── Scene ─────────────────────────────
+
+        [MenuItem("Graveyard Shift/Build Greybox Scene", priority = 1)]
+        public static void BuildGreyboxScene()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+            CreateDefaultContent(); // rewrites loot, graves and upgrades from the numbers in this file
+            // Grave / loot wrapper prefabs around the AssetForge KayKit models (needs the forge batch imported).
+            YardDressing.BuildGamePrefabs();
+            MinionSetup.Build();
+
+            EnsureFolder("Assets/_Game/Scenes");
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            // Load AFTER NewScene: switching scenes unloads unreferenced assets, nulling earlier handles.
+            var config = AssetDatabase.LoadAssetAtPath<GameConfig>($"{DataRoot}/GameConfig.asset");
+
+            var fogColor = new Color(0.07f, 0.07f, 0.13f);
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.16f, 0.17f, 0.3f);
+            RenderSettings.ambientEquatorColor = new Color(0.1f, 0.1f, 0.18f);
+            RenderSettings.ambientGroundColor = new Color(0.04f, 0.04f, 0.06f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            // Thin enough that the portal at the far wall still reads from the other end (~35 m).
+            RenderSettings.fogDensity = 0.022f;
+            RenderSettings.fogColor = fogColor;
+            RenderSettings.skybox = null;
+
+            // Moonlight: the only directional light. Moonlit blue, not pitch black.
+            var moon = new GameObject("Moonlight").AddComponent<Light>();
+            moon.type = LightType.Directional;
+            // Toon shading reads best with a bright, nearly white key; the blue lives in ambient and fog.
+            moon.color = new Color(0.85f, 0.88f, 1f);
+            moon.intensity = 0.9f;
+            moon.shadows = LightShadows.Soft;
+            moon.transform.rotation = Quaternion.Euler(40f, -35f, 0f);
+
+            // Graveyard root: NavMeshSurface bakes only its children (ground, graves, portal).
+            var yard = new GameObject("Graveyard");
+            var surface = yard.AddComponent<NavMeshSurface>();
+            surface.collectObjects = CollectObjects.Children;
+            surface.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
+
+            // Yard: a walled rectangle sized after Can 'Em All's factory floor (GameConfig.yardSize).
+            // +Z is north. The portal is set into the tall north wall, like their can tube.
+            float w = config.yardSize.x, l = config.yardSize.y;
+            float northZ = l * 0.5f;
+
+            BuildGround(yard.transform, w, l);
+
+            BuildWalls(yard.transform, w, l);
+
+            var graves = new GameObject("Graves").transform;
+            graves.SetParent(yard.transform, false);
+            // Fixed set dressing (KayKit via AssetForge). The generator keeps graves clear of its colliders.
+            var decor = new GameObject("Decor").transform;
+            decor.SetParent(yard.transform, false);
+            YardDressing.DressYard(yard.transform, decor, w, l, northZ);
+            // The big crypt facing the portal, its stairs, and the workshop underneath.
+            var crypt = CryptWorkshop.Build(yard.transform, decor, l * 0.5f);
+
+            // Portal. The GameObject is the deposit point on the floor in front of the north wall;
+            // the glowing ring (Visual) sits in the wall. Light #1 of the two realtime lights.
+            const float portalDiameter = 5.6f, apronDepth = 3.5f;
+            var portalGo = new GameObject("Portal");
+            portalGo.transform.SetParent(yard.transform, false);
+            portalGo.transform.localPosition = new Vector3(0f, 0f, northZ - apronDepth);
+
+            var apron = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            apron.name = "DepositRing";
+            Object.DestroyImmediate(apron.GetComponent<Collider>());
+            apron.transform.SetParent(portalGo.transform, false);
+            apron.transform.localPosition = new Vector3(0f, 0.01f, 0f);
+            apron.transform.localScale = new Vector3(5f, 0.01f, 5f); // = 2 x base PortalRadius
+            SetColor(apron, new Color(0.15f, 0.35f, 0.2f), new Color(0.1f, 0.45f, 0.2f));
+
+            // Stone frame: two pillars and a lintel around the ring.
+            float frameHalf = portalDiameter * 0.5f + 0.6f, frameTop = portalDiameter + 1.4f;
+            var frameColor = new Color(0.32f, 0.3f, 0.38f);
+            for (int side = -1; side <= 1; side += 2)
+                Block("PortalPillar", portalGo.transform, new Vector3(side * frameHalf, frameTop * 0.5f, apronDepth - 0.3f),
+                    new Vector3(1.2f, frameTop, 1.4f), frameColor);
+            Block("PortalLintel", portalGo.transform, new Vector3(0f, frameTop + 0.5f, apronDepth - 0.3f),
+                new Vector3(frameHalf * 2f + 1.2f, 1f, 1.4f), frameColor);
+            Block("PortalStep", portalGo.transform, new Vector3(0f, 0.15f, apronDepth - 0.9f),
+                new Vector3(frameHalf * 2f, 0.3f, 1.2f), frameColor);
+
+            // The ring itself: an emissive disc facing the yard, with spokes so the spin reads.
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(portalGo.transform, false);
+            visual.localPosition = new Vector3(0f, portalDiameter * 0.5f + 0.5f, apronDepth - 0.5f);
+            visual.localRotation = Quaternion.Euler(90f, 0f, 0f); // cylinder axis now points along Z
+            var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            disc.name = "Disc";
+            Object.DestroyImmediate(disc.GetComponent<Collider>());
+            disc.transform.SetParent(visual, false);
+            disc.transform.localScale = new Vector3(portalDiameter, 0.05f, portalDiameter);
+            SetColor(disc, new Color(0.45f, 1f, 0.55f), new Color(0.4f, 1.6f, 0.6f));
+            for (int i = 0; i < 3; i++)
+            {
+                var spoke = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                spoke.name = "Spoke";
+                Object.DestroyImmediate(spoke.GetComponent<Collider>());
+                spoke.transform.SetParent(visual, false);
+                spoke.transform.localPosition = new Vector3(0f, -0.07f, 0f); // just in front of the disc
+                spoke.transform.localRotation = Quaternion.Euler(0f, i * 60f, 0f);
+                spoke.transform.localScale = new Vector3(portalDiameter * 0.92f, 0.04f, 0.3f);
+                SetColor(spoke, new Color(0.1f, 0.5f, 0.25f), new Color(0.05f, 0.7f, 0.3f));
+            }
+
+            var portalLight = new GameObject("PortalLight").AddComponent<Light>();
+            portalLight.transform.SetParent(portalGo.transform, false);
+            portalLight.transform.localPosition = new Vector3(0f, 3f, apronDepth - 1.8f);
+            portalLight.type = LightType.Point;
+            portalLight.color = new Color(0.45f, 1f, 0.6f);
+            portalLight.range = 20f;
+            portalLight.intensity = 5f;
+            portalLight.shadows = LightShadows.None;
+            var portal = portalGo.AddComponent<Portal>();
+            SetRef(portal, "visual", visual);
+            var portalSo = new SerializedObject(portal);
+            portalSo.FindProperty("spinAxis").vector3Value = Vector3.up; // the disc's own axis (faces the yard)
+            portalSo.FindProperty("spinSpeed").floatValue = 30f;
+            portalSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // The player starts (and spends every day) in the workshop under the crypt.
+            var spawn = crypt.PlayerSpawn;
+
+            var generator = yard.AddComponent<GraveyardGenerator>();
+            SetRef(generator, "graveRoot", graves);
+            SetRef(generator, "portal", portalGo.transform);
+            SetRef(generator, "playerSpawn", crypt.StairTop); // keep the top of the stairs clear
+            SetRef(generator, "decorRoot", decor);
+            SetRef(generator, "navSurface", surface);
+            SetRef(generator, "summonMaterial", SummonMaterial());
+
+            var player = BuildPlayer(spawn.position, out var motor, out var verbs, out var carry);
+
+            var systems = new GameObject("Systems");
+            var session = systems.AddComponent<GameSession>();
+            SetRef(session, "config", config);
+            var minions = systems.AddComponent<MinionSpawner>();
+            SetRef(minions, "portal", portalGo.transform);
+            // Loaded after NewScene: handles from before it get unloaded.
+            var minionPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Prefabs/Game/PF_Minion.prefab");
+            if (minionPrefab != null) SetRef(minions, "prefab", minionPrefab.GetComponent<MinionBrain>());
+            var nightCtl = systems.AddComponent<NightController>();
+            SetRef(nightCtl, "generator", generator);
+            SetRef(nightCtl, "minions", minions);
+            SetRef(nightCtl, "player", motor);
+            SetRef(nightCtl, "playerSpawn", spawn);
+            SetRef(nightCtl, "surfaceZone", crypt.SurfaceZone);
+            SetRef(nightCtl, "workshopZone", crypt.WorkshopZone);
+            SetRef(nightCtl, "shopZone", crypt.ShopZone);
+            var lightsSo = new SerializedObject(nightCtl);
+            var wl = lightsSo.FindProperty("workshopLights");
+            wl.arraySize = 1;
+            wl.GetArrayElementAtIndex(0).objectReferenceValue = crypt.WorkshopLight;
+            var sl = lightsSo.FindProperty("surfaceLights");
+            sl.arraySize = 1;
+            sl.GetArrayElementAtIndex(0).objectReferenceValue = portalLight;
+            lightsSo.ApplyModifiedPropertiesWithoutUndo();
+            var hud = systems.AddComponent<GreyboxHud>();
+            SetRef(hud, "night", nightCtl);
+            SetRef(hud, "verbs", verbs);
+            SetRef(hud, "playerCarry", carry);
+
+            var cam = player.GetComponentInChildren<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = fogColor;
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            Debug.Log("[Graveyard Shift] Greybox scene built at " + ScenePath);
+        }
+
+        static GameObject BuildPlayer(Vector3 position, out FirstPersonMotor motor, out PlayerVerbs verbs, out CarryStack carry)
+        {
+            var player = new GameObject("Player");
+            player.transform.position = position;
+            var cc = player.AddComponent<CharacterController>();
+            cc.height = 1.8f;
+            cc.radius = 0.35f;
+            cc.center = new Vector3(0f, 0.9f, 0f);
+            cc.stepOffset = 0.4f;
+
+            var pivot = new GameObject("CameraPivot");
+            pivot.transform.SetParent(player.transform, false);
+            pivot.transform.localPosition = new Vector3(0f, 1.6f, 0f);
+            var cam = pivot.AddComponent<Camera>();
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 120f;
+            pivot.tag = "MainCamera";
+            pivot.AddComponent<AudioListener>();
+
+            // Player lantern: realtime light #2 of 2. Warm, short range — mood, not necessity.
+            var lantern = new GameObject("Lantern").AddComponent<Light>();
+            lantern.transform.SetParent(pivot.transform, false);
+            // Held off-hand (left, above) so it doesn't blow out the carry stack on the right.
+            lantern.transform.localPosition = new Vector3(-0.35f, 0.1f, 0.15f);
+            lantern.type = LightType.Point;
+            lantern.color = new Color(1f, 0.7f, 0.35f);
+            lantern.range = 9f;
+            lantern.intensity = 1.6f;
+            lantern.shadows = LightShadows.None;
+
+            var anchor = new GameObject("StackAnchor").transform;
+            anchor.SetParent(pivot.transform, false);
+            anchor.localPosition = ViewModelSetup.StackAnchor; // centre, between the hands
+
+            // First-person arms (ViewModelSetup): the lantern hangs from the left glove, the right glove holds
+            // the current digging tool. The realtime light stays where it was tuned (above-left) so it
+            // doesn't blow out the stack.
+            var vm = ViewModelSetup.Build(pivot.transform);
+
+            motor = player.AddComponent<FirstPersonMotor>();
+            SetRef(motor, "cameraPivot", pivot.transform);
+            SetRef(motor, "cam", cam);
+
+            verbs = player.AddComponent<PlayerVerbs>();
+            SetRef(verbs, "cam", cam);
+
+            carry = player.AddComponent<CarryStack>();
+            SetRef(carry, "stackAnchor", anchor);
+            // Loot pops ~1–1.6 m from the grave; the player stands ~2 m back to dig. A generous
+            // pickup radius means "dig, take a step, it's yours" instead of hunting for bones.
+            var carrySo = new SerializedObject(carry);
+            carrySo.FindProperty("collectRadius").floatValue = 2.4f;
+            carrySo.FindProperty("carriedScale").floatValue = 0.55f;
+            carrySo.ApplyModifiedPropertiesWithoutUndo();
+
+            SetRef(vm, "verbs", verbs);
+
+            var input = player.AddComponent<PlayerInputAdapter>();
+            SetRef(input, "actions", AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath));
+            SetRef(input, "motor", motor);
+            SetRef(input, "verbs", verbs);
+            return player;
+        }
+
+        /// <summary>
+        /// The ground: four slabs around the hole the crypt stairs go down through, reaching 10 m past
+        /// every wall so the edges never show void. Slabs (not a plane) so they also roof the workshop.
+        /// </summary>
+        static void BuildGround(Transform yard, float w, float l)
+        {
+            var root = new GameObject("Ground").transform;
+            root.SetParent(yard, false);
+            var toonGround = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/M_Toon_Ground.mat");
+            if (toonGround != null && toonGround.HasProperty("_OutlineWidth"))
+            {
+                toonGround.SetFloat("_OutlineWidth", 0f); // slab edges would otherwise draw seam lines across the yard
+                EditorUtility.SetDirty(toonGround);
+            }
+            float x0 = -w * 0.5f - 10f, x1 = w * 0.5f + 10f, z0 = -l * 0.5f - 10f, z1 = l * 0.5f + 10f;
+            float hx = CryptWorkshop.PitHalfWidth, hz0 = CryptWorkshop.CryptFrontZ(l * 0.5f), hz1 = CryptWorkshop.StairTopZ(l * 0.5f);
+            void Slab(string name, float ax, float bx, float az, float bz)
+            {
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                g.name = name;
+                g.transform.SetParent(root, false);
+                g.transform.localPosition = new Vector3((ax + bx) * 0.5f, -0.05f, (az + bz) * 0.5f);
+                g.transform.localScale = new Vector3(bx - ax, 0.1f, bz - az);
+                if (toonGround != null) g.GetComponent<Renderer>().sharedMaterial = toonGround;
+                else SetColor(g, new Color(0.16f, 0.22f, 0.14f));
+            }
+            Slab("GroundNorth", x0, x1, hz1, z1);
+            Slab("GroundSouth", x0, x1, z0, hz0);
+            Slab("GroundWest", x0, -hx, hz0, hz1);
+            Slab("GroundEast", hx, x1, hz0, hz1);
+        }
+
+        /// <summary>
+        /// Low cemetery wall on three sides, a tall end wall on the north side that holds the portal.
+        /// Children of the yard root, so the NavMesh bakes them as obstacles.
+        /// </summary>
+        static void BuildWalls(Transform yard, float w, float l)
+        {
+            var walls = new GameObject("Walls").transform;
+            walls.SetParent(yard, false);
+            const float t = 0.6f, low = 1.3f, tall = 9f;
+            var stone = new Color(0.3f, 0.29f, 0.36f);
+            float wallZ = l * 0.5f + t * 0.5f;
+            Block("Wall", walls, new Vector3(0f, tall * 0.5f, wallZ), new Vector3(w + t * 2f, tall, t), stone);
+            // Break up the slab: a darker plinth, a coping course on top and buttress piers, so it reads
+            // as a mausoleum wall rather than a box. Piers skip the portal frame in the middle.
+            var plinth = new Color(0.22f, 0.21f, 0.27f);
+            var coping = new Color(0.38f, 0.36f, 0.44f);
+            Block("WallPlinth", walls, new Vector3(0f, 0.45f, wallZ - 0.2f), new Vector3(w + t * 2f, 0.9f, t + 0.4f), plinth);
+            Block("WallCoping", walls, new Vector3(0f, tall + 0.2f, wallZ), new Vector3(w + t * 2f + 0.4f, 0.4f, t + 0.5f), coping);
+            const float pierSpacing = 5f, portalGap = 5.2f;
+            for (float x = -w * 0.5f; x <= w * 0.5f + 0.01f; x += pierSpacing)
+            {
+                if (Mathf.Abs(x) < portalGap) continue;
+                float shade = 0.92f + 0.08f * Mathf.Sin(x * 1.7f); // a little variation per pier
+                Block("WallPier", walls, new Vector3(x, (tall + 0.6f) * 0.5f, wallZ - 0.35f),
+                    new Vector3(1f, tall + 0.6f, t + 0.5f), stone * shade);
+                Block("WallPierCap", walls, new Vector3(x, tall + 0.75f, wallZ - 0.35f),
+                    new Vector3(1.3f, 0.3f, t + 0.8f), coping);
+            }
+            // The three low sides are collision only: the KayKit fence (YardDressing) is what you see.
+            ColliderOnly("WallCollider", walls, new Vector3(0f, low * 0.5f, -l * 0.5f - t * 0.5f), new Vector3(w + t * 2f, low, t));
+            ColliderOnly("WallCollider", walls, new Vector3(-w * 0.5f - t * 0.5f, low * 0.5f, 0f), new Vector3(t, low, l));
+            ColliderOnly("WallCollider", walls, new Vector3(w * 0.5f + t * 0.5f, low * 0.5f, 0f), new Vector3(t, low, l));
+            // Invisible ceiling for the low walls: stop players hopping out (jump height is ~1.2 m).
+            foreach (var side in new[] { (new Vector3(0f, 2.5f, -l * 0.5f - t * 0.5f), new Vector3(w, 3f, t)),
+                                         (new Vector3(-w * 0.5f - t * 0.5f, 2.5f, 0f), new Vector3(t, 3f, l)),
+                                         (new Vector3(w * 0.5f + t * 0.5f, 2.5f, 0f), new Vector3(t, 3f, l)) })
+            {
+                var blocker = new GameObject("WallBlocker");
+                blocker.transform.SetParent(walls, false);
+                blocker.transform.localPosition = side.Item1;
+                blocker.AddComponent<BoxCollider>().size = side.Item2;
+            }
+        }
+
+        static void ColliderOnly(string name, Transform parent, Vector3 localPos, Vector3 size)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.AddComponent<BoxCollider>().size = size;
+        }
+
+        internal static GameObject Block(string name, Transform parent, Vector3 localPos, Vector3 scale, Color color)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = scale;
+            SetColor(go, color);
+            return go;
+        }
+
+        // ───────────────────────────── Helpers ─────────────────────────────
+
+        static void SetRef(Object target, string field, Object value)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            if (prop == null)
+            {
+                Debug.LogError($"[GreyboxSetup] {target.GetType().Name} has no serialized field '{field}'");
+                return;
+            }
+            prop.objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        internal static void SetColor(GameObject go, Color color, Color? emission = null)
+        {
+            const string folder = "Assets/_Game/Art/Materials/Greybox";
+            EnsureFolder(folder);
+            var r = go.GetComponent<Renderer>();
+            var path = $"{folder}/M_Greybox_{go.name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(r.sharedMaterial);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
+            mat.color = color;
+            if (emission.HasValue)
+            {
+                mat.EnableKeyword("_EMISSION");
+                mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                mat.SetColor("_EmissionColor", emission.Value);
+            }
+            EditorUtility.SetDirty(mat);
+            r.sharedMaterial = mat;
+        }
+
+        static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            var parent = Path.GetDirectoryName(path)?.Replace('\\', '/');
+            if (!string.IsNullOrEmpty(parent)) EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
+        }
+    }
+}

@@ -1,0 +1,7 @@
+id = "grave-a-dug"
+name = "SM_Grave_A_Dug"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 1.17

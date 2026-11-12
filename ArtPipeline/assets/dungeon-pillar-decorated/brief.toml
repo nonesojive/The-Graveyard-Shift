@@ -1,0 +1,7 @@
+id = "dungeon-pillar-decorated"
+name = "SM_Dungeon_Pillar"
+class = "prop_large"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 4.4
