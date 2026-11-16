@@ -1,0 +1,55 @@
+using UnityEngine;
+
+namespace GraveyardShift.Gameplay
+{
+    /// <summary>What a thing in the world is made of, which decides the tool that works on it.</summary>
+    public enum WorkKind
+    {
+        Grave = 0,  // dig
+        Wood = 1,   // trees, wooden crosses
+        Metal = 2,  // ore, iron (pickaxe, later)
+    }
+
+    /// <summary>What the player has in hand. Append only.</summary>
+    public enum Equip
+    {
+        Hands = 0,   // works on everything, slowly
+        Digger = 1,  // garden spade / wooden shovel / iron shovel: graves only
+        Axe = 2,     // wood only (not in the game yet)
+        Pick = 3,    // metal only (not in the game yet)
+    }
+
+    /// <summary>Anything the player can hold the work button on: graves and breakables.</summary>
+    public interface IWorkTarget
+    {
+        WorkKind Kind { get; }
+        string Label { get; }
+        float Progress { get; }
+        bool IsWorkable { get; }
+        Transform transform { get; }
+        /// <returns>True on the call that finishes it.</returns>
+        bool ApplyWork(float seconds, float speed);
+    }
+
+    /// <summary>The owner's rule (2026-11-11): each tool works on one kind of thing; bare hands work on everything.</summary>
+    public static class ToolRules
+    {
+        public static bool CanWork(Equip tool, WorkKind kind) => tool switch
+        {
+            Equip.Hands => true,
+            Equip.Digger => kind == WorkKind.Grave,
+            Equip.Axe => kind == WorkKind.Wood,
+            Equip.Pick => kind == WorkKind.Metal,
+            _ => false,
+        };
+
+        /// <summary>The proper tool for a kind of target, for HUD hints.</summary>
+        public static Equip ToolFor(WorkKind kind) => kind switch
+        {
+            WorkKind.Grave => Equip.Digger,
+            WorkKind.Wood => Equip.Axe,
+            WorkKind.Metal => Equip.Pick,
+            _ => Equip.Hands,
+        };
+    }
+}

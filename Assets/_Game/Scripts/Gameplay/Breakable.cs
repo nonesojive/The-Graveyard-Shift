@@ -1,0 +1,103 @@
+using System;
+using System.Collections.Generic;
+using GraveyardShift.Data;
+using GraveyardShift.Gameplay.Progression;
+using UnityEngine;
+
+namespace GraveyardShift.Gameplay
+{
+    /// <summary>
+    /// Something you break for resources by holding the work button on it: dead trees and the wooden crosses
+    /// on shallow graves (wood), later ore (metal). It wobbles as you hit it, then shrinks away and spills its
+    /// drops as loot. Bare hands work on anything; otherwise the tool must match (ToolRules).
+    /// Trees are scene decor and stay broken for the run (they come back with land expansions, later);
+    /// grave crosses come back every night because the graves are new every night.
+    /// </summary>
+    public sealed class Breakable : MonoBehaviour, IWorkTarget
+    {
+        [SerializeField] WorkKind kind = WorkKind.Wood;
+        [SerializeField] string label = "Dead Tree";
+        [Tooltip("Seconds of work at speed 1 (bare hands are 0.5).")]
+        [SerializeField, Min(0f)] float work = 5f;
+        [SerializeField] LootDef[] drops = Array.Empty<LootDef>();
+
+        public static event Action<Breakable> Broke;
+
+        const float BreakTime = 0.3f;
+
+        public WorkKind Kind => kind;
+        public string Label => label;
+        public float Progress { get; private set; }
+        public bool Broken { get; private set; }
+        public bool IsWorkable => !Broken && work > 0f && drops != null && drops.Length > 0 && isActiveAndEnabled;
+        public IReadOnlyList<LootDef> Drops => drops;
+        public float Work => work;
+
+        Vector3 _scale;
+        float _wobble, _breakT = -1f;
+
+        void Awake() => _scale = transform.localScale;
+
+        /// <summary>Set up from data (grave crosses read theirs from the GraveTypeDef).</summary>
+        public void Configure(string displayName, WorkKind workKind, float seconds, params LootDef[] lootDrops)
+        {
+            label = displayName;
+            kind = workKind;
+            work = seconds;
+            drops = lootDrops ?? Array.Empty<LootDef>();
+            Progress = 0f;
+            Broken = false;
+        }
+
+        public bool ApplyWork(float seconds, float speed)
+        {
+            if (!IsWorkable || seconds <= 0f || speed <= 0f) return false;
+            Progress = Mathf.Min(1f, Progress + seconds * speed / work);
+            _wobble = 1f;
+            if (Progress < 1f) return false;
+            Break();
+            return true;
+        }
+
+        void Break()
+        {
+            Broken = true;
+            foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
+            var from = transform.position + Vector3.up * 0.6f;
+            for (int i = 0; i < drops.Length; i++)
+            {
+                if (drops[i] == null) continue;
+                // Spread the drops around it (a golden-angle spiral; cosmetic, so no RNG stream needed).
+                float angle = i * 2.39996f + transform.position.x;
+                float dist = 0.9f + 0.25f * i;
+                var landing = transform.position + new Vector3(Mathf.Cos(angle) * dist, 0.2f, Mathf.Sin(angle) * dist);
+                LootPickup.Spawn(new LootItem(drops[i]), from, landing);
+            }
+            _breakT = 0f;
+            Broke?.Invoke(this);
+        }
+
+        void Update()
+        {
+            if (_breakT >= 0f)
+            {
+                _breakT += Time.deltaTime / BreakTime;
+                transform.localScale = _scale * Mathf.Max(0f, 1f - _breakT);
+                if (_breakT >= 1f)
+                {
+                    _breakT = -1f;
+                    gameObject.SetActive(false);
+                }
+                return;
+            }
+            if (_wobble <= 0f) return;
+            // A shake on every hit sells the punch.
+            _wobble = Mathf.MoveTowards(_wobble, 0f, Time.deltaTime * 5f);
+            float w = Mathf.Sin(Time.time * 45f) * 0.05f * _wobble;
+            transform.localScale = new Vector3(_scale.x * (1f + w), _scale.y * (1f - w), _scale.z * (1f + w));
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => Broke = null;
+    }
+}

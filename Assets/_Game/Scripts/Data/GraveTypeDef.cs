@@ -36,6 +36,12 @@ namespace GraveyardShift.Data
         [Range(0f, 1f)] public float goodsPityStep = 0.03f;
         public LootEntry[] goodsTable = Array.Empty<LootEntry>();
 
+        [Header("Breakable marker (the wooden cross on shallow graves)")]
+        [Tooltip("What breaking the marker drops. Empty = the marker can't be broken.")]
+        public LootDef markerLoot;
+        [Tooltip("Seconds of work to break it at speed 1 (bare hands are 0.5).")]
+        [Min(0f)] public float markerWork;
+
         [Tooltip("Optional model. If empty a greybox headstone + mound is built.")]
         public GameObject prefab;
         public Color greyboxColor = new(0.55f, 0.55f, 0.6f);

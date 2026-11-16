@@ -47,6 +47,13 @@ namespace GraveyardShift.Gameplay
         [Tooltip("In front of the Necromancer's counter. The shop opens from here during the day.")]
         [SerializeField] Zone shopZone;
 
+        [Header("The mailman")]
+        [Tooltip("Summoned at the stair foot after every shift with the newsletter. Without one, the report just opens.")]
+        [SerializeField] Mailman mailmanPrefab;
+        [SerializeField] Transform mailmanSpot;
+        [Tooltip("The Necromancer's green magic for his arrival and exit (the graves' summon material).")]
+        [SerializeField] Material summonMaterial;
+
         [Header("Lights")]
         [Tooltip("Only on while the player is underground (keeps the WebGL realtime light count down).")]
         [SerializeField] Light[] workshopLights = Array.Empty<Light>();
@@ -57,14 +64,23 @@ namespace GraveyardShift.Gameplay
         [SerializeField] bool autoStart = true;
 
         public NightReport LastReport { get; private set; }
+        /// <summary>Tonight's "Daily Grind" newsletter (the shift report and messages from the Necromancer and HR).</summary>
+        public NewsletterIssue LastIssue { get; private set; }
         public event Action<NightReport> ReportReady;
+        /// <summary>The newsletter is open on screen (input is gated while it is).</summary>
+        public bool ReportOpen { get; private set; }
+        /// <summary>After the shift, the mailman is waiting and the player is close enough to take the report.</summary>
+        public bool CanTakeReport => S != null && S.Clock.Phase == NightPhase.Report && !ReportOpen &&
+                                     _mailman != null && player != null && _mailman.InReach(player.transform.position);
+        public bool MailmanWaiting => S != null && S.Clock.Phase == NightPhase.Report && !ReportOpen && _mailman != null;
 
         /// <summary>The player is at the Necromancer's counter during the day.</summary>
         public bool CanShop => S != null && S.Clock.Phase == NightPhase.Day && InZone(shopZone);
         public bool PlayerUnderground => player != null && player.transform.position.y < undergroundBelowY;
 
-        int _gravesOpened, _itemsDeposited;
+        int _gravesOpened, _itemsDeposited, _treesFelled, _minionsLastNight;
         bool? _lightsUnderground;
+        Mailman _mailman;
 
         static GameSession S => GameSession.Current;
 
@@ -72,12 +88,14 @@ namespace GraveyardShift.Gameplay
         {
             Grave.Opened += OnGraveOpened;
             Portal.Deposited += OnDeposited;
+            Breakable.Broke += OnBroke;
         }
 
         void OnDisable()
         {
             Grave.Opened -= OnGraveOpened;
             Portal.Deposited -= OnDeposited;
+            Breakable.Broke -= OnBroke;
             if (S != null && S.Clock != null) S.Clock.PhaseChanged -= OnPhaseChanged;
         }
 
@@ -112,6 +130,7 @@ namespace GraveyardShift.Gameplay
             s.Wallet.BeginNight();
             _gravesOpened = 0;
             _itemsDeposited = 0;
+            _treesFelled = 0;
 
             generator.Generate(s.Config, s.Stats, s.NightRng);
             if (minions != null) minions.Respawn(s.NightRng.Minions);
@@ -131,7 +150,45 @@ namespace GraveyardShift.Gameplay
 
             s.Clock.EndNight();
             LastReport = new NightReport(s.Clock.NightIndex, s.Wallet.EarnedThisNight, _gravesOpened, _itemsDeposited, lost);
+            int staff = s.Stats.GetInt(StatId.MinionDiggers) + s.Stats.GetInt(StatId.MinionHaulers);
+            LastIssue = NewsletterWriter.Write(new NewsletterContext
+            {
+                Report = LastReport, Minions = staff, MinionsLastNight = _minionsLastNight,
+                TreesFelled = _treesFelled, Holding = s.Wallet.Current,
+            }, s.NightRng.Events);
+            _minionsLastNight = staff;
             ReportReady?.Invoke(LastReport);
+
+            // The mailman is summoned in at the stair foot with the paper; without one, it just opens.
+            if (mailmanPrefab != null && mailmanSpot != null)
+            {
+                _mailman = Instantiate(mailmanPrefab, mailmanSpot.position, mailmanSpot.rotation);
+                if (player != null) _mailman.Watch(player.transform);
+                if (summonMaterial != null) GraveSummon.Appear(_mailman.gameObject, summonMaterial, 0.15f);
+            }
+            else ReportOpen = true;
+        }
+
+        /// <summary>Take the newsletter from the mailman (the player is within reach).</summary>
+        public bool TakeReport()
+        {
+            if (!CanTakeReport) return false;
+            ReportOpen = true;
+            return true;
+        }
+
+        /// <summary>Done reading: the mailman portals away and the day begins.</summary>
+        public void CloseReport()
+        {
+            if (!ReportOpen) return;
+            ReportOpen = false;
+            if (_mailman != null)
+            {
+                if (summonMaterial != null) GraveSummon.Banish(_mailman.gameObject, summonMaterial, 0.1f);
+                else Destroy(_mailman.gameObject);
+                _mailman = null;
+            }
+            ContinueToDay();
         }
 
         public void ContinueToDay()
@@ -157,6 +214,10 @@ namespace GraveyardShift.Gameplay
         }
 
         void OnGraveOpened(Grave _) => _gravesOpened++;
+        void OnBroke(Breakable b)
+        {
+            if (b.GetComponentInParent<Grave>() == null) _treesFelled++; // grave crosses don't count as trees
+        }
         void OnDeposited(ResourceSet _, int count, CarryStack __) => _itemsDeposited += count;
     }
 }

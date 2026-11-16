@@ -366,6 +366,7 @@ MonoBehaviour:
   hideWhenDug:
   - {fileID: 3993069588320328493}
   - {fileID: 8502804404685927698}
+  marker: {fileID: 0}
 --- !u!1 &5827554094297826735
 GameObject:
   m_ObjectHideFlags: 0

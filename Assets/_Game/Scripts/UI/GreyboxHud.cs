@@ -22,8 +22,9 @@ namespace GraveyardShift.UI
 
         bool _paused;
         bool _shopOpen;
+        Vector2 _paperScroll;
         Vector2 _shopScroll;
-        GUIStyle _big, _label, _box;
+        GUIStyle _big, _label, _box, _paperTitle, _paperEdition, _paperHeading, _paperBody;
         string _toast;
         float _toastTimer;
 
@@ -44,21 +45,26 @@ namespace GraveyardShift.UI
             var phase = s != null && s.Clock != null ? s.Clock.Phase : NightPhase.Idle;
             if (phase != NightPhase.Day) _shopOpen = false;
 
+            bool reading = night != null && night.ReportOpen;
             if (kb != null && kb.escapeKey.wasPressedThisFrame)
             {
-                if (_shopOpen) _shopOpen = false;
+                if (reading) night.CloseReport();
+                else if (_shopOpen) _shopOpen = false;
                 else _paused = !_paused;
             }
-            // The shop is the Necromancer's counter in the workshop: walk up to it and press E.
-            if (kb != null && kb.eKey.wasPressedThisFrame && !_paused)
+            // E talks to whoever is in front of you: the mailman with your newsletter after a shift, the
+            // Necromancer at his counter during the day.
+            else if (kb != null && kb.eKey.wasPressedThisFrame && !_paused)
             {
-                if (_shopOpen) _shopOpen = false;
+                if (reading) night.CloseReport();
+                else if (night != null && night.CanTakeReport) { night.TakeReport(); _paperScroll = Vector2.zero; }
+                else if (_shopOpen) _shopOpen = false;
                 else if (night != null && night.CanShop) _shopOpen = true;
             }
             _toastTimer -= Time.deltaTime;
 
             if (Debug.isDebugBuild && kb != null && s != null && s.Clock != null) HandleDebugKeys(kb, s);
-            InputGate.Blocked = _paused || _shopOpen || phase == NightPhase.Report;
+            InputGate.Blocked = _paused || _shopOpen || (night != null && night.ReportOpen);
             // Browsers (and the editor's Game view after losing focus) only grant pointer lock on a click,
             // so re-request it on any mouse button.
             var mouse = Mouse.current;
@@ -152,36 +158,64 @@ namespace GraveyardShift.UI
                 var bar = new Rect(w * 0.5f - 100, h * 0.5f + 24, 200, 14);
                 GUI.Box(bar, GUIContent.none);
                 GUI.Box(new Rect(bar.x, bar.y, bar.width * target.Progress, bar.height), GUIContent.none, _box);
-                GUI.Label(new Rect(bar.x, bar.y + 16, 300, 24), $"{target.Type.displayName}  — hold LMB to dig", _label);
+                string verb = target.Kind == WorkKind.Grave ? "dig" : "break it";
+                var proper = ToolRules.ToolFor(target.Kind);
+                string hint = verbs.WrongTool
+                    ? "needs bare hands (1)" + (verbs.Has(proper) ? $" or your {SlotName(s, proper)}" : "")
+                    : $"hold LMB to {verb}";
+                GUI.Label(new Rect(bar.x - 60, bar.y + 16, 420, 24), $"{target.Label}  — {hint}", _label);
             }
+            DrawSlots(s, w, h);
 
             if (overtime)
                 GUI.Label(new Rect(16, 102, 520, 50), "The graves have closed. Haul what's left to the portal,\nthen head back down the crypt stairs to clock off.", _label);
 
             if (_paused) return;
             if (_toastTimer > 0f) GUI.Label(new Rect(w * 0.5f - 150, h * 0.3f, 300, 40), _toast, _big);
-            GUI.Label(new Rect(16, h - 30, 700, 24), "WASD move · Shift sprint · Space jump · LMB dig · Crypt stairs: end the night · Esc settings", _label);
+            GUI.Label(new Rect(16, h - 30, 960, 24), "WASD move · Shift sprint · Space jump · LMB dig / punch · 1-2 or wheel: switch tool · Crypt stairs: end the night · Esc settings", _label);
         }
 
+        /// <summary>
+        /// After a shift: the mailman waits at the stair foot until you take the newsletter (E), then it opens
+        /// as "The Daily Grind", Necromancer Industries' internal newsletter.
+        /// </summary>
         void DrawReport(GameSession s, float w, float h)
         {
-            var r = night.LastReport;
-            var rect = new Rect(w * 0.5f - 220, h * 0.5f - 170, 440, 340);
+            if (night == null) return;
+            if (!night.ReportOpen)
+            {
+                GUI.Label(new Rect(16, 12, 600, 40), $"Clocked off — Night {night.LastReport.Night}", _big);
+                GUI.Label(new Rect(16, 50, 600, 30), Purse(s), _label);
+                GUI.Label(new Rect(w * 0.5f - 6, h * 0.5f - 14, 20, 30), "+", _big);
+                if (_paused) return;
+                string hint = night.CanTakeReport
+                    ? "E — take your shift report from the postman"
+                    : "The postman is waiting at the foot of the stairs with your shift report";
+                GUI.Label(new Rect(w * 0.5f - 260, h * 0.5f + 30, 520, 30), hint, _label);
+                return;
+            }
+
+            var issue = night.LastIssue;
+            var rect = new Rect(w * 0.5f - 300, 30, 600, h - 60);
             GUILayout.BeginArea(rect, GUI.skin.window);
-            GUILayout.Label($"Clocked off — Shift Report, Night {r.Night}", _big);
-            GUILayout.Space(8);
-            GUILayout.Label($"Graves opened: {r.GravesOpened}", _label);
-            GUILayout.Label($"Items deposited: {r.ItemsDeposited}", _label);
-            GUILayout.Label($"Items dropped on the stairs: {r.ItemsLost}", _label);
-            GUILayout.Label($"Earned: {r.Earned.ToGainString()}", _label);
-            GUILayout.Label($"Now holding: {Purse(s)}", _label);
+            GUILayout.Label($"<size=34><b>{issue?.Masthead}</b></size>", _paperTitle);
+            GUILayout.Label($"<i>{issue?.Edition}</i>", _paperEdition);
+            GUILayout.Space(6);
+            _paperScroll = GUILayout.BeginScrollView(_paperScroll);
+            if (issue != null)
+                foreach (var section in issue.Sections)
+                {
+                    GUILayout.Label($"<b>{section.Heading.ToUpperInvariant()}</b>", _paperHeading);
+                    GUILayout.Label(section.Body, _paperBody);
+                    GUILayout.Space(8);
+                }
             if (s.HasWon)
             {
-                GUILayout.Space(8);
-                GUILayout.Label("The Necromancer's army rises.\nCongratulations on your promotion. You are now also dead.", _label);
+                GUILayout.Label("<b>SPECIAL ANNOUNCEMENT</b>", _paperHeading);
+                GUILayout.Label("The Necromancer's army rises. Congratulations on your promotion. You are now also dead.", _paperBody);
             }
-            GUILayout.FlexibleSpace();
-            if (GUILayout.Button("Continue", GUILayout.Height(36))) night.ContinueToDay();
+            GUILayout.EndScrollView();
+            if (GUILayout.Button("File it away (E)", GUILayout.Height(36))) night.CloseReport();
             GUILayout.EndArea();
         }
 
@@ -229,6 +263,30 @@ namespace GraveyardShift.UI
             GUILayout.EndArea();
         }
 
+        /// <summary>Tool slots along the bottom: what you can switch to, the one in hand highlighted.</summary>
+        void DrawSlots(GameSession s, float w, float h)
+        {
+            if (verbs == null) return;
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < 4; i++)
+            {
+                var tool = (Equip)i;
+                if (!verbs.Has(tool)) continue;
+                string name = SlotName(s, tool);
+                sb.Append(verbs.Equipped == tool ? $"<b>[{i + 1}] {name}</b>    " : $"<color=#9a9a9a>[{i + 1}] {name}</color>    ");
+            }
+            GUI.Label(new Rect(w * 0.5f - 220, h - 64, 440, 26), sb.ToString(), _label);
+        }
+
+        static string SlotName(GameSession s, Equip tool) => tool switch
+        {
+            Equip.Hands => "Hands",
+            Equip.Digger => s.Stats.GetInt(Core.Stats.StatId.ToolTier) switch { 1 => "Garden Spade", 2 => "Wooden Shovel", _ => "Iron Shovel" },
+            Equip.Axe => "Axe",
+            Equip.Pick => "Pickaxe",
+            _ => tool.ToString(),
+        };
+
         static string Purse(GameSession s) =>
             $"Power  {NumberFormat.Short(s.Wallet.Get(Resource.Power))}     Metal  {NumberFormat.Short(s.Wallet.Get(Resource.Metal))}     Wood  {NumberFormat.Short(s.Wallet.Get(Resource.Wood))}";
 
@@ -254,6 +312,14 @@ namespace GraveyardShift.UI
             _big.normal.textColor = new Color(0.95f, 0.92f, 0.8f);
             _label = new GUIStyle(GUI.skin.label) { fontSize = 16, richText = true, wordWrap = true };
             _label.normal.textColor = new Color(0.9f, 0.9f, 0.9f);
+            _paperTitle = new GUIStyle(GUI.skin.label) { richText = true, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            _paperTitle.normal.textColor = new Color(0.95f, 0.9f, 0.75f);
+            _paperEdition = new GUIStyle(GUI.skin.label) { richText = true, alignment = TextAnchor.MiddleCenter, fontSize = 13 };
+            _paperEdition.normal.textColor = new Color(0.75f, 0.72f, 0.62f);
+            _paperHeading = new GUIStyle(GUI.skin.label) { richText = true, fontSize = 15 };
+            _paperHeading.normal.textColor = new Color(0.55f, 0.95f, 0.6f);
+            _paperBody = new GUIStyle(GUI.skin.label) { richText = true, wordWrap = true, fontSize = 15 };
+            _paperBody.normal.textColor = new Color(0.9f, 0.9f, 0.88f);
             _box = new GUIStyle(GUI.skin.box);
             var tex = new Texture2D(1, 1);
             tex.SetPixel(0, 0, new Color(0.55f, 0.9f, 0.45f));

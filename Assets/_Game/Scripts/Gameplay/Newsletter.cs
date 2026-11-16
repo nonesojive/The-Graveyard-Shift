@@ -1,0 +1,147 @@
+using System.Collections.Generic;
+using GraveyardShift.Core.Economy;
+using GraveyardShift.Core.Rng;
+
+namespace GraveyardShift.Gameplay
+{
+    /// <summary>Everything the newsletter can talk about after a shift.</summary>
+    public struct NewsletterContext
+    {
+        public NightReport Report;
+        public int Minions;            // skeletons on staff tonight
+        public int MinionsLastNight;   // to welcome new hires
+        public int TreesFelled;        // tonight
+        public ResourceSet Holding;    // what you hold after the shift
+    }
+
+    public struct NewsletterSection
+    {
+        public string Heading;
+        public string Body;
+        public NewsletterSection(string heading, string body) { Heading = heading; Body = body; }
+    }
+
+    public sealed class NewsletterIssue
+    {
+        public string Masthead;
+        public string Edition;
+        public readonly List<NewsletterSection> Sections = new();
+    }
+
+    /// <summary>
+    /// "The Daily Grind", Necromancer Industries' internal newsletter, handed to you by the mailman at the
+    /// bottom of the crypt stairs after every shift. The shift report plus tongue-in-cheek messages from the
+    /// Necromancer and HR about the free trial you signed up for at some point. Things that happened tonight
+    /// (items dropped on the stairs, a new skeleton hire, felled trees, an empty night) get their own
+    /// messages first; otherwise the copy is picked from pools with the night's Events stream, so a seed
+    /// always prints the same paper.
+    /// </summary>
+    public static class NewsletterWriter
+    {
+        public static NewsletterIssue Write(in NewsletterContext c, RngStream rng)
+        {
+            var r = c.Report;
+            var issue = new NewsletterIssue
+            {
+                Masthead = "THE DAILY GRIND",
+                Edition = $"Necromancer Industries · Internal Newsletter · Shift #{r.Night}",
+            };
+
+            issue.Sections.Add(new NewsletterSection("Shift Summary",
+                $"Graves opened: {r.GravesOpened}\n" +
+                $"Items delivered to the portal: {r.ItemsDeposited}\n" +
+                $"Earned: {r.Earned.ToGainString()}\n" +
+                (r.ItemsLost > 0 ? $"Dropped on the stairs: {r.ItemsLost}\n" : "") +
+                $"In your pockets: {NumberFormat.Short(c.Holding.power)} Power, {NumberFormat.Short(c.Holding.metal)} Metal, {NumberFormat.Short(c.Holding.wood)} Wood"));
+
+            issue.Sections.Add(new NewsletterSection("Your Free Trial", Pick(TrialStatus, rng)));
+            issue.Sections.Add(new NewsletterSection("A Word From The Necromancer", NecromancerMessage(c, rng)));
+            if (rng.Chance(0.6)) issue.Sections.Add(new NewsletterSection("HR Corner", Pick(HrNotices, rng)));
+            issue.Sections.Add(new NewsletterSection("Employee Of The Night", EmployeeOfTheNight(c, rng)));
+            issue.Sections.Add(new NewsletterSection("The Small Print", Pick(SmallPrint, rng)));
+            return issue;
+        }
+
+        /// <summary>What happened tonight gets the Necromancer's attention first.</summary>
+        static string NecromancerMessage(in NewsletterContext c, RngStream rng)
+        {
+            var r = c.Report;
+            if (r.Night == 1)
+                return "Welcome aboard! Your onboarding is complete. Your offboarding is not scheduled. " +
+                       "Remember: every bone you bring me is a bone that isn't lying around doing nothing.";
+            if (c.Minions > c.MinionsLastNight)
+                return c.MinionsLastNight == 0
+                    ? "Please join me in welcoming our newest team member! They come highly recommended by their previous " +
+                      "employer, who is also them. Do not ask about the gap in their CV. It is about four hundred years."
+                    : "Our skeleton crew grows! I am told this is 'a figure of speech'. I am told wrong.";
+            if (r.ItemsDeposited == 0)
+                return "I noticed you delivered nothing tonight. I am not angry. I am simply reviewing your contract. " +
+                       "Out loud. In the dark.";
+            if (r.ItemsLost >= 3)
+                return $"{r.ItemsLost} items left on the stairs. The stairs are not a filing system. " +
+                       "Those remains belonged to someone, and now, legally, they belonged to me.";
+            if (c.TreesFelled > 0)
+                return "Facilities would like to remind staff that the trees were already dead. " +
+                       "Carry on. Bring the wood.";
+            return Pick(NecromancerGeneric, rng);
+        }
+
+        static string EmployeeOfTheNight(in NewsletterContext c, RngStream rng)
+        {
+            if (c.Minions > 0 && rng.Chance(0.5))
+                return "A skeleton! For outstanding commitment to the role (it cannot leave). " +
+                       "Your own nomination has been filed under 'eventually'.";
+            return Pick(EmployeeYou, rng);
+        }
+
+        static string Pick(string[] pool, RngStream rng) => pool[rng.Range(0, pool.Length)];
+
+        static readonly string[] TrialStatus =
+        {
+            "Your complimentary trial of Eternal Employment™ continues! Days remaining: [REDACTED].",
+            "Good news: your free trial has been automatically renewed. Bad news: see 'Good news'.",
+            "Thank you for choosing Necromancer Industries! To cancel your free trial, please visit us in person, during the day, alive.",
+            "Your trial includes unlimited graves, a lantern, and one (1) soul, already collected.",
+            "Reminder: there is no premium tier. You are the premium tier. Congratulations.",
+        };
+
+        static readonly string[] NecromancerGeneric =
+        {
+            "Another fine shift. The portal hums with gratitude, or indigestion. Either way, keep feeding it.",
+            "Some of you have asked when the night ends. The night ends when the timer says. The job does not end.",
+            "I have been asked to 'show more appreciation'. Consider yourself appreciated. That will be all.",
+            "Productivity is up. Morale is unmeasured. We find that keeps both numbers healthy.",
+            "Please stop asking the skeletons for directions. They only know one way, and it is down.",
+            "The portal wishes me to say it is 'peckish'. Please interpret this as a performance target.",
+        };
+
+        static readonly string[] HrNotices =
+        {
+            "Wellness Week is cancelled. Wellness is not a priority for staff who are largely unwell.",
+            "Dental is now included in your benefits. It is the gold teeth. You give them to us.",
+            "Lost property: one (1) femur, left by the crypt stairs. If it's yours, you have bigger problems.",
+            "Mandatory fun is scheduled for midnight. Attendance is mandatory. Fun is not guaranteed.",
+            "Please remember to clock off by walking down the stairs. Clocking off by any other method is called 'dying' and is handled by a different department.",
+            "The suggestion box has been moved to the bottom of an open grave, where we can give it our full attention.",
+            "Reminder: hard hats are not provided. Hard skulls are encouraged.",
+            "Exit interviews are available on request. There is no exit. The interview is very short.",
+        };
+
+        static readonly string[] EmployeeYou =
+        {
+            "You! (You are the only employee.)",
+            "You, again. The committee (the Necromancer) is very impressed with your attendance (mandatory).",
+            "You! Your prize is another shift. Please collect it at the top of the stairs.",
+        };
+
+        static readonly string[] SmallPrint =
+        {
+            "Clause 13(b): 'Free' refers to the trial, not the employee.",
+            "Clause 66.6: This agreement may be terminated by either party. Only one party can terminate.",
+            "Clause 7: The employee agrees that 'overtime' is a state of mind and a state of the timer.",
+            "Clause 21(c): Remains are paid on delivery. Remains dropped on the stairs are paid to the stairs.",
+            "Clause 4: By reading this newsletter you have agreed to receive this newsletter.",
+            "Clause 9: Any resemblance to persons living is purely temporary.",
+        };
+    }
+}

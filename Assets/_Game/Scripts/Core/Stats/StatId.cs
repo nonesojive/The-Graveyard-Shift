@@ -11,7 +11,8 @@ namespace GraveyardShift.Core.Stats
         DigSpeed = 0,
         CarryCapacity = 1,
         MoveSpeed = 2,
-        ToolTier = 3,   // 0 bare hands, 1 garden spade, 2 wooden shovel, 3 iron shovel (what you hold, not how fast)
+        ToolTier = 3,
+        HandSpeed = 4,  // bare-hands work speed on anything (digging, punching wood)   // 0 bare hands, 1 garden spade, 2 wooden shovel, 3 iron shovel (what you hold, not how fast)
 
         // Night
         NightLength = 10,

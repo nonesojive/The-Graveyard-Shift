@@ -192,7 +192,7 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>A flat-colour copy of the palette toon material (white base map, tinted).</summary>
-        static Material Tint(string name, Color color)
+        internal static Material Tint(string name, Color color)
         {
             string path = $"{MatDir}/{name}.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);

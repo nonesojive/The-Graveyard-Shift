@@ -5,18 +5,28 @@ using UnityEngine;
 namespace GraveyardShift.Gameplay.Player
 {
     /// <summary>
-    /// The player's action seam. Input, tests and debug tools all call these verbs —
-    /// gameplay logic never reads input devices directly.
+    /// The player's action seam. Input, tests and debug tools all call these verbs; gameplay logic never
+    /// reads input devices directly.
+    /// Equip: bare hands (always), the digging tool once bought (graves only), and later an axe (wood) and a
+    /// pickaxe (metal). Work: hold on the target under the crosshair with a tool that can work on it.
     /// </summary>
     public sealed class PlayerVerbs : MonoBehaviour
     {
         [SerializeField] Camera cam;
         [SerializeField] float reach = 2.8f;
-        [SerializeField] LayerMask digMask = ~0;
+        [SerializeField] LayerMask workMask = ~0;
 
-        /// <summary>The grave under the crosshair this frame (null if none / not diggable).</summary>
-        public Grave Target { get; private set; }
-        public bool IsDigging { get; private set; }
+        /// <summary>The workable thing under the crosshair this frame (grave or breakable), or null.</summary>
+        public IWorkTarget Target { get; private set; }
+        public Equip Equipped { get; private set; } = Equip.Hands;
+        /// <summary>True on frames the player is working something (drives the arm animation).</summary>
+        public bool IsWorking { get; private set; }
+        /// <summary>True when the target needs a different tool than the one in hand.</summary>
+        public bool WrongTool => Target != null && !ToolRules.CanWork(Equipped, Target.Kind);
+
+        int _lastToolTier;
+
+        static GameSession S => GameSession.Current;
 
         void Awake()
         {
@@ -25,28 +35,70 @@ namespace GraveyardShift.Gameplay.Player
 
         void Update()
         {
+            // The first digging tool you buy goes straight into your hand.
+            int tier = S != null && S.Stats != null ? S.Stats.GetInt(StatId.ToolTier) : 0;
+            if (tier > 0 && _lastToolTier == 0 && Equipped == Equip.Hands) Equipped = Equip.Digger;
+            _lastToolTier = tier;
             Target = FindTarget();
         }
 
-        void LateUpdate() => IsDigging = false;
+        void LateUpdate() => IsWorking = false;
 
-        /// <summary>Dig the targeted grave for <paramref name="seconds"/>. Returns true if it dug anything.</summary>
-        public bool Dig(float seconds)
+        public bool Has(Equip tool) => tool switch
         {
-            var s = GameSession.Current;
-            if (s == null || s.Clock.Phase != NightPhase.Running) return false;
-            var target = Target != null ? Target : FindTarget();
-            if (target == null) return false;
-            target.ApplyDig(seconds, s.Stats.Get(StatId.DigSpeed));
-            IsDigging = true;
+            Equip.Hands => true,
+            Equip.Digger => S != null && S.Stats != null && S.Stats.GetInt(StatId.ToolTier) > 0,
+            _ => false, // axe and pickaxe aren't in the game yet
+        };
+
+        public void Select(Equip tool)
+        {
+            if (Has(tool)) Equipped = tool;
+        }
+
+        /// <summary>Next / previous owned tool (mouse wheel).</summary>
+        public void Cycle(int direction)
+        {
+            const int count = 4;
+            int i = (int)Equipped;
+            for (int step = 0; step < count; step++)
+            {
+                i = ((i + (direction >= 0 ? 1 : -1)) % count + count) % count;
+                if (Has((Equip)i)) { Equipped = (Equip)i; return; }
+            }
+        }
+
+        /// <summary>Work the target for <paramref name="seconds"/>. Returns true if it did anything.</summary>
+        public bool Work(float seconds)
+        {
+            var s = S;
+            if (s == null || !s.Clock.IsNight) return false;
+            // Fresh raycast: last frame's target may have just broken (or the player moved).
+            var target = Target = FindTarget();
+            if (target == null || !target.IsWorkable || !ToolRules.CanWork(Equipped, target.Kind)) return false;
+            target.ApplyWork(seconds, SpeedFor(Equipped, s.Stats));
+            IsWorking = true;
             return true;
         }
 
-        Grave FindTarget()
+        /// <summary>Kept for tests and older callers: digging is working a grave.</summary>
+        public bool Dig(float seconds) => Work(seconds);
+
+        public static float SpeedFor(Equip tool, StatSheet stats) => tool switch
+        {
+            Equip.Hands => stats.Get(StatId.HandSpeed),
+            Equip.Digger => stats.Get(StatId.DigSpeed),
+            _ => 0f,
+        };
+
+        IWorkTarget FindTarget()
         {
             if (cam == null) return null;
             var ray = new Ray(cam.transform.position, cam.transform.forward);
-            if (!Physics.Raycast(ray, out var hit, reach, digMask, QueryTriggerInteraction.Ignore)) return null;
+            if (!Physics.Raycast(ray, out var hit, reach, workMask, QueryTriggerInteraction.Ignore)) return null;
+            // A cross on a grave is its own target; anything else on a grave is the grave.
+            var b = hit.collider.GetComponentInParent<Breakable>();
+            if (b != null && b.IsWorkable) return b;
             var g = hit.collider.GetComponentInParent<Grave>();
             return g != null && g.IsDiggable ? g : null;
         }

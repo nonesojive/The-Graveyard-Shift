@@ -48,6 +48,9 @@ namespace GraveyardShift.EditorTools
             var oldLantern = Loot("OldLantern", "Old Lantern", LootKind.Goods, 1, 0.3f, new Color(0.6f, 0.55f, 0.45f), (Resource.Metal, 2), (Resource.Wood, 1));
             var shovelGoods = Loot("RustyShovel", "Rusty Shovel", LootKind.Goods, 2, 0.25f, new Color(0.55f, 0.4f, 0.3f), (Resource.Metal, 3), (Resource.Wood, 2));
             var graveLantern = Loot("GraveLantern", "Grave Lantern", LootKind.Goods, 2, 0.4f, new Color(0.35f, 0.35f, 0.4f), (Resource.Metal, 6));
+            // Wood you break out of the yard with bare hands (later an axe): dead trees and grave crosses.
+            var branch = Loot("DeadBranch", "Dead Branch", LootKind.Goods, 1, 0.15f, new Color(0.4f, 0.3f, 0.22f), (Resource.Wood, 2));
+            var splinters = Loot("SplinteredCross", "Splintered Cross", LootKind.Goods, 1, 0.12f, new Color(0.45f, 0.32f, 0.22f), (Resource.Wood, 1));
             var cursed = Loot("CursedTrinket", "Cursed Trinket", LootKind.Goods, 1, 0.25f, new Color(0.6f, 0.3f, 0.9f), (Resource.Power, 15));
             // KayKit goods wave 1 (2026-11-11).
             var coin = Loot("Coin", "Coin", LootKind.Goods, 1, 0.1f, new Color(1f, 0.8f, 0.2f), (Resource.Metal, 2));
@@ -68,6 +71,10 @@ namespace GraveyardShift.EditorTools
                 remains: new[] { (bone, 85f), (partial, 15f) },
                 goodsRolls: 1, goodsChance: 0.08f, pityStep: 0.01f, // ~13% of shallow graves hold anything (pity included)
                 goods: new[] { (coin, 6f), (key, 3f), (tooth, 3f), (cross, 5f), (sign, 3f), (oldLantern, 2f), (hammer, 2f) });
+            // Shallow graves are marked with a wooden cross you can punch apart for a little wood.
+            shallow.markerLoot = splinters;
+            shallow.markerWork = 0.5f; // about a second of punching
+            EditorUtility.SetDirty(shallow);
             var plain = GraveType("Plain", "Plain Grave", 1, 6, 3.5f, new Color(0.62f, 0.62f, 0.66f), new Color(0.3f, 0.5f, 1f),
                 remains: new[] { (bone, 40f), (partial, 40f), (skeleton, 20f) },
                 goodsRolls: 1, goodsChance: 0.30f, pityStep: 0.03f, // ~35%
@@ -94,7 +101,7 @@ namespace GraveyardShift.EditorTools
                 (StatId.PlotCount, StatOp.Add, 4));
             var tier = Upgrade("NewGraveTypes", "Deeper Records", "Unlocks the next grave type.", UpgradeBranch.Graveyard, Resource.Wood, 2, 15, 3f,
                 (StatId.GraveTier, StatOp.Add, 1));
-            var diggers = Upgrade("SkeletonDigger", "Skeleton Digger", "A skeleton that digs and hauls for you.", UpgradeBranch.Minions, Resource.Power, 5, 10, 2.6f,
+            var diggers = Upgrade("SkeletonDigger", "Skeleton Digger", "A skeleton that digs and hauls for you.", UpgradeBranch.Minions, Resource.Power, 5, 7, 2.6f,
                 (StatId.MinionDiggers, StatOp.Add, 1));
             var haulers = Upgrade("SkeletonHauler", "Skeleton Hauler", "A skeleton that ferries loose loot.", UpgradeBranch.Minions, Resource.Power, 5, 40, 2.4f,
                 (StatId.MinionHaulers, StatOp.Add, 1));
@@ -102,11 +109,11 @@ namespace GraveyardShift.EditorTools
                 (StatId.PowerMult_Bones, StatOp.Multiply, 1.5f));
             var pull = Upgrade("PortalPull", "Portal Pull", "+0.75 m deposit radius.", UpgradeBranch.Portal, Resource.Power, 4, 12, 1.9f,
                 (StatId.PortalRadius, StatOp.Add, 0.75f));
-            var night = Upgrade("LongerNight", "Slow Dawn", "+15 s night length.", UpgradeBranch.Night, Resource.Power, 4, 6, 2.2f,
+            var night = Upgrade("LongerNight", "Slow Dawn", "+15 s night length.", UpgradeBranch.Night, Resource.Power, 4, 5, 2.2f,
                 (StatId.NightLength, StatOp.Add, 15));
 
-            // Balance targets (owner, 2026-11-11): something to buy after night 1 (Slow Dawn, 6 Power), and a
-            // helper (Skeleton Digger, 10 Power) or the first tool (Garden Spade, 2 Metal) by the end of night 2.
+            // Balance targets (owner, 2026-11-11): something to buy after night 1 (Slow Dawn, 5 Power), and a
+            // helper (Skeleton Digger, 7 Power) or the first tool (Garden Spade, 2 Metal) by the end of night 2.
             // BalanceTests checks both against the progression sim.
             diggers.prerequisites = System.Array.Empty<UpgradePrerequisite>();
             haulers.prerequisites = new[] { new UpgradePrerequisite { upgrade = diggers, minLevel = 1 } };
@@ -127,6 +134,7 @@ namespace GraveyardShift.EditorTools
             {
                 Base(StatId.DigSpeed, 0.5f), // bare hands
                 Base(StatId.ToolTier, 0f),
+                Base(StatId.HandSpeed, 0.5f), // bare hands, on anything
                 Base(StatId.CarryCapacity, 3f),
                 Base(StatId.MoveSpeed, 4.5f),
                 Base(StatId.NightLength, 60f),
@@ -264,6 +272,7 @@ namespace GraveyardShift.EditorTools
             // Grave / loot wrapper prefabs around the AssetForge KayKit models (needs the forge batch imported).
             YardDressing.BuildGamePrefabs();
             MinionSetup.Build();
+            MailmanSetup.Build();
 
             EnsureFolder("Assets/_Game/Scenes");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -408,6 +417,11 @@ namespace GraveyardShift.EditorTools
             SetRef(nightCtl, "surfaceZone", crypt.SurfaceZone);
             SetRef(nightCtl, "workshopZone", crypt.WorkshopZone);
             SetRef(nightCtl, "shopZone", crypt.ShopZone);
+            // The postman with the shift newsletter (loaded after NewScene, like the minion prefab).
+            var mailman = AssetDatabase.LoadAssetAtPath<GameObject>(MailmanSetup.PrefabPath);
+            if (mailman != null) SetRef(nightCtl, "mailmanPrefab", mailman.GetComponent<Mailman>());
+            SetRef(nightCtl, "mailmanSpot", crypt.MailmanSpot);
+            SetRef(nightCtl, "summonMaterial", SummonMaterial());
             var lightsSo = new SerializedObject(nightCtl);
             var wl = lightsSo.FindProperty("workshopLights");
             wl.arraySize = 1;

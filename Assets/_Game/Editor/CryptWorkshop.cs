@@ -59,6 +59,7 @@ namespace GraveyardShift.EditorTools
             public Transform StairTop;      // kept clear of graves
             public Zone SurfaceZone, WorkshopZone, ShopZone;
             public Light WorkshopLight;
+            public Transform MailmanSpot;   // where the postman waits after a shift
         }
 
         public static Result Build(Transform yard, Transform decor, float hl)
@@ -263,6 +264,11 @@ namespace GraveyardShift.EditorTools
             r.PlayerSpawn.SetParent(shop, false);
             r.PlayerSpawn.localPosition = P(0f, RoomDepth - 2.6f, 0.05f);
             r.PlayerSpawn.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            // The postman waits just inside, off to the side of the doorway, facing the stairs.
+            r.MailmanSpot = new GameObject("MailmanSpot").transform;
+            r.MailmanSpot.SetParent(shop, false);
+            r.MailmanSpot.localPosition = P(1.6f, RoomDepth - 2.0f);
+            r.MailmanSpot.localRotation = Quaternion.identity;
             r.WorkshopZone = MakeZone("StairFootZone", shop, new Vector3(0f, FloorY + 1.2f, footZ - 0.6f), new Vector3(PitHalfWidth * 2.4f, 2.4f, 1.4f));
         }
 

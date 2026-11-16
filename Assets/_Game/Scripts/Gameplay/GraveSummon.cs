@@ -7,6 +7,7 @@ namespace GraveyardShift.Gameplay
     /// disc opens on the ground, a beam rises, and the grave pops up out of it (or shrinks down into it).
     /// Presentation only. While it plays the Grave component is disabled, so the grave can't be dug, targeted
     /// by minions or counted. Graves animate in a wave out from the portal (the delay).
+    /// Works on any object, not just graves: the mailman arrives and leaves the same way.
     /// </summary>
     public sealed class GraveSummon : MonoBehaviour
     {
@@ -26,33 +27,39 @@ namespace GraveyardShift.Gameplay
         float _t, _delay;
 
         /// <summary>Adds the effect to a freshly spawned grave and starts it hidden.</summary>
-        public static GraveSummon Appear(Grave grave, Material magic, float delay)
+        public static GraveSummon Appear(Grave grave, Material magic, float delay) => Appear(grave.gameObject, magic, delay);
+
+        /// <summary>Summons any object in (it starts hidden). A Grave on it is disabled until the effect ends.</summary>
+        public static GraveSummon Appear(GameObject target, Material magic, float delay)
         {
-            var s = grave.gameObject.AddComponent<GraveSummon>();
-            s.Setup(grave, magic);
+            var s = target.AddComponent<GraveSummon>();
+            s.Setup(magic);
             s.Play(Mode.Appear, delay);
             return s;
         }
 
         /// <summary>Plays the banish on a grave and destroys it afterwards.</summary>
-        public static void Banish(Grave grave, Material magic, float delay)
+        public static void Banish(Grave grave, Material magic, float delay) => Banish(grave.gameObject, magic, delay);
+
+        /// <summary>Banishes any object and destroys it afterwards.</summary>
+        public static void Banish(GameObject target, Material magic, float delay)
         {
-            var s = grave.GetComponent<GraveSummon>();
+            var s = target.GetComponent<GraveSummon>();
             if (s == null)
             {
-                s = grave.gameObject.AddComponent<GraveSummon>();
-                s.Setup(grave, magic);
+                s = target.AddComponent<GraveSummon>();
+                s.Setup(magic);
             }
             else if (s._disc == null)
             {
-                s.Setup(grave, magic); // the arrival effect already finished and cleaned up; make a fresh one
+                s.Setup(magic); // the arrival effect already finished and cleaned up; make a fresh one
             }
             s.Play(Mode.Vanish, delay);
         }
 
-        void Setup(Grave grave, Material magic)
+        void Setup(Material magic)
         {
-            _grave = grave;
+            _grave = GetComponent<Grave>();
             _scale = transform.localScale;
             // The effect lives beside the grave (not under it) so scaling the grave doesn't scale the magic.
             var fx = new GameObject("SummonFx").transform;
@@ -92,7 +99,7 @@ namespace GraveyardShift.Gameplay
         public static void Preview(Grave grave, Material magic, float t, bool banish)
         {
             var s = grave.gameObject.AddComponent<GraveSummon>();
-            s.Setup(grave, magic);
+            s.Setup(magic);
             s._mode = banish ? Mode.Vanish : Mode.Appear;
             s._disc.parent.gameObject.SetActive(true);
             s.Pose(Mathf.Clamp01(t));

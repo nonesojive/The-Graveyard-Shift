@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 4
   maxLevel: 4
   costResource: 0
-  baseCost: 6
+  baseCost: 5
   costGrowth: 2.2
   levelNames: []
   prerequisites: []

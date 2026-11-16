@@ -239,6 +239,22 @@ namespace GraveyardShift.Tests
         }
     }
 
+    public class ToolRulesTests
+    {
+        [Test]
+        public void HandsWorkOnEverything_ToolsOnlyOnTheirOwnKind()
+        {
+            foreach (GraveyardShift.Gameplay.WorkKind k in System.Enum.GetValues(typeof(GraveyardShift.Gameplay.WorkKind)))
+                Assert.IsTrue(GraveyardShift.Gameplay.ToolRules.CanWork(GraveyardShift.Gameplay.Equip.Hands, k));
+            Assert.IsTrue(GraveyardShift.Gameplay.ToolRules.CanWork(GraveyardShift.Gameplay.Equip.Digger, GraveyardShift.Gameplay.WorkKind.Grave));
+            Assert.IsFalse(GraveyardShift.Gameplay.ToolRules.CanWork(GraveyardShift.Gameplay.Equip.Digger, GraveyardShift.Gameplay.WorkKind.Wood));
+            Assert.IsTrue(GraveyardShift.Gameplay.ToolRules.CanWork(GraveyardShift.Gameplay.Equip.Axe, GraveyardShift.Gameplay.WorkKind.Wood));
+            Assert.IsFalse(GraveyardShift.Gameplay.ToolRules.CanWork(GraveyardShift.Gameplay.Equip.Axe, GraveyardShift.Gameplay.WorkKind.Grave));
+            Assert.IsTrue(GraveyardShift.Gameplay.ToolRules.CanWork(GraveyardShift.Gameplay.Equip.Pick, GraveyardShift.Gameplay.WorkKind.Metal));
+            Assert.IsFalse(GraveyardShift.Gameplay.ToolRules.CanWork(GraveyardShift.Gameplay.Equip.Pick, GraveyardShift.Gameplay.WorkKind.Wood));
+        }
+    }
+
     public class CarryRulesTests
     {
         [Test]

@@ -5,7 +5,7 @@ namespace GraveyardShift.Gameplay.Player
 {
     /// <summary>
     /// Thin adapter: reads the "Player" action map and calls verbs on the motor / PlayerVerbs.
-    /// Bindings: Move, Look, Jump, Sprint, Attack (= hold to dig).
+    /// Bindings: Move, Look, Jump, Sprint, Attack (= hold to work: dig / punch). Tool slots read keys 1-4 and the wheel.
     /// </summary>
     public sealed class PlayerInputAdapter : MonoBehaviour
     {
@@ -55,7 +55,24 @@ namespace GraveyardShift.Gameplay.Player
             motor.Look(look);
 
             if (_jump.WasPressedThisFrame()) motor.Jump();
-            if (_dig.IsPressed()) verbs.Dig(Time.deltaTime);
+            if (_dig.IsPressed()) verbs.Work(Time.deltaTime);
+
+            // Tool slots: 1 hands, 2 digging tool (3 axe, 4 pickaxe later); the mouse wheel cycles.
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.digit1Key.wasPressedThisFrame) verbs.Select(Equip.Hands);
+                if (kb.digit2Key.wasPressedThisFrame) verbs.Select(Equip.Digger);
+                if (kb.digit3Key.wasPressedThisFrame) verbs.Select(Equip.Axe);
+                if (kb.digit4Key.wasPressedThisFrame) verbs.Select(Equip.Pick);
+            }
+            var mouse = Mouse.current;
+            if (mouse != null)
+            {
+                float wheel = mouse.scroll.ReadValue().y;
+                if (wheel > 0.01f) verbs.Cycle(-1);
+                else if (wheel < -0.01f) verbs.Cycle(1);
+            }
         }
     }
 }

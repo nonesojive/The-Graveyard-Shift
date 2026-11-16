@@ -16,7 +16,9 @@ namespace GraveyardShift.Gameplay.Progression
     /// The worker model (per night): each worker (the player, then any digger skeletons) takes the next
     /// nearest grave, walks to it, digs it (digTime / dig speed), picks up what comes out, and walks to the
     /// portal and back whenever their stack is full. Graves are nearest-first, so later graves are further
-    /// from the portal. Only the night timer limits digging; loot already dug is all hauled in overtime.
+    /// from the portal. The player also punches apart the wooden cross on each grave they dig. Dead trees are
+    /// not modelled (a bonus a real player can take). Only the night timer limits work; loot already dug is
+    /// all hauled in overtime.
     /// <see cref="Settings.efficiency"/> stands in for a real person's wasted time (looking around, missed
     /// pickups, the walk up the stairs).
     /// </summary>
@@ -136,6 +138,16 @@ namespace GraveyardShift.Gameplay.Progression
                 dug++;
                 loot.Clear();
                 roller.Roll(type, rng.Loot, loot);
+                // The player (not the skeletons) also punches the grave's wooden cross apart, if it has one.
+                if (w == workers[0] && type.markerLoot != null && type.markerWork > 0f)
+                {
+                    float punch = type.markerWork / Math.Max(0.01f, Stats.Get(StatId.HandSpeed));
+                    if (w.time + punch <= night)
+                    {
+                        w.time += punch;
+                        loot.Add(type.markerLoot);
+                    }
+                }
                 foreach (var def in loot)
                 {
                     var item = new LootItem(def);

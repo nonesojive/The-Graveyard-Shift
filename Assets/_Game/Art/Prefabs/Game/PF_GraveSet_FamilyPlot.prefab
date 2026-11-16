@@ -95,6 +95,7 @@ MonoBehaviour:
   dugVisual: {fileID: 8989706309530774516}
   hideWhenDug:
   - {fileID: 3364614462671298832}
+  marker: {fileID: 0}
 --- !u!1 &3364614462671298832
 GameObject:
   m_ObjectHideFlags: 0

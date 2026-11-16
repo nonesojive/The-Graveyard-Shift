@@ -18,7 +18,7 @@ namespace GraveyardShift.Gameplay
     /// A diggable plot. Digging is faked: the mound shrinks with progress, then loot pops out.
     /// Anyone (player, minion, test) digs through <see cref="ApplyDig"/>.
     /// </summary>
-    public sealed class Grave : MonoBehaviour
+    public sealed class Grave : MonoBehaviour, IWorkTarget
     {
         static readonly List<Grave> s_all = new();
         static readonly List<LootDef> s_rolled = new();
@@ -32,6 +32,8 @@ namespace GraveyardShift.Gameplay
         [SerializeField] GameObject dugVisual;
         [Tooltip("Hidden once the grave is dug out (the mound, or a headstone the dug visual replaces).")]
         [SerializeField] GameObject[] hideWhenDug = Array.Empty<GameObject>();
+        [Tooltip("A breakable marker (the wooden cross on shallow graves), set up from the type's marker data.")]
+        [SerializeField] Breakable marker;
 
         public GraveTypeDef Type { get; private set; }
         public GraveState State { get; private set; }
@@ -39,6 +41,12 @@ namespace GraveyardShift.Gameplay
         /// <summary>Set by a minion that is walking to / digging this grave.</summary>
         public object ClaimedBy { get; set; }
         public bool IsDiggable => State != GraveState.Empty && isActiveAndEnabled; // disabled while summoned in / banished
+
+        // IWorkTarget: the player digs graves through the same seam as breaking things.
+        public WorkKind Kind => WorkKind.Grave;
+        public string Label => Type != null ? Type.displayName : "Grave";
+        public bool IsWorkable => IsDiggable;
+        public bool ApplyWork(float seconds, float speed) => ApplyDig(seconds, speed);
 
         RngStream _lootRng;
         Vector3 _moundBaseScale = Vector3.one;
@@ -54,6 +62,8 @@ namespace GraveyardShift.Gameplay
             Progress = 0f;
             ClaimedBy = null;
             SetDugLook(false);
+            if (marker != null && type.markerLoot != null && type.markerWork > 0f)
+                marker.Configure("Wooden Cross", WorkKind.Wood, type.markerWork, type.markerLoot);
         }
 
         void SetDugLook(bool dug)

@@ -8,7 +8,8 @@ namespace GraveyardShift.Tests
     /// <summary>
     /// The owner's pacing targets (2026-11-11), checked against the progression sim on the real content:
     ///  - there is something to buy after the first night;
-    ///  - by the end of the second night you can have a helper skeleton or your first digging tool.
+    ///  - by the end of the second night you can have a helper skeleton or your first digging tool;
+    ///  - wood comes reliably early (punching grave crosses), so More Plots is bought by the end of night 2.
     /// Run over many seeds; the sim's worker model is deliberately a little pessimistic (70% efficiency).
     /// </summary>
     public class BalanceTests
@@ -62,6 +63,20 @@ namespace GraveyardShift.Tests
                 if (sim.Upgrades.LevelOf(tool) > 0 || sim.Upgrades.LevelOf(digger) > 0) ok++;
             }
             Assert.GreaterOrEqual(ok, Seeds * 0.95f, $"only {ok}/{Seeds} runs had a helper or a tool after night 2");
+        }
+
+        [Test]
+        public void WoodForMorePlots_ByTheEndOfNightTwo()
+        {
+            var config = Config();
+            UpgradeDef plots = null;
+            foreach (var u in config.upgrades)
+                if (u != null && u.name == "Upgrade_MorePlots") plots = u;
+            Assert.IsNotNull(plots);
+            int ok = 0;
+            for (ulong seed = 1; seed <= Seeds; seed++)
+                if (Play(config, seed, 2).Upgrades.LevelOf(plots) > 0) ok++;
+            Assert.GreaterOrEqual(ok, Seeds * 0.95f, $"only {ok}/{Seeds} runs could buy More Plots by night 2");
         }
     }
 }

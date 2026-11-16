@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using GraveyardShift.Core.Rng;
 using GraveyardShift.Core.Stats;
@@ -29,7 +29,7 @@ namespace GraveyardShift.EditorTools
         // KayKit fence span after AssetForge scaling (metres along its local X).
         const float FenceSpan = 2.22f;
 
-        // ───────────────────────────── Game prefabs ─────────────────────────────
+        // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Game prefabs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         [MenuItem("Graveyard Shift/Art/Build Game Prefabs", priority = 21)]
         public static void BuildGamePrefabs()
@@ -37,7 +37,7 @@ namespace GraveyardShift.EditorTools
             EnsureFolder(GameDir);
 
             // Tier 0: a wooden cross. Tier 1: KayKit headstone, cracked when dug. Tier 2: a bigger stone.
-            var shallow = GraveSet("PF_GraveSet_Shallow", "PF_GraveMarker_A", null, headstoneScale: 1.3f, plotScale: 0.9f);
+            var shallow = GraveSet("PF_GraveSet_Shallow", "PF_GraveMarker_A", null, headstoneScale: 1.3f, plotScale: 0.9f, breakableMarker: true);
             var plain = GraveSet("PF_GraveSet_Plain", "PF_Grave_A", "PF_Grave_A_Dug", headstoneScale: 1f, plotScale: 1f);
             var family = GraveSet("PF_GraveSet_FamilyPlot", "PF_Grave_B", null, headstoneScale: 1.2f, plotScale: 1.2f);
             var bones = LootSet("PF_LootSet_Bones", "PF_Loot_Bone_A", null, 1f, new Vector3(0f, 30f, 0f));
@@ -78,6 +78,10 @@ namespace GraveyardShift.EditorTools
             var pitchfork = Goods("PF_LootSet_Pitchfork", "PF_Goods_Pitchfork", 1.28f);
             var sign = Goods("PF_LootSet_GraveSign", "PF_Goods_Grave_Sign", 0.8f);
 
+            // Wood you break out of the yard: a small dead tree lying down reads as a branch; a cross lying down.
+            var branch = Pieces("PF_LootSet_DeadBranch", ("PF_Tree_Dead_Small", new Vector3(0f, 0.04f, 0.25f), new Vector3(-90f, 0f, 0f), 0.32f));
+            var splinters = Pieces("PF_LootSet_SplinteredCross", ("PF_GraveMarker_A", new Vector3(0f, 0.04f, 0.2f), new Vector3(-90f, 0f, 20f), 0.5f));
+
             AssignGrave("Grave_Shallow", shallow);
             AssignGrave("Grave_Plain", plain);
             AssignGrave("Grave_FamilyPlot", family);
@@ -105,16 +109,18 @@ namespace GraveyardShift.EditorTools
             AssignLoot("Loot_Axe", axe);
             AssignLoot("Loot_Pitchfork", pitchfork);
             AssignLoot("Loot_GraveSign", sign);
+            AssignLoot("Loot_DeadBranch", branch);
+            AssignLoot("Loot_SplinteredCross", splinters);
             AssetDatabase.SaveAssets();
             Debug.Log("[YardDressing] Game prefabs built and assigned.");
         }
 
         /// <summary>
-        /// Root (Grave + colliders) → Headstone (forge prefab, inscription facing local -Z),
+        /// Root (Grave + colliders) â†’ Headstone (forge prefab, inscription facing local -Z),
         /// Mound (sinks while digging), Dug (inactive: an open hole, plus a cracked headstone if given).
-        /// The generator turns graves 180°, so the inscription faces the portal.
+        /// The generator turns graves 180Â°, so the inscription faces the portal.
         /// </summary>
-        static GameObject GraveSet(string name, string headstone, string dugHeadstone, float headstoneScale, float plotScale)
+        static GameObject GraveSet(string name, string headstone, string dugHeadstone, float headstoneScale, float plotScale, bool breakableMarker = false)
         {
             var root = new GameObject(name);
             const float headZ = -0.95f, moundZ = 0.3f;
@@ -157,14 +163,23 @@ namespace GraveyardShift.EditorTools
             }
             dug.SetActive(false);
 
-            // Colliders on the root: the dig raycast resolves the Grave with GetComponentInParent.
-            AddBox(root, stone);
+            // Colliders: the mound's on the root (the work raycast resolves the Grave with GetComponentInParent).
+            // A breakable marker (the shallow grave's wooden cross) gets its own collider and a Breakable, so
+            // aiming at the cross works the cross; the Grave configures it from its type each night.
+            Breakable marker = null;
+            if (breakableMarker)
+            {
+                AddBox(stone, stone);
+                marker = stone.AddComponent<Breakable>();
+            }
+            else AddBox(root, stone);
             AddBox(root, mound);
 
             var grave = root.AddComponent<Grave>();
             var so = new SerializedObject(grave);
             so.FindProperty("mound").objectReferenceValue = mound.transform;
             so.FindProperty("dugVisual").objectReferenceValue = dug;
+            so.FindProperty("marker").objectReferenceValue = marker;
             var arr = so.FindProperty("hideWhenDug");
             arr.arraySize = hide.Count;
             for (int i = 0; i < hide.Count; i++) arr.GetArrayElementAtIndex(i).objectReferenceValue = hide[i];
@@ -270,7 +285,7 @@ namespace GraveyardShift.EditorTools
             EditorUtility.SetDirty(def);
         }
 
-        // ───────────────────────────── Yard dressing ─────────────────────────────
+        // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Yard dressing â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         /// <summary>
         /// KayKit fence along the three low walls, then the set dressing under <paramref name="decor"/>:
@@ -307,6 +322,12 @@ namespace GraveyardShift.EditorTools
                 var tree = Nest(t.large ? "PF_Tree_Dead_Large" : "PF_Tree_Dead_Small", decor,
                     new Vector3(t.x, 0f, t.z), Range(rng, 0f, 360f), Vector3.one * s, "Tree");
                 AddTrunk(tree, 0.18f);
+                // Punch it down for branches (an axe later). Trees stay broken for the run; land expansions
+                // will bring new ones.
+                var branchLoot = AssetDatabase.LoadAssetAtPath<LootDef>($"{DataRoot}/Loot/Loot_DeadBranch.asset");
+                if (branchLoot != null)
+                    tree.AddComponent<Breakable>().Configure(t.large ? "Dead Tree" : "Dead Sapling", WorkKind.Wood,
+                        t.large ? 6f : 4f, t.large ? new[] { branchLoot, branchLoot, branchLoot } : new[] { branchLoot, branchLoot });
             }
 
             // Lantern avenue: posts either side of the stairs-to-portal line, lanterns hanging inward.
@@ -339,7 +360,7 @@ namespace GraveyardShift.EditorTools
                 Nest("PF_Fence_Pillar", parent, from + d * ((float)i / n), yaw, Vector3.one, "FencePillar");
         }
 
-        // ───────────────────────────── Review (batch mode) ─────────────────────────────
+        // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Review (batch mode) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         /// <summary>
         /// For agents without an open editor: Unity.exe -batchmode -executeMethod
@@ -416,6 +437,17 @@ namespace GraveyardShift.EditorTools
             // Day: the workshop as you arrive, facing the Necromancer's counter, and a wide view of it.
             Shot("spawn", spawn.position + eye, spawn.position + eye + spawn.forward * 10f + Vector3.down * 0.6f);
             Shot("workshop", new Vector3(5.6f, -3.1f, -14.4f), new Vector3(-2f, -5.4f, -22.5f));
+            // The postman waiting at the foot of the stairs, as you'd see him coming down after a shift.
+            var spot = GameObject.Find("MailmanSpot");
+            var mailPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MailmanSetup.PrefabPath);
+            if (spot != null && mailPrefab != null)
+            {
+                var m = (GameObject)PrefabUtility.InstantiatePrefab(mailPrefab);
+                m.transform.SetPositionAndRotation(spot.transform.position, Quaternion.Euler(0f, -20f, 0f)); // facing the stairs (and the camera)
+                var at = spot.transform.position;
+                Shot("mailman", at + new Vector3(-0.9f, 1.5f, 2.1f), at + new Vector3(0f, 0.75f, 0f));
+                Object.DestroyImmediate(m);
+            }
             // Night: coming up the stairs toward the portal, the crypt from the yard, down the stairwell.
             var stairTop = GameObject.Find("StairTop").transform;
             Shot("portalview", stairTop.position + eye, stairTop.position + eye + new Vector3(0f, 0.6f, 20f));
@@ -512,7 +544,7 @@ namespace GraveyardShift.EditorTools
             Debug.Log($"[YardDressing] Review shots written to {outDir}/review_*.png ({graves.Count} graves, dug: {(plain != null ? plain.name : "none")}).");
         }
 
-        // ───────────────────────────── Helpers ─────────────────────────────
+        // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         internal static GameObject Nest(string forgePrefab, Transform parent, Vector3 localPos, float yaw, Vector3 scale, string name)
         {

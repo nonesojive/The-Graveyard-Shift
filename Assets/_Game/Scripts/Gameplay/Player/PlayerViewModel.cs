@@ -6,8 +6,9 @@ namespace GraveyardShift.Gameplay.Player
     /// <summary>
     /// First-person arms: the right hand holds the current digging tool (bare hands, garden spade, wooden
     /// shovel, iron shovel, from the ToolTier stat) and digs with it; the left hand carries the lantern.
-    /// Presentation only: reads PlayerVerbs.IsDigging, the ToolTier stat and the motor's movement.
-    /// Runs after input (which calls Dig in Update) and before PlayerVerbs clears IsDigging in LateUpdate.
+    /// Presentation only: reads what PlayerVerbs has equipped and whether it is working, the ToolTier stat and
+    /// the motor's movement. Bare hands punch wood and scoop graves.
+    /// Runs after input (which calls Work in Update) and before PlayerVerbs clears IsWorking in LateUpdate.
     /// Built by the editor's ViewModelSetup.
     /// </summary>
     [DefaultExecutionOrder(100)]
@@ -28,6 +29,8 @@ namespace GraveyardShift.Gameplay.Player
         [SerializeField] GameObject[] tools = new GameObject[0];
         [Tooltip("Dig stroke per ToolTier (same indexing). Hands scoop; tools stab.")]
         [SerializeField] DigMotion[] motions = new DigMotion[0];
+        [Tooltip("Bare-hands punch, for breaking wood.")]
+        [SerializeField] DigMotion punch = new() { rate = 3.4f, offset = new Vector3(-0.12f, 0.12f, 0.32f), tilt = new Vector3(-10f, 0f, 0f) };
 
         [Header("Walk sway")]
         [SerializeField] float swayRate = 7f;
@@ -65,10 +68,14 @@ namespace GraveyardShift.Gameplay.Player
             if (dt <= 0f) return;
 
             var s = GameSession.Current;
-            if (s != null && s.Stats != null) ShowTier(s.Stats.GetInt(StatId.ToolTier));
+            // What's in hand: bare hands show tier 0; the digging tool shows the tier you own.
+            bool hands = verbs == null || verbs.Equipped == Equip.Hands;
+            int owned = s != null && s.Stats != null ? s.Stats.GetInt(StatId.ToolTier) : 0;
+            ShowTier(hands ? 0 : owned);
 
             var m = motions.Length > 0 ? motions[Mathf.Clamp(_tier, 0, motions.Length - 1)] : default;
-            bool digging = verbs != null && verbs.IsDigging;
+            if (hands && verbs != null && verbs.Target != null && verbs.Target.Kind != WorkKind.Grave) m = punch;
+            bool digging = verbs != null && verbs.IsWorking;
             _stabBlend = Mathf.MoveTowards(_stabBlend, digging ? 1f : 0f, dt * 8f);
             if (digging) _stabPhase += dt * Mathf.Max(0.1f, m.rate);
             // 0 → 1 → 0 each stroke: a quick drive in and a slower pull back.
