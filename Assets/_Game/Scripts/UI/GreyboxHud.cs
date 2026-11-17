@@ -83,7 +83,7 @@ namespace GraveyardShift.UI
 
         static readonly object DebugStressSource = new();
 
-        /// <summary>Dev builds only. F1 +1000 Power, +100 Metal, +100 Wood · F2 skip to overtime · F3 toggle stress (+20 plots, +5/+5 skeletons).</summary>
+        /// <summary>Dev builds only. F1 +1000 Power, +100 Metal, +100 Wood · F2 skip to overtime · F3 toggle stress (+20 plots, +5/+5 skeletons) · F4 open the next district · F5 open all districts.</summary>
         void HandleDebugKeys(Keyboard kb, GameSession s)
         {
             if (kb.f1Key.wasPressedThisFrame)
@@ -103,6 +103,31 @@ namespace GraveyardShift.UI
                     s.Stats.AddModifier(new Core.Stats.StatModifier(Core.Stats.StatId.MinionHaulers, Core.Stats.StatOp.Add, 5, DebugStressSource));
                 }
                 _toast = on ? "[debug] stress ON (applies next night)" : "[debug] stress OFF";
+                _toastTimer = 2f;
+            }
+            // F4 unlock the next district, F5 unlock them all. The fence moves at once; graves and nodes
+            // in the new ground come with the next night's generation.
+            if (kb.f4Key.wasPressedThisFrame || kb.f5Key.wasPressedThisFrame)
+            {
+                var map = FindAnyObjectByType<Gameplay.Districts.DistrictMap>();
+                if (map == null) _toast = "[debug] no DistrictMap in the scene";
+                else
+                {
+                    int before = map.UnlockedCount;
+                    if (kb.f4Key.wasPressedThisFrame)
+                    {
+                        var next = map.Next;
+                        map.UnlockNext();
+                        _toast = next == null ? "[debug] every district is already open"
+                            : $"[debug] opened {(next.def != null ? next.def.displayName : "district")} ({map.UnlockedCount}/{map.Count})";
+                    }
+                    else
+                    {
+                        map.UnlockAll();
+                        _toast = $"[debug] opened {map.UnlockedCount - before} districts ({map.UnlockedCount}/{map.Count})";
+                    }
+                    if (map.UnlockedCount != before && s.Clock.Phase != NightPhase.Day) _toast += ", graves next night";
+                }
                 _toastTimer = 2f;
             }
         }
