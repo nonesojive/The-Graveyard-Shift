@@ -87,6 +87,13 @@ Assets/_ThirdPartyPaid/     gitignored — Asset Store content can't go in a pub
 - Visibility rules are plain C# in `Progression/UpgradeTree.StateOf` (tested): no-prerequisite nodes always show; a node whose prerequisites are owned shows (Locked with "Needs Iron Shovel" if the level isn't met); one step past what you can see shows as "?"; anything further is hidden.
 - Layout lives in `GreyboxSetup.CreateDefaultContent` via `Requires(def, (other, level)...)` and `Place(def, degrees, radius)`: Minions 0° (Digger → Hauler), Portal 72° (Bone Appetit → Portal Pull), Night 144° (Slow Dawn), Graveyard 216° (More Plots → Deeper Records), Tools 288° (Digging Tool → Sharper Shovel at Iron Shovel, Digging Tool → Bigger Sack → Boots). Rings at 170/330/480. For a web, add cross-prerequisites and move positions; nothing else changes. Balance targets still pass with these chains.
 
+**The map: districts in rings** (2026-11-17, branch `map-design`; owner: the yard is the start, the full map ~60 zones in rings, unlock order and how areas are bought are still open):
+- `Core/Map/DistrictGrid`: zones are 30 x 20 m cells; the yard is cells (0,-1) and (0,0); rings 1-3 hold 10/18/26 cells (210 x 160 m). `DistrictBoundary` works out the edges between open and locked cells; `SpawnLayout` places spawn points in rects (all plain C#, tested in `DistrictTests`).
+- Content (`Editor/DistrictKit.cs`, menu Graveyard Shift/Map/Build District Kit, preview scene `DistrictKit_Preview`): 13 modular districts (`Data/Districts`, `Art/Prefabs/Districts`): grave fields, forests (respawning `Node_DeadSapling/DeadTree`) and mines (`Node_IronVein/RichIronVein` dropping `Loot_IronOre`, 1 Metal each until the smelting path exists). Each prefab: ground slab, `Dressing` with colliders, a `District` component with graveAreas/nodeAreas; 1.5 m clear border and clear edge midpoints.
+- Runtime: `DistrictMap` on the Graveyard object holds placements (list order = unlock order; cell = south-west cell of the footprint), keeps locked districts inactive, and fences + blocks every open/locked edge (it owns the perimeter; the yard's own low walls and fence are gone, the portal wall edge (0,0)-(0,1) is permanent). The generator caps the yard at `GameConfig.startYardPlotCap` (30), then spawns each unlocked district's graves and nodes nightly; nodes are summoned and banished with the graves.
+- First arrangement is `GreyboxSetup.MapLayout` (a placeholder to play in), `startUnlocked` 0. Dev keys: **F4** open the next district, **F5** open all (new graves/nodes next night). Review shots `review_map*` open everything.
+- `OuterGround` (outside the yard root, not baked) is bare earth under the whole map; the yard's slabs stop at the yard.
+
 **Tool switching and breaking wood** (2026-11-11, owner's rules):
 - `Equip` (`Work.cs`): **1 Hands** (always), **2 Digging tool** (once bought), 3 Axe and 4 Pickaxe reserved (not in the game yet); the mouse wheel cycles owned slots. The first digging tool you buy is equipped automatically. `PlayerVerbs.Select/Cycle/Work` are the seam; `PlayerInputAdapter` maps keys 1-4 and the wheel.
 - `ToolRules.CanWork`: **hands work on everything** (at `HandSpeed`, 0.5), the **digging tool only on graves** (`DigSpeed`), **axes only on wood**, **picks only on metal**. The HUD names the target and says which tool it needs; a tool slot bar sits along the bottom.
@@ -106,7 +113,7 @@ Assets/_ThirdPartyPaid/     gitignored — Asset Store content can't go in a pub
 
 The scene is **generated**, so tweak `GreyboxSetup.BuildGreyboxScene` and rebuild rather than hand-editing `Graveyard.unity`, until the art pass, when the scene becomes hand-owned.
 
-**Debug keys** (Editor and development builds only, in `GreyboxHud`): F1 +1000 Power · F2 skip to overtime · F3 toggle the stress modifiers (+20 plots, +5 diggers, +5 haulers; applies next night).
+**Debug keys** (Editor and development builds only, in `GreyboxHud`): F1 +1000 Power · F2 skip to overtime · F3 toggle the stress modifiers (+20 plots, +5 diggers, +5 haulers; applies next night) · F4 open the next district · F5 open all districts.
 
 **Agent verification via Unity MCP:**
 - The TestRunner API is blocked over MCP (it wants user interaction), so run the NUnit methods by reflection in a `Unity_RunCommand`.

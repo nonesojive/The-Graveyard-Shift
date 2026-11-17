@@ -216,7 +216,8 @@ namespace GraveyardShift.Gameplay
         void OnGraveOpened(Grave _) => _gravesOpened++;
         void OnBroke(Breakable b)
         {
-            if (b.GetComponentInParent<Grave>() == null) _treesFelled++; // grave crosses don't count as trees
+            // Grave crosses and ore veins are not trees.
+            if (b.Kind == WorkKind.Wood && b.GetComponentInParent<Grave>() == null) _treesFelled++;
         }
         void OnDeposited(ResourceSet _, int count, CarryStack __) => _itemsDeposited += count;
     }

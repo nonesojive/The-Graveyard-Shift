@@ -2,7 +2,9 @@ using System.IO;
 using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
+using GraveyardShift.Core.Map;
 using GraveyardShift.Gameplay;
+using GraveyardShift.Gameplay.Districts;
 using GraveyardShift.Gameplay.Minions;
 using GraveyardShift.Gameplay.Player;
 using GraveyardShift.UI;
@@ -203,6 +205,59 @@ namespace GraveyardShift.EditorTools
             m.SetColor("_BaseColor", new Color(0.35f, 1f, 0.55f, 0.75f));
             EditorUtility.SetDirty(m);
             return m;
+        }
+
+        /// <summary>
+        /// Where the district kit goes on the grid, in unlock order (2026-11-17). A first arrangement to play
+        /// in: the owner will decide the real order and how districts are bought later. Ring 1 first (grave
+        /// fields, a forest and a quarry beside the yard), then ring 2. Cells are the south-west cell of each
+        /// footprint (x east, z north; the yard is (0,-1) and (0,0); (0,1) is behind the portal wall).
+        /// </summary>
+        static readonly (string def, int x, int z)[] MapLayout =
+        {
+            ("District_OverflowRows", -1, 0),
+            ("District_DeadwoodThicket", 1, 0),
+            ("District_PottersField", -1, -1),
+            ("District_OpenQuarry", 1, -1),
+            ("District_ChapelRuin", -1, 1),
+            ("District_HollowGrove", 1, 1),
+            ("District_WaitingList", 0, 1),
+            ("District_OldMineEntrance", 1, -2),
+            ("District_MausoleumLane", -1, -2),   // 2 x 1: (-1,-2) and (0,-2), south of the crypt
+            ("District_OssuaryGarden", -2, 0),
+            ("District_LanternOrchard", 1, 2),    // 2 x 1: (1,2) and (2,2)
+            ("District_FamilyTerraces", -2, 1),   // 1 x 2: (-2,1) and (-2,2)
+            ("District_CollapsedVault", 2, -1),
+        };
+
+        static DistrictMap BuildDistrictMap(GameObject yard)
+        {
+            var map = yard.AddComponent<DistrictMap>();
+            var so = new SerializedObject(map);
+            var list = so.FindProperty("placements");
+            list.arraySize = 0;
+            foreach (var (defName, x, z) in MapLayout)
+            {
+                var def = AssetDatabase.LoadAssetAtPath<DistrictDef>($"Assets/_Game/Data/Districts/{defName}.asset");
+                if (def == null || def.prefab == null) { Debug.LogWarning($"[Map] {defName} missing or has no prefab; skipped."); continue; }
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(def.prefab, yard.transform);
+                go.name = def.prefab.name;
+                int i = list.arraySize;
+                list.InsertArrayElementAtIndex(i);
+                var e = list.GetArrayElementAtIndex(i);
+                e.FindPropertyRelative("def").objectReferenceValue = def;
+                e.FindPropertyRelative("cell").vector2IntValue = new Vector2Int(x, z);
+                e.FindPropertyRelative("instance").objectReferenceValue = go.GetComponent<District>();
+            }
+            so.FindProperty("startUnlocked").intValue = 0; // the yard alone; F4/F5 open districts in dev builds
+            so.FindProperty("fencePrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Prefabs/PF_Fence.prefab");
+            so.FindProperty("brokenFencePrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Prefabs/PF_Fence_Broken.prefab");
+            so.FindProperty("fencePillarPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Prefabs/PF_Fence_Pillar.prefab");
+            so.ApplyModifiedPropertiesWithoutUndo();
+            map.EnsureInstances();
+            map.ApplyActive();
+            map.RebuildBoundary();
+            return map;
         }
 
         const string UiFolder = "Assets/_Game/Data/UI";
@@ -460,6 +515,8 @@ namespace GraveyardShift.EditorTools
             SetRef(generator, "decorRoot", decor);
             SetRef(generator, "navSurface", surface);
             SetRef(generator, "summonMaterial", SummonMaterial());
+            var map = BuildDistrictMap(yard);
+            SetRef(generator, "districts", map);
 
             var player = BuildPlayer(spawn.position, out var motor, out var verbs, out var carry);
 
@@ -590,7 +647,9 @@ namespace GraveyardShift.EditorTools
                 toonGround.SetFloat("_OutlineWidth", 0f); // slab edges would otherwise draw seam lines across the yard
                 EditorUtility.SetDirty(toonGround);
             }
-            float x0 = -w * 0.5f - 10f, x1 = w * 0.5f + 10f, z0 = -l * 0.5f - 10f, z1 = l * 0.5f + 10f;
+            // The yard's slabs stop at the yard (2026-11-17): districts bring their own ground, and the
+            // OuterGround (outside the yard root, so it isn't baked) shows bare earth under locked cells.
+            float x0 = -w * 0.5f, x1 = w * 0.5f, z0 = -l * 0.5f, z1 = l * 0.5f;
             float hx = CryptWorkshop.PitHalfWidth, hz0 = CryptWorkshop.CryptFrontZ(l * 0.5f), hz1 = CryptWorkshop.StairTopZ(l * 0.5f);
             void Slab(string name, float ax, float bx, float az, float bz)
             {
@@ -606,6 +665,18 @@ namespace GraveyardShift.EditorTools
             Slab("GroundSouth", x0, x1, z0, hz0);
             Slab("GroundWest", x0, -hx, hz0, hz1);
             Slab("GroundEast", hx, x1, hz0, hz1);
+
+            // Under the whole map plus a margin, a few cm lower so district slabs win where they overlap.
+            const float margin = 40f;
+            float mx = DistrictGrid.CellWidth * (DistrictGrid.MaxRing + 0.5f) + margin;
+            float mz0 = -DistrictGrid.CellDepth * (DistrictGrid.MaxRing + 1) - margin;
+            float mz1 = DistrictGrid.CellDepth * (DistrictGrid.MaxRing + 1) + margin;
+            var outer = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            outer.name = "OuterGround";
+            outer.transform.position = yard.TransformPoint(new Vector3(0f, -0.13f, (mz0 + mz1) * 0.5f));
+            outer.transform.localScale = new Vector3(mx * 2f, 0.2f, mz1 - mz0);
+            if (toonGround != null) outer.GetComponent<Renderer>().sharedMaterial = toonGround;
+            else SetColor(outer, new Color(0.16f, 0.22f, 0.14f));
         }
 
         /// <summary>
@@ -636,20 +707,9 @@ namespace GraveyardShift.EditorTools
                 Block("WallPierCap", walls, new Vector3(x, tall + 0.75f, wallZ - 0.35f),
                     new Vector3(1.3f, 0.3f, t + 0.8f), coping);
             }
-            // The three low sides are collision only: the KayKit fence (YardDressing) is what you see.
-            ColliderOnly("WallCollider", walls, new Vector3(0f, low * 0.5f, -l * 0.5f - t * 0.5f), new Vector3(w + t * 2f, low, t));
-            ColliderOnly("WallCollider", walls, new Vector3(-w * 0.5f - t * 0.5f, low * 0.5f, 0f), new Vector3(t, low, l));
-            ColliderOnly("WallCollider", walls, new Vector3(w * 0.5f + t * 0.5f, low * 0.5f, 0f), new Vector3(t, low, l));
-            // Invisible ceiling for the low walls: stop players hopping out (jump height is ~1.2 m).
-            foreach (var side in new[] { (new Vector3(0f, 2.5f, -l * 0.5f - t * 0.5f), new Vector3(w, 3f, t)),
-                                         (new Vector3(-w * 0.5f - t * 0.5f, 2.5f, 0f), new Vector3(t, 3f, l)),
-                                         (new Vector3(w * 0.5f + t * 0.5f, 2.5f, 0f), new Vector3(t, 3f, l)) })
-            {
-                var blocker = new GameObject("WallBlocker");
-                blocker.transform.SetParent(walls, false);
-                blocker.transform.localPosition = side.Item1;
-                blocker.AddComponent<BoxCollider>().size = side.Item2;
-            }
+            // The three low sides (south, east, west) are gone since the map (2026-11-17): DistrictMap fences
+            // and blocks every edge between open and locked ground, including the yard's.
+            _ = low;
         }
 
         static void ColliderOnly(string name, Transform parent, Vector3 localPos, Vector3 size)

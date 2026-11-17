@@ -298,12 +298,14 @@ namespace GraveyardShift.EditorTools
             var rng = new System.Random(20261111); // editor-only layout seed, so rebuilds are identical
             float hw = w * 0.5f, hl = l * 0.5f;
 
+            // The yard's own fence went with the map (2026-11-17): DistrictMap fences every open/locked edge.
+            // Its runs still draw from the layout seed (then get thrown away) so the rest of the yard is laid
+            // out exactly as before.
             var fences = new GameObject("Fences").transform;
-            fences.SetParent(yard, false);
-            // No gate: you arrive up the crypt stairs (CryptWorkshop), so the fence runs unbroken.
             FenceRun(fences, new Vector3(-hw, 0f, -hl), new Vector3(hw, 0f, -hl), rng);
             FenceRun(fences, new Vector3(-hw, 0f, -hl), new Vector3(-hw, 0f, northZ), rng);
             FenceRun(fences, new Vector3(hw, 0f, -hl), new Vector3(hw, 0f, northZ), rng);
+            Object.DestroyImmediate(fences.gameObject);
 
             // The big crypt (south end, facing the portal) and its stairwell are built by CryptWorkshop.
             // A coffin left out beside it.
@@ -483,6 +485,24 @@ namespace GraveyardShift.EditorTools
                 }
             }
             Shot("overview", new Vector3(-24f, 26f, -34f), new Vector3(0f, 0f, -1f));
+            // The whole map with every district open and a night generated in it (2026-11-17). Thin fog so
+            // the far rings read from the air; the scene isn't saved, so nothing here sticks.
+            var districtMap = generator.GetComponent<GraveyardShift.Gameplay.Districts.DistrictMap>();
+            if (districtMap != null && districtMap.Count > 0)
+            {
+                districtMap.UnlockAll();
+                districtMap.ApplyActive();
+                districtMap.RebuildBoundary();
+                generator.Generate(config, stats, new RunRng(12345).ForNight(1));
+                float fog = RenderSettings.fogDensity;
+                RenderSettings.fogDensity = fog * 0.25f;
+                Shot("map", new Vector3(-70f, 95f, -110f), new Vector3(0f, 0f, -5f));
+                Shot("map_north", new Vector3(30f, 45f, -25f), new Vector3(10f, 0f, 35f));
+                // Eye level in the yard, looking west into the first ring where the fence used to be.
+                Shot("map_ring1", new Vector3(-6f, 1.7f, 6f), new Vector3(-30f, 0.8f, 2f));
+                Shot("map_east", new Vector3(6f, 1.7f, -2f), new Vector3(30f, 0.8f, 2f));
+                RenderSettings.fogDensity = fog;
+            }
             if (plain != null)
             {
                 var p = plain.transform;

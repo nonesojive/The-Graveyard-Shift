@@ -74,4 +74,5 @@ MonoBehaviour:
   plotSpacing: 3
   portalClearRadius: 5
   spawnClearRadius: 3
+  startYardPlotCap: 30
   winPowerThreshold: 1000000
