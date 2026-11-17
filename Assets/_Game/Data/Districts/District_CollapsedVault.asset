@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5719eb50106fffd4d87ca07d40280921, type: 3}
+  m_Name: District_CollapsedVault
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.DistrictDef
+  displayName: The Collapsed Vault
+  kind: 3
+  description: The dead kept their savings in the walls. The walls disagreed. Rich
+    veins, loose ceiling.
+  footprint: {x: 1, y: 1}
+  ring: 3
+  prefab: {fileID: 3987322562196356132, guid: 75ba6b0011e68044eab186ec2d40745c, type: 3}
+  plotCount: 0
+  graveTypes: []
+  nodeCount: 12
+  nodes:
+  - node: {fileID: 11400000, guid: d18d8a443c376e945a821cc9742ac445, type: 2}
+    weight: 1
+  - node: {fileID: 11400000, guid: 56b22b2513bad97468f2fe8287660271, type: 2}
+    weight: 2

@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5719eb50106fffd4d87ca07d40280921, type: 3}
+  m_Name: District_OldMineEntrance
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.DistrictDef
+  displayName: The Old Mine
+  kind: 3
+  description: Closed after the miners dug into a cemetery from below. They work
+    for us now.
+  footprint: {x: 1, y: 1}
+  ring: 2
+  prefab: {fileID: 4900289738448647092, guid: 7bf6a87b5125761448a6732e6738e03a, type: 3}
+  plotCount: 0
+  graveTypes: []
+  nodeCount: 10
+  nodes:
+  - node: {fileID: 11400000, guid: d18d8a443c376e945a821cc9742ac445, type: 2}
+    weight: 2
+  - node: {fileID: 11400000, guid: 56b22b2513bad97468f2fe8287660271, type: 2}
+    weight: 1

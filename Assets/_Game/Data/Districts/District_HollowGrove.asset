@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5719eb50106fffd4d87ca07d40280921, type: 3}
+  m_Name: District_HollowGrove
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.DistrictDef
+  displayName: The Hollow Grove
+  kind: 2
+  description: Something lived in the hollow. It moved out. Probably. Don't knock.
+  footprint: {x: 1, y: 1}
+  ring: 2
+  prefab: {fileID: 5318546495335288071, guid: dbf365a6b0146134fbc32b5388148002, type: 3}
+  plotCount: 0
+  graveTypes: []
+  nodeCount: 12
+  nodes:
+  - node: {fileID: 11400000, guid: 60a4f7ce6f744fe45a6b37fe9aee40cd, type: 2}
+    weight: 1
+  - node: {fileID: 11400000, guid: db6adb9824bbb77499c0a8d76ec83953, type: 2}
+    weight: 2

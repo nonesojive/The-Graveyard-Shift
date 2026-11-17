@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5719eb50106fffd4d87ca07d40280921, type: 3}
+  m_Name: District_LanternOrchard
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.DistrictDef
+  displayName: The Lantern Orchard
+  kind: 2
+  description: Gnarled trees under strings of lanterns. Nobody planted the lanterns
+    either.
+  footprint: {x: 2, y: 1}
+  ring: 3
+  prefab: {fileID: 8104464629099334517, guid: 64123b31acabc1144a5f3dfa06833e47, type: 3}
+  plotCount: 0
+  graveTypes: []
+  nodeCount: 20
+  nodes:
+  - node: {fileID: 11400000, guid: 60a4f7ce6f744fe45a6b37fe9aee40cd, type: 2}
+    weight: 1
+  - node: {fileID: 11400000, guid: db6adb9824bbb77499c0a8d76ec83953, type: 2}
+    weight: 3
