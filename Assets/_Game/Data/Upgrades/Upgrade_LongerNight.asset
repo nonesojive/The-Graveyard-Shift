@@ -22,6 +22,7 @@ MonoBehaviour:
   costGrowth: 2.2
   levelNames: []
   prerequisites: []
+  treePosition: {x: 99.923485, y: 137.5329}
   modifiersPerLevel:
   - stat: 10
     op: 0

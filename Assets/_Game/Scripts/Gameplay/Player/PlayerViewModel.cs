@@ -34,11 +34,19 @@ namespace GraveyardShift.Gameplay.Player
 
         [Header("Walk sway")]
         [SerializeField] float swayRate = 7f;
-        [SerializeField] float swayAmount = 0.018f;
+        [SerializeField] float swayAmount = 0.022f;
+
+        [Header("Turn lag")]
+        [Tooltip("The held props trail turns a little (degrees per degree/second), so they feel held rather than glued to the lens.")]
+        [SerializeField] float turnLag = 0.012f;
+        [SerializeField] float maxLag = 4f;
+        [SerializeField] float lagReturn = 10f;
 
         Vector3 _rightPos, _leftPos;
         Quaternion _rightRot, _leftRot;
         Vector3 _lastPos;
+        Quaternion _lastRot;
+        Vector2 _lag;
         float _stabPhase, _stabBlend, _walkPhase, _walkBlend;
         int _tier = -1;
 
@@ -50,6 +58,7 @@ namespace GraveyardShift.Gameplay.Player
             if (rightArm != null) { _rightPos = rightArm.localPosition; _rightRot = rightArm.localRotation; }
             if (leftArm != null) { _leftPos = leftArm.localPosition; _leftRot = leftArm.localRotation; }
             _lastPos = transform.position;
+            _lastRot = transform.rotation;
             ShowTier(0);
         }
 
@@ -89,15 +98,25 @@ namespace GraveyardShift.Gameplay.Player
             _walkPhase += dt * swayRate * Mathf.Max(0.2f, _walkBlend);
             var bob = new Vector3(Mathf.Cos(_walkPhase) * 0.5f, Mathf.Abs(Mathf.Sin(_walkPhase)), 0f) * (swayAmount * _walkBlend);
 
+            // Turn lag: rotate the held props against the turn rate, easing back when the turn stops.
+            var delta = Quaternion.Inverse(_lastRot) * transform.rotation;
+            _lastRot = transform.rotation;
+            delta.ToAngleAxis(out float angle, out var axis);
+            if (angle > 180f) angle -= 360f;
+            var rate = float.IsFinite(axis.x) ? axis * (angle / dt) : Vector3.zero; // degrees per second, camera axes
+            var target = new Vector2(Mathf.Clamp(-rate.x * turnLag, -maxLag, maxLag), Mathf.Clamp(-rate.y * turnLag, -maxLag, maxLag));
+            _lag = Vector2.Lerp(_lag, target, 1f - Mathf.Exp(-lagReturn * dt));
+            var lagRot = Quaternion.Euler(_lag.x, _lag.y, 0f);
+
             if (rightArm != null)
             {
                 rightArm.localPosition = _rightPos + m.offset * stroke + bob;
-                rightArm.localRotation = _rightRot * Quaternion.Euler(m.tilt * stroke);
+                rightArm.localRotation = lagRot * _rightRot * Quaternion.Euler(m.tilt * stroke);
             }
             if (leftArm != null)
             {
                 leftArm.localPosition = _leftPos + bob * 1.3f;
-                leftArm.localRotation = _leftRot * Quaternion.Euler(0f, 0f, Mathf.Sin(_walkPhase) * 4f * _walkBlend);
+                leftArm.localRotation = lagRot * _leftRot * Quaternion.Euler(0f, 0f, Mathf.Sin(_walkPhase) * 6f * _walkBlend);
             }
         }
     }

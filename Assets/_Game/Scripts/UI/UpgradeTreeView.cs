@@ -1,0 +1,362 @@
+using System.Collections.Generic;
+using GraveyardShift.Core.Economy;
+using GraveyardShift.Data;
+using GraveyardShift.Gameplay;
+using GraveyardShift.Gameplay.Progression;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace GraveyardShift.UI
+{
+    /// <summary>
+    /// The Necromancer's upgrade tree, opened at his counter (E). The seal sits in the middle; every upgrade
+    /// is a round node at its UpgradeDef.treePosition, linked to its prerequisites (or to the seal if it has
+    /// none). Nodes are coloured by what they cost (Power green, Metal steel, Wood brown), show their level as
+    /// pips, glow when you can afford them, go gold when maxed, and show "?" one step past what you can see.
+    /// Drag to pan, wheel to zoom, hover for details, click to buy. Built in code (no UXML); the rules for
+    /// what's visible live in UpgradeTree so they can be tested.
+    /// </summary>
+    [RequireComponent(typeof(UIDocument))]
+    public sealed class UpgradeTreeView : MonoBehaviour
+    {
+        const float NodeSize = 82f, SealSize = 120f;
+        const float StartZoom = 0.72f;
+        static readonly Vector2 StartPan = new(0f, 36f);
+        const float MinZoom = 0.45f, MaxZoom = 1.8f;
+
+        static readonly Color Ink = new(0.05f, 0.04f, 0.07f, 0.94f);
+        static readonly Color Paper = new(0.92f, 0.9f, 0.82f);
+        static readonly Color Dim = new(0.55f, 0.54f, 0.6f);
+        static readonly Color Gold = new(1f, 0.82f, 0.32f);
+        static readonly Color PowerColor = new(0.37f, 0.94f, 0.54f);
+        static readonly Color MetalColor = new(0.6f, 0.68f, 0.84f);
+        static readonly Color WoodColor = new(0.78f, 0.56f, 0.34f);
+
+        UIDocument _doc;
+        VisualElement _root, _canvas, _tooltip;
+        TreeLines _lines;
+        Label _purse, _tipTitle, _tipBody, _tipCost;
+        readonly Dictionary<UpgradeDef, VisualElement> _nodes = new();
+        readonly Dictionary<UpgradeDef, NodeState> _states = new();
+        Vector2 _pan = StartPan;
+        float _zoom = StartZoom;
+        bool _dragging;
+        Vector2 _dragStart, _panStart;
+        UpgradeDef _hover;
+
+        public bool IsOpen { get; private set; }
+
+        static GameSession S => GameSession.Current;
+
+        void Awake()
+        {
+            _doc = GetComponent<UIDocument>();
+        }
+
+        public void Open()
+        {
+            if (IsOpen || S == null) return;
+            IsOpen = true;
+            _pan = StartPan;
+            _zoom = StartZoom;
+            Build();
+            Refresh();
+        }
+
+        public void Close()
+        {
+            if (!IsOpen) return;
+            IsOpen = false;
+            _doc.rootVisualElement.Clear();
+            _nodes.Clear();
+            _hover = null;
+        }
+
+        void Build()
+        {
+            var host = _doc.rootVisualElement;
+            host.Clear();
+            _root = new VisualElement { name = "UpgradeTree" };
+            _root.style.position = Position.Absolute;
+            _root.style.left = 0; _root.style.top = 0; _root.style.right = 0; _root.style.bottom = 0;
+            _root.style.backgroundColor = Ink;
+            _root.style.overflow = Overflow.Hidden;
+            host.Add(_root);
+
+            // The pannable, zoomable canvas: its origin is the middle of the screen (the seal).
+            _canvas = new VisualElement { name = "Canvas", pickingMode = PickingMode.Ignore };
+            _canvas.style.position = Position.Absolute;
+            _canvas.style.left = Length.Percent(50);
+            _canvas.style.top = Length.Percent(50);
+            _canvas.style.width = 0; _canvas.style.height = 0;
+            _canvas.style.overflow = Overflow.Visible;
+            _root.Add(_canvas);
+            _lines = new TreeLines(this) { pickingMode = PickingMode.Ignore };
+            _canvas.Add(_lines);
+
+            var seal = Circle(SealSize, Gold, new Color(0.12f, 0.2f, 0.12f));
+            seal.style.left = -SealSize * 0.5f; seal.style.top = -SealSize * 0.5f;
+            var sealLabel = new Label("THE\nNECROMANCER");
+            Style(sealLabel, 11, Gold, true);
+            sealLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+            seal.Add(sealLabel);
+            _canvas.Add(seal);
+
+            foreach (var def in S.Config.upgrades)
+            {
+                if (def == null) continue;
+                var node = Circle(NodeSize, Dim, new Color(0.1f, 0.09f, 0.13f));
+                node.style.left = def.treePosition.x - NodeSize * 0.5f;
+                node.style.top = def.treePosition.y - NodeSize * 0.5f;
+                var name = new Label { name = "Name" };
+                Style(name, 12, Paper, true);
+                name.style.unityTextAlign = TextAnchor.MiddleCenter;
+                name.style.whiteSpace = WhiteSpace.Normal;
+                name.style.width = NodeSize - 10;
+                node.Add(name);
+                var pips = new Label { name = "Pips" };
+                Style(pips, 11, Paper, false);
+                pips.style.position = Position.Absolute;
+                pips.style.top = NodeSize + 4;
+                pips.style.left = -20; pips.style.right = -20;
+                pips.style.unityTextAlign = TextAnchor.UpperCenter;
+                node.Add(pips);
+                var captured = def;
+                node.RegisterCallback<PointerEnterEvent>(_ => { _hover = captured; ShowTip(captured); });
+                node.RegisterCallback<PointerLeaveEvent>(_ => { if (_hover == captured) { _hover = null; ShowTip(null); } });
+                node.RegisterCallback<PointerDownEvent>(e => { e.StopPropagation(); Buy(captured); });
+                _canvas.Add(node);
+                _nodes[def] = node;
+            }
+
+            // Header: the purse and how to use it.
+            var header = new VisualElement();
+            header.style.position = Position.Absolute;
+            header.style.left = 24; header.style.top = 18; header.style.right = 24;
+            var title = new Label("THE NECROMANCER'S COUNTER");
+            Style(title, 26, Paper, true);
+            header.Add(title);
+            _purse = new Label();
+            Style(_purse, 16, Paper, false);
+            header.Add(_purse);
+            var help = new Label("Click a node to buy · drag to look around · wheel to zoom · E or Esc to leave");
+            Style(help, 13, Dim, false);
+            header.Add(help);
+            header.pickingMode = PickingMode.Ignore;
+            _root.Add(header);
+
+            // Details for the node under the pointer.
+            _tooltip = new VisualElement();
+            _tooltip.style.position = Position.Absolute;
+            _tooltip.style.left = Length.Percent(50);
+            _tooltip.style.bottom = 24;
+            _tooltip.style.width = 460;
+            _tooltip.style.marginLeft = -230;
+            _tooltip.style.paddingLeft = 16; _tooltip.style.paddingRight = 16; _tooltip.style.paddingTop = 10; _tooltip.style.paddingBottom = 12;
+            _tooltip.style.backgroundColor = new Color(0.12f, 0.1f, 0.15f, 0.96f);
+            SetBorder(_tooltip, 2, Dim, 10);
+            _tipTitle = new Label(); Style(_tipTitle, 18, Paper, true);
+            _tipBody = new Label(); Style(_tipBody, 14, Paper, false); _tipBody.style.whiteSpace = WhiteSpace.Normal;
+            _tipCost = new Label(); Style(_tipCost, 14, Gold, true);
+            _tooltip.Add(_tipTitle); _tooltip.Add(_tipBody); _tooltip.Add(_tipCost);
+            _tooltip.pickingMode = PickingMode.Ignore;
+            _root.Add(_tooltip);
+            ShowTip(null);
+
+            // Pan and zoom.
+            _root.RegisterCallback<PointerDownEvent>(e => { _dragging = true; _dragStart = e.position; _panStart = _pan; _root.CapturePointer(e.pointerId); });
+            _root.RegisterCallback<PointerMoveEvent>(e => { if (_dragging) { _pan = _panStart + (Vector2)e.position - _dragStart; ApplyView(); } });
+            _root.RegisterCallback<PointerUpEvent>(e => { _dragging = false; _root.ReleasePointer(e.pointerId); });
+            _root.RegisterCallback<WheelEvent>(e =>
+            {
+                _zoom = Mathf.Clamp(_zoom * (e.delta.y > 0 ? 0.9f : 1.1f), MinZoom, MaxZoom);
+                ApplyView();
+                e.StopPropagation();
+            });
+            ApplyView();
+        }
+
+        void ApplyView()
+        {
+            _canvas.style.translate = new Translate(_pan.x, _pan.y);
+            _canvas.style.scale = new Scale(new Vector2(_zoom, _zoom));
+        }
+
+        void Buy(UpgradeDef def)
+        {
+            if (S.Upgrades.TryPurchase(def)) Refresh();
+            ShowTip(def);
+        }
+
+        void Refresh()
+        {
+            var svc = S.Upgrades;
+            _purse.text = $"Power {NumberFormat.Short(S.Wallet.Get(Resource.Power))}     " +
+                          $"Metal {NumberFormat.Short(S.Wallet.Get(Resource.Metal))}     " +
+                          $"Wood {NumberFormat.Short(S.Wallet.Get(Resource.Wood))}";
+            foreach (var pair in _nodes)
+            {
+                var def = pair.Key;
+                var node = pair.Value;
+                var state = UpgradeTree.StateOf(def, svc);
+                _states[def] = state;
+                int level = svc.LevelOf(def);
+                var name = node.Q<Label>("Name");
+                var pips = node.Q<Label>("Pips");
+                node.style.display = state == NodeState.Hidden ? DisplayStyle.None : DisplayStyle.Flex;
+                var colour = ColourOf(def.costResource);
+                switch (state)
+                {
+                    case NodeState.Mystery:
+                        name.text = "?";
+                        name.style.fontSize = 30;
+                        SetBorder(node, 2, new Color(0.44f, 0.43f, 0.48f), NodeSize * 0.5f);
+                        node.style.backgroundColor = new Color(0.08f, 0.07f, 0.1f);
+                        name.style.color = Dim;
+                        pips.text = "";
+                        break;
+                    default:
+                        name.text = Title(def, level);
+                        name.style.fontSize = 12;
+                        pips.text = Pips(level, def.maxLevel);
+                        float bright = state == NodeState.Locked ? 0.45f : state == NodeState.TooExpensive ? 0.75f : 1f;
+                        name.style.color = Color.Lerp(Ink, Paper, bright);
+                        var edge = state == NodeState.Maxed ? Gold : colour;
+                        SetBorder(node, state == NodeState.Affordable ? 5 : 3,
+                            new Color(edge.r * bright, edge.g * bright, edge.b * bright), NodeSize * 0.5f);
+                        node.style.backgroundColor = state == NodeState.Affordable
+                            ? new Color(colour.r * 0.3f, colour.g * 0.3f, colour.b * 0.3f)
+                            : new Color(0.1f, 0.09f, 0.13f);
+                        break;
+                }
+            }
+            _lines.MarkDirtyRepaint();
+            if (_hover != null) ShowTip(_hover);
+        }
+
+        void ShowTip(UpgradeDef def)
+        {
+            if (_tooltip == null) return;
+            if (def == null || !_states.TryGetValue(def, out var state) || state == NodeState.Hidden)
+            {
+                _tooltip.style.display = DisplayStyle.None;
+                return;
+            }
+            _tooltip.style.display = DisplayStyle.Flex;
+            var svc = S.Upgrades;
+            if (state == NodeState.Mystery)
+            {
+                _tipTitle.text = "???";
+                _tipBody.text = "The Necromancer hasn't told you about this one yet. Buy what leads to it.";
+                _tipCost.text = "";
+                return;
+            }
+            int level = svc.LevelOf(def);
+            _tipTitle.text = $"{Title(def, level)}   {level}/{def.maxLevel}";
+            _tipBody.text = def.description;
+            _tipCost.text = state switch
+            {
+                NodeState.Maxed => "Fully upgraded",
+                NodeState.Locked => UpgradeTree.Requirement(def, svc),
+                NodeState.Affordable => $"Click to buy: {NumberFormat.Short(svc.NextCost(def))} {def.costResource}",
+                _ => $"Costs {NumberFormat.Short(svc.NextCost(def))} {def.costResource} (you have {NumberFormat.Short(S.Wallet.Get(def.costResource))})",
+            };
+        }
+
+        /// <summary>Tiered upgrades name the next thing you'd get ("Wooden Shovel").</summary>
+        static string Title(UpgradeDef def, int level) =>
+            def.levelNames != null && def.levelNames.Length > 0
+                ? def.NameForLevel(level < def.maxLevel ? level + 1 : level)
+                : def.displayName;
+
+        static string Pips(int level, int max)
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < max; i++) sb.Append(i < level ? "●" : "○");
+            return sb.ToString();
+        }
+
+        static Color ColourOf(Resource r) => r switch
+        {
+            Resource.Metal => MetalColor,
+            Resource.Wood => WoodColor,
+            _ => PowerColor,
+        };
+
+        static VisualElement Circle(float size, Color border, Color fill)
+        {
+            var e = new VisualElement();
+            e.style.position = Position.Absolute;
+            e.style.width = size; e.style.height = size;
+            e.style.backgroundColor = fill;
+            e.style.alignItems = Align.Center;
+            e.style.justifyContent = Justify.Center;
+            SetBorder(e, 3, border, size * 0.5f);
+            return e;
+        }
+
+        static void SetBorder(VisualElement e, float width, Color colour, float radius)
+        {
+            e.style.borderTopWidth = width; e.style.borderBottomWidth = width;
+            e.style.borderLeftWidth = width; e.style.borderRightWidth = width;
+            e.style.borderTopColor = colour; e.style.borderBottomColor = colour;
+            e.style.borderLeftColor = colour; e.style.borderRightColor = colour;
+            e.style.borderTopLeftRadius = radius; e.style.borderTopRightRadius = radius;
+            e.style.borderBottomLeftRadius = radius; e.style.borderBottomRightRadius = radius;
+        }
+
+        static void Style(Label l, int size, Color colour, bool bold)
+        {
+            l.style.fontSize = size;
+            l.style.color = colour;
+            l.style.unityFontStyleAndWeight = bold ? FontStyle.Bold : FontStyle.Normal;
+            l.pickingMode = PickingMode.Ignore;
+        }
+
+        /// <summary>The links: from each visible node to its prerequisites (or the seal), lit once the far end is owned.</summary>
+        sealed class TreeLines : VisualElement
+        {
+            readonly UpgradeTreeView _view;
+
+            public TreeLines(UpgradeTreeView view)
+            {
+                _view = view;
+                style.position = Position.Absolute;
+                style.left = 0; style.top = 0; style.width = 0; style.height = 0;
+                style.overflow = Overflow.Visible;
+                generateVisualContent += Draw;
+            }
+
+            void Draw(MeshGenerationContext ctx)
+            {
+                if (S == null) return;
+                var p = ctx.painter2D;
+                p.lineWidth = 4f;
+                p.lineCap = LineCap.Round;
+                foreach (var pair in _view._states)
+                {
+                    var def = pair.Key;
+                    if (pair.Value == NodeState.Hidden) continue;
+                    bool any = false;
+                    foreach (var req in def.prerequisites)
+                    {
+                        if (req.upgrade == null) continue;
+                        any = true;
+                        Line(p, req.upgrade.treePosition, def.treePosition, S.Upgrades.LevelOf(req.upgrade) > 0, def.costResource);
+                    }
+                    if (!any) Line(p, Vector2.zero, def.treePosition, true, def.costResource);
+                }
+            }
+
+            static void Line(Painter2D p, Vector2 from, Vector2 to, bool lit, Resource r)
+            {
+                var c = ColourOf(r);
+                p.strokeColor = lit ? new Color(c.r, c.g, c.b, 0.75f) : new Color(0.5f, 0.5f, 0.55f, 0.3f);
+                p.BeginPath();
+                p.MoveTo(from);
+                p.LineTo(to);
+                p.Stroke();
+            }
+        }
+    }
+}

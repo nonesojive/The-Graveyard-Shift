@@ -5,11 +5,12 @@ using UnityEngine;
 namespace GraveyardShift.EditorTools
 {
     /// <summary>
-    /// Builds the first-person arms under the camera pivot: coat sleeves and work gloves, the lantern hanging
-    /// from the left hand, and one digging tool per ToolTier gripped in the right hand (bare hands, garden
-    /// spade, wooden shovel, iron shovel). Tools are placed from their real model length: the blade tip sits
-    /// at a point low in front of you and the shaft runs up through the glove, so a shovel is held mid-shaft
-    /// at full size rather than shrunk and floating.
+    /// Builds the first-person view model under the camera pivot: the lantern held low on the left and one
+    /// digging tool per ToolTier held low on the right (bare hands show nothing; then garden spade, wooden
+    /// shovel, iron shovel). No arms: the owner chose tool-only (2026-11-16). Each side hangs off an invisible
+    /// hand point that the dig stroke and walk sway move; the view model also lags a little behind turns so
+    /// the tools feel held. Tools are placed from their real model length: the blade tip sits low in front and
+    /// the shaft runs up through the hand point.
     ///
     /// Camera-space metres. At 60° vertical FOV (16:9) the frame at depth z spans about ±0.58z vertically
     /// and ±1.03z horizontally.
@@ -30,15 +31,12 @@ namespace GraveyardShift.EditorTools
 
         public static PlayerViewModel Build(Transform pivot)
         {
-            var sleeve = Tint("M_Toon_View_Sleeve", new Color(0.24f, 0.26f, 0.34f));
-            var cuff = Tint("M_Toon_View_Cuff", new Color(0.36f, 0.3f, 0.26f));
-            var glove = Tint("M_Toon_View_Glove", new Color(0.58f, 0.4f, 0.25f));
             var woodShovel = Tint("M_Toon_Tool_Wood", new Color(0.62f, 0.42f, 0.27f));
 
             var root = new GameObject("ViewModel").transform;
             root.SetParent(pivot, false);
-            var right = Arm(root, "RightArm", RightShoulder, RightWrist, sleeve, cuff, glove);
-            var left = Arm(root, "LeftArm", LeftShoulder, LeftWrist, sleeve, cuff, glove);
+            var right = Hand(root, "RightHand", RightShoulder);
+            var left = Hand(root, "LeftHand", LeftShoulder);
 
             // Lantern hangs below the left glove by its ring.
             var lantern = Place("PF_Hand_Lantern", left, "Lantern");
@@ -86,20 +84,14 @@ namespace GraveyardShift.EditorTools
             return vm;
         }
 
-        /// <summary>An arm rooted at the shoulder: sleeve to the wrist, a cuff, and a mitten-like glove.</summary>
-        static Transform Arm(Transform parent, string name, Vector3 shoulder, Vector3 wrist, Material sleeve, Material cuff, Material glove)
+        /// <summary>An invisible pivot (where a shoulder would be) that the held prop hangs off; it pivots
+        /// for the dig stroke, which swings the prop the way an arm would.</summary>
+        static Transform Hand(Transform parent, string name, Vector3 shoulder)
         {
-            var arm = new GameObject(name).transform;
-            arm.SetParent(parent, false);
-            arm.localPosition = shoulder;
-            var dir = wrist - shoulder;
-            var along = Quaternion.FromToRotation(Vector3.up, dir.normalized);
-            Part(PrimitiveType.Cylinder, arm, "Sleeve", dir * 0.45f, along, new Vector3(0.11f, dir.magnitude * 0.45f, 0.11f), sleeve);
-            Part(PrimitiveType.Cylinder, arm, "Cuff", dir * 0.9f, along, new Vector3(0.12f, 0.03f, 0.12f), cuff);
-            Part(PrimitiveType.Sphere, arm, "Glove", dir, along, new Vector3(0.085f, 0.1f, 0.075f), glove);
-            Part(PrimitiveType.Sphere, arm, "Thumb", dir + along * new Vector3(dir.x > 0 ? -0.04f : 0.04f, 0.015f, 0.025f), along,
-                new Vector3(0.035f, 0.05f, 0.035f), glove);
-            return arm;
+            var hand = new GameObject(name).transform;
+            hand.SetParent(parent, false);
+            hand.localPosition = shoulder;
+            return hand;
         }
 
         /// <summary>A tool with its base (blade tip) at <paramref name="bladeTip"/> and the shaft through the wrist at

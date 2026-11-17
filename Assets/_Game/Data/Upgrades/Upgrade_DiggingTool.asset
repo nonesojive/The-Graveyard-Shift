@@ -25,6 +25,7 @@ MonoBehaviour:
   - Wooden Shovel
   - Iron Shovel
   prerequisites: []
+  treePosition: {x: -161.6796, y: -52.53291}
   modifiersPerLevel:
   - stat: 3
     op: 0

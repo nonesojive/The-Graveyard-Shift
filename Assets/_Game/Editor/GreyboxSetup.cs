@@ -115,12 +115,27 @@ namespace GraveyardShift.EditorTools
             // Balance targets (owner, 2026-11-11): something to buy after night 1 (Slow Dawn, 5 Power), and a
             // helper (Skeleton Digger, 7 Power) or the first tool (Garden Spade, 2 Metal) by the end of night 2.
             // BalanceTests checks both against the progression sim.
-            diggers.prerequisites = System.Array.Empty<UpgradePrerequisite>();
-            haulers.prerequisites = new[] { new UpgradePrerequisite { upgrade = diggers, minLevel = 1 } };
-            shovel.prerequisites = new[] { new UpgradePrerequisite { upgrade = tool, minLevel = 3 } }; // sharpen the iron shovel
-            EditorUtility.SetDirty(shovel);
-            EditorUtility.SetDirty(diggers);
-            EditorUtility.SetDirty(haulers);
+            // The upgrade tree (2026-11-16): the Necromancer's seal in the middle, five branches radiating out,
+            // each a chain of prerequisites. Radial for now; the owner expects it to grow into a web (cross-links
+            // are just more prerequisites, positions are free).
+            Requires(diggers);
+            Requires(haulers, (diggers, 1));
+            Requires(boneApp);
+            Requires(pull, (boneApp, 1));
+            Requires(night);
+            Requires(plots);
+            Requires(tier, (plots, 1));
+            Requires(tool);
+            Requires(shovel, (tool, 3)); // sharpen the iron shovel
+            Requires(sack, (tool, 1));
+            Requires(boots, (sack, 1));
+            // Branch angles clockwise from straight up: Minions 0°, Portal 72°, Night 144°, Graveyard 216°,
+            // Tools 288°. Rings at 170, 330 and 480 units.
+            Place(diggers, 0f, 170f);   Place(haulers, 0f, 330f);
+            Place(boneApp, 72f, 170f);  Place(pull, 72f, 330f);
+            Place(night, 144f, 170f);
+            Place(plots, 216f, 170f);   Place(tier, 216f, 330f);
+            Place(tool, 288f, 170f);    Place(shovel, 274f, 330f);  Place(sack, 302f, 330f);  Place(boots, 302f, 480f);
 
             var configPath = $"{DataRoot}/GameConfig.asset";
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>(configPath);
@@ -188,6 +203,53 @@ namespace GraveyardShift.EditorTools
             m.SetColor("_BaseColor", new Color(0.35f, 1f, 0.55f, 0.75f));
             EditorUtility.SetDirty(m);
             return m;
+        }
+
+        const string UiFolder = "Assets/_Game/Data/UI";
+
+        /// <summary>The upgrade tree's panel: scales with screen height from 1280x720, over the IMGUI HUD.</summary>
+        static UnityEngine.UIElements.PanelSettings UpgradeTreePanel()
+        {
+            if (!AssetDatabase.IsValidFolder(UiFolder)) AssetDatabase.CreateFolder("Assets/_Game/Data", "UI");
+            string themePath = UiFolder + "/GraveyardTheme.tss";
+            if (!System.IO.File.Exists(themePath))
+            {
+                System.IO.File.WriteAllText(themePath, "@import url(\"unity-theme://default\");\n");
+                AssetDatabase.ImportAsset(themePath);
+            }
+            var theme = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.ThemeStyleSheet>(themePath);
+            string path = UiFolder + "/PS_UpgradeTree.asset";
+            var ps = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>(path);
+            if (ps == null)
+            {
+                ps = ScriptableObject.CreateInstance<UnityEngine.UIElements.PanelSettings>();
+                AssetDatabase.CreateAsset(ps, path);
+            }
+            ps.themeStyleSheet = theme;
+            ps.scaleMode = UnityEngine.UIElements.PanelScaleMode.ScaleWithScreenSize;
+            ps.referenceResolution = new Vector2Int(1280, 720);
+            ps.screenMatchMode = UnityEngine.UIElements.PanelScreenMatchMode.MatchWidthOrHeight;
+            ps.match = 1f;
+            ps.sortingOrder = 10;
+            EditorUtility.SetDirty(ps);
+            AssetDatabase.SaveAssets();
+            return ps;
+        }
+
+        static void Requires(UpgradeDef def, params (UpgradeDef upgrade, int level)[] reqs)
+        {
+            def.prerequisites = new UpgradePrerequisite[reqs.Length];
+            for (int i = 0; i < reqs.Length; i++)
+                def.prerequisites[i] = new UpgradePrerequisite { upgrade = reqs[i].upgrade, minLevel = reqs[i].level };
+            EditorUtility.SetDirty(def);
+        }
+
+        /// <summary>Tree position from an angle (degrees clockwise from up) and a distance from the seal.</summary>
+        static void Place(UpgradeDef def, float degrees, float radius)
+        {
+            float a = degrees * Mathf.Deg2Rad;
+            def.treePosition = new Vector2(Mathf.Sin(a) * radius, -Mathf.Cos(a) * radius);
+            EditorUtility.SetDirty(def);
         }
 
         static StatBaseValue Base(StatId id, float v) => new() { stat = id, value = v };
@@ -434,6 +496,12 @@ namespace GraveyardShift.EditorTools
             SetRef(hud, "night", nightCtl);
             SetRef(hud, "verbs", verbs);
             SetRef(hud, "playerCarry", carry);
+            var treeGo = new GameObject("UpgradeTree");
+            treeGo.transform.SetParent(systems.transform, false);
+            var treeDoc = treeGo.AddComponent<UnityEngine.UIElements.UIDocument>();
+            treeDoc.panelSettings = UpgradeTreePanel();
+            var treeView = treeGo.AddComponent<GraveyardShift.UI.UpgradeTreeView>();
+            SetRef(hud, "tree", treeView);
 
             var cam = player.GetComponentInChildren<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;

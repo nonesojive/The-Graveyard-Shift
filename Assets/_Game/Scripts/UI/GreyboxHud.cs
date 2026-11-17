@@ -19,6 +19,8 @@ namespace GraveyardShift.UI
         [SerializeField] NightController night;
         [SerializeField] PlayerVerbs verbs;
         [SerializeField] CarryStack playerCarry;
+        [Tooltip("The Necromancer's upgrade tree (UI Toolkit). Without one the old list shop is drawn.")]
+        [SerializeField] UpgradeTreeView tree;
 
         bool _paused;
         bool _shopOpen;
@@ -64,6 +66,11 @@ namespace GraveyardShift.UI
             _toastTimer -= Time.deltaTime;
 
             if (Debug.isDebugBuild && kb != null && s != null && s.Clock != null) HandleDebugKeys(kb, s);
+            if (tree != null)
+            {
+                if (_shopOpen && !_paused && !tree.IsOpen) tree.Open();
+                else if ((!_shopOpen || _paused) && tree.IsOpen) tree.Close();
+            }
             InputGate.Blocked = _paused || _shopOpen || (night != null && night.ReportOpen);
             // Browsers (and the editor's Game view after losing focus) only grant pointer lock on a click,
             // so re-request it on any mouse button.
@@ -113,7 +120,7 @@ namespace GraveyardShift.UI
             switch (s.Clock.Phase)
             {
                 case NightPhase.Day:
-                    if (_shopOpen) DrawShop(s, w, h);
+                    if (_shopOpen) { if (tree == null) DrawShop(s, w, h); }
                     else DrawDay(s, w, h);
                     break;
                 case NightPhase.Running:

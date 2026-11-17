@@ -21,7 +21,10 @@ MonoBehaviour:
   baseCost: 6
   costGrowth: 1.7
   levelNames: []
-  prerequisites: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 9520ca91fa4c495479ec62dc828b9134, type: 2}
+    minLevel: 1
+  treePosition: {x: -279.85583, y: -174.87341}
   modifiersPerLevel:
   - stat: 1
     op: 0

@@ -239,6 +239,51 @@ namespace GraveyardShift.Tests
         }
     }
 
+    public class UpgradeTreeTests
+    {
+        static UpgradeDef Make(string name, int max, double cost, params (UpgradeDef up, int lvl)[] reqs)
+        {
+            var d = ScriptableObject.CreateInstance<UpgradeDef>();
+            d.name = name;
+            d.displayName = name;
+            d.maxLevel = max;
+            d.baseCost = cost;
+            d.costGrowth = 1f;
+            d.prerequisites = new UpgradePrerequisite[reqs.Length];
+            for (int i = 0; i < reqs.Length; i++) d.prerequisites[i] = new UpgradePrerequisite { upgrade = reqs[i].up, minLevel = reqs[i].lvl };
+            return d;
+        }
+
+        [Test]
+        public void Nodes_RevealOneStepPastWhatYouOwn()
+        {
+            var wallet = new Wallet();
+            var svc = new UpgradeService(new StatSheet(), wallet);
+            var root = Make("Root", 3, 5);
+            var child = Make("Child", 1, 5, (root, 1));
+            var grandchild = Make("Grandchild", 1, 5, (child, 1));
+            var gated = Make("Gated", 1, 5, (root, 3));
+
+            Assert.AreEqual(NodeState.TooExpensive, UpgradeTree.StateOf(root, svc), "roots are always visible");
+            Assert.AreEqual(NodeState.Mystery, UpgradeTree.StateOf(child, svc), "one step past: a '?'");
+            Assert.AreEqual(NodeState.Hidden, UpgradeTree.StateOf(grandchild, svc), "two steps past: hidden");
+
+            wallet.Add(Resource.Power, 100);
+            Assert.AreEqual(NodeState.Affordable, UpgradeTree.StateOf(root, svc));
+            svc.TryPurchase(root);
+            Assert.AreEqual(NodeState.Affordable, UpgradeTree.StateOf(child, svc));
+            Assert.AreEqual(NodeState.Mystery, UpgradeTree.StateOf(grandchild, svc));
+            Assert.AreEqual(NodeState.Locked, UpgradeTree.StateOf(gated, svc), "owned, but not to the level it needs");
+            StringAssert.Contains("Root 3", UpgradeTree.Requirement(gated, svc));
+
+            svc.TryPurchase(root);
+            svc.TryPurchase(root);
+            Assert.AreEqual(NodeState.Maxed, UpgradeTree.StateOf(root, svc));
+            Assert.AreEqual(NodeState.Affordable, UpgradeTree.StateOf(gated, svc));
+            foreach (var d in new[] { root, child, grandchild, gated }) Object.DestroyImmediate(d);
+        }
+    }
+
     public class ToolRulesTests
     {
         [Test]

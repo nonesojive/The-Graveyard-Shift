@@ -41,6 +41,10 @@ namespace GraveyardShift.Data
         public string[] levelNames = Array.Empty<string>();
 
         public UpgradePrerequisite[] prerequisites = Array.Empty<UpgradePrerequisite>();
+
+        [Tooltip("Where the node sits on the upgrade tree (UI units; the Necromancer's seal is at 0,0, +y is down). " +
+                 "Links come from the prerequisites; a node without any links to the seal.")]
+        public Vector2 treePosition;
         public StatModifierSpec[] modifiersPerLevel = Array.Empty<StatModifierSpec>();
 
         public string Id => string.IsNullOrEmpty(id) ? name : id;
