@@ -21,6 +21,9 @@ namespace GraveyardShift.Data
         [Min(0f)] public float portalClearRadius = 5f;
         [Tooltip("Open ground around the player's start point.")]
         [Min(0f)] public float spawnClearRadius = 3f;
+        [Tooltip("Most graves the starting yard holds, whatever PlotCount says (owner, 2026-11-17): more plots " +
+                 "beyond this need districts, which bring their own graves.")]
+        [Min(0)] public int startYardPlotCap = 30;
 
         [Header("Ending")]
         [Tooltip("Lifetime Power that raises the Necromancer's army.")]
