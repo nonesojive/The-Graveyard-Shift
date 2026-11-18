@@ -1,0 +1,818 @@
+using System.Collections.Generic;
+using System.IO;
+using GraveyardShift.Data;
+using GraveyardShift.Gameplay;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace GraveyardShift.EditorTools
+{
+    /// <summary>
+    /// The visual pass (2026-11-18, owner: "it still looks like a fancy prototype"): sky, fog, post-processing,
+    /// painted ground, grass, fake light pools and ground mist. Called at the end of the scene build, after the
+    /// yard, decor, portal and camera exist. Everything stays inside the WebGL budget: no new realtime lights,
+    /// one skybox pass, unlit additive pools, a few dozen mist billboards, grass combined into two meshes.
+    /// Generated assets live in Art/Atmosphere/.
+    /// </summary>
+    public static class Atmosphere
+    {
+        const string Dir = "Assets/_Game/Art/Atmosphere";
+
+        // The horizon colour of the sky and the fog are one colour, so the world fades into the sky.
+        public static readonly Color FogColor = new(0.169f, 0.165f, 0.29f);   // #2B2A4A
+        public const float FogStart = 9f, FogEnd = 62f;
+        // Ahead and to the left of the stair-top view (north is +z), about 25 degrees up, off the portal's axis.
+        static readonly Vector3 MoonDir = new Vector3(-0.42f, 0.42f, 0.8f).normalized;
+
+        public static void Apply(Transform yard, GraveyardGenerator generator, GameConfig config, Camera cam,
+            Transform portal, Vector3 stairTop, float yardW, float yardL)
+        {
+            Directory.CreateDirectory(Dir);
+            Sky(cam);
+            Post(cam);
+            var plots = generator.YardPlotPositions(config);
+            var groundMap = PaintGroundMap(yard, plots, portal.position, stairTop, yardW, yardL, out var mapRect);
+            GroundMaterials(groundMap, mapRect);
+            Architecture(yard, yardW, yardL);
+            Dress(yard, plots, portal.position, yardW, yardL);
+            // Grass last: it keeps clear of everything placed before it.
+            Grass(yard, plots, groundMap, mapRect, portal.position, stairTop, yardW, yardL);
+            LightPools(yard, portal);
+            Mist(yard, yardW, yardL);
+        }
+
+        // ───────────────────────────── architecture ─────────────────────────────
+
+        /// <summary>
+        /// The north wall in the toon look with outlines (it was flat greybox), dark enough that the portal pops,
+        /// hanging lanterns on its piers, and warm light spilling up out of the crypt stairwell.
+        /// </summary>
+        static void Architecture(Transform yard, float yardW, float yardL)
+        {
+            var walls = yard.Find("Walls");
+            if (walls != null)
+            {
+                var body = StoneMaterial("M_Toon_WallStone", "#36344C");
+                var plinth = StoneMaterial("M_Toon_WallPlinth", "#2C3D36");
+                var cap = StoneMaterial("M_Toon_WallCap", "#4A4862");
+                var pier = StoneMaterial("M_Toon_WallPier", "#3D3B55");
+                foreach (var r in walls.GetComponentsInChildren<MeshRenderer>())
+                    r.sharedMaterial = r.name switch
+                    {
+                        "WallPlinth" => plinth,
+                        "WallCoping" or "WallPierCap" => cap,
+                        "WallPier" => pier,
+                        _ => body,
+                    };
+
+                // A lantern hung on the front of each pier, on a short iron arm, with its pool of light below.
+                var iron = StoneMaterial("M_Toon_Iron", "#1E1D28");
+                foreach (Transform t in walls)
+                {
+                    if (t.name != "WallPier") continue;
+                    float face = t.position.z - t.lossyScale.z * 0.5f;
+                    var arm = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    arm.name = "LanternArm";
+                    Object.DestroyImmediate(arm.GetComponent<Collider>());
+                    arm.transform.SetParent(t.parent, true);
+                    arm.transform.position = new Vector3(t.position.x, 3.25f, face - 0.3f);
+                    arm.transform.localScale = new Vector3(0.08f, 0.08f, 0.6f);
+                    arm.GetComponent<MeshRenderer>().sharedMaterial = iron;
+                    var lantern = YardDressing.Nest("PF_Lantern_Hanging", t.parent, Vector3.zero, 0f, Vector3.one, "WallLantern");
+                    if (lantern != null) lantern.transform.position = new Vector3(t.position.x, 3.25f - 0.78f, face - 0.55f);
+                    // Its warm light washing the stone above and around it.
+                    var washMat = LoadOrCreateMaterial("M_GlowWash_Warm", "GraveyardShift/GlowDecal");
+                    washMat.SetColor("_Color", new Color(1f, 0.68f, 0.3f, 0.32f));
+                    washMat.SetFloat("_Falloff", 1.8f);
+                    washMat.SetFloat("_Wobble", 0.08f);
+                    var wash = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    wash.name = "WallWash";
+                    Object.DestroyImmediate(wash.GetComponent<Collider>());
+                    wash.transform.SetParent(t.parent, true);
+                    wash.transform.position = new Vector3(t.position.x, 2.6f, face - 0.03f);
+                    wash.transform.localScale = new Vector3(3.6f, 3.6f, 1f);
+                    var wr = wash.GetComponent<MeshRenderer>();
+                    wr.sharedMaterial = washMat;
+                    wr.shadowCastingMode = ShadowCastingMode.Off;
+                }
+
+                // The wall's foot reads as moss through the plinth's colour (moss boxes read as placeholder blocks).
+            }
+
+            CryptRoof(yard);
+
+            // Warm light up the crypt stairwell (the workshop below is lit): an additive ellipse over the opening.
+            var warm = LoadOrCreateMaterial("M_GlowPool_Warm", "GraveyardShift/GlowDecal");
+            float hl = yardL * 0.5f;
+            float front = CryptWorkshop.CryptFrontZ(hl), top = CryptWorkshop.StairTopZ(hl);
+            var pools = yard.Find("LightPools") ?? new GameObject("LightPools").transform;
+            pools.SetParent(yard, false);
+            Pool(pools, "StairwellGlow", new Vector3(0f, 0.03f, (front + top) * 0.5f), 1f, warm);
+            var glow = pools.Find("StairwellGlow");
+            glow.localScale = new Vector3(3.2f, top - front + 2.2f, 1f);
+        }
+
+        /// <summary>
+        /// The crypt's roof shingles snapped to the bright orange-gold swatch (palette cell 1), which from any height
+        /// read as a hole into a lit room (critic, 2026-11-18). The crypt gets its own palette with that cell slate.
+        /// </summary>
+        static void CryptRoof(Transform yard)
+        {
+            var slate = PaletteVariant("Crypt", (1, H("#4A485E"), null));
+            foreach (var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (mf.sharedMesh != null && mf.sharedMesh.name.Contains("Crypt") && mf.TryGetComponent(out MeshRenderer r))
+                    r.sharedMaterial = slate;
+        }
+
+        /// <summary>
+        /// A copy of the shared palette material (and its glow map) with some swatch cells recoloured, for one family
+        /// of models. Cells count left to right, bottom row first (8 x 4; cell 6 is the lantern glow). `glow` null
+        /// keeps the cell's glow as it was; Color.black turns it off; a colour makes it glow that colour.
+        /// The shared palette is append-only and every other model still uses it unchanged.
+        /// </summary>
+        public static Material PaletteVariant(string name, params (int cell, Color colour, Color? glow)[] edits)
+        {
+            Directory.CreateDirectory(Dir);
+            var shared = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/M_Toon_Palette.mat");
+            var baseTex = Recolour(shared.GetTexture("_BaseMap") as Texture2D, $"{Dir}/T_Palette_{name}.png",
+                e => e.colour, edits);
+            var glowTex = Recolour(shared.GetTexture("_EmissionMap") as Texture2D, $"{Dir}/T_Palette_{name}_Glow.png",
+                e => e.glow, edits);
+            var matPath = $"{Dir}/M_Toon_Palette_{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (m == null)
+            {
+                m = new Material(shared);
+                AssetDatabase.CreateAsset(m, matPath);
+            }
+            else m.CopyPropertiesFromMaterial(shared);
+            m.SetTexture("_BaseMap", baseTex);
+            if (glowTex != null) m.SetTexture("_EmissionMap", glowTex);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static Texture2D Recolour(Texture2D source, string path, System.Func<(int cell, Color colour, Color? glow), Color?> pick,
+            (int cell, Color colour, Color? glow)[] edits)
+        {
+            if (source == null) return null;
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            tex.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(source)));
+            int cw = tex.width / 8, ch = tex.height / 4;
+            foreach (var e in edits)
+            {
+                var c = pick(e);
+                if (c == null) continue;
+                int col = e.cell % 8, row = e.cell / 8;
+                for (int y = row * ch; y < (row + 1) * ch; y++)
+                for (int x = col * cw; x < (col + 1) * cw; x++) tex.SetPixel(x, y, c.Value);
+            }
+            tex.Apply();
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path);
+            if (AssetImporter.GetAtPath(path) is TextureImporter ti)
+            {
+                ti.filterMode = FilterMode.Point;
+                ti.mipmapEnabled = false;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.textureCompression = TextureImporterCompression.Uncompressed;
+                ti.npotScale = TextureImporterNPOTScale.None;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        public static Color H(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
+
+        static Material StoneMaterial(string name, string hex)
+        {
+            var m = LoadOrCreateMaterial(name, "GraveyardShift/Toon");
+            ColorUtility.TryParseHtmlString(hex, out var c);
+            m.SetTexture("_BaseMap", Texture2D.whiteTexture);
+            m.SetColor("_BaseColor", c);
+            m.SetFloat("_OutlineWidth", 0.004f);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // ───────────────────────────── dressing ─────────────────────────────
+
+        /// <summary>
+        /// KayKit Halloween dressing (owner approved, 2026-11-18), hand-placed and fixed like the rest of the decor:
+        /// pumpkins and jack-o'-lanterns at the crypt and the portal dais, skull posts flanking the dais, candles at
+        /// a quarter of the plots, benches and a shrine along the walls, haybales by the crypt, a scarecrow in a
+        /// corner. Nothing lands on a plot (that would remove it from the night) or on anything solid; small props
+        /// have no collider, so the generator's decor check never sees them.
+        /// </summary>
+        static void Dress(Transform yard, List<Vector3> plots, Vector3 portal, float yardW, float yardL)
+        {
+            var root = new GameObject("Dressing").transform;
+            root.SetParent(yard, false);
+            var blockers = new List<Bounds>();
+            foreach (var c in yard.GetComponentsInChildren<Collider>())
+            {
+                if (c.transform.parent != null && c.transform.parent.name == "Ground") continue;
+                if (c.bounds.size.x > yardW * 0.9f || c.bounds.size.z > yardL * 0.9f) continue;
+                blockers.Add(c.bounds);
+            }
+            var plotHalf = GraveyardGenerator.GraveHalf;
+            int placed = 0, skipped = 0;
+            void Put(string prefab, float x, float z, float yaw, float radius = 0.4f, float scale = 1f)
+            {
+                foreach (var p in plots)
+                    if (Mathf.Abs(x - p.x) < plotHalf.x + radius && Mathf.Abs(z - p.z) < plotHalf.y + radius) { skipped++; return; }
+                foreach (var b in blockers)
+                {
+                    var e = b; e.Expand(new Vector3(radius * 2f, 0f, radius * 2f));
+                    if (e.Contains(new Vector3(x, e.center.y, z))) { skipped++; return; }
+                }
+                var go = YardDressing.Nest(prefab, root, new Vector3(x, 0f, z), yaw, Vector3.one * scale, prefab.Replace("PF_", ""));
+                if (go == null) { skipped++; return; }
+                foreach (var col in go.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(col);
+                placed++;
+            }
+
+            float hl = yardL * 0.5f, hw = yardW * 0.5f;
+            float cryptFront = CryptWorkshop.CryptFrontZ(hl), stairTop = CryptWorkshop.StairTopZ(hl);
+            // The crypt: pumpkins piled at its front corners, jack-o'-lanterns lighting the top of the stairs.
+            foreach (int s in new[] { -1, 1 })
+            {
+                Put("PF_Pumpkin_Orange", s * 2.3f, cryptFront + 0.6f, 30f * s, 0.3f);
+                Put("PF_Pumpkin_Yellow_Small", s * 2.9f, cryptFront + 1.0f, -20f * s, 0.25f);
+                Put("PF_Pumpkin_Orange_Small", s * 1.7f, cryptFront + 1.3f, 70f * s, 0.25f);
+                Put("PF_Pumpkin_Orange_Jackolantern", s * 1.65f, stairTop + 0.5f, 180f + 25f * s, 0.3f);
+                Put("PF_Candle_Triple", s * 1.4f, cryptFront + 0.35f, 0f, 0.2f);
+            }
+            Put("PF_Haybale", -5.2f, cryptFront - 2.5f, 80f, 0.6f);
+            Put("PF_Haybale", -5.4f, cryptFront - 4.1f, 95f, 0.6f);
+            Put("PF_Haybale", 5.1f, cryptFront - 3.2f, -85f, 0.6f);
+
+            // The portal: skull posts flanking the dais, jack-o'-lanterns and pumpkins at its front corners.
+            foreach (int s in new[] { -1, 1 })
+            {
+                Put("PF_Post_Skull", s * 4.0f, portal.z + 0.6f, s > 0 ? -90f : 90f, 0.3f);
+                Put("PF_Pumpkin_Yellow_Jackolantern", s * 4.3f, portal.z - 2.6f, 180f - 20f * s, 0.3f);
+                Put("PF_Pumpkin_Orange", s * 5.0f, portal.z - 1.9f, 40f * s, 0.3f);
+                Put("PF_Pumpkin_Yellow_Small", s * 4.9f, portal.z - 3.2f, 10f * s, 0.25f);
+            }
+
+            // Along the walls: two benches, a shrine with a candle plaque, a scarecrow in the far corner.
+            Put("PF_Bench_Decorated", -hw + 1.3f, 2.0f, 90f, 0.6f);
+            Put("PF_Bench", hw - 1.3f, -3.0f, -90f, 0.6f);
+            Put("PF_Shrine_Candles", -hw + 1.2f, 11.0f, 90f, 0.5f);
+            Put("PF_Plaque_Candles", -hw + 2.3f, 11.0f, 90f, 0.4f);
+            Put("PF_Scarecrow", hw - 2.0f, hl - 6.0f, -140f, 0.5f);
+            Put("PF_Skull_Candle", hw - 1.4f, 4.0f, -90f, 0.3f);
+            Put("PF_Candle_Melted", -hw + 1.4f, -6.5f, 0f, 0.2f);
+
+            // Candles at about a quarter of the plots, beside the grave, never on it.
+            var rng = new System.Random(1031);
+            string[] candles = { "PF_Candle", "PF_Candle_Melted", "PF_Candle_Triple", "PF_Skull_Candle" };
+            // Only by the plots that have a grave from night one (nearest the portal first): a candle by an empty
+            // plot reads as a stray marker (critic 2).
+            for (int pi = 0; pi < plots.Count && pi < 12; pi++)
+            {
+                var p = plots[pi];
+                if (rng.NextDouble() > 0.4) continue;
+                // East side only: yard graves face 180 degrees, so the dug-out pile lands on the west (local +X).
+                float x = p.x + plotHalf.x + 0.32f, z = p.z + (float)(rng.NextDouble() - 0.5) * plotHalf.y;
+                // Placed right beside the plot on purpose: check against everything but the plots.
+                bool hit = false;
+                foreach (var b in blockers)
+                    if (b.Contains(new Vector3(x, b.center.y, z))) { hit = true; break; }
+                if (hit) { skipped++; continue; }
+                var go = YardDressing.Nest(candles[rng.Next(candles.Length)], root, new Vector3(x, 0f, z),
+                    (float)rng.NextDouble() * 360f, Vector3.one, "GraveCandle");
+                if (go != null) { foreach (var col in go.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(col); placed++; }
+            }
+            // Old bones in the open middle of the yard, so it isn't a bare lawn between the graves.
+            var boneRng = new System.Random(77);
+            string[] bones = { "PF_Loot_Bone_A", "PF_Loot_Bone_B", "PF_Loot_Bone_C", "PF_Loot_Skull", "PF_Loot_Ribcage" };
+            for (int k = 0; k < 40 && placed < 60; k++)
+            {
+                float x = (float)(boneRng.NextDouble() * 2 - 1) * (hw - 3f), z = (float)(boneRng.NextDouble() * 2 - 1) * (hl - 6f);
+                if (Mathf.Abs(x) < 4f) continue; // the stairs-to-portal sightline
+                Put(bones[boneRng.Next(bones.Length)], x, z, (float)boneRng.NextDouble() * 360f, 0.5f, 0.9f);
+            }
+
+            // Pumpkins, haybales and the scarecrow: KayKit's yellows snap to the lantern-glow swatch (cell 6), so they
+            // glowed like lanterns, and the jack-o'-lanterns' carved faces (cell 27) didn't glow at all (critic 2).
+            var dressingPalette = PaletteVariant("Dressing",
+                (6, H("#B98D3C"), Color.black),     // straw / yellow pumpkin, no glow
+                (27, H("#FFB347"), H("#FFB347")),   // carved faces glow warm
+                (1, H("#D9792B"), null));           // pumpkin orange, a touch deeper
+            foreach (Transform t in root)
+                if (t.name.StartsWith("Pumpkin") || t.name.StartsWith("Haybale") || t.name.StartsWith("Scarecrow"))
+                    foreach (var r in t.GetComponentsInChildren<Renderer>()) r.sharedMaterial = dressingPalette;
+            // Candles' flames sit on the white cell (30), which doesn't glow: they read as unlit sticks (critic 3).
+            var candlePalette = PaletteVariant("Candle", (30, H("#FFD27A"), H("#FFB347")));
+            foreach (Transform t in root)
+                if (t.name.Contains("Candle") || t.name.StartsWith("Shrine") || t.name.StartsWith("Plaque"))
+                    foreach (var r in t.GetComponentsInChildren<Renderer>()) r.sharedMaterial = candlePalette;
+            Debug.Log($"[Atmosphere] dressing: {placed} placed, {skipped} skipped (on a plot or something solid).");
+        }
+
+        // ───────────────────────────── sky, fog, ambient ─────────────────────────────
+
+        static void Sky(Camera cam)
+        {
+            var sky = LoadOrCreateMaterial("M_NightSky", "GraveyardShift/NightSky");
+            sky.SetColor("_Horizon", FogColor);
+            sky.SetVector("_MoonDir", MoonDir);
+            // Set every colour, so a material made by an earlier version picks up the current look.
+            sky.SetColor("_Zenith", H("#0B0A1A"));
+            sky.SetColor("_Mid", H("#1C1A3A"));
+            sky.SetColor("_CloudColor", H("#33305C"));
+            sky.SetColor("_CloudRim", H("#5C5888"));
+            sky.SetFloat("_CloudCover", 0.5f);
+            sky.SetColor("_HillColor", H("#2A2850"));
+            sky.SetColor("_TreeMid", H("#1E1C38"));
+            sky.SetColor("_TreeColor", H("#141326"));
+            EditorUtility.SetDirty(sky);
+            RenderSettings.skybox = sky;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogStartDistance = FogStart;
+            RenderSettings.fogEndDistance = FogEnd;
+            RenderSettings.fogColor = FogColor;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.2f, 0.19f, 0.36f);
+            RenderSettings.ambientEquatorColor = new Color(0.13f, 0.125f, 0.22f);
+            RenderSettings.ambientGroundColor = new Color(0.06f, 0.055f, 0.1f);
+            cam.clearFlags = CameraClearFlags.Skybox;
+            // The moonlight carries the scene: a touch stronger than the greybox had it, still cool.
+            foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (l.type == LightType.Directional)
+                {
+                    l.color = new Color(0.82f, 0.86f, 1f);
+                    l.intensity = 1.0f;
+                }
+        }
+
+        // ───────────────────────────── post-processing ─────────────────────────────
+
+        static void Post(Camera cam)
+        {
+            var data = cam.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = true;
+            data.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+
+            var path = $"{Dir}/VP_Night.asset";
+            AssetDatabase.DeleteAsset(path);
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, path);
+            var bloom = profile.Add<Bloom>(true);
+            bloom.threshold.Override(0.8f);
+            bloom.intensity.Override(1.2f);
+            bloom.scatter.Override(0.7f);
+            var vignette = profile.Add<Vignette>(true);
+            vignette.intensity.Override(0.36f);
+            vignette.smoothness.Override(0.45f);
+            vignette.color.Override(new Color(0.04f, 0.03f, 0.08f));
+            var grade = profile.Add<ColorAdjustments>(true);
+            grade.saturation.Override(0f);
+            grade.contrast.Override(12f);
+            grade.postExposure.Override(0.15f);
+            var split = profile.Add<SplitToning>(true);
+            split.shadows.Override(new Color(0.34f, 0.32f, 0.44f));
+            split.highlights.Override(new Color(0.6f, 0.53f, 0.44f));
+            split.balance.Override(-10f);
+            foreach (var c in profile.components) AssetDatabase.AddObjectToAsset(c, profile);
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
+
+            var go = new GameObject("PostProcess");
+            var volume = go.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.sharedProfile = profile;
+        }
+
+        // ───────────────────────────── ground ─────────────────────────────
+
+        /// <summary>
+        /// A top-down map of the whole map area: R = path (packed dirt), G = worn ground. The yard's lantern
+        /// avenue and the aprons at the stairs and the portal are paths; every fixed plot gets a skirt of turned
+        /// earth, the lantern posts a ring of trodden ground, and the yard's aisles a patchy wear.
+        /// </summary>
+        static Texture2D PaintGroundMap(Transform yard, List<Vector3> plots, Vector3 portal, Vector3 stairTop,
+            float yardW, float yardL, out Vector4 rect)
+        {
+            const int size = 1024;
+            // The whole map plus the outer ground's margin (GreyboxSetup.BuildGround), yard at the origin.
+            const float margin = 40f;
+            float halfX = Core.Map.DistrictGrid.CellWidth * (Core.Map.DistrictGrid.MaxRing + 0.5f) + margin;
+            float z1 = Core.Map.DistrictGrid.CellDepth * (Core.Map.DistrictGrid.MaxRing + 1) + margin, z0 = -z1;
+            rect = new Vector4(-halfX, z0, halfX * 2f, z1 - z0);
+            var px = new Color32[size * size];
+            float mPerPx = rect.z / size, mPerPxZ = rect.w / size;
+            var plotHalf = GraveyardGenerator.GraveHalf;
+            var posts = new List<Vector3>();
+            foreach (var t in yard.GetComponentsInChildren<Transform>())
+                if (t.name == "LanternPost") posts.Add(t.position);
+
+            for (int j = 0; j < size; j++)
+            for (int i = 0; i < size; i++)
+            {
+                float x = rect.x + (i + 0.5f) * mPerPx, z = rect.y + (j + 0.5f) * mPerPxZ;
+                float r = 0f, g = 0f;
+                bool inYard = Mathf.Abs(x) < yardW * 0.5f && Mathf.Abs(z) < yardL * 0.5f;
+                if (inYard) g = 0.36f; // aisles: patchy wear, the noise in the shader decides where
+
+                bool nearPlot = false;
+                foreach (var p in plots)
+                {
+                    float dx = Mathf.Abs(x - p.x) - plotHalf.x, dz = Mathf.Abs(z - p.z) - plotHalf.y;
+                    if (dx < 0.35f && dz < 0.35f) { g = 1f; nearPlot = true; }
+                }
+                if (!nearPlot)
+                {
+                    // The lantern avenue from the stairs to the portal, a little wider at each end.
+                    if (Mathf.Abs(x) < 1.25f && z > stairTop.z && z < portal.z) r = 1f;
+                    if (Vector2.Distance(new Vector2(x, z), new Vector2(stairTop.x, stairTop.z)) < 3.2f) r = 1f;
+                    if (Vector2.Distance(new Vector2(x, z), new Vector2(portal.x, portal.z)) < 4.6f) g = Mathf.Max(g, 1f);
+                }
+                foreach (var p in posts)
+                    if (Vector2.Distance(new Vector2(x, z), new Vector2(p.x, p.z)) < 1.0f) g = Mathf.Max(g, 0.9f);
+                px[j * size + i] = new Color32((byte)(r * 255), (byte)(g * 255), (byte)(inYard ? 0 : 255), 255);
+            }
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false, true);
+            tex.SetPixels32(px);
+            tex.Apply();
+            // Blur once so the shader's wobble has a gradient to cut, rather than pixel steps.
+            var blurred = Blur(tex, 2);
+            var path = $"{Dir}/T_GroundMap.png";
+            File.WriteAllBytes(path, blurred.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            Object.DestroyImmediate(blurred);
+            AssetDatabase.ImportAsset(path);
+            if (AssetImporter.GetAtPath(path) is TextureImporter ti)
+            {
+                ti.sRGBTexture = false;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.filterMode = FilterMode.Bilinear;
+                ti.textureCompression = TextureImporterCompression.Uncompressed;
+                ti.isReadable = true;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        static Texture2D Blur(Texture2D src, int radius)
+        {
+            int w = src.width, h = src.height;
+            var a = src.GetPixels32();
+            var b = new Color32[a.Length];
+            var o = new Texture2D(w, h, TextureFormat.RGBA32, false, true);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                bool horizontal = pass == 0;
+                for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int sr = 0, sg = 0, sb = 0, n = 0;
+                    for (int k = -radius; k <= radius; k++)
+                    {
+                        int xx = horizontal ? Mathf.Clamp(x + k, 0, w - 1) : x;
+                        int yy = horizontal ? y : Mathf.Clamp(y + k, 0, h - 1);
+                        var c = a[yy * w + xx];
+                        sr += c.r; sg += c.g; sb += c.b; n++;
+                    }
+                    b[y * w + x] = new Color32((byte)(sr / n), (byte)(sg / n), (byte)(sb / n), 255);
+                }
+                (a, b) = (b, a);
+            }
+            o.SetPixels32(a);
+            o.Apply();
+            return o;
+        }
+
+        /// <summary>Every ground material in ground mode, each in its own hues, all reading the one ground map.</summary>
+        static void GroundMaterials(Texture2D map, Vector4 rect)
+        {
+            void Set(string path, Color dark, Color mid, Color dry, Color dirt, Color dirtDark, Color pathCol, float dirtAmount, float outer = 0f)
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m == null) return;
+                m.SetFloat("_GroundMode", 1f);
+                m.EnableKeyword("_GROUNDMODE");
+                m.SetColor("_BaseColor", Color.white);
+                m.SetColor("_GrassDark", dark);
+                m.SetColor("_GrassMid", mid);
+                m.SetColor("_GrassLight", dry);
+                m.SetColor("_Dirt", dirt);
+                m.SetColor("_DirtDark", dirtDark);
+                m.SetColor("_PathColor", pathCol);
+                m.SetFloat("_DirtAmount", dirtAmount);
+                m.SetFloat("_PatchScale", 0.3f);
+                m.SetFloat("_OuterDarken", outer);
+                m.SetColor("_OuterColor", H("#1A2226"));
+                m.SetTexture("_GroundMap", map);
+                m.SetVector("_GroundMapRect", rect);
+                m.SetFloat("_OutlineWidth", 0f);
+                EditorUtility.SetDirty(m);
+            }
+            // The yard and the land around it: the critic's three grasses, dirt and a lighter packed path.
+            Set("Assets/_Game/Art/Materials/M_Toon_Ground.mat", H("#2F5A3E"), H("#386846"), H("#46704A"), H("#5C4332"), H("#4A3526"), H("#8A7258"), 0.9f, 0.7f);
+            const string d = "Assets/_Game/Art/Materials/Districts/";
+            // Forest floor: darker, mossier, more leaf litter.
+            Set(d + "M_District_Ground_Forest.mat", H("#243F2C"), H("#2F4E30"), H("#4A4A2C"), H("#4D3A28"), H("#3A2B1D"), H("#5E4C3A"), 0.68f);
+            // Mines: stony grey-brown ground with only a little grass.
+            Set(d + "M_District_Ground_Mine.mat", H("#353A3A"), H("#3E4340"), H("#3A4A3A"), H("#52463A"), H("#40372D"), H("#665E54"), 0.6f);
+            // Mud fields: wet browns with tufts of sour grass.
+            Set(d + "M_District_Ground_Mud.mat", H("#3A4A2E"), H("#45533A"), H("#4F4A30"), H("#4E3A2A"), H("#3B2B1E"), H("#5E4A38"), 0.6f);
+        }
+
+        // ───────────────────────────── grass ─────────────────────────────
+
+        /// <summary>
+        /// Low-poly grass tufts in the yard: clumped by noise, thicker along the walls, never on a plot, a path, the
+        /// dais, the crypt or anything with a collider. Two combined meshes (two greens), no colliders or shadows.
+        /// </summary>
+        static void Grass(Transform yard, List<Vector3> plots, Texture2D map, Vector4 rect, Vector3 portal, Vector3 stairTop,
+            float yardW, float yardL)
+        {
+            var tuft = TuftMesh();
+            var blockers = new List<Bounds>();
+            foreach (var c in yard.GetComponentsInChildren<Collider>())
+            {
+                if (c.transform.parent != null && c.transform.parent.name == "Ground") continue;
+                if (c.bounds.size.x > yardW * 0.9f || c.bounds.size.z > yardL * 0.9f) continue; // walls along whole sides
+                var b = c.bounds;
+                b.Expand(new Vector3(0.4f, 0f, 0.4f));
+                blockers.Add(b);
+            }
+            var rng = new System.Random(20261118);
+            var combineA = new List<CombineInstance>();
+            var combineB = new List<CombineInstance>();
+            var combineC = new List<CombineInstance>();
+            List<CombineInstance> Pick() { double r = rng.NextDouble(); return r < 0.45 ? combineA : r < 0.8 ? combineB : combineC; }
+            float hx = yardW * 0.5f - 0.7f, hz = yardL * 0.5f - 0.7f;
+            var plotHalf = GraveyardGenerator.GraveHalf;
+            for (int k = 0; k < 9000 && combineA.Count + combineB.Count + combineC.Count < 1100; k++)
+            {
+                float x = (float)(rng.NextDouble() * 2 - 1) * hx, z = (float)(rng.NextDouble() * 2 - 1) * hz;
+                // Clumps: keep a point only where low-frequency noise is high, more so near the walls.
+                float edge = Mathf.Min(hx - Mathf.Abs(x), hz - Mathf.Abs(z));
+                float keep = Mathf.PerlinNoise(x * 0.23f + 11f, z * 0.23f + 5f) + (edge < 2.5f ? 0.35f : 0f);
+                if (keep < 0.55f) continue;
+                bool blocked = false;
+                foreach (var p in plots)
+                    if (Mathf.Abs(x - p.x) < plotHalf.x + 0.6f && Mathf.Abs(z - p.z) < plotHalf.y + 0.6f) { blocked = true; break; }
+                if (blocked) continue;
+                var pt = new Vector3(x, 0f, z);
+                foreach (var b in blockers)
+                    if (b.Contains(new Vector3(x, b.center.y, z))) { blocked = true; break; }
+                if (blocked) continue;
+                if (Vector3.Distance(pt, new Vector3(portal.x, 0f, portal.z)) < 5f) continue;
+                var m = SampleMap(map, rect, x, z);
+                if (m.r > 0.25f) continue;
+                float s = 0.7f + (float)rng.NextDouble() * 0.7f;
+                var trs = Matrix4x4.TRS(pt, Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f), new Vector3(s, s * (0.8f + (float)rng.NextDouble() * 0.5f), s));
+                Pick().Add(new CombineInstance { mesh = tuft, transform = trs });
+            }
+            // Tufts at each plot's corners and along its long sides, so the graves sit in the lawn (critic 2).
+            foreach (var p in plots)
+            {
+                foreach (var (cx, cz) in new[] { (-1f, -1f), (1f, -1f), (-1f, 1f), (1f, 1f), (-1f, 0f), (1f, 0f) })
+                {
+                    float x = p.x + cx * (plotHalf.x + 0.4f) + (float)(rng.NextDouble() - 0.5) * 0.3f;
+                    float z = p.z + cz * (plotHalf.y + 0.4f) + (float)(rng.NextDouble() - 0.5) * 0.5f;
+                    bool blocked = false;
+                    foreach (var b in blockers)
+                        if (b.Contains(new Vector3(x, b.center.y, z))) { blocked = true; break; }
+                    if (blocked || SampleMap(map, rect, x, z).r > 0.25f) continue;
+                    float s = 0.6f + (float)rng.NextDouble() * 0.6f;
+                    Pick().Add(new CombineInstance { mesh = tuft, transform = Matrix4x4.TRS(new Vector3(x, 0f, z),
+                        Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f), Vector3.one * s) });
+                }
+            }
+            var root = new GameObject("Grass").transform;
+            root.SetParent(yard, false);
+            Combined(root, "GrassDark", combineA, GrassMaterial("M_Grass_Dark", "#4A7350"));
+            Combined(root, "GrassMid", combineB, GrassMaterial("M_Grass_Mid", "#578058"));
+            Combined(root, "GrassLight", combineC, GrassMaterial("M_Grass_Light", "#6E8A58"));
+        }
+
+        static Color SampleMap(Texture2D map, Vector4 rect, float x, float z)
+        {
+            float u = (x - rect.x) / rect.z, v = (z - rect.y) / rect.w;
+            if (u < 0 || u > 1 || v < 0 || v > 1) return Color.black;
+            return map.GetPixelBilinear(u, v);
+        }
+
+        static void Combined(Transform parent, string name, List<CombineInstance> parts, Material mat)
+        {
+            if (parts.Count == 0) return;
+            var mesh = new Mesh { name = "SM_" + name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.CombineMeshes(parts.ToArray(), true, true);
+            mesh.RecalculateBounds();
+            var path = $"{Dir}/SM_{name}.asset";
+            AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(mesh, path);
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
+        }
+
+        /// <summary>A tuft: five tapering blades leaning out from the centre, normals pointing up so it lights like the ground.</summary>
+        static Mesh TuftMesh()
+        {
+            var path = $"{Dir}/SM_GrassTuft.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing != null) return existing;
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            var rng = new System.Random(7);
+            for (int b = 0; b < 5; b++)
+            {
+                float a = b * 72f + (float)rng.NextDouble() * 30f;
+                var dir = Quaternion.Euler(0f, a, 0f) * Vector3.forward;
+                var side = Vector3.Cross(Vector3.up, dir);
+                float h = 0.16f + (float)rng.NextDouble() * 0.14f, w = 0.035f;
+                var basePos = dir * 0.04f;
+                int i0 = verts.Count;
+                verts.Add(basePos - side * w);
+                verts.Add(basePos + side * w);
+                verts.Add(basePos + dir * (0.07f + (float)rng.NextDouble() * 0.06f) + Vector3.up * h);
+                tris.AddRange(new[] { i0, i0 + 2, i0 + 1, i0, i0 + 1, i0 + 2 }); // both sides
+            }
+            var mesh = new Mesh { name = "SM_GrassTuft" };
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            var normals = new Vector3[verts.Count];
+            for (int i = 0; i < normals.Length; i++) normals[i] = Vector3.up;
+            mesh.normals = normals;
+            mesh.uv = new Vector2[verts.Count];
+            mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
+        }
+
+        static Material GrassMaterial(string name, string hex)
+        {
+            var m = LoadOrCreateMaterial(name, "GraveyardShift/Toon");
+            ColorUtility.TryParseHtmlString(hex, out var c);
+            m.SetTexture("_BaseMap", Texture2D.whiteTexture);
+            m.SetColor("_BaseColor", c);
+            m.SetFloat("_OutlineWidth", 0f);
+            m.SetFloat("_RimStrength", 0.05f);
+            m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // ───────────────────────────── fake light ─────────────────────────────
+
+        /// <summary>A warm pool on the ground under every avenue lantern and a green one in front of the portal.</summary>
+        static void LightPools(Transform yard, Transform portal)
+        {
+            var warm = LoadOrCreateMaterial("M_GlowPool_Warm", "GraveyardShift/GlowDecal");
+            warm.SetColor("_Color", new Color(1f, 0.69f, 0.38f, 0.42f));
+            warm.SetFloat("_Falloff", 3.2f);
+            warm.SetFloat("_Wobble", 0.08f);
+            var green = LoadOrCreateMaterial("M_GlowPool_Portal", "GraveyardShift/GlowDecal");
+            green.SetColor("_Color", new Color(0.36f, 1f, 0.42f, 0.34f));
+            green.SetFloat("_Falloff", 1.6f);
+            green.SetFloat("_Wobble", 0.05f);
+            EditorUtility.SetDirty(warm);
+            EditorUtility.SetDirty(green);
+
+            var root = new GameObject("LightPools").transform;
+            root.SetParent(yard, false);
+            foreach (var t in yard.GetComponentsInChildren<Transform>())
+            {
+                if (t.name != "LanternPost") continue;
+                // The lantern hangs about 0.55 m in from the post, toward the avenue.
+                var at = t.position + new Vector3(-Mathf.Sign(t.position.x) * 0.55f, 0.02f, 0f);
+                Pool(root, "LanternPool", at, 8f, warm);
+            }
+            Pool(root, "PortalPool", portal.position + new Vector3(0f, PortalSetup.DaisHeight + 0.02f, 1.2f), 12f, green);
+        }
+
+        static void Pool(Transform parent, string name, Vector3 at, float size, Material mat)
+        {
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            q.name = name;
+            Object.DestroyImmediate(q.GetComponent<Collider>());
+            q.transform.SetParent(parent, true);
+            q.transform.SetPositionAndRotation(at, Quaternion.Euler(90f, 0f, 0f));
+            q.transform.localScale = Vector3.one * size;
+            var r = q.GetComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+        }
+
+        // ───────────────────────────── mist ─────────────────────────────
+
+        /// <summary>Slow sheets of ground mist: flat soft billboards a little above the ground, faded where they meet things.</summary>
+        static void Mist(Transform yard, float yardW, float yardL)
+        {
+            var tex = MistTexture();
+            var mat = LoadOrCreateMaterial("M_GroundMist", "Universal Render Pipeline/Particles/Unlit");
+            mat.SetTexture("_BaseMap", tex);
+            mat.SetColor("_BaseColor", new Color(0.55f, 0.58f, 0.72f, 1f));
+            mat.SetFloat("_Surface", 1f);   // transparent
+            mat.SetFloat("_Blend", 0f);     // alpha
+            mat.SetFloat("_SoftParticlesEnabled", 1f);
+            mat.SetVector("_SoftParticleFadeParams", new Vector4(0f, 1.2f, 0f, 0f));
+            mat.EnableKeyword("_SOFTPARTICLES_ON");
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            mat.SetInt("_ZWrite", 0);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)RenderQueue.Transparent;
+            EditorUtility.SetDirty(mat);
+
+            var go = new GameObject("GroundMist");
+            go.transform.SetParent(yard, false);
+            go.transform.localPosition = new Vector3(0f, 0.35f, 0f);
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.loop = true;
+            main.prewarm = true;
+            main.duration = 30f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(22f, 32f);
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(5f, 9f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new Color(1f, 1f, 1f, 0.16f);
+            main.maxParticles = 70;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emission = ps.emission;
+            emission.rateOverTime = 2.4f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(yardW + 6f, 0.3f, yardL + 6f);
+            var vel = ps.velocityOverLifetime;
+            vel.enabled = true;
+            vel.space = ParticleSystemSimulationSpace.World;
+            vel.x = new ParticleSystem.MinMaxCurve(0.05f, 0.18f);
+            vel.y = new ParticleSystem.MinMaxCurve(0f, 0f);
+            vel.z = new ParticleSystem.MinMaxCurve(-0.06f, 0.06f);
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            col.color = grad;
+            var rot = ps.rotationOverLifetime;
+            rot.enabled = true;
+            rot.z = new ParticleSystem.MinMaxCurve(-0.03f, 0.03f);
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = mat;
+            r.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+        }
+
+        static Texture2D MistTexture()
+        {
+            var path = $"{Dir}/T_MistPuff.png";
+            if (!File.Exists(path))
+            {
+                const int n = 128;
+                var tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float u = x / (float)(n - 1) * 2f - 1f, v = y / (float)(n - 1) * 2f - 1f;
+                    float r = Mathf.Sqrt(u * u + v * v);
+                    float noise = Mathf.PerlinNoise(x * 0.06f, y * 0.06f) * 0.6f + Mathf.PerlinNoise(x * 0.15f + 9f, y * 0.15f) * 0.4f;
+                    float a = Mathf.Clamp01(1f - r) * Mathf.Clamp01(0.35f + noise);
+                    a = a * a;
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(path);
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        // ───────────────────────────── helpers ─────────────────────────────
+
+        static Material LoadOrCreateMaterial(string name, string shader)
+        {
+            var path = $"{Dir}/{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            var sh = Shader.Find(shader);
+            if (sh == null) throw new System.InvalidOperationException($"[Atmosphere] shader {shader} not found");
+            if (m == null)
+            {
+                m = new Material(sh);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            else if (m.shader != sh) m.shader = sh;
+            return m;
+        }
+    }
+}

@@ -19,6 +19,22 @@ Shader "GraveyardShift/Toon"
         _OutlineWidth ("Outline Width", Range(0,0.02)) = 0.004
         // Ground materials set Comp to NotEqual (Ref 1): they don't draw where a grave opening
         // (GraveyardShift/GraveOpening) marked the screen, so the pit under it shows. Everything else: Always.
+        // Ground mode (visual pass, 2026-11-18): the albedo is painted in world space instead of read from
+        // _BaseMap: banded grass, dirt patches, and paths / worn ground from _GroundMap (R path, G worn),
+        // a top-down map of the layout baked by the editor's GroundPainter. Keyword _GROUNDMODE.
+        [Toggle(_GROUNDMODE)] _GroundMode ("Ground Mode", Float) = 0
+        _GrassDark ("Grass Dark", Color) = (0.18,0.32,0.21,1)
+        _GrassMid ("Grass Mid", Color) = (0.25,0.42,0.24,1)
+        _GrassLight ("Grass Dry", Color) = (0.31,0.35,0.2,1)
+        _Dirt ("Dirt", Color) = (0.35,0.25,0.19,1)
+        _DirtDark ("Dirt Dark", Color) = (0.29,0.21,0.16,1)
+        _PathColor ("Path", Color) = (0.42,0.34,0.26,1)
+        _PatchScale ("Patch Scale (per m)", Float) = 0.11
+        _DirtAmount ("Dirt Threshold", Range(0,1.2)) = 0.74
+        _GroundMap ("Ground Map (R path, G worn, B outside the yard)", 2D) = "black" {}
+        _OuterColor ("Outer Ground", Color) = (0.1,0.13,0.15,1)
+        _OuterDarken ("Outer Darken", Range(0,1)) = 0
+        _GroundMapRect ("Ground Map Rect (x0, z0, w, d)", Vector) = (0,0,1,1)
         [IntRange] _StencilRef ("Stencil Ref", Range(0,255)) = 0
         [Enum(UnityEngine.Rendering.CompareFunction)] _StencilComp ("Stencil Comp", Float) = 8
     }
@@ -34,6 +50,10 @@ Shader "GraveyardShift/Toon"
             float4 _BaseMap_ST;
             half4 _BaseColor, _EmissionColor, _ShadowTint, _RimColor, _OutlineColor;
             half _Bands, _BandSoftness, _RimPower, _RimStrength, _OutlineWidth;
+            half4 _GrassDark, _GrassMid, _GrassLight, _Dirt, _DirtDark, _PathColor;
+            float4 _GroundMapRect;
+            half _PatchScale, _DirtAmount, _GroundMode, _OuterDarken;
+            half4 _OuterColor;
         CBUFFER_END
         ENDHLSL
 
@@ -53,11 +73,61 @@ Shader "GraveyardShift/Toon"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
+            #pragma shader_feature_local _GROUNDMODE
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_EmissionMap);
+            TEXTURE2D(_GroundMap); SAMPLER(sampler_GroundMap);
+
+            float Hash21(float2 p)
+            {
+                p = frac(p * float2(123.34, 456.21));
+                p += dot(p, p + 45.32);
+                return frac(p.x * p.y);
+            }
+
+            float ValueNoise(float2 p)
+            {
+                float2 i = floor(p), f = frac(p);
+                float a = Hash21(i), b = Hash21(i + float2(1, 0)), c = Hash21(i + float2(0, 1)), d = Hash21(i + 1);
+                float2 u = f * f * (3.0 - 2.0 * f);
+                return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+            }
+
+            float Fbm(float2 p) { return ValueNoise(p) * 0.55 + ValueNoise(p * 2.13 + 7.1) * 0.3 + ValueNoise(p * 4.37 + 3.3) * 0.15; }
+
+            // Stylised ground: hard-edged bands of grass, dirt patches, speckled paths. Hard steps, not blends,
+            // so it reads as painted low-poly ground rather than a photo texture.
+            half3 GroundAlbedo(float3 wp)
+            {
+                float2 xz = wp.xz;
+                float big = Fbm(xz * _PatchScale);
+                float mid = Fbm(xz * _PatchScale * 4.0 + 13.0);
+                float fine = ValueNoise(xz * 3.1);
+                float g = big * 0.6 + mid * 0.4;
+                half3 grass = g < 0.42 ? _GrassDark.rgb : (g < 0.6 ? _GrassMid.rgb : _GrassLight.rgb);
+                grass = lerp(grass, _GrassDark.rgb * 0.82, step(0.8, fine) * 0.75);
+                half3 dirtCol = lerp(_DirtDark.rgb, _Dirt.rgb, step(0.5, mid));
+                float dirt = step(_DirtAmount, big + (mid - 0.5) * 0.3);
+                half3 col = lerp(grass, dirtCol, dirt);
+
+                float2 muv = (xz - _GroundMapRect.xy) / _GroundMapRect.zw;
+                half4 m = SAMPLE_TEXTURE2D(_GroundMap, sampler_GroundMap, muv);
+                m *= (all(muv >= 0) && all(muv <= 1)) ? 1.0 : 0.0;
+                float wobble = (mid - 0.5) * 0.45;
+                float path = step(0.5, m.r + wobble);
+                float worn = step(0.5, m.g + wobble * 1.3);
+                float bare = step(0.8, m.g + wobble * 0.5);                 // turned earth close round the graves
+                half3 wornCol = lerp(lerp(grass, dirtCol, 0.6), dirtCol * 0.85, bare);
+                col = lerp(col, wornCol, worn * (1.0 - path));
+                half3 pathCol = lerp(_PathColor.rgb, _PathColor.rgb * 0.74, step(0.72, fine));
+                pathCol = lerp(pathCol, _PathColor.rgb * 1.25, step(0.9, ValueNoise(xz * 7.3 + 5.0)));
+                col = lerp(col, pathCol, path);
+                // Beyond the yard the land sinks toward the fog, so the lit yard reads against a dark distance.
+                return lerp(col, _OuterColor.rgb, m.b * _OuterDarken);
+            }
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings
@@ -101,7 +171,12 @@ Shader "GraveyardShift/Toon"
             {
                 UNITY_SETUP_INSTANCE_ID(i);
                 half3 n = normalize(i.normalWS);
+                #if defined(_GROUNDMODE)
+                // Still multiplied by _BaseMap (white on ground materials): the emission map shares its sampler.
+                half3 albedo = GroundAlbedo(i.positionWS) * _BaseColor.rgb * SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
+                #else
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * _BaseColor.rgb;
+                #endif
                 half3 emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, i.uv).rgb * _EmissionColor.rgb;
 
                 half3 light = SampleSH(n) * lerp(_ShadowTint.rgb, 1.0, 0.5);

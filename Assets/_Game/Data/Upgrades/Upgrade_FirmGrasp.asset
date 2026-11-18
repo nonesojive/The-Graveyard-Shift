@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_FirmGrasp
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: Firm Grasp I
+  description: Loot flies to you 40% faster.
+  branch: 3
+  maxLevel: 1
+  costResource: 0
+  baseCost: 20
+  costGrowth: 1
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 550270d152d6fec4cbdef7391921a05f, type: 2}
+    minLevel: 1
+  treePosition: {x: 402.08322, y: -271.20856}
+  modifiersPerLevel:
+  - stat: 57
+    op: 0
+    valuePerLevel: 1.2
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

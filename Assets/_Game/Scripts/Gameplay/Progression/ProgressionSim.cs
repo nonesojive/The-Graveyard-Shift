@@ -58,6 +58,13 @@ namespace GraveyardShift.Gameplay.Progression
         readonly Settings _settings;
 
         public StatSheet Stats { get; }
+
+        // A swing stat (strokes x, 2026-11-18): work per second is power x swing. Older content without it: x1.
+        float Swing(StatId id)
+        {
+            float v = Stats.Get(id);
+            return v > 0f ? v : 1f;
+        }
         public Wallet Wallet { get; }
         public UpgradeService Upgrades { get; }
         public List<NightResult> Results { get; } = new();
@@ -129,7 +136,7 @@ namespace GraveyardShift.Gameplay.Progression
 
             var workers = new List<Worker>
             {
-                new() { digSpeed = Stats.Get(StatId.DigSpeed), moveSpeed = Stats.Get(StatId.MoveSpeed), capacity = Math.Max(1, Stats.GetInt(StatId.CarryCapacity)) },
+                new() { digSpeed = Stats.Get(StatId.DigSpeed) * Swing(StatId.SwingSpeed), moveSpeed = Stats.Get(StatId.MoveSpeed), capacity = Math.Max(1, Stats.GetInt(StatId.CarryCapacity)) },
             };
             int interns = Stats.GetInt(StatId.MinionInterns), diggers = Stats.GetInt(StatId.MinionDiggers);
             int zombies = Stats.GetInt(StatId.MinionHaulers);

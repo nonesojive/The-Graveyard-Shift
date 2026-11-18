@@ -4,12 +4,12 @@ using UnityEngine;
 namespace GraveyardShift.Gameplay.Player
 {
     /// <summary>
-    /// First-person arms: the right hand holds the current digging tool (bare hands, garden spade, wooden
-    /// shovel, iron shovel, from the ToolTier stat) and digs with it; the left hand carries the lantern.
-    /// Presentation only: reads what PlayerVerbs has equipped and whether it is working, the ToolTier stat and
-    /// the motor's movement. Bare hands punch wood and scoop graves.
-    /// Runs after input (which calls Work in Update) and before PlayerVerbs clears IsWorking in LateUpdate.
-    /// Built by the editor's ViewModelSetup.
+    /// First-person props. The right hand holds the current tool (bare hands, garden spade, wooden shovel, iron
+    /// shovel from ToolTier; the axe; the pickaxe) and swings it one stroke at a time, driven by
+    /// <see cref="PlayerVerbs.StrokePhase"/> (owner, 2026-11-18): it lifts a little, thunks down hard where the blow
+    /// lands, bites for a moment and pulls back. The lantern floats up in the top left of the view on the
+    /// Necromancer's magic (owner, 2026-11-18): a slow hover, drifting behind your moves and turns.
+    /// Presentation only: reads PlayerVerbs, the ToolTier stat and how the camera moved. Built by ViewModelSetup.
     /// </summary>
     [DefaultExecutionOrder(100)]
     public sealed class PlayerViewModel : MonoBehaviour
@@ -17,17 +17,18 @@ namespace GraveyardShift.Gameplay.Player
         [System.Serializable]
         public struct DigMotion
         {
-            [Tooltip("Strokes per second while digging.")] public float rate;
-            [Tooltip("Arm offset at the bottom of a stroke (camera space).")] public Vector3 offset;
-            [Tooltip("Arm rotation at the bottom of a stroke (degrees).")] public Vector3 tilt;
+            [Tooltip("Unused since strokes (kept for old data): PlayerVerbs sets the pace.")] public float rate;
+            [Tooltip("Hand offset at the bottom of a stroke (camera space). The wind-up goes a little the other way.")] public Vector3 offset;
+            [Tooltip("Hand rotation at the bottom of a stroke (degrees).")] public Vector3 tilt;
         }
 
         [SerializeField] PlayerVerbs verbs;
         [SerializeField] Transform rightArm;
+        [Tooltip("The lantern's float point.")]
         [SerializeField] Transform leftArm;
         [Tooltip("One per ToolTier: index 0 = bare hands (may be empty), 1 garden spade, 2 wooden shovel, 3 iron shovel.")]
         [SerializeField] GameObject[] tools = new GameObject[0];
-        [Tooltip("Dig stroke per ToolTier (same indexing). Hands scoop; tools stab.")]
+        [Tooltip("Stroke per ToolTier (same indexing). Hands scoop; tools stab.")]
         [SerializeField] DigMotion[] motions = new DigMotion[0];
         [Tooltip("The axe (one model for every AxeTier) and its chop.")]
         [SerializeField] GameObject axe;
@@ -37,23 +38,35 @@ namespace GraveyardShift.Gameplay.Player
         [SerializeField] DigMotion mine = new() { rate = 2.0f, offset = new Vector3(-0.06f, -0.24f, 0.24f), tilt = new Vector3(65f, 0f, 0f) };
         [Tooltip("Bare-hands punch, for breaking wood.")]
         [SerializeField] DigMotion punch = new() { rate = 3.4f, offset = new Vector3(-0.12f, 0.12f, 0.32f), tilt = new Vector3(-10f, 0f, 0f) };
+        [Tooltip("How far the wind-up lifts, as a fraction of the stroke (the other way).")]
+        [SerializeField] float windup = 0.45f;
 
         [Header("Walk sway")]
         [SerializeField] float swayRate = 7f;
         [SerializeField] float swayAmount = 0.022f;
 
         [Header("Turn lag")]
-        [Tooltip("The held props trail turns a little (degrees per degree/second), so they feel held rather than glued to the lens.")]
+        [Tooltip("The held tool trails turns a little (degrees per degree/second), so it feels held rather than glued to the lens.")]
         [SerializeField] float turnLag = 0.012f;
         [SerializeField] float maxLag = 4f;
         [SerializeField] float lagReturn = 10f;
+
+        [Header("Floating lantern")]
+        [SerializeField] float hoverHeight = 0.018f;
+        [SerializeField] float hoverRate = 1.7f;
+        [Tooltip("How far it drifts behind your movement (metres per m/s), and how quickly it catches up.")]
+        [SerializeField] float driftFromMove = 0.012f;
+        [SerializeField] float driftCatchUp = 4f;
+        [Tooltip("The lantern trails turns more than the tool does.")]
+        [SerializeField] float lanternTurnLag = 0.03f;
 
         Vector3 _rightPos, _leftPos;
         Quaternion _rightRot, _leftRot;
         Vector3 _lastPos;
         Quaternion _lastRot;
-        Vector2 _lag;
-        float _stabPhase, _stabBlend, _walkPhase, _walkBlend;
+        Vector2 _lag, _lanternLag;
+        Vector3 _drift;
+        float _walkPhase, _walkBlend, _hover, _pose, _jolt;
         int _tier = -1;
 
         public int ShownTier => _tier;
@@ -68,6 +81,10 @@ namespace GraveyardShift.Gameplay.Player
             ShowTier(0);
         }
 
+        void OnEnable() { if (verbs != null) verbs.Struck += OnStruck; }
+        void OnDisable() { if (verbs != null) verbs.Struck -= OnStruck; }
+        void OnStruck(IWorkTarget target, Vector3 point, WorkKind kind) => _jolt = 1f;
+
         void ShowTier(int tier)
         {
             tier = Mathf.Clamp(tier, 0, Mathf.Max(0, tools.Length - 1));
@@ -77,13 +94,35 @@ namespace GraveyardShift.Gameplay.Player
                 if (tools[i] != null) tools[i].SetActive(i == tier);
         }
 
+        /// <summary>
+        /// The hand's pose through one stroke: 0 at rest, 1 at the bottom of the blow, negative while wound up.
+        /// Lift (ease out), slam (ease in, fast), bite (hold), pull back (smooth).
+        /// </summary>
+        public static float StrokePose(float phase, float windup)
+        {
+            if (phase < 0f) return 0f;
+            const float lift = StrokeTimer.WindupEnd, hit = StrokeTimer.Impact, bite = 0.7f;
+            if (phase < lift)
+            {
+                float t = phase / lift;
+                return -windup * (1f - (1f - t) * (1f - t));
+            }
+            if (phase < hit)
+            {
+                float t = (phase - lift) / (hit - lift);
+                return Mathf.Lerp(-windup, 1f, t * t * t);
+            }
+            if (phase < bite) return 1f;
+            float r = Mathf.Clamp01((phase - bite) / (1f - bite));
+            return 1f - r * r * (3f - 2f * r);
+        }
+
         void Update()
         {
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
             var s = GameSession.Current;
-            // What's in hand: bare hands show tier 0; the digging tool shows the tier you own.
             var equipped = verbs != null ? verbs.Equipped : Equip.Hands;
             bool hands = equipped == Equip.Hands;
             int owned = s != null && s.Stats != null ? s.Stats.GetInt(StatId.ToolTier) : 0;
@@ -95,16 +134,20 @@ namespace GraveyardShift.Gameplay.Player
             if (equipped == Equip.Axe) m = chop;
             if (equipped == Equip.Pick) m = mine;
             if (hands && verbs != null && verbs.Target != null && verbs.Target.Kind != WorkKind.Grave) m = punch;
-            bool digging = verbs != null && verbs.IsWorking;
-            _stabBlend = Mathf.MoveTowards(_stabBlend, digging ? 1f : 0f, dt * 8f);
-            if (digging) _stabPhase += dt * Mathf.Max(0.1f, m.rate);
-            // 0 → 1 → 0 each stroke: a quick drive in and a slower pull back.
-            float stroke = _stabBlend * Mathf.Pow(Mathf.Abs(Mathf.Sin(_stabPhase * Mathf.PI)), 0.6f);
+
+            // The stroke follows the verbs' phase exactly; when a stroke is cancelled it eases back to rest.
+            float phase = verbs != null ? verbs.StrokePhase : -1f;
+            float pose = StrokePose(phase, windup);
+            _pose = phase >= 0f ? pose : Mathf.MoveTowards(_pose, 0f, dt * 5f);
+            // The blow's shudder: a quick, dying wobble once it bites.
+            _jolt = Mathf.MoveTowards(_jolt, 0f, dt * 6f);
+            float shudder = _jolt * _jolt * Mathf.Sin(Time.time * 70f);
 
             var moved = transform.position - _lastPos;
             _lastPos = transform.position;
-            moved.y = 0f;
-            float speed = moved.magnitude / dt;
+            var flat = moved;
+            flat.y = 0f;
+            float speed = flat.magnitude / dt;
             _walkBlend = Mathf.MoveTowards(_walkBlend, Mathf.Clamp01(speed / 4f), dt * 4f);
             _walkPhase += dt * swayRate * Mathf.Max(0.2f, _walkBlend);
             var bob = new Vector3(Mathf.Cos(_walkPhase) * 0.5f, Mathf.Abs(Mathf.Sin(_walkPhase)), 0f) * (swayAmount * _walkBlend);
@@ -116,18 +159,31 @@ namespace GraveyardShift.Gameplay.Player
             if (angle > 180f) angle -= 360f;
             var rate = float.IsFinite(axis.x) ? axis * (angle / dt) : Vector3.zero; // degrees per second, camera axes
             var target = new Vector2(Mathf.Clamp(-rate.x * turnLag, -maxLag, maxLag), Mathf.Clamp(-rate.y * turnLag, -maxLag, maxLag));
-            _lag = Vector2.Lerp(_lag, target, 1f - Mathf.Exp(-lagReturn * dt));
+            float ease = 1f - Mathf.Exp(-lagReturn * dt);
+            _lag = Vector2.Lerp(_lag, target, ease);
             var lagRot = Quaternion.Euler(_lag.x, _lag.y, 0f);
 
             if (rightArm != null)
             {
-                rightArm.localPosition = _rightPos + m.offset * stroke + bob;
-                rightArm.localRotation = lagRot * _rightRot * Quaternion.Euler(m.tilt * stroke);
+                rightArm.localPosition = _rightPos + m.offset * _pose + bob + Vector3.down * (0.006f * shudder);
+                rightArm.localRotation = lagRot * _rightRot * Quaternion.Euler(m.tilt * _pose + new Vector3(0f, 0f, 2.2f * shudder));
             }
+
             if (leftArm != null)
             {
-                leftArm.localPosition = _leftPos + bob * 1.3f;
-                leftArm.localRotation = lagRot * _leftRot * Quaternion.Euler(0f, 0f, Mathf.Sin(_walkPhase) * 6f * _walkBlend);
+                // The lantern hovers on its own: a slow bob and sway, drifting behind movement and turns.
+                _hover += dt * hoverRate;
+                var hover = new Vector3(Mathf.Sin(_hover * 0.53f) * 0.4f, Mathf.Sin(_hover), Mathf.Sin(_hover * 0.31f) * 0.3f) * hoverHeight;
+                var localMove = transform.InverseTransformDirection(moved / dt);
+                var driftTarget = Vector3.ClampMagnitude(-localMove * driftFromMove, 0.06f);
+                _drift = Vector3.Lerp(_drift, driftTarget, 1f - Mathf.Exp(-driftCatchUp * dt));
+                var lanternTarget = new Vector2(Mathf.Clamp(-rate.x * lanternTurnLag, -9f, 9f), Mathf.Clamp(-rate.y * lanternTurnLag, -9f, 9f));
+                _lanternLag = Vector2.Lerp(_lanternLag, lanternTarget, 1f - Mathf.Exp(-5f * dt));
+                // Turning drags it sideways a little across the view as well as tipping it.
+                var turnDrag = new Vector3(_lanternLag.y * 0.006f, -_lanternLag.x * 0.004f, 0f);
+                leftArm.localPosition = _leftPos + hover + _drift + turnDrag;
+                leftArm.localRotation = _leftRot * Quaternion.Euler(_lanternLag.x * 0.8f + Mathf.Sin(_hover * 0.7f) * 3f,
+                    _hover * 12f % 360f, -_lanternLag.y * 1.2f + Mathf.Sin(_hover * 0.9f) * 4f);
             }
         }
     }

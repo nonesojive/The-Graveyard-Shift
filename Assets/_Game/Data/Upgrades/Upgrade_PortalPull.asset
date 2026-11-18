@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
   displayName: Portal Pull I
-  description: +0.75 m deposit radius.
+  description: +0.75 m reach round the portal's base.
   branch: 3
   maxLevel: 1
   costResource: 0

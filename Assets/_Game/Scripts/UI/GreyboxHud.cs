@@ -179,7 +179,7 @@ namespace GraveyardShift.UI
             GUI.Label(new Rect(16, 50, 600, 30), Purse(s), _label);
             if (playerCarry != null)
                 GUI.Label(new Rect(16, 76, 500, 30), $"Carrying  {playerCarry.UsedSlots} / {playerCarry.Capacity}" +
-                                                     (playerCarry.IsFull ? "   FULL — go to the portal!" : ""), _label);
+                                                     (playerCarry.IsFull ? "   FULL — set it on the portal base!" : ""), _label);
 
             // Crosshair
             GUI.Label(new Rect(w * 0.5f - 6, h * 0.5f - 14, 20, 30), "+", _big);
@@ -197,6 +197,15 @@ namespace GraveyardShift.UI
                     : $"hold LMB to {verb}";
                 GUI.Label(new Rect(bar.x - 60, bar.y + 16, 420, 24), $"{target.Label}  — {hint}", _label);
             }
+            else if (verbs != null && verbs.LookedAtLoot != null)
+            {
+                var item = verbs.LookedAtLoot;
+                string name = item.Item.Def != null ? item.Item.Def.displayName : "loot";
+                string fit = playerCarry != null && !playerCarry.CanFit(item) ? "  — no room (G to toss one)" : "  — E pick up";
+                GUI.Label(new Rect(w * 0.5f - 160, h * 0.5f + 24, 420, 24), name + fit, _label);
+            }
+            if (verbs != null && verbs.IsPulling)
+                GUI.Label(new Rect(w * 0.5f - 90, h * 0.5f - 50, 220, 24), "<color=#7CFF9A>Necromancer's Grasp</color>", _label);
             DrawSlots(s, w, h);
 
             if (overtime)
@@ -204,7 +213,7 @@ namespace GraveyardShift.UI
 
             if (_paused) return;
             if (_toastTimer > 0f) GUI.Label(new Rect(w * 0.5f - 150, h * 0.3f, 300, 40), _toast, _big);
-            GUI.Label(new Rect(16, h - 30, 960, 24), "WASD move · Shift sprint · Space jump · LMB dig / punch · 1-2 or wheel: switch tool · Crypt stairs: end the night · Esc settings", _label);
+            GUI.Label(new Rect(16, h - 30, 960, 24), "WASD move · Shift sprint · Space jump · hold LMB swing · E pick up · G toss · F grasp · 1-4 or wheel: tool · Set loot on the portal base · Crypt stairs: end the night · Esc settings", _label);
         }
 
         /// <summary>

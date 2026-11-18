@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Core.Stats;
 using UnityEngine;
@@ -8,22 +10,45 @@ namespace GraveyardShift.Gameplay.Player
     /// The player's action seam. Input, tests and debug tools all call these verbs; gameplay logic never
     /// reads input devices directly.
     /// Equip: bare hands (always), and once bought the digging tool (graves only), the axe (wood) and the
-    /// pickaxe (metal). Work: hold on the target under the crosshair with a tool that can work on it.
+    /// pickaxe (metal). Work: hold to keep swinging at the target under the crosshair; every stroke winds up,
+    /// lands a blow that takes one chunk, and recovers (<see cref="Swing"/>, owner 2026-11-18).
+    /// Loot (owner, 2026-11-18): nothing is picked up by walking over it any more. <see cref="PickUp"/> takes the
+    /// item you're looking at (whatever is in your hand), <see cref="Toss"/> throws the top of your stack, and
+    /// once learned, <see cref="Pull"/> (the Necromancer's Grasp) draws loose loot within reach into your hands.
     /// </summary>
     public sealed class PlayerVerbs : MonoBehaviour
     {
         [SerializeField] Camera cam;
         [SerializeField] float reach = 2.8f;
         [SerializeField] LayerMask workMask = ~0;
+        [Tooltip("How far away loot can be picked up, and how far off the crosshair (degrees).")]
+        [SerializeField] float pickupReach = 3.4f;
+        [SerializeField] float pickupAngle = 14f;
+        [Tooltip("How far ahead a toss lands.")]
+        [SerializeField] float tossDistance = 3.2f;
 
         /// <summary>The workable thing under the crosshair this frame (grave or breakable), or null.</summary>
         public IWorkTarget Target { get; private set; }
+        /// <summary>The loose loot the crosshair is on (E picks it up), or null.</summary>
+        public LootPickup LookedAtLoot { get; private set; }
         public Equip Equipped { get; private set; } = Equip.Hands;
-        /// <summary>True on frames the player is working something (drives the arm animation).</summary>
-        public bool IsWorking { get; private set; }
+        /// <summary>True while a stroke is under way (drives the tool's animation).</summary>
+        public bool IsWorking => _stroke.Active;
+        /// <summary>Where the current stroke is (0..1, -1 idle); the blow lands at StrokeTimer.Impact.</summary>
+        public float StrokePhase => _stroke.Phase;
+        /// <summary>True while the Grasp is drawing loot in.</summary>
+        public bool IsPulling { get; private set; }
         /// <summary>True when the target needs a different tool than the one in hand.</summary>
         public bool WrongTool => Target != null && !ToolRules.CanWork(Equipped, Target.Kind);
 
+        /// <summary>A blow landed: what it hit, where, and what kind of thing it was (for the dirt / chips / sparks).</summary>
+        public event Action<IWorkTarget, Vector3, WorkKind> Struck;
+
+        readonly StrokeTimer _stroke = new();
+        readonly List<LootPickup> _pulling = new();
+        IWorkTarget _strokeTarget;
+        Vector3 _hitPoint;
+        CarryStack _carry;
         int _lastToolTier, _lastAxeTier, _lastPickTier;
 
         static GameSession S => GameSession.Current;
@@ -31,12 +56,12 @@ namespace GraveyardShift.Gameplay.Player
         void Awake()
         {
             if (cam == null) cam = GetComponentInChildren<Camera>();
+            _carry = GetComponent<CarryStack>();
         }
 
         void Update()
         {
-            // The first digging tool you buy goes straight into your hand.
-            // So do the first axe and the first pickaxe.
+            // The first digging tool you buy goes straight into your hand. So do the first axe and the first pickaxe.
             var stats = S != null ? S.Stats : null;
             int tier = stats != null ? stats.GetInt(StatId.ToolTier) : 0;
             int axe = stats != null ? stats.GetInt(StatId.AxeTier) : 0;
@@ -47,10 +72,9 @@ namespace GraveyardShift.Gameplay.Player
             _lastToolTier = tier;
             _lastAxeTier = axe;
             _lastPickTier = pick;
-            Target = FindTarget();
+            Target = FindTarget(out _hitPoint);
+            LookedAtLoot = FindLoot();
         }
-
-        void LateUpdate() => IsWorking = false;
 
         public bool Has(Equip tool) => tool switch
         {
@@ -63,7 +87,9 @@ namespace GraveyardShift.Gameplay.Player
 
         public void Select(Equip tool)
         {
-            if (Has(tool)) Equipped = tool;
+            if (!Has(tool) || tool == Equipped) return;
+            Equipped = tool;
+            _stroke.Cancel();
         }
 
         /// <summary>Next / previous owned tool (mouse wheel).</summary>
@@ -74,26 +100,62 @@ namespace GraveyardShift.Gameplay.Player
             for (int step = 0; step < count; step++)
             {
                 i = ((i + (direction >= 0 ? 1 : -1)) % count + count) % count;
-                if (Has((Equip)i)) { Equipped = (Equip)i; return; }
+                if (Has((Equip)i)) { Select((Equip)i); return; }
             }
         }
 
-        /// <summary>Work the target for <paramref name="seconds"/>. Returns true if it did anything.</summary>
+        // ───────────────────────────── strokes ─────────────────────────────
+
+        /// <summary>Strokes a second at swing 1, per tool: fists are quick, a big shovel takes a moment.</summary>
+        public static float BaseStrokeRate(Equip tool) => tool switch
+        {
+            Equip.Hands => 1.8f,
+            Equip.Digger => 1.25f,
+            Equip.Axe => 1.2f,
+            Equip.Pick => 1.05f,
+            _ => 1f,
+        };
+
+        /// <summary>
+        /// Call every frame with whether the work button is held. Each stroke that lands applies one chunk of work:
+        /// power / base rate, so over a second power x swing of work is done (the same as the old hold-to-dig).
+        /// Returns true on the frame a blow lands.
+        /// </summary>
+        public bool Swing(float dt, bool held)
+        {
+            var s = S;
+            bool canWork = s != null && s.Clock.IsNight && Target != null && Target.IsWorkable && ToolRules.CanWork(Equipped, Target.Kind);
+            if (!_stroke.Active && canWork) _strokeTarget = Target;
+            bool holding = held && canWork && ReferenceEquals(Target, _strokeTarget);
+            float rate = BaseStrokeRate(Equipped) * (s != null ? SwingFor(Equipped, s.Stats) : 1f);
+            if (!_stroke.Tick(dt, holding, rate)) return false;
+
+            // The blow: fresh raycast, the target may have broken or the player may have turned away.
+            var target = Target = FindTarget(out _hitPoint);
+            if (target == null || !target.IsWorkable || !ToolRules.CanWork(Equipped, target.Kind)) return false;
+            target.ApplyWork(1f / BaseStrokeRate(Equipped), SpeedFor(Equipped, s.Stats));
+            Struck?.Invoke(target, _hitPoint, target.Kind);
+            return true;
+        }
+
+        /// <summary>
+        /// Work the target for <paramref name="seconds"/> straight away, without strokes (tests and debug tools).
+        /// Returns true if it did anything.
+        /// </summary>
         public bool Work(float seconds)
         {
             var s = S;
             if (s == null || !s.Clock.IsNight) return false;
-            // Fresh raycast: last frame's target may have just broken (or the player moved).
-            var target = Target = FindTarget();
+            var target = Target = FindTarget(out _hitPoint);
             if (target == null || !target.IsWorkable || !ToolRules.CanWork(Equipped, target.Kind)) return false;
-            target.ApplyWork(seconds, SpeedFor(Equipped, s.Stats));
-            IsWorking = true;
+            target.ApplyWork(seconds, SpeedFor(Equipped, s.Stats) * SwingFor(Equipped, s.Stats));
             return true;
         }
 
         /// <summary>Kept for tests and older callers: digging is working a grave.</summary>
         public bool Dig(float seconds) => Work(seconds);
 
+        /// <summary>How big a chunk a stroke takes (the tool's power).</summary>
         public static float SpeedFor(Equip tool, StatSheet stats) => tool switch
         {
             Equip.Hands => stats.Get(StatId.HandSpeed),
@@ -103,11 +165,132 @@ namespace GraveyardShift.Gameplay.Player
             _ => 0f,
         };
 
-        IWorkTarget FindTarget()
+        /// <summary>How fast the strokes come (the tool's swing, x1 for bare hands).</summary>
+        public static float SwingFor(Equip tool, StatSheet stats)
         {
+            float v = tool switch
+            {
+                Equip.Digger => stats.Get(StatId.SwingSpeed),
+                Equip.Axe => stats.Get(StatId.AxeSwing),
+                Equip.Pick => stats.Get(StatId.PickSwing),
+                _ => 1f,
+            };
+            return v > 0f ? v : 1f;
+        }
+
+        // ───────────────────────────── loot ─────────────────────────────
+
+        /// <summary>Picks up the loot under the crosshair, whatever is in your hand. True if it went on the stack.</summary>
+        public bool PickUp()
+        {
+            var s = S;
+            if (s == null || !s.Clock.IsNight || _carry == null) return false;
+            var p = LookedAtLoot = FindLoot();
+            return p != null && _carry.TryAdd(p);
+        }
+
+        /// <summary>Throws the top of your stack a few metres ahead (onto the portal's base, say). True if it threw.</summary>
+        public bool Toss()
+        {
+            if (_carry == null || _carry.Count == 0 || cam == null) return false;
+            var fwd = cam.transform.forward;
+            fwd.y = 0f;
+            fwd = fwd.sqrMagnitude > 0.001f ? fwd.normalized : transform.forward;
+            var land = transform.position + fwd * tossDistance;
+            if (Physics.Raycast(land + Vector3.up * 4f, Vector3.down, out var hit, 8f, workMask, QueryTriggerInteraction.Ignore))
+                land = hit.point;
+            return _carry.Toss(land + Vector3.up * 0.05f, 1.1f, 0.55f) != null;
+        }
+
+        /// <summary>
+        /// The Necromancer's Grasp: while held, loose loot within PullRange flies at PullStrength into your hands,
+        /// as much as your stack can take. Does nothing until learned (PullRange 0).
+        /// </summary>
+        public void Pull(float dt, bool held)
+        {
+            var s = S;
+            float range = s != null && s.Stats != null ? s.Stats.Get(StatId.PullRange) : 0f;
+            IsPulling = held && range > 0f && s.Clock.IsNight && _carry != null && cam != null;
+            if (!IsPulling)
+            {
+                ReleasePulled();
+                return;
+            }
+            float speed = Mathf.Max(0.5f, s.Stats.Get(StatId.PullStrength));
+            var hand = cam.transform.position + cam.transform.forward * 0.7f - cam.transform.up * 0.35f;
+            var loose = LootPickup.Loose;
+            for (int i = 0; i < loose.Count; i++)
+            {
+                var p = loose[i];
+                if (_pulling.Contains(p) || !p.IsCollectable) continue;
+                if (p.ClaimedBy != null && !ReferenceEquals(p.ClaimedBy, _carry)) continue;
+                if (Portal.Active != null && Portal.Active.IsOnBase(p.transform.position)) continue;
+                var d = p.transform.position - transform.position;
+                d.y = 0f;
+                if (d.sqrMagnitude > range * range || !_carry.CanFit(p)) continue;
+                p.ClaimedBy = _carry;
+                _pulling.Add(p);
+            }
+            for (int i = _pulling.Count - 1; i >= 0; i--)
+            {
+                var p = _pulling[i];
+                if (p == null || !p.IsCollectable || !ReferenceEquals(p.ClaimedBy, _carry)) { _pulling.RemoveAt(i); continue; }
+                p.transform.position = Vector3.MoveTowards(p.transform.position, hand, speed * dt);
+                if ((p.transform.position - hand).sqrMagnitude < 0.36f)
+                {
+                    _pulling.RemoveAt(i);
+                    if (!_carry.TryAdd(p)) DropPulled(p);
+                }
+            }
+        }
+
+        void ReleasePulled()
+        {
+            foreach (var p in _pulling)
+                if (p != null && p.IsCollectable) DropPulled(p);
+            _pulling.Clear();
+        }
+
+        // Let go mid-air: it falls straight down to the ground.
+        void DropPulled(LootPickup p)
+        {
+            var at = p.transform.position;
+            float y = transform.position.y;
+            if (Physics.Raycast(at + Vector3.up * 0.2f, Vector3.down, out var hit, 6f, workMask, QueryTriggerInteraction.Ignore)) y = hit.point.y;
+            p.Launch(null, new Vector3(at.x, y + 0.05f, at.z), 0.1f, 0.3f);
+        }
+
+        LootPickup FindLoot()
+        {
+            if (cam == null) return null;
+            var eye = cam.transform.position;
+            var fwd = cam.transform.forward;
+            float cosMax = Mathf.Cos(pickupAngle * Mathf.Deg2Rad);
+            LootPickup best = null;
+            float bestScore = float.MaxValue;
+            var loose = LootPickup.Loose;
+            for (int i = 0; i < loose.Count; i++)
+            {
+                var p = loose[i];
+                if (!p.IsCollectable || (p.ClaimedBy != null && !ReferenceEquals(p.ClaimedBy, _carry))) continue;
+                var to = p.transform.position + Vector3.up * 0.15f - eye;
+                float dist = to.magnitude;
+                if (dist > pickupReach || dist < 0.01f) continue;
+                float cos = Vector3.Dot(to / dist, fwd);
+                if (cos < cosMax) continue;
+                float score = (1f - cos) * 10f + dist * 0.05f; // closest to the crosshair, then nearest
+                if (score < bestScore) { bestScore = score; best = p; }
+            }
+            return best;
+        }
+
+        IWorkTarget FindTarget(out Vector3 point)
+        {
+            point = default;
             if (cam == null) return null;
             var ray = new Ray(cam.transform.position, cam.transform.forward);
             if (!Physics.Raycast(ray, out var hit, reach, workMask, QueryTriggerInteraction.Ignore)) return null;
+            point = hit.point;
             // A cross on a grave is its own target; anything else on a grave is the grave.
             var b = hit.collider.GetComponentInParent<Breakable>();
             if (b != null && b.IsWorkable) return b;

@@ -178,7 +178,16 @@ namespace GraveyardShift.Gameplay.Minions
 
         void TickMoveToPortal()
         {
-            if (_carry.Count == 0) _state = State.FindWork; // portal emptied us
+            if (_carry.Count == 0) { _state = State.FindWork; return; }
+            // At the base: set the load down on it (owner, 2026-11-18); the portal draws it in from there.
+            var portal = Portal.Active;
+            var target = portal != null ? portal.BaseCentre : _portal.position;
+            if (FlatDistance(target) <= 1.9f)
+            {
+                _agent.ResetPath();
+                _carry.SetDownAround(target, 1.1f);
+                _state = State.FindWork;
+            }
         }
 
         void GoToPortal()
@@ -251,6 +260,7 @@ namespace GraveyardShift.Gameplay.Minions
                 var p = all[i];
                 if (!p.IsCollectable || (p.ClaimedBy != null && !ReferenceEquals(p.ClaimedBy, _carry))) continue;
                 if (_ignore.ContainsKey(p) || !_carry.CanFit(p)) continue; // a corpse won't go on a half-full head
+                if (Portal.Active != null && Portal.Active.IsOnBase(p.transform.position)) continue; // already delivered
                 float d = FlatDistance(p.transform.position);
                 if (d < bestD) { bestD = d; best = p; }
             }

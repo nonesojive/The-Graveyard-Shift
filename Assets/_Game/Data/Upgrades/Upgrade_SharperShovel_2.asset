@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
   displayName: Sharper Shovel II
-  description: +20% dig speed.
+  description: +20% shovel swing speed.
   branch: 1
   maxLevel: 1
   costResource: 1
@@ -26,7 +26,7 @@ MonoBehaviour:
     minLevel: 1
   treePosition: {x: -561.12335, y: -182.3201}
   modifiersPerLevel:
-  - stat: 0
+  - stat: 9
     op: 1
     valuePerLevel: 0.2
   district: {fileID: 0}

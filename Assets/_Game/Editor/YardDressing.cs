@@ -221,6 +221,17 @@ namespace GraveyardShift.EditorTools
             pile.transform.localScale = new Vector3(0.55f, 0.8f, 0.45f) * grow;
             foreach (var r in pile.GetComponentsInChildren<Renderer>()) r.sharedMaterial = toon;
 
+            // Visual pass (2026-11-18, critic): the mounds read saturated orange and the stone rims near-white,
+            // picture frames on the lawn. A grave palette darkens the earth (cells 16, 17) and the rim stone (9, 10),
+            // and the rim sits a few cm into the ground so it stops looking like a tray laid on the grass.
+            var gravePalette = Atmosphere.PaletteVariant("Grave",
+                (16, Atmosphere.H("#5A3A28"), null), (17, Atmosphere.H("#47301F"), null),
+                (9, Atmosphere.H("#5A5770"), null), (10, Atmosphere.H("#403E52"), null));
+            foreach (var r in mound.GetComponentsInChildren<Renderer>()) r.sharedMaterial = gravePalette;
+            foreach (var r in pile.GetComponentsInChildren<Renderer>()) r.sharedMaterial = gravePalette;
+            foreach (var r in tile.GetComponentsInChildren<Renderer>()) r.sharedMaterial = gravePalette;
+            tile.transform.localPosition += Vector3.down * 0.04f;
+
             var hide = new List<GameObject> { mound, fill };
             if (dugHeadstone != null)
             {

@@ -1,0 +1,7 @@
+id = "candle-triple"
+name = "SM_Candle_Triple"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.434

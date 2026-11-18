@@ -1,0 +1,7 @@
+id = "pumpkin-orange-jackolantern"
+name = "SM_Pumpkin_Orange_Jackolantern"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.719

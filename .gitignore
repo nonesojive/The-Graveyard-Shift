@@ -130,3 +130,6 @@ InitTestScene*.unity*
 
 # Agent worktrees
 /.claude/worktrees/
+
+# Visual review shots (Graveyard Shift/Dev/Visual Review Shots)
+/Review/

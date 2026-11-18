@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
   displayName: Keener Edge III
-  description: +20% chop speed.
+  description: +20% axe swing speed.
   branch: 1
   maxLevel: 1
   costResource: 1
@@ -26,7 +26,7 @@ MonoBehaviour:
     minLevel: 1
   treePosition: {x: -902.7954, y: 63.129673}
   modifiersPerLevel:
-  - stat: 6
+  - stat: 11
     op: 1
     valuePerLevel: 0.2
   district: {fileID: 0}

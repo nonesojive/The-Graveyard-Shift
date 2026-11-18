@@ -103,8 +103,10 @@ namespace GraveyardShift.EditorTools
             var tool = Chain("DiggingTool", "Digging Tool", "Dig faster with a proper tool.", UpgradeBranch.Tools, Resource.Metal, 3, 2, 3f,
                 new[] { "Garden Spade", "Wooden Shovel", "Iron Shovel" },
                 (StatId.ToolTier, StatOp.Add, 1), (StatId.DigSpeed, StatOp.Add, 0.5f));
-            var shovel = Chain("SharperShovel", "Sharper Shovel", "+20% dig speed.", UpgradeBranch.Tools, Resource.Metal, 5, 5, 1.6f, null,
-                (StatId.DigSpeed, StatOp.PercentAdd, 0.2f));
+            // Strokes (owner, 2026-11-18): a tool's power (DigSpeed etc., the tool tiers) is how big a chunk a stroke
+            // takes; the swing chains make the strokes come faster.
+            var shovel = Chain("SharperShovel", "Sharper Shovel", "+20% shovel swing speed.", UpgradeBranch.Tools, Resource.Metal, 5, 5, 1.6f, null,
+                (StatId.SwingSpeed, StatOp.PercentAdd, 0.2f));
             // The axe and the pickaxe (owner, 2026-11-18): three tools each like the digging tool, and a swing-speed
             // chain once you have the best one (Sharper Shovel is the shovel's).
             var axeTool = Chain("Axe", "Axe", "Chop wood faster with a proper axe.", UpgradeBranch.Tools, Resource.Metal, 3, 3, 3f,
@@ -113,10 +115,10 @@ namespace GraveyardShift.EditorTools
             var pickTool = Chain("Pickaxe", "Pickaxe", "Mine ore faster with a proper pick.", UpgradeBranch.Tools, Resource.Metal, 3, 4, 3f,
                 new[] { "Old Pick", "Iron Pick", "Steel Pick" },
                 (StatId.PickTier, StatOp.Add, 1), (StatId.PickSpeed, StatOp.Add, 0.5f));
-            var edge = Chain("KeenerEdge", "Keener Edge", "+20% chop speed.", UpgradeBranch.Tools, Resource.Metal, 5, 6, 1.6f, null,
-                (StatId.AxeSpeed, StatOp.PercentAdd, 0.2f));
-            var temper = Chain("TemperedPick", "Tempered Pick", "+20% mining speed.", UpgradeBranch.Tools, Resource.Metal, 5, 7, 1.6f, null,
-                (StatId.PickSpeed, StatOp.PercentAdd, 0.2f));
+            var edge = Chain("KeenerEdge", "Keener Edge", "+20% axe swing speed.", UpgradeBranch.Tools, Resource.Metal, 5, 6, 1.6f, null,
+                (StatId.AxeSwing, StatOp.PercentAdd, 0.2f));
+            var temper = Chain("TemperedPick", "Tempered Pick", "+20% pickaxe swing speed.", UpgradeBranch.Tools, Resource.Metal, 5, 7, 1.6f, null,
+                (StatId.PickSwing, StatOp.PercentAdd, 0.2f));
             var boots = Chain("GraveRobberBoots", "Grave-Robber Boots", "+10% move speed.", UpgradeBranch.Tools, Resource.Metal, 3, 8, 1.8f, null,
                 (StatId.MoveSpeed, StatOp.PercentAdd, 0.1f));
             var plots = Chain("MorePlots", "More Plots", "+4 graves each night.", UpgradeBranch.Graveyard, Resource.Wood, 6, 6, 1.8f, null,
@@ -159,8 +161,19 @@ namespace GraveyardShift.EditorTools
                 (StatId.MinerSwingSpeed, StatOp.PercentAdd, 0.2f));
             var boneApp = Chain("BoneAppetit", "Bone Appetit", "x1.5 Power from remains.", UpgradeBranch.Portal, Resource.Power, 5, 20, 2f, null,
                 (StatId.PowerMult_Bones, StatOp.Multiply, 1.5f));
-            var pull = Chain("PortalPull", "Portal Pull", "+0.75 m deposit radius.", UpgradeBranch.Portal, Resource.Power, 4, 12, 1.9f, null,
+            // The portal draws in what is set on its base (owner, 2026-11-18): Portal Pull widens the base's reach,
+            // Portal Hunger draws faster.
+            var pull = Chain("PortalPull", "Portal Pull", "+0.75 m reach round the portal's base.", UpgradeBranch.Portal, Resource.Power, 4, 12, 1.9f, null,
                 (StatId.PortalRadius, StatOp.Add, 0.75f));
+            var hunger = Chain("PortalHunger", "Portal Hunger", "The portal draws in what's on its base 35% faster.", UpgradeBranch.Portal, Resource.Power, 4, 10, 1.9f, null,
+                (StatId.PortalSuck, StatOp.PercentAdd, 0.35f));
+            // The Necromancer's Grasp (owner, 2026-11-18): hold F to draw loose loot near you into your hands.
+            var grasp = Chain("NecroGrasp", "Necromancer's Grasp", "Hold F to pull loose loot within 4 m into your hands.", UpgradeBranch.Portal, Resource.Power, 1, 15, 1f, null,
+                (StatId.PullRange, StatOp.Add, 4f), (StatId.PullStrength, StatOp.Add, 3f));
+            var reach = Chain("LongGrasp", "Long Grasp", "+1.5 m Grasp range.", UpgradeBranch.Portal, Resource.Power, 3, 20, 1.9f, null,
+                (StatId.PullRange, StatOp.Add, 1.5f));
+            var firm = Chain("FirmGrasp", "Firm Grasp", "Loot flies to you 40% faster.", UpgradeBranch.Portal, Resource.Power, 3, 20, 1.9f, null,
+                (StatId.PullStrength, StatOp.Add, 1.2f));
             var night = Chain("LongerNight", "Slow Dawn", "+15 s night length.", UpgradeBranch.Night, Resource.Power, 4, 5, 2.2f, null,
                 (StatId.NightLength, StatOp.Add, 15));
 
@@ -185,6 +198,10 @@ namespace GraveyardShift.EditorTools
             Requires(temper[0], (pickTool[2], 1)); // temper the steel pick
             Requires(boneApp[0]);
             Requires(pull[0], (boneApp[0], 1));
+            Requires(hunger[0], (boneApp[0], 1));
+            Requires(grasp[0], (boneApp[0], 1));
+            Requires(reach[0], (grasp[0], 1));
+            Requires(firm[0], (grasp[0], 1));
             Requires(night[0]);
             Requires(plots[0]);
             Requires(tier[0], (plots[0], 1));
@@ -208,7 +225,8 @@ namespace GraveyardShift.EditorTools
                 Column(groups[gi].Item2, groupX[gi] - 115f, -620f - ChainStep);
                 Column(groups[gi].Item3, groupX[gi] + 115f, -620f - ChainStep);
             }
-            PlaceChain(boneApp, 72f, 170f);  PlaceChain(pull, 94f, 275f);
+            PlaceChain(boneApp, 72f, 170f);  PlaceChain(pull, 94f, 275f);  PlaceChain(hunger, 116f, 275f);
+            PlaceChain(grasp, 48f, 380f);    PlaceChain(reach, 40f, 485f);  PlaceChain(firm, 56f, 485f);
             PlaceChain(night, 144f, 170f);
             PlaceChain(plots, 216f, 170f);   PlaceChain(tier, 238f, 275f);
             PlaceChain(tool, 288f, 170f);    PlaceChain(shovel, 288f, 170f + ChainStep * 3f);
@@ -245,6 +263,13 @@ namespace GraveyardShift.EditorTools
                 Base(StatId.AxeSpeed, 0.5f),   // the hatchet makes it 1.0 (bare hands chop at HandSpeed)
                 Base(StatId.PickTier, 0f),
                 Base(StatId.PickSpeed, 0.5f),
+                // Strokes and the portal's draw (2026-11-18): x1 until upgraded; the Grasp starts unlearned.
+                Base(StatId.SwingSpeed, 1f),
+                Base(StatId.AxeSwing, 1f),
+                Base(StatId.PickSwing, 1f),
+                Base(StatId.PortalSuck, 1f),
+                Base(StatId.PullRange, 0f),
+                Base(StatId.PullStrength, 0f),
                 // Minions (2026-11-18). The intern is a bit slower than the specialists at everything.
                 Base(StatId.MinionInterns, 0f),
                 Base(StatId.InternWorkSpeed, 0.35f),
@@ -266,7 +291,7 @@ namespace GraveyardShift.EditorTools
             var all = new System.Collections.Generic.List<UpgradeDef>();
             foreach (var chain in new[] { plots, tier, tool, sack, shovel, boots, axeTool, pickTool, edge, temper,
                          interns, internWalk, internSwing, diggers, diggerWalk, diggerSwing, zombies, zombieWalk, zombieBack,
-                         loggers, loggerWalk, loggerSwing, miners, minerWalk, minerSwing, boneApp, pull, night })
+                         loggers, loggerWalk, loggerSwing, miners, minerWalk, minerSwing, boneApp, pull, hunger, grasp, reach, firm, night })
                 all.AddRange(chain);
             // Skeleton haulers became zombies (2026-11-18): their old node assets go.
             foreach (var guid in AssetDatabase.FindAssets("Upgrade_SkeletonHauler t:UpgradeDef", new[] { $"{DataRoot}/Upgrades" }))
@@ -739,6 +764,15 @@ namespace GraveyardShift.EditorTools
             var portalSo = new SerializedObject(portal);
             portalSo.FindProperty("spinAxis").vector3Value = spinAxis;
             portalSo.FindProperty("spinSpeed").floatValue = spinSpeed;
+            // The necro energy (owner, 2026-11-18): motes drawn into the swirl, embers off the dais, the swallow
+            // burst, and the green trail on loot being drawn in.
+            var swirlAt = visual != null ? visual.position : portalGo.transform.position + Vector3.up * 3f;
+            var vfx = NecroVfx.Portal(portalGo.transform, swirlAt, Quaternion.identity, portalDiameter * 0.5f,
+                portalGo.transform.position + Vector3.up * (portalArt != null ? 0.3f : 0.02f),
+                portalArt != null ? new Vector2(6f, 4f) : new Vector2(5f, 5f));
+            portalSo.FindProperty("baseTop").floatValue = portalArt != null ? 0.3f : 0.02f;
+            portalSo.FindProperty("swallowBurst").objectReferenceValue = vfx.SwallowBurst;
+            portalSo.FindProperty("trailMaterial").objectReferenceValue = vfx.Trail;
             portalSo.ApplyModifiedPropertiesWithoutUndo();
 
             // The player starts (and spends every day) in the workshop under the crypt.
@@ -803,6 +837,8 @@ namespace GraveyardShift.EditorTools
             var cam = player.GetComponentInChildren<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = fogColor;
+            // The visual pass (2026-11-18): sky, fog, post, painted ground, grass, light pools, mist.
+            Atmosphere.Apply(yard.transform, generator, config, cam, portalGo.transform, crypt.StairTop.position, w, l);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -831,8 +867,9 @@ namespace GraveyardShift.EditorTools
             // Player lantern: realtime light #2 of 2. Warm, short range — mood, not necessity.
             var lantern = new GameObject("Lantern").AddComponent<Light>();
             lantern.transform.SetParent(pivot.transform, false);
-            // Held off-hand (left, above) so it doesn't blow out the carry stack on the right.
-            lantern.transform.localPosition = new Vector3(-0.35f, 0.1f, 0.15f);
+            // Just behind the floating lantern (top left, owner 2026-11-18), so the light comes from it and stays
+            // clear of the carry stack low in the middle.
+            lantern.transform.localPosition = ViewModelSetup.LanternFloat + new Vector3(0.05f, 0.02f, -0.45f);
             lantern.type = LightType.Point;
             lantern.color = new Color(1f, 0.7f, 0.35f);
             lantern.range = 9f;
@@ -861,10 +898,21 @@ namespace GraveyardShift.EditorTools
             // pickup radius means "dig, take a step, it's yours" instead of hunting for bones.
             var carrySo = new SerializedObject(carry);
             carrySo.FindProperty("collectRadius").floatValue = 2.4f;
+            // Owner, 2026-11-18: nothing is picked up by walking over it; E picks up, G tosses (PlayerVerbs).
+            carrySo.FindProperty("autoCollect").boolValue = false;
             carrySo.FindProperty("carriedScale").floatValue = 0.55f;
             carrySo.ApplyModifiedPropertiesWithoutUndo();
 
             SetRef(vm, "verbs", verbs);
+
+            // Dirt, chips and sparks where a blow lands, and the camera's nod (StrikeEffects, owner 2026-11-18).
+            var strikes = NecroVfx.StrikeBursts(player.transform);
+            var fx = player.AddComponent<StrikeEffects>();
+            SetRef(fx, "verbs", verbs);
+            SetRef(fx, "motor", motor);
+            SetRef(fx, "dirt", strikes.Dirt);
+            SetRef(fx, "chips", strikes.Chips);
+            SetRef(fx, "sparks", strikes.Sparks);
 
             var input = player.AddComponent<PlayerInputAdapter>();
             SetRef(input, "actions", AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath));

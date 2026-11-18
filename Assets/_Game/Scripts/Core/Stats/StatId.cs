@@ -17,6 +17,12 @@ namespace GraveyardShift.Core.Stats
         AxeSpeed = 6,   // axe work speed on wood
         PickTier = 7,   // 0 none, 1 old pick, 2 iron pick, 3 steel pick
         PickSpeed = 8,  // pickaxe work speed on metal
+        // Strokes (2026-11-18, owner: hold to keep swinging; upgrades raise swing speed and power). A tool's power
+        // stat (DigSpeed / AxeSpeed / PickSpeed) is how big a chunk one stroke takes; its swing stat how fast the
+        // strokes come. Work per second = power x swing, so pacing is unchanged by the split.
+        SwingSpeed = 9,  // digging-tool strokes (Sharper Shovel)
+        AxeSwing = 11,   // axe strokes (Keener Edge)
+        PickSwing = 12,  // pickaxe strokes (Tempered Pick)
 
         // Night
         NightLength = 10,
@@ -33,6 +39,7 @@ namespace GraveyardShift.Core.Stats
         PowerMult_All = 34,     // all Power
         MetalMult = 35,
         WoodMult = 36,
+        PortalSuck = 37,        // how fast the portal draws in what lies on its base (x; Portal Hunger)
 
         // Minions (owner, 2026-11-18): the Intern does every job a bit slower; specialists only do their own
         // job and leave what they free on the ground; zombies carry everything.
@@ -52,5 +59,9 @@ namespace GraveyardShift.Core.Stats
         LoggerMoveSpeed = 53,
         MinerSwingSpeed = 54,
         MinerMoveSpeed = 55,
+
+        // The Necromancer's Grasp (2026-11-18): hold F to draw loose loot into your hands. 0 range = not learned.
+        PullRange = 56,     // metres
+        PullStrength = 57,  // metres per second items fly at you
     }
 }

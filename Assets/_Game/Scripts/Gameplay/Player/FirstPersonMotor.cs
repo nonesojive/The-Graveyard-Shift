@@ -29,6 +29,7 @@ namespace GraveyardShift.Gameplay.Player
         Vector3 _planarVelocity;
         float _verticalVelocity;
         float _pitch;
+        float _kick, _kickVelocity;
         Vector2 _moveInput;
         bool _sprint;
         bool _jumpQueued;
@@ -69,7 +70,15 @@ namespace GraveyardShift.Gameplay.Player
             transform.Rotate(0f, deltaPixels.x * k, 0f, Space.Self);
             float invert = GameSettings.InvertY ? -1f : 1f;
             _pitch = Mathf.Clamp(_pitch - deltaPixels.y * k * invert, -pitchLimit, pitchLimit);
-            if (cameraPivot != null) cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+            ApplyPitch();
+        }
+
+        /// <summary>A small nod of the camera (a tool blow landing). Positive tips the view down; it springs back.</summary>
+        public void Kick(float degrees) => _kickVelocity += degrees * 40f;
+
+        void ApplyPitch()
+        {
+            if (cameraPivot != null) cameraPivot.localRotation = Quaternion.Euler(Mathf.Clamp(_pitch + _kick, -89f, 89f), 0f, 0f);
         }
 
         public void Jump() => _jumpQueued = true;
@@ -89,6 +98,15 @@ namespace GraveyardShift.Gameplay.Player
         void Update()
         {
             float dt = Time.deltaTime;
+            if (_kick != 0f || _kickVelocity != 0f)
+            {
+                // A stiff, damped spring back to level.
+                _kickVelocity += -_kick * 260f * dt;
+                _kickVelocity *= Mathf.Exp(-22f * dt);
+                _kick += _kickVelocity * dt;
+                if (Mathf.Abs(_kick) < 0.001f && Mathf.Abs(_kickVelocity) < 0.01f) _kick = _kickVelocity = 0f;
+                ApplyPitch();
+            }
             var s = GameSession.Current;
             float speed = s != null && s.Stats != null ? s.Stats.Get(StatId.MoveSpeed) : fallbackMoveSpeed;
             if (_sprint) speed *= sprintMultiplier;

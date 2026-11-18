@@ -237,8 +237,21 @@ namespace GraveyardShift.Gameplay
             for (int i = 0; i < count && i < plots.Count; i++) _cells.Add(new Vector2(plots[i].X, plots[i].Z));
         }
 
+        /// <summary>
+        /// Every fixed yard plot (world positions, up to startYardPlotCap), for set dressing that must keep off
+        /// the graves (the visual pass's ground paint, grass and props). Same cells the nights use.
+        /// </summary>
+        public List<Vector3> YardPlotPositions(GameConfig config)
+        {
+            BuildCells(config.startYardPlotCap, config);
+            var list = new List<Vector3>(_cells.Count);
+            foreach (var c in _cells) list.Add(transform.TransformPoint(new Vector3(c.x, 0f, c.y)));
+            _cells.Clear();
+            return list;
+        }
+
         // Half the ground an undug grave covers (the biggest, a family plot, with its stone rim and headstone).
-        static readonly Vector2 GraveHalf = new(1.05f, 1.65f);
+        public static readonly Vector2 GraveHalf = new(1.05f, 1.65f);
 
         bool PlotBlocked(Vector2 p, Vector2? portalLocal, Vector2? spawnLocal, GameConfig config)
         {
@@ -313,6 +326,18 @@ namespace GraveyardShift.Gameplay
             return new Vector2(p.x, p.z);
         }
 
+        /// <summary>
+        /// Old graves aren't laid with a ruler (visual pass, 2026-11-18): a headstone or cross leans and turns a
+        /// few degrees. Cosmetic, so it comes from a hash of the plot's position, not a night RNG stream: the same
+        /// plot always leans the same way and no roll in the game shifts.
+        /// </summary>
+        static void Settle(Transform headstone, Vector3 pos)
+        {
+            if (headstone == null) return;
+            float H(float k) => Mathf.Repeat(Mathf.Sin(pos.x * 12.9898f + pos.z * 78.233f + k) * 43758.5453f, 1f) * 2f - 1f;
+            headstone.localRotation *= Quaternion.Euler(H(1f) * 6f, H(2f) * 9f, H(3f) * 7f);
+        }
+
         Grave SpawnGrave(GraveTypeDef type, Vector3 pos, Quaternion rot, RngStream lootRng)
         {
             var parent = graveRoot != null ? graveRoot : transform;
@@ -324,6 +349,7 @@ namespace GraveyardShift.Gameplay
                 var go = Instantiate(type.prefab, pos, rot, parent);
                 if (!go.TryGetComponent(out grave)) grave = go.AddComponent<Grave>();
                 mound = go.transform.Find("Mound");
+                Settle(go.transform.Find("Headstone"), pos);
             }
             else
             {

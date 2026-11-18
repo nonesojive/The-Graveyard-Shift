@@ -1,0 +1,7 @@
+id = "post-skull"
+name = "SM_Post_Skull"
+class = "prop_large"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 1.825

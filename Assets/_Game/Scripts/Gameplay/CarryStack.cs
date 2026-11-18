@@ -7,8 +7,10 @@ using UnityEngine;
 namespace GraveyardShift.Gameplay
 {
     /// <summary>
-    /// The wobbly tower of loot in your arms (or on a skeleton's head). Auto-collects nearby
-    /// resting loot until full; the Portal empties it. Sway is a procedural spring — no physics.
+    /// The wobbly tower of loot in your arms (or on a skeleton's head). Minions auto-collect nearby resting loot;
+    /// the player picks items up one at a time (PlayerVerbs.PickUp) and tosses them (Toss). Loot leaves a stack by
+    /// being set down on the portal's base (SetDownAround / Toss), never by walking past the portal.
+    /// Sway is a procedural spring — no physics.
     /// </summary>
     public sealed class CarryStack : MonoBehaviour
     {
@@ -96,6 +98,43 @@ namespace GraveyardShift.Gameplay
             return n;
         }
 
+        /// <summary>The item on top of the stack, or null.</summary>
+        public LootPickup Top => _carried.Count > 0 ? _carried[_carried.Count - 1] : null;
+
+        /// <summary>
+        /// Takes the top item off and sends it through the air to <paramref name="to"/> (the player's toss).
+        /// Returns it, or null when the stack is empty.
+        /// </summary>
+        public LootPickup Toss(Vector3 to, float arc = 0.9f, float time = 0.5f)
+        {
+            if (_carried.Count == 0) return null;
+            var p = _carried[_carried.Count - 1];
+            _carried.RemoveAt(_carried.Count - 1);
+            UsedSlots -= p.Item.Slots;
+            p.Launch(this, to, arc, time);
+            Changed?.Invoke();
+            return p;
+        }
+
+        /// <summary>
+        /// Sets everything down around <paramref name="centre"/> (a minion unloading onto the portal base): each item
+        /// takes a short hop to its own spot on a ring, so they don't land in one heap.
+        /// </summary>
+        public int SetDownAround(Vector3 centre, float radius)
+        {
+            int n = _carried.Count;
+            for (int i = 0; i < n; i++)
+            {
+                float a = (i + 0.5f) / n * Mathf.PI * 2f + transform.position.x;
+                var spot = centre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * radius * (0.4f + 0.6f * ((i * 0.618f) % 1f));
+                _carried[i].Launch(this, spot, 0.5f, 0.35f);
+            }
+            _carried.Clear();
+            UsedSlots = 0;
+            if (n > 0) Changed?.Invoke();
+            return n;
+        }
+
         /// <summary>End of the night (back down the stairs): whatever you're still holding is lost.</summary>
         public int DropAll()
         {
@@ -142,6 +181,7 @@ namespace GraveyardShift.Gameplay
             {
                 var p = loose[i];
                 if (p.ClaimedBy != null && !ReferenceEquals(p.ClaimedBy, this)) continue;
+                if (Portal.Active != null && Portal.Active.IsOnBase(p.transform.position)) continue; // delivered
                 var d = p.transform.position - pos;
                 d.y = 0f;
                 if (d.sqrMagnitude <= r2) TryAdd(p);

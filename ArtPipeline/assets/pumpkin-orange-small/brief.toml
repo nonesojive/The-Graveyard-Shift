@@ -1,0 +1,7 @@
+id = "pumpkin-orange-small"
+name = "SM_Pumpkin_Orange_Small"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.304

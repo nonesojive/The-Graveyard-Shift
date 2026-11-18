@@ -1,0 +1,111 @@
+# Graveyard dressing (visual pass, 2026-11-18): KayKit Halloween Bits, CC0. Drop-in route, no spend.
+# Inbox per asset: <name>.gltf + <name>.bin + halloweenbits_texture.png from ArtSource/KayKit_HalloweenBits/gltf/.
+# SCALE: KayKit height x 0.553, like every other graveyard prop. FACING: KayKit glTF faces +Z: no yaw.
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/pumpkin_orange.gltf   (306 tris, 0.70 units)
+[pumpkin-orange]
+class = "prop"
+name = "SM_Pumpkin_Orange"
+height = 0.387
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/pumpkin_orange_small.gltf   (322 tris, 0.55 units)
+[pumpkin-orange-small]
+class = "prop"
+name = "SM_Pumpkin_Orange_Small"
+height = 0.304
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/pumpkin_orange_jackolantern.gltf   (374 tris, 1.30 units)
+[pumpkin-orange-jackolantern]
+class = "prop"
+name = "SM_Pumpkin_Orange_Jackolantern"
+height = 0.719
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/pumpkin_yellow.gltf   (306 tris, 0.70 units)
+[pumpkin-yellow]
+class = "prop"
+name = "SM_Pumpkin_Yellow"
+height = 0.387
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/pumpkin_yellow_small.gltf   (322 tris, 0.55 units)
+[pumpkin-yellow-small]
+class = "prop"
+name = "SM_Pumpkin_Yellow_Small"
+height = 0.304
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/pumpkin_yellow_jackolantern.gltf   (374 tris, 1.30 units)
+[pumpkin-yellow-jackolantern]
+class = "prop"
+name = "SM_Pumpkin_Yellow_Jackolantern"
+height = 0.719
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/candle.gltf   (66 tris, 0.79 units)
+[candle]
+class = "prop"
+name = "SM_Candle"
+height = 0.434
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/candle_triple.gltf   (198 tris, 0.79 units)
+[candle-triple]
+class = "prop"
+name = "SM_Candle_Triple"
+height = 0.434
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/candle_melted.gltf   (66 tris, 0.63 units)
+[candle-melted]
+class = "prop"
+name = "SM_Candle_Melted"
+height = 0.349
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/skull_candle.gltf   (542 tris, 1.19 units)
+[skull-candle]
+class = "prop"
+name = "SM_Skull_Candle"
+height = 0.657
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/bench.gltf   (172 tris, 0.50 units)
+[bench]
+class = "prop"
+name = "SM_Bench"
+height = 0.276
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/bench_decorated.gltf   (978 tris, 1.68 units)
+[bench-decorated]
+class = "prop_large"
+name = "SM_Bench_Decorated"
+height = 0.928
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/shrine_candles.gltf   (360 tris, 1.79 units)
+[shrine-candles]
+class = "prop"
+name = "SM_Shrine_Candles"
+height = 0.989
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/plaque_candles.gltf   (418 tris, 1.13 units)
+[plaque-candles]
+class = "prop"
+name = "SM_Plaque_Candles"
+height = 0.626
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/post_skull.gltf   (776 tris, 3.30 units)
+[post-skull]
+class = "prop_large"
+name = "SM_Post_Skull"
+height = 1.825
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/lantern_hanging.gltf   (472 tris, 1.41 units)
+[lantern-hanging]
+class = "prop"
+name = "SM_Lantern_Hanging"
+height = 0.779
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/haybale.gltf   (444 tris, 1.09 units)
+[haybale]
+class = "prop"
+name = "SM_Haybale"
+height = 0.604
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/scarecrow.gltf   (1586 tris, 2.33 units)
+[scarecrow]
+class = "prop_large"
+name = "SM_Scarecrow"
+height = 1.286

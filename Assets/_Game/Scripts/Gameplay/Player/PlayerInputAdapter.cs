@@ -5,7 +5,7 @@ namespace GraveyardShift.Gameplay.Player
 {
     /// <summary>
     /// Thin adapter: reads the "Player" action map and calls verbs on the motor / PlayerVerbs.
-    /// Bindings: Move, Look, Jump, Sprint, Attack (= hold to work: dig / punch). Tool slots read keys 1-4 and the wheel.
+    /// Bindings: Move, Look, Jump, Sprint, Attack (= hold to keep swinging: dig / punch / chop / mine). E pick up, G toss, hold F the Grasp. Tool slots read keys 1-4 and the wheel.
     /// </summary>
     public sealed class PlayerInputAdapter : MonoBehaviour
     {
@@ -55,12 +55,17 @@ namespace GraveyardShift.Gameplay.Player
             motor.Look(look);
 
             if (_jump.WasPressedThisFrame()) motor.Jump();
-            if (_dig.IsPressed()) verbs.Work(Time.deltaTime);
+            verbs.Swing(Time.deltaTime, _dig.IsPressed());
+            verbs.Pull(Time.deltaTime, Keyboard.current != null && Keyboard.current.fKey.isPressed);
 
             // Tool slots: 1 hands, 2 digging tool (3 axe, 4 pickaxe later); the mouse wheel cycles.
             var kb = Keyboard.current;
             if (kb != null)
             {
+                // E picks up what you're looking at (any tool in hand); the HUD's E for the counter and the mailman
+                // only works in the day, pickup only at night. G throws the top of the stack.
+                if (kb.eKey.wasPressedThisFrame && verbs.LookedAtLoot != null) verbs.PickUp();
+                if (kb.gKey.wasPressedThisFrame) verbs.Toss();
                 if (kb.digit1Key.wasPressedThisFrame) verbs.Select(Equip.Hands);
                 if (kb.digit2Key.wasPressedThisFrame) verbs.Select(Equip.Digger);
                 if (kb.digit3Key.wasPressedThisFrame) verbs.Select(Equip.Axe);

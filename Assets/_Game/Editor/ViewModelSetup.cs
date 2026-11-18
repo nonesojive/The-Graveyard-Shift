@@ -5,7 +5,7 @@ using UnityEngine;
 namespace GraveyardShift.EditorTools
 {
     /// <summary>
-    /// Builds the first-person view model under the camera pivot: the lantern held low on the left and one
+    /// Builds the first-person view model under the camera pivot: the lantern floating up in the top left (necro magic) and one
     /// digging tool per ToolTier held low on the right (bare hands show nothing; then garden spade, wooden
     /// shovel, iron shovel). No arms: the owner chose tool-only (2026-11-16). Each side hangs off an invisible
     /// hand point that the dig stroke and walk sway move; the view model also lags a little behind turns so
@@ -23,8 +23,11 @@ namespace GraveyardShift.EditorTools
         // Shoulders sit just off-screen below; wrists are where the gloves show.
         static readonly Vector3 RightShoulder = new(0.5f, -0.72f, 0.22f);
         static readonly Vector3 RightWrist = new(0.36f, -0.3f, 0.72f);
-        static readonly Vector3 LeftShoulder = new(-0.5f, -0.72f, 0.22f);
-        static readonly Vector3 LeftWrist = new(-0.38f, -0.2f, 0.72f);
+        /// <summary>
+        /// Where the lantern floats (owner, 2026-11-18: in the top left of the screen, held up by necro magic).
+        /// The player's realtime light sits just behind it.
+        /// </summary>
+        public static readonly Vector3 LanternFloat = new(-0.62f, 0.3f, 1.0f);
 
         /// <summary>Where the stack of loot rides: centre, between the hands.</summary>
         public static readonly Vector3 StackAnchor = new(0.02f, -0.6f, 1.05f);
@@ -36,17 +39,18 @@ namespace GraveyardShift.EditorTools
             var root = new GameObject("ViewModel").transform;
             root.SetParent(pivot, false);
             var right = Hand(root, "RightHand", RightShoulder);
-            var left = Hand(root, "LeftHand", LeftShoulder);
+            var left = Hand(root, "LanternFloat", LanternFloat);
 
-            // Lantern hangs below the left glove by its ring.
+            // The lantern floats with its middle on the float point, wisps of green magic circling it.
             var lantern = Place("PF_Hand_Lantern", left, "Lantern");
             if (lantern != null)
             {
                 const float s = 0.42f;
                 float h = ModelHeight(lantern) * s;
                 lantern.transform.localScale = Vector3.one * s;
-                lantern.transform.localPosition = (LeftWrist - LeftShoulder) + new Vector3(0.01f, -h - 0.015f, 0.02f);
+                lantern.transform.localPosition = new Vector3(0f, -h * 0.5f, 0f);
                 lantern.transform.localRotation = Quaternion.Euler(0f, 25f, 0f);
+                NecroVfx.LanternWisps(left, Mathf.Max(0.09f, h * 0.55f));
             }
 
             // One tool per tier. Blade tips low in front, shafts up through the right glove.
@@ -74,9 +78,9 @@ namespace GraveyardShift.EditorTools
             var motions = new (float rate, Vector3 offset, Vector3 tilt)[]
             {
                 (2.2f, new Vector3(-0.1f, -0.2f, 0.24f), new Vector3(40f, 0f, -10f)),
-                (2.8f, new Vector3(-0.05f, -0.16f, 0.22f), new Vector3(22f, 0f, 0f)),
-                (3.0f, new Vector3(-0.04f, -0.2f, 0.28f), new Vector3(14f, 0f, 0f)),
-                (3.2f, new Vector3(-0.04f, -0.2f, 0.28f), new Vector3(14f, 0f, 0f)),
+                (2.8f, new Vector3(-0.05f, -0.1f, 0.3f), new Vector3(26f, 0f, 0f)),
+                (3.0f, new Vector3(-0.05f, -0.1f, 0.38f), new Vector3(20f, 0f, 0f)),
+                (3.2f, new Vector3(-0.05f, -0.1f, 0.38f), new Vector3(20f, 0f, 0f)),
             };
             var motionProp = so.FindProperty("motions");
             motionProp.arraySize = motions.Length;

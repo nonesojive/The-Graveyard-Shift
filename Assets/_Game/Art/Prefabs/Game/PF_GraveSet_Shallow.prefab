@@ -66,7 +66,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: ffca1ddc933290247b583475087b3dff, type: 2}
+  - {fileID: 2100000, guid: 3ee34240194aaf445930cef0b93b161b, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -368,7 +368,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: ffca1ddc933290247b583475087b3dff, type: 2}
+  - {fileID: 2100000, guid: 3ee34240194aaf445930cef0b93b161b, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1055,7 +1055,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1691768239903246650, guid: c8bc1ac41743d3249839154986cadbdb, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: -0.04
       objectReference: {fileID: 0}
     - target: {fileID: 1691768239903246650, guid: c8bc1ac41743d3249839154986cadbdb, type: 3}
       propertyPath: m_LocalPosition.z
@@ -1089,6 +1089,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2378913698646732956, guid: c8bc1ac41743d3249839154986cadbdb, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3ee34240194aaf445930cef0b93b161b, type: 2}
     - target: {fileID: 8189923242964501612, guid: c8bc1ac41743d3249839154986cadbdb, type: 3}
       propertyPath: m_Name
       value: Hole

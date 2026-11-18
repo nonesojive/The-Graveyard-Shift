@@ -142,6 +142,8 @@ namespace GraveyardShift.Gameplay
         public void EndNight()
         {
             var s = S;
+            // Whatever is already on the portal's base counts (owner, 2026-11-18); then the rest is lost.
+            if (Portal.Active != null) Portal.Active.FlushOffered();
             int lost = 0;
             var carriers = CarryStack.All;
             for (int i = 0; i < carriers.Count; i++) lost += carriers[i].DropAll();

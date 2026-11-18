@@ -11,7 +11,7 @@ namespace GraveyardShift.Gameplay
     /// </summary>
     public sealed class LootPickup : MonoBehaviour
     {
-        enum PickupState { Flying, Resting, Carried, Pooled, Buried }
+        enum PickupState { Flying, Resting, Carried, Pooled, Buried, Offered }
 
         const float FlightTime = 0.45f;
         const float ArcHeight = 1.4f;
@@ -27,12 +27,18 @@ namespace GraveyardShift.Gameplay
         public LootItem Item { get; private set; }
         public object ClaimedBy { get; set; }
         public bool IsCollectable => _state == PickupState.Resting;
+        /// <summary>On the portal base, being drawn into the swirl (Portal owns it now).</summary>
+        public bool IsOffered => _state == PickupState.Offered;
+        /// <summary>Who last carried it (a toss or a minion's drop): the portal credits them when it takes it.</summary>
+        public CarryStack LastCarrier { get; private set; }
 
         PickupState _state = PickupState.Pooled;
         LootDef _visualDef;
         Transform _visual;
         Vector3 _from, _to;
-        float _t, _bobPhase;
+        float _t, _bobPhase, _arc = ArcHeight, _flightTime = FlightTime;
+        TrailRenderer _trail;
+        static Material s_trailMaterial;
         bool _still; // lying in an open grave: no bob or spin
 
         public static LootPickup Spawn(LootItem item, Vector3 from, Vector3 to)
@@ -77,6 +83,7 @@ namespace GraveyardShift.Gameplay
             s_buried.Remove(p);
             p._state = PickupState.Pooled;
             p.ClaimedBy = null;
+            if (p._trail != null) { p._trail.emitting = false; p._trail.Clear(); }
             if (s_poolRoot == null)
             {
                 s_poolRoot = new GameObject("[LootPool]").transform;
@@ -94,10 +101,63 @@ namespace GraveyardShift.Gameplay
             for (int i = s_buried.Count - 1; i >= 0; i--) Release(s_buried[i]);
         }
 
+        /// <summary>
+        /// Out of a carry stack and through the air to <paramref name="to"/> (a toss, or a minion setting things on the
+        /// portal base), then resting there like any loose loot.
+        /// </summary>
+        public void Launch(CarryStack from, Vector3 to, float arc = 0.9f, float time = 0.5f)
+        {
+            LastCarrier = from;
+            var start = transform.position;
+            transform.SetParent(null, true);
+            transform.localScale = Vector3.one;
+            _from = start;
+            _to = to;
+            _t = 0f;
+            _arc = arc;
+            _flightTime = Mathf.Max(0.05f, time);
+            _still = false;
+            ClaimedBy = null;
+            _state = PickupState.Flying;
+            s_flying.Add(this);
+        }
+
+        /// <summary>The portal has taken it from the base: it no longer counts as loose loot.</summary>
+        public void Offer()
+        {
+            s_loose.Remove(this);
+            s_flying.Remove(this);
+            _state = PickupState.Offered;
+            ClaimedBy = null;
+            if (_trail == null)
+            {
+                _trail = gameObject.AddComponent<TrailRenderer>();
+                _trail.time = 0.45f;
+                _trail.startWidth = 0.18f;
+                _trail.endWidth = 0f;
+                _trail.minVertexDistance = 0.08f;
+                _trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                _trail.sharedMaterial = s_trailMaterial;
+                var g = new Gradient();
+                g.SetKeys(new[] { new GradientColorKey(new Color(0.55f, 1f, 0.6f), 0f), new GradientColorKey(new Color(0.2f, 0.9f, 0.4f), 1f) },
+                    new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) });
+                _trail.colorGradient = g;
+            }
+            _trail.Clear();
+            _trail.emitting = true;
+        }
+
+        /// <summary>The material offered loot's trail uses (set once by the portal).</summary>
+        public static Material TrailMaterial { set => s_trailMaterial = value; }
+
         void Setup(LootItem item, Vector3 from, Vector3 to)
         {
             Item = item;
             ClaimedBy = null;
+            LastCarrier = null;
+            _arc = ArcHeight;
+            _flightTime = FlightTime;
+            if (_trail != null) { _trail.emitting = false; _trail.Clear(); }
             _from = from;
             _to = to;
             _t = 0f;
@@ -154,9 +214,9 @@ namespace GraveyardShift.Gameplay
             {
                 case PickupState.Flying:
                 {
-                    _t = Mathf.Min(1f, _t + Time.deltaTime / FlightTime);
+                    _t = Mathf.Min(1f, _t + Time.deltaTime / _flightTime);
                     var p = Vector3.Lerp(_from, _to, _t);
-                    p.y += ArcHeight * 4f * _t * (1f - _t);
+                    p.y += _arc * 4f * _t * (1f - _t);
                     transform.position = p;
                     transform.rotation = Quaternion.Euler(_t * 540f, _t * 270f, 0f);
                     if (_t >= 1f)
@@ -188,6 +248,7 @@ namespace GraveyardShift.Gameplay
             s_buried.Clear();
             s_pool.Clear();
             s_poolRoot = null;
+            s_trailMaterial = null;
         }
     }
 }
