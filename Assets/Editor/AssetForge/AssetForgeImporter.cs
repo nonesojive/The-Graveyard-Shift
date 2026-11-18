@@ -283,6 +283,9 @@ namespace AssetForge.Editor
             }
             if (variant.HasProperty("_BaseMap")) variant.SetTexture("_BaseMap", texture);
             else variant.mainTexture = texture;
+            // The shared material's emission map is laid out for the palette, not for this texture: kept, it
+            // lights up random patches of the model. A graded asset glows only if the game adds its own map.
+            if (variant.HasProperty("_EmissionMap")) variant.SetTexture("_EmissionMap", null);
             EditorUtility.SetDirty(variant);
             return variant;
         }

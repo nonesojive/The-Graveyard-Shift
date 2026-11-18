@@ -33,6 +33,11 @@ kind = "character"
 tris = 1500
 prefix = "SM_"
 
+# Big set pieces built from several parts (the Necromancer's portal, 2026-11-18): one budget per part.
+[classes.landmark]
+tris = 3000
+prefix = "SM_"
+
 [classes.prop]
 tris = 600
 prefix = "SM_"

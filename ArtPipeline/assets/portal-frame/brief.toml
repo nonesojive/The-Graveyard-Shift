@@ -1,0 +1,8 @@
+id = "portal-frame"
+name = "SM_PortalFrame"
+class = "landmark"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 10.0
+texture_mode = "graded"

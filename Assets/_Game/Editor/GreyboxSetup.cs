@@ -637,6 +637,7 @@ namespace GraveyardShift.EditorTools
             YardDressing.BuildGamePrefabs();
             MinionSetup.Build();
             MailmanSetup.Build();
+            PortalSetup.Build();
 
             EnsureFolder("Assets/_Game/Scenes");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -703,43 +704,31 @@ namespace GraveyardShift.EditorTools
             apron.transform.localScale = new Vector3(5f, 0.01f, 5f); // = 2 x base PortalRadius
             SetColor(apron, new Color(0.15f, 0.35f, 0.2f), new Color(0.1f, 0.45f, 0.2f));
 
-            // Stone frame: two pillars and a lintel around the ring.
-            float frameHalf = portalDiameter * 0.5f + 0.6f, frameTop = portalDiameter + 1.4f;
-            var frameColor = new Color(0.32f, 0.3f, 0.38f);
-            for (int side = -1; side <= 1; side += 2)
-                Block("PortalPillar", portalGo.transform, new Vector3(side * frameHalf, frameTop * 0.5f, apronDepth - 0.3f),
-                    new Vector3(1.2f, frameTop, 1.4f), frameColor);
-            Block("PortalLintel", portalGo.transform, new Vector3(0f, frameTop + 0.5f, apronDepth - 0.3f),
-                new Vector3(frameHalf * 2f + 1.2f, 1f, 1.4f), frameColor);
-            Block("PortalStep", portalGo.transform, new Vector3(0f, 0.15f, apronDepth - 0.9f),
-                new Vector3(frameHalf * 2f, 0.3f, 1.2f), frameColor);
-
-            // The ring itself: an emissive disc facing the yard, with spokes so the spin reads.
-            var visual = new GameObject("Visual").transform;
-            visual.SetParent(portalGo.transform, false);
-            visual.localPosition = new Vector3(0f, portalDiameter * 0.5f + 0.5f, apronDepth - 0.5f);
-            visual.localRotation = Quaternion.Euler(90f, 0f, 0f); // cylinder axis now points along Z
-            var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            disc.name = "Disc";
-            Object.DestroyImmediate(disc.GetComponent<Collider>());
-            disc.transform.SetParent(visual, false);
-            disc.transform.localScale = new Vector3(portalDiameter, 0.05f, portalDiameter);
-            SetColor(disc, new Color(0.45f, 1f, 0.55f), new Color(0.4f, 1.6f, 0.6f));
-            for (int i = 0; i < 3; i++)
+            // The owner's portal models (2026-11-18, PortalSetup) when they're imported; else the greybox ring.
+            Transform visual;
+            Vector3 spinAxis;
+            float spinSpeed;
+            var portalArt = AssetDatabase.LoadAssetAtPath<GameObject>(PortalSetup.PrefabPath);
+            if (portalArt != null)
             {
-                var spoke = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                spoke.name = "Spoke";
-                Object.DestroyImmediate(spoke.GetComponent<Collider>());
-                spoke.transform.SetParent(visual, false);
-                spoke.transform.localPosition = new Vector3(0f, -0.07f, 0f); // just in front of the disc
-                spoke.transform.localRotation = Quaternion.Euler(0f, i * 60f, 0f);
-                spoke.transform.localScale = new Vector3(portalDiameter * 0.92f, 0.04f, 0.3f);
-                SetColor(spoke, new Color(0.1f, 0.5f, 0.25f), new Color(0.05f, 0.7f, 0.3f));
+                var art = (GameObject)PrefabUtility.InstantiatePrefab(portalArt, portalGo.transform);
+                art.name = "PortalArt";
+                visual = art.transform.Find("Visual");
+                spinAxis = Vector3.forward; // the swirl faces the yard along z
+                spinSpeed = 10f;            // slow: the stone ring turns with the vortex
+                Object.DestroyImmediate(apron); // the rune dais marks the deposit point now
+            }
+            else
+            {
+                visual = BuildGreyboxPortal(portalGo.transform, portalDiameter, apronDepth);
+                spinAxis = Vector3.up; // the disc's own axis (faces the yard)
+                spinSpeed = 30f;
             }
 
             var portalLight = new GameObject("PortalLight").AddComponent<Light>();
             portalLight.transform.SetParent(portalGo.transform, false);
-            portalLight.transform.localPosition = new Vector3(0f, 3f, apronDepth - 1.8f);
+            // In front of the swirl (the model's frame fills the old spot).
+            portalLight.transform.localPosition = portalArt != null ? new Vector3(0f, 4.3f, 0.4f) : new Vector3(0f, 3f, apronDepth - 1.8f);
             portalLight.type = LightType.Point;
             portalLight.color = new Color(0.45f, 1f, 0.6f);
             portalLight.range = 20f;
@@ -748,8 +737,8 @@ namespace GraveyardShift.EditorTools
             var portal = portalGo.AddComponent<Portal>();
             SetRef(portal, "visual", visual);
             var portalSo = new SerializedObject(portal);
-            portalSo.FindProperty("spinAxis").vector3Value = Vector3.up; // the disc's own axis (faces the yard)
-            portalSo.FindProperty("spinSpeed").floatValue = 30f;
+            portalSo.FindProperty("spinAxis").vector3Value = spinAxis;
+            portalSo.FindProperty("spinSpeed").floatValue = spinSpeed;
             portalSo.ApplyModifiedPropertiesWithoutUndo();
 
             // The player starts (and spends every day) in the workshop under the crypt.
@@ -975,6 +964,44 @@ namespace GraveyardShift.EditorTools
             // The three low sides (south, east, west) are gone since the map (2026-11-17): DistrictMap fences
             // and blocks every edge between open and locked ground, including the yard's.
             _ = low;
+        }
+
+        /// <summary>The greybox portal (before the owner's models): stone pillars, lintel and step, and an
+        /// emissive disc with spokes so the spin reads. Returns the spinning Visual.</summary>
+        static Transform BuildGreyboxPortal(Transform portal, float portalDiameter, float apronDepth)
+        {
+            float frameHalf = portalDiameter * 0.5f + 0.6f, frameTop = portalDiameter + 1.4f;
+            var frameColor = new Color(0.32f, 0.3f, 0.38f);
+            for (int side = -1; side <= 1; side += 2)
+                Block("PortalPillar", portal, new Vector3(side * frameHalf, frameTop * 0.5f, apronDepth - 0.3f),
+                    new Vector3(1.2f, frameTop, 1.4f), frameColor);
+            Block("PortalLintel", portal, new Vector3(0f, frameTop + 0.5f, apronDepth - 0.3f),
+                new Vector3(frameHalf * 2f + 1.2f, 1f, 1.4f), frameColor);
+            Block("PortalStep", portal, new Vector3(0f, 0.15f, apronDepth - 0.9f),
+                new Vector3(frameHalf * 2f, 0.3f, 1.2f), frameColor);
+
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(portal, false);
+            visual.localPosition = new Vector3(0f, portalDiameter * 0.5f + 0.5f, apronDepth - 0.5f);
+            visual.localRotation = Quaternion.Euler(90f, 0f, 0f); // cylinder axis now points along Z
+            var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            disc.name = "Disc";
+            Object.DestroyImmediate(disc.GetComponent<Collider>());
+            disc.transform.SetParent(visual, false);
+            disc.transform.localScale = new Vector3(portalDiameter, 0.05f, portalDiameter);
+            SetColor(disc, new Color(0.45f, 1f, 0.55f), new Color(0.4f, 1.6f, 0.6f));
+            for (int i = 0; i < 3; i++)
+            {
+                var spoke = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                spoke.name = "Spoke";
+                Object.DestroyImmediate(spoke.GetComponent<Collider>());
+                spoke.transform.SetParent(visual, false);
+                spoke.transform.localPosition = new Vector3(0f, -0.07f, 0f); // just in front of the disc
+                spoke.transform.localRotation = Quaternion.Euler(0f, i * 60f, 0f);
+                spoke.transform.localScale = new Vector3(portalDiameter * 0.92f, 0.04f, 0.3f);
+                SetColor(spoke, new Color(0.1f, 0.5f, 0.25f), new Color(0.05f, 0.7f, 0.3f));
+            }
+            return visual;
         }
 
         static void ColliderOnly(string name, Transform parent, Vector3 localPos, Vector3 size)

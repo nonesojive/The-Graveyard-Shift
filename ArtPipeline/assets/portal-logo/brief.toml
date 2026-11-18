@@ -1,0 +1,8 @@
+id = "portal-logo"
+name = "SM_PortalLogo"
+class = "landmark"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 2.2
+texture_mode = "graded"

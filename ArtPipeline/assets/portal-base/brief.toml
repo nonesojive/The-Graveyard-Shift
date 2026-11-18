@@ -1,0 +1,8 @@
+id = "portal-base"
+name = "SM_PortalBase"
+class = "landmark"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.5
+texture_mode = "graded"
