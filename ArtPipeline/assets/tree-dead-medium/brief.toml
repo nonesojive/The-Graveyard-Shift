@@ -1,0 +1,7 @@
+id = "tree-dead-medium"
+name = "SM_Tree_Dead_Medium"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 2.32

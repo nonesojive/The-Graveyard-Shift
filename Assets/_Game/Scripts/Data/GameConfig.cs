@@ -16,7 +16,11 @@ namespace GraveyardShift.Data
         public Vector2 yardSize = new(30f, 40f);
         [Tooltip("No graves closer than this to a wall.")]
         [Min(0f)] public float yardMargin = 2.5f;
+        [Tooltip("District grave spacing (districts still use a jittered grid until their areas are laid out in plots).")]
         [Min(1f)] public float plotSpacing = 3f;
+        [Tooltip("One yard plot, metres: x across the grave, y along it. Sized for the biggest grave (a family plot " +
+                 "with its dug-out pile beside it) plus a walking lane, so every plot can take any grave (owner, 2026-11-17).")]
+        public Vector2 plotCell = new(3.3f, 4f);
         [Tooltip("Open apron in front of the portal's deposit point.")]
         [Min(0f)] public float portalClearRadius = 5f;
         [Tooltip("Open ground around the player's start point.")]

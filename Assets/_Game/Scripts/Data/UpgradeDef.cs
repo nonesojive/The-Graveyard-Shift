@@ -13,6 +13,15 @@ namespace GraveyardShift.Data
         Night = 4,
     }
 
+    /// <summary>What a district-branch node does to its district (owner, 2026-11-17).</summary>
+    public enum DistrictUpgrade
+    {
+        None = 0,
+        Unlock = 1, // opens the district, with districtAmount of its plots
+        Plots = 2,  // opens districtAmount more of its plots
+        Tier = 3,   // its graves are districtAmount grave tiers better
+    }
+
     [Serializable]
     public struct UpgradePrerequisite
     {
@@ -46,6 +55,13 @@ namespace GraveyardShift.Data
                  "Links come from the prerequisites; a node without any links to the seal.")]
         public Vector2 treePosition;
         public StatModifierSpec[] modifiersPerLevel = Array.Empty<StatModifierSpec>();
+
+        [Header("District branch (leave None for ordinary upgrades)")]
+        [Tooltip("The district this node opens or improves.")]
+        public DistrictDef district;
+        public DistrictUpgrade districtEffect;
+        [Tooltip("Unlock / Plots: how many of the district's plots it opens. Tier: grave tiers added.")]
+        [Min(0)] public int districtAmount;
 
         public string Id => string.IsNullOrEmpty(id) ? name : id;
 

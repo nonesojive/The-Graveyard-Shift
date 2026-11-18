@@ -36,10 +36,6 @@ namespace GraveyardShift.EditorTools
         {
             EnsureFolder(GameDir);
 
-            // Tier 0: a wooden cross. Tier 1: KayKit headstone, cracked when dug. Tier 2: a bigger stone.
-            var shallow = GraveSet("PF_GraveSet_Shallow", "PF_GraveMarker_A", null, headstoneScale: 1.3f, plotScale: 0.9f, breakableMarker: true);
-            var plain = GraveSet("PF_GraveSet_Plain", "PF_Grave_A", "PF_Grave_A_Dug", headstoneScale: 1f, plotScale: 1f);
-            var family = GraveSet("PF_GraveSet_FamilyPlot", "PF_Grave_B", null, headstoneScale: 1.2f, plotScale: 1.2f);
             var bones = LootSet("PF_LootSet_Bones", "PF_Loot_Bone_A", null, 1f, new Vector3(0f, 30f, 0f));
             // No KayKit tooth or trinket, so the rarer loot reuses the skull and ribcage in their own
             // colours: gold for the tooth, a purple glow for the trinket. Swap in real models later.
@@ -82,9 +78,6 @@ namespace GraveyardShift.EditorTools
             var branch = Pieces("PF_LootSet_DeadBranch", ("PF_Tree_Dead_Small", new Vector3(0f, 0.04f, 0.25f), new Vector3(-90f, 0f, 0f), 0.32f));
             var splinters = Pieces("PF_LootSet_SplinteredCross", ("PF_GraveMarker_A", new Vector3(0f, 0.04f, 0.2f), new Vector3(-90f, 0f, 20f), 0.5f));
 
-            AssignGrave("Grave_Shallow", shallow);
-            AssignGrave("Grave_Plain", plain);
-            AssignGrave("Grave_FamilyPlot", family);
             AssignLoot("Loot_Bones", bones);
             AssignLoot("Loot_GoldTooth", gold);
             AssignLoot("Loot_CursedTrinket", cursed);
@@ -111,6 +104,14 @@ namespace GraveyardShift.EditorTools
             AssignLoot("Loot_GraveSign", sign);
             AssignLoot("Loot_DeadBranch", branch);
             AssignLoot("Loot_SplinteredCross", splinters);
+
+            // Graves last: each pit is sized from the loot its type can roll (GraveLayout.SizePit), so the loot
+            // models above must be assigned first.
+            // Tier 0: a wooden cross. Tier 1: KayKit headstone, cracked when dug. Tier 2: a bigger stone.
+            GraveLayout.ClearCache();
+            AssignGrave("Grave_Shallow", GraveSet("PF_GraveSet_Shallow", "PF_GraveMarker_A", null, 1.3f, "Grave_Shallow", breakableMarker: true));
+            AssignGrave("Grave_Plain", GraveSet("PF_GraveSet_Plain", "PF_Grave_A", "PF_Grave_A_Dug", 1f, "Grave_Plain"));
+            AssignGrave("Grave_FamilyPlot", GraveSet("PF_GraveSet_FamilyPlot", "PF_Grave_B", null, 1.2f, "Grave_FamilyPlot"));
             AssetDatabase.SaveAssets();
             Debug.Log("[YardDressing] Game prefabs built and assigned.");
         }
@@ -120,42 +121,107 @@ namespace GraveyardShift.EditorTools
         /// Mound (sinks while digging), Dug (inactive: an open hole, plus a cracked headstone if given).
         /// The generator turns graves 180Â°, so the inscription faces the portal.
         /// </summary>
-        static GameObject GraveSet(string name, string headstone, string dugHeadstone, float headstoneScale, float plotScale, bool breakableMarker = false)
+        static GameObject GraveSet(string name, string headstone, string dugHeadstone, float headstoneScale, string typeAsset, bool breakableMarker = false)
         {
+            // The pit is sized so everything the type can roll fits, goods on and around the body (owner, 2026-11-17).
+            var type = AssetDatabase.LoadAssetAtPath<GraveTypeDef>($"{DataRoot}/Graves/{typeAsset}.asset");
+            // Each type has a standard size (GraveTypeDef.pitSize/pitDepth); unset, the smallest that fits is used.
+            var pitSize = type.pitSize;
+            float depth = type.pitDepth;
+            if (pitSize.x <= 0f || pitSize.y <= 0f || depth <= 0f)
+            {
+                GraveLayout.SizePit(type, out var fitted, out float fittedDepth);
+                if (pitSize.x <= 0f || pitSize.y <= 0f) pitSize = fitted;
+                if (depth <= 0f) depth = fittedDepth;
+            }
             var root = new GameObject(name);
-            const float headZ = -0.95f, moundZ = 0.3f;
+            const float cz = 0.3f; // pit centre, local Z (the headstone stands at the -Z end)
+            float ox = pitSize.x * 0.5f, oz = pitSize.y * 0.5f;
+            // KayKit's open-grave tile (2.2 m square) stretched so its mouth matches the pit.
+            var tileScale = new Vector3(ox / TileMouthX, 0.22f, oz / TileMouthZ);
+            float tileHalfW = 1.11f * tileScale.x, tileHalfL = 1.11f * tileScale.z;
+            // How much bigger than the old plain grave (0.62 x 1.54 m), for the mound and the dug-out pile.
+            float grow = (pitSize.x / 0.62f + pitSize.y / 1.54f) * 0.5f;
 
-            var stone = Nest(headstone, root.transform, new Vector3(0f, 0f, headZ * plotScale), 180f, Vector3.one * headstoneScale, "Headstone");
+            var stone = Nest(headstone, root.transform, new Vector3(0f, 0f, cz - tileHalfL - 0.36f), 180f, Vector3.one * headstoneScale, "Headstone");
 
             var mound = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(MoundModel), root.transform);
             mound.name = "Mound";
-            mound.transform.localPosition = new Vector3(0f, 0f, moundZ * plotScale);
-            mound.transform.localScale = Vector3.one * plotScale;
+            mound.transform.localPosition = new Vector3(0f, 0f, cz);
+            mound.transform.localScale = new Vector3(pitSize.x / 0.62f, Mathf.Clamp(grow, 0.9f, 1.3f), pitSize.y / 1.54f);
             var toon = AssetDatabase.LoadAssetAtPath<Material>(ToonMaterial);
             foreach (var r in mound.GetComponentsInChildren<Renderer>()) r.sharedMaterial = toon;
 
+            // The open grave is there from the start, filled with the mound's dirt (owner, 2026-11-17): the loot
+            // lies on its floor and shows through as the mound goes down.
+            var plot = new GameObject("Plot");
+            plot.transform.SetParent(root.transform, false);
+            // KayKit's open-grave floor tile, squashed into a grave-shaped pit (it's 2.2 m square, 0.85 m tall).
+            var tile = Nest("PF_Grave_Hole", plot.transform, new Vector3(0f, 0f, cz), 0f, tileScale, "Hole");
+            // Without its floor, so the pit below shows through its mouth.
+            foreach (var mf in tile.GetComponentsInChildren<MeshFilter>()) mf.sharedMesh = GroundCutout.OpenTileMesh(mf.sharedMesh);
+            // A real pit under the tile's opening (2026-11-17): the Opening quad cuts the ground away (GroundCutout),
+            // dark earth walls and a floor go down PitDepth, and the loot lies on the floor. The opening sits a
+            // little wider than the tile's mouth so the stone rim always covers the cut edge.
+            var opening = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            opening.name = "Opening";
+            Object.DestroyImmediate(opening.GetComponent<Collider>());
+            opening.transform.SetParent(plot.transform, false);
+            opening.transform.localPosition = new Vector3(0f, 0f, cz);
+            opening.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            opening.transform.localScale = new Vector3(ox * 2f, oz * 2f, 1f);
+            var openingR = opening.GetComponent<Renderer>();
+            openingR.sharedMaterial = GroundCutout.OpeningMaterial();
+            openingR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            openingR.receiveShadows = false;
+            var pitMat = PitMaterial();
+            const float wall = 0.06f, below = 0.005f; // tops just under the ground, so they never fight it
+            void PitBox(string name, Vector3 centre, Vector3 size)
+            {
+                var b = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                b.name = name;
+                Object.DestroyImmediate(b.GetComponent<Collider>());
+                b.transform.SetParent(plot.transform, false);
+                b.transform.localPosition = centre;
+                b.transform.localScale = size;
+                b.GetComponent<Renderer>().sharedMaterial = pitMat;
+            }
+            float wy = -below - (depth - below) * 0.5f, wh = depth - below;
+            PitBox("PitWallLeft", new Vector3(-ox - wall * 0.5f, wy, cz), new Vector3(wall, wh, oz * 2f + wall * 2f));
+            PitBox("PitWallRight", new Vector3(ox + wall * 0.5f, wy, cz), new Vector3(wall, wh, oz * 2f + wall * 2f));
+            PitBox("PitWallHead", new Vector3(0f, wy, cz - oz - wall * 0.5f), new Vector3(ox * 2f, wh, wall));
+            PitBox("PitWallFoot", new Vector3(0f, wy, cz + oz + wall * 0.5f), new Vector3(ox * 2f, wh, wall));
+            PitBox("PitFloor", new Vector3(0f, -depth - wall * 0.5f, cz), new Vector3(ox * 2f + wall * 2f, wall, oz * 2f + wall * 2f));
+            // The dirt still in the grave: its top starts level with the ground and drops to the floor as the grave
+            // is dug (Grave.dirtFill), uncovering the loot lying there.
+            var fill = new GameObject("DirtFill");
+            fill.transform.SetParent(plot.transform, false);
+            fill.transform.localPosition = new Vector3(0f, -below, cz);
+            fill.transform.localScale = Vector3.one;
+            var fillTop = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            fillTop.name = "Top";
+            Object.DestroyImmediate(fillTop.GetComponent<Collider>());
+            fillTop.transform.SetParent(fill.transform, false);
+            fillTop.transform.localPosition = new Vector3(0f, -0.02f, 0f); // its top face is the fill's origin
+            fillTop.transform.localScale = new Vector3(ox * 2f - 0.005f, 0.04f, oz * 2f - 0.005f);
+            fillTop.GetComponent<Renderer>().sharedMaterial = FillMaterial();
+
+            var lootAnchor = new GameObject("LootAnchor").transform;
+            lootAnchor.SetParent(plot.transform, false);
+            lootAnchor.localPosition = new Vector3(0f, -depth, cz);
+            lootAnchor.localScale = Vector3.one; // GraveLayout places loot in metres
+
             var dug = new GameObject("Dug");
             dug.transform.SetParent(root.transform, false);
-            // KayKit's open-grave floor tile, squashed into a grave-shaped pit (it's 2.2 m square, 0.85 m tall).
-            Nest("PF_Grave_Hole", dug.transform, new Vector3(0f, 0f, moundZ * plotScale), 0f,
-                new Vector3(0.45f, 0.22f, 0.8f) * plotScale, "Hole");
-            // The tile's hole would show grass through it (the ground plane is at y=0), so give it a dark floor,
-            // and leave the dug-out dirt in a pile beside it.
-            var pit = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            pit.name = "PitFloor";
-            Object.DestroyImmediate(pit.GetComponent<Collider>());
-            pit.transform.SetParent(dug.transform, false);
-            pit.transform.localPosition = new Vector3(0f, 0.025f, moundZ * plotScale);
-            pit.transform.localScale = new Vector3(0.6f, 0.02f, 1.2f) * plotScale;
-            pit.GetComponent<Renderer>().sharedMaterial = PitMaterial();
+            // The dug-out dirt in a pile beside the grave.
             var pile = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(MoundModel), dug.transform);
             pile.name = "DirtPile";
-            pile.transform.localPosition = new Vector3(0.95f * plotScale, 0f, (moundZ + 0.2f) * plotScale);
+            pile.transform.localPosition = new Vector3(tileHalfW + 0.3f * grow, 0f, cz + 0.2f);
             pile.transform.localRotation = Quaternion.Euler(0f, 15f, 0f);
-            pile.transform.localScale = new Vector3(0.55f, 0.8f, 0.45f) * plotScale;
+            pile.transform.localScale = new Vector3(0.55f, 0.8f, 0.45f) * grow;
             foreach (var r in pile.GetComponentsInChildren<Renderer>()) r.sharedMaterial = toon;
 
-            var hide = new List<GameObject> { mound };
+            var hide = new List<GameObject> { mound, fill };
             if (dugHeadstone != null)
             {
                 Nest(dugHeadstone, dug.transform, stone.transform.localPosition, 180f, Vector3.one * headstoneScale, "HeadstoneDug");
@@ -180,6 +246,10 @@ namespace GraveyardShift.EditorTools
             so.FindProperty("mound").objectReferenceValue = mound.transform;
             so.FindProperty("dugVisual").objectReferenceValue = dug;
             so.FindProperty("marker").objectReferenceValue = marker;
+            so.FindProperty("lootAnchor").objectReferenceValue = lootAnchor;
+            so.FindProperty("dirtFill").objectReferenceValue = fill.transform;
+            so.FindProperty("pitDepth").floatValue = depth;
+            so.FindProperty("pitSize").vector2Value = pitSize;
             var arr = so.FindProperty("hideWhenDug");
             arr.arraySize = hide.Count;
             for (int i = 0; i < hide.Count; i++) arr.GetArrayElementAtIndex(i).objectReferenceValue = hide[i];
@@ -188,7 +258,27 @@ namespace GraveyardShift.EditorTools
             return Save(root);
         }
 
-        /// <summary>Plain dark-earth toon material for the bottom of an open grave (no palette UVs on a cube).</summary>
+        // Half the KayKit hole tile's mouth, in tile units (the opening sits just under the rim's inner edge).
+        const float TileMouthX = 0.689f, TileMouthZ = 0.9625f;
+
+        /// <summary>Loose dirt still filling a grave: lighter than the pit's walls so its surface reads.</summary>
+        static Material FillMaterial()
+        {
+            const string path = "Assets/_Game/Art/Materials/M_Toon_GraveFill.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(Shader.Find("GraveyardShift/Toon"));
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.SetTexture("_BaseMap", null); // the shader's default is white (whiteTexture doesn't serialize)
+            m.SetColor("_BaseColor", new Color(0.42f, 0.31f, 0.21f));
+            m.SetFloat("_OutlineWidth", 0f);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>Plain dark-earth toon material for the walls and floor of an open grave (no palette UVs on a cube).</summary>
         static Material PitMaterial()
         {
             const string path = "Assets/_Game/Art/Materials/M_Toon_Pit.mat";
@@ -199,7 +289,7 @@ namespace GraveyardShift.EditorTools
                 AssetDatabase.CreateAsset(m, path);
             }
             m.SetTexture("_BaseMap", Texture2D.whiteTexture);
-            m.SetColor("_BaseColor", new Color(0.16f, 0.11f, 0.09f));
+            m.SetColor("_BaseColor", new Color(0.27f, 0.2f, 0.16f));
             m.SetFloat("_OutlineWidth", 0f);
             EditorUtility.SetDirty(m);
             return m;

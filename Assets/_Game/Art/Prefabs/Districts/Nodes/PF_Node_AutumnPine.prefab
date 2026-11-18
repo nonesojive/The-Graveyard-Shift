@@ -1,0 +1,153 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &510145881671862097
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5125653008265348505}
+  - component: {fileID: 3104679147076454272}
+  - component: {fileID: 8049343013929615344}
+  m_Layer: 0
+  m_Name: PF_Node_AutumnPine
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5125653008265348505
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 510145881671862097}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7033185150122306494}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &3104679147076454272
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 510145881671862097}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.22
+  m_Height: 4.2250004
+  m_Direction: 1
+  m_Center: {x: 0, y: 2.1125002, z: 0}
+--- !u!114 &8049343013929615344
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 510145881671862097}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 509b516712fd59347ae1dfb61e56a9fc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Gameplay.Breakable
+  kind: 1
+  label: Autumn Pine
+  work: 8
+  drops:
+  - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+  - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+  - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+  - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+--- !u!1001 &904348049145932278
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 5125653008265348505}
+    m_Modifications:
+    - target: {fileID: 579087804323755185, guid: c9a94c90d54e7c74babd999db9b6be15, type: 3}
+      propertyPath: m_Name
+      value: Visual
+      objectReference: {fileID: 0}
+    - target: {fileID: 7860478322180784712, guid: c9a94c90d54e7c74babd999db9b6be15, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 7860478322180784712, guid: c9a94c90d54e7c74babd999db9b6be15, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 7860478322180784712, guid: c9a94c90d54e7c74babd999db9b6be15, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 7860478322180784712, guid: c9a94c90d54e7c74babd999db9b6be15, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7860478322180784712, guid: c9a94c90d54e7c74babd999db9b6be15, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7860478322180784712, guid: c9a94c90d54e7c74babd999db9b6be15, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7860478322180784712, guid: c9a94c90d54e7c74babd999db9b6be15, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7860478322180784712, guid: c9a94c90d54e7c74babd999db9b6be15, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7860478322180784712, guid: c9a94c90d54e7c74babd999db9b6be15, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7860478322180784712, guid: c9a94c90d54e7c74babd999db9b6be15, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7860478322180784712, guid: c9a94c90d54e7c74babd999db9b6be15, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7860478322180784712, guid: c9a94c90d54e7c74babd999db9b6be15, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7860478322180784712, guid: c9a94c90d54e7c74babd999db9b6be15, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: c9a94c90d54e7c74babd999db9b6be15, type: 3}
+--- !u!4 &7033185150122306494 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7860478322180784712, guid: c9a94c90d54e7c74babd999db9b6be15, type: 3}
+  m_PrefabInstance: {fileID: 904348049145932278}
+  m_PrefabAsset: {fileID: 0}

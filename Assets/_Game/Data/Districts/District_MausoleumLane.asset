@@ -18,7 +18,7 @@ MonoBehaviour:
   footprint: {x: 2, y: 1}
   ring: 2
   prefab: {fileID: 7261591488777267926, guid: d2dd1b672b37ece4da7f7c71d4e1dd87, type: 3}
-  plotCount: 17
+  plotCount: 15
   graveTypes:
   - type: {fileID: 11400000, guid: 04676ccba92375e40a40a40afc4e7896, type: 2}
     weight: 1

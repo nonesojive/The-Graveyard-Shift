@@ -16,10 +16,10 @@ MonoBehaviour:
   kind: 1
   description: Services cancelled indefinitely. The congregation is still here, mostly
     underneath.
-  footprint: {x: 1, y: 1}
+  footprint: {x: 1, y: 2}
   ring: 2
   prefab: {fileID: 3623491119730789781, guid: 88404c8aa203fbe4aa4e06d1f5d39c6c, type: 3}
-  plotCount: 16
+  plotCount: 15
   graveTypes:
   - type: {fileID: 11400000, guid: 04676ccba92375e40a40a40afc4e7896, type: 2}
     weight: 1

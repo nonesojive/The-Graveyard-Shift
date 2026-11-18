@@ -15,13 +15,18 @@ namespace GraveyardShift.Gameplay
     }
 
     /// <summary>
-    /// A diggable plot. Digging is faked: the mound shrinks with progress, then loot pops out.
+    /// A diggable plot: a real pit under the ground (its Opening cuts the ground away, see GroundCutout), filled
+    /// with dirt and topped by a mound. Digging sinks the mound and lowers the dirt in the pit. The loot is rolled
+    /// on the first dig and laid on the pit floor, so the dirt going down uncovers it; once the grave is dug out
+    /// it can be picked up where it lies (owner, 2026-11-17).
     /// Anyone (player, minion, test) digs through <see cref="ApplyDig"/>.
     /// </summary>
     public sealed class Grave : MonoBehaviour, IWorkTarget
     {
         static readonly List<Grave> s_all = new();
         static readonly List<LootDef> s_rolled = new();
+        static readonly List<LootShape> s_shapes = new();
+        static readonly List<LootPlacement> s_placed = new();
         public static IReadOnlyList<Grave> All => s_all;
 
         /// <summary>Raised when a grave finishes and spills its loot.</summary>
@@ -34,6 +39,24 @@ namespace GraveyardShift.Gameplay
         [SerializeField] GameObject[] hideWhenDug = Array.Empty<GameObject>();
         [Tooltip("A breakable marker (the wooden cross on shallow graves), set up from the type's marker data.")]
         [SerializeField] Breakable marker;
+        [Tooltip("Centre of the grave's floor, where the loot lies (its scale is the plot's). The root if unset.")]
+        [SerializeField] Transform lootAnchor;
+        [Tooltip("The dirt still in the pit: its top drops from ground level to the pit floor as the grave is dug.")]
+        [SerializeField] Transform dirtFill;
+        [Tooltip("How far the pit floor is below the ground (the fill's lowest point).")]
+        [SerializeField] float pitDepth = 0.6f;
+        [Tooltip("Inside of the pit: width (x) and length (y), sized by the builder so the type's loot fits (GraveLayout).")]
+        [SerializeField] Vector2 pitSize = new(0.62f, 1.54f);
+
+        readonly List<LootPickup> _buried = new();
+        const float RevealedAt = 0.85f; // progress at which the dirt is down to the floor
+        float _fillTop; // the fill's local Y with no digging done
+
+        /// <summary>How much dirt is left in the pit: 1 = level with the ground, 0 = down to the floor.</summary>
+        public Vector2 PitSize => pitSize;
+        public float PitDepth => pitDepth;
+
+        public float DirtLevel => 1f - Mathf.Clamp01(Progress / RevealedAt);
 
         public GraveTypeDef Type { get; private set; }
         public GraveState State { get; private set; }
@@ -49,17 +72,27 @@ namespace GraveyardShift.Gameplay
         public bool ApplyWork(float seconds, float speed) => ApplyDig(seconds, speed);
 
         RngStream _lootRng;
-        Vector3 _moundBaseScale = Vector3.one;
+        Vector3 _moundBaseScale = Vector3.one, _moundBasePos;
+        bool _restCaptured; // the mound's and the fill's undug pose, read once
         float _wobble;
+        const float MoundGoneAt = 0.4f; // progress at which the heap above the grave is flat
 
         public void Init(GraveTypeDef type, RngStream lootRng, Transform moundTransform = null)
         {
             Type = type;
             _lootRng = lootRng;
             if (moundTransform != null) mound = moundTransform;
-            if (mound != null) _moundBaseScale = mound.localScale;
+            if (moundTransform != null || !_restCaptured)
+            {
+                if (mound != null) { _moundBaseScale = mound.localScale; _moundBasePos = mound.localPosition; }
+                if (dirtFill != null) _fillTop = dirtFill.localPosition.y;
+                _restCaptured = true;
+            }
+            ReleaseBuried();
             State = GraveState.Untouched;
             Progress = 0f;
+            UpdateFill();
+            UpdateMound();
             ClaimedBy = null;
             SetDugLook(false);
             if (marker != null && type.markerLoot != null && type.markerWork > 0f)
@@ -77,12 +110,66 @@ namespace GraveyardShift.Gameplay
         public bool ApplyDig(float seconds, float digSpeed)
         {
             if (!IsDiggable || Type == null || seconds <= 0f || digSpeed <= 0f) return false;
+            if (State == GraveState.Untouched) Bury();
             State = GraveState.Digging;
             Progress = Mathf.Min(1f, Progress + seconds * digSpeed / Type.digTime);
             _wobble = 1f;
+            UpdateFill();
+            UpdateMound();
             if (Progress < 1f) return false;
             Open();
             return true;
+        }
+
+        /// <summary>
+        /// The heap over the grave flattens over the first part of the dig and sinks with the dirt in the pit (it is
+        /// wider than the hole, so while it stands it covers it); a shovel-hit wobble on top.
+        /// </summary>
+        void UpdateMound()
+        {
+            if (mound == null) return;
+            float sink = Mathf.Clamp01(1f - Progress / MoundGoneAt);
+            float w = Mathf.Sin(Time.time * 40f) * 0.08f * _wobble;
+            mound.localScale = new Vector3(
+                _moundBaseScale.x * (1f + w),
+                _moundBaseScale.y * sink * (1f - w),
+                _moundBaseScale.z * (1f + w));
+            float drop = dirtFill != null ? dirtFill.localPosition.y - _fillTop : 0f;
+            mound.localPosition = _moundBasePos + Vector3.up * drop;
+        }
+
+        /// <summary>The dirt in the pit goes down as the grave is dug, uncovering the loot lying on the floor.</summary>
+        void UpdateFill()
+        {
+            if (dirtFill == null) return;
+            var p = dirtFill.localPosition;
+            p.y = Mathf.Lerp(-pitDepth + 0.01f, _fillTop, DirtLevel);
+            dirtFill.localPosition = p;
+        }
+
+        /// <summary>
+        /// First dig: roll what the grave holds and lay it in the bottom, under the dirt. Rolled here rather than
+        /// at generation so graves nobody digs don't move the goods pity.
+        /// </summary>
+        void Bury()
+        {
+            // One set of remains, maybe some grave goods. The session's roller keeps the goods pity per grave
+            // type; outside Play mode (review captures) a throwaway roller is used.
+            s_rolled.Clear();
+            var roller = GameSession.Current != null && GameSession.Current.LootRoller != null
+                ? GameSession.Current.LootRoller : new GraveLootRoller();
+            roller.Roll(Type, _lootRng, s_rolled);
+            // Remains lengthwise, goods on the floor around them, one on top if the floor is full (GraveLayout).
+            var anchor = lootAnchor != null ? lootAnchor : transform;
+            s_shapes.Clear();
+            foreach (var def in s_rolled) s_shapes.Add(GraveLayout.Measure(def));
+            GraveLayout.Pack(pitSize, pitDepth, s_shapes, s_placed);
+            for (int i = 0; i < s_rolled.Count; i++)
+            {
+                var p = s_placed[i];
+                var rot = anchor.rotation * Quaternion.Euler(0f, p.Yaw, 0f);
+                _buried.Add(LootPickup.SpawnBuried(new LootItem(s_rolled[i]), anchor.TransformPoint(p.Position), rot));
+            }
         }
 
         void Open()
@@ -90,40 +177,34 @@ namespace GraveyardShift.Gameplay
             State = GraveState.Empty;
             ClaimedBy = null;
             SetDugLook(true);
-
-            // One set of remains, maybe some grave goods. The session's roller keeps the goods pity per grave
-            // type; outside Play mode (review captures) a throwaway roller is used.
-            s_rolled.Clear();
-            var roller = GameSession.Current != null && GameSession.Current.LootRoller != null
-                ? GameSession.Current.LootRoller : new GraveLootRoller();
-            roller.Roll(Type, _lootRng, s_rolled);
-            foreach (var def in s_rolled)
-            {
-                var item = new LootItem(def);
-                float angle = _lootRng.Range(0f, Mathf.PI * 2f);
-                float dist = _lootRng.Range(0.9f, 1.6f);
-                var landing = transform.position + new Vector3(Mathf.Cos(angle) * dist, 0.2f, Mathf.Sin(angle) * dist);
-                LootPickup.Spawn(item, transform.position + Vector3.up * 0.4f, landing);
-            }
-
+            foreach (var p in _buried) p.Unbury();
+            _buried.Clear();
             Opened?.Invoke(this);
+        }
+
+        /// <summary>Loot still under the dirt goes with the grave (banished at overtime, cleared at night end).</summary>
+        void ReleaseBuried()
+        {
+            foreach (var p in _buried) LootPickup.Release(p);
+            _buried.Clear();
         }
 
         void Update()
         {
             if (mound == null || !mound.gameObject.activeInHierarchy) return;
-            // Mound sinks with progress; a quick wobble on every dig tick sells the shovel hit.
             _wobble = Mathf.MoveTowards(_wobble, 0f, Time.deltaTime * 6f);
-            float sink = Mathf.Lerp(1f, 0.1f, Progress);
-            float w = Mathf.Sin(Time.time * 40f) * 0.08f * _wobble;
-            mound.localScale = new Vector3(
-                _moundBaseScale.x * (1f + w),
-                _moundBaseScale.y * sink * (1f - w),
-                _moundBaseScale.z * (1f + w));
+            UpdateMound();
         }
 
         void OnEnable() => s_all.Add(this);
-        void OnDisable() => s_all.Remove(this);
+        void OnDisable()
+        {
+            s_all.Remove(this);
+            // GraveSummon also disables the component while it plays: a grave being summoned has nothing buried
+            // yet, and one sinking away takes its half-dug loot with it.
+            // Skipped during scene teardown: pooling objects then would leak them into the next scene.
+            if (State != GraveState.Empty && gameObject.scene.isLoaded) ReleaseBuried();
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()

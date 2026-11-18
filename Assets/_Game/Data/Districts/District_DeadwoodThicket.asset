@@ -25,5 +25,7 @@ MonoBehaviour:
   nodes:
   - node: {fileID: 11400000, guid: 60a4f7ce6f744fe45a6b37fe9aee40cd, type: 2}
     weight: 3
+  - node: {fileID: 11400000, guid: fa113b4a6a3b75d42bff89d5f27384ee, type: 2}
+    weight: 2
   - node: {fileID: 11400000, guid: db6adb9824bbb77499c0a8d76ec83953, type: 2}
     weight: 1

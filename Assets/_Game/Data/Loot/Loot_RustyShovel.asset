@@ -20,6 +20,7 @@ MonoBehaviour:
   - resource: 2
     amount: 2
   slots: 2
+  onePerGrave: 0
   prefab: {fileID: 5179920914755262804, guid: 6e67285556a321e45965d5c5c9881718, type: 3}
   greyboxColor: {r: 0.55, g: 0.4, b: 0.3, a: 1}
   stackHeight: 0.25

@@ -13,19 +13,22 @@ MonoBehaviour:
   m_Name: Upgrade_SkeletonHauler
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Skeleton Hauler
+  displayName: Skeleton Hauler I
   description: A skeleton that ferries loose loot.
   branch: 2
-  maxLevel: 5
+  maxLevel: 1
   costResource: 0
   baseCost: 40
-  costGrowth: 2.4
+  costGrowth: 1
   levelNames: []
   prerequisites:
   - upgrade: {fileID: 11400000, guid: b05d5f2d986b51345a23269715cba933, type: 2}
     minLevel: 1
-  treePosition: {x: 0, y: -330}
+  treePosition: {x: 103.01681, y: -254.97557}
   modifiersPerLevel:
   - stat: 41
     op: 0
     valuePerLevel: 1
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: Upgrade_BoneAppetit
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Bone Appetit
-  description: "\xD71.5 Power from remains."
+  displayName: Bone Appetit I
+  description: x1.5 Power from remains.
   branch: 3
-  maxLevel: 5
+  maxLevel: 1
   costResource: 0
   baseCost: 20
-  costGrowth: 2
+  costGrowth: 1
   levelNames: []
   prerequisites: []
   treePosition: {x: 161.67961, y: -52.532887}
@@ -27,3 +27,6 @@ MonoBehaviour:
   - stat: 31
     op: 2
     valuePerLevel: 1.5
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

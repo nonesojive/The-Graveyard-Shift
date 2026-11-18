@@ -17,11 +17,16 @@ Shader "GraveyardShift/Toon"
         _RimStrength ("Rim Strength", Range(0,1)) = 0.12
         _OutlineColor ("Outline Color", Color) = (0.08,0.05,0.12,1)
         _OutlineWidth ("Outline Width", Range(0,0.02)) = 0.004
+        // Ground materials set Comp to NotEqual (Ref 1): they don't draw where a grave opening
+        // (GraveyardShift/GraveOpening) marked the screen, so the pit under it shows. Everything else: Always.
+        [IntRange] _StencilRef ("Stencil Ref", Range(0,255)) = 0
+        [Enum(UnityEngine.Rendering.CompareFunction)] _StencilComp ("Stencil Comp", Float) = 8
     }
 
     SubShader
     {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
+        Stencil { Ref [_StencilRef] Comp [_StencilComp] }
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"

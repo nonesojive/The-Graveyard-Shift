@@ -17,7 +17,7 @@ MonoBehaviour:
   description: The dead kept their savings in the walls. The walls disagreed. Rich
     veins, loose ceiling.
   footprint: {x: 1, y: 1}
-  ring: 3
+  ring: 2
   prefab: {fileID: 3987322562196356132, guid: 75ba6b0011e68044eab186ec2d40745c, type: 3}
   plotCount: 0
   graveTypes: []

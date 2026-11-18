@@ -16,10 +16,10 @@ MonoBehaviour:
   kind: 1
   description: When the yard ran out of room, somebody just kept digging. Neat rows,
     cheap plots, no refunds.
-  footprint: {x: 1, y: 1}
+  footprint: {x: 1, y: 2}
   ring: 1
   prefab: {fileID: 1546565706851895827, guid: e24fd1e314a125c4fad1435d25d52abc, type: 3}
-  plotCount: 18
+  plotCount: 15
   graveTypes:
   - type: {fileID: 11400000, guid: 04676ccba92375e40a40a40afc4e7896, type: 2}
     weight: 6

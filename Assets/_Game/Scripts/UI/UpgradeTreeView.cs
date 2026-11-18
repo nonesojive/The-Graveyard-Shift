@@ -252,11 +252,11 @@ namespace GraveyardShift.UI
                 return;
             }
             int level = svc.LevelOf(def);
-            _tipTitle.text = $"{Title(def, level)}   {level}/{def.maxLevel}";
+            _tipTitle.text = def.maxLevel > 1 ? $"{Title(def, level)}   {level}/{def.maxLevel}" : Title(def, level);
             _tipBody.text = def.description;
             _tipCost.text = state switch
             {
-                NodeState.Maxed => "Fully upgraded",
+                NodeState.Maxed => def.maxLevel > 1 ? "Fully upgraded" : "Owned",
                 NodeState.Locked => UpgradeTree.Requirement(def, svc),
                 NodeState.Affordable => $"Click to buy: {NumberFormat.Short(svc.NextCost(def))} {def.costResource}",
                 _ => $"Costs {NumberFormat.Short(svc.NextCost(def))} {def.costResource} (you have {NumberFormat.Short(S.Wallet.Get(def.costResource))})",
@@ -271,6 +271,7 @@ namespace GraveyardShift.UI
 
         static string Pips(int level, int max)
         {
+            if (max <= 1) return ""; // single-buy nodes (every node now, owner 2026-11-17): gold when owned
             var sb = new System.Text.StringBuilder();
             for (int i = 0; i < max; i++) sb.Append(i < level ? "●" : "○");
             return sb.ToString();

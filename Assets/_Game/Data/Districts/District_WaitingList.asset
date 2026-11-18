@@ -16,10 +16,10 @@ MonoBehaviour:
   kind: 1
   description: Reserved plots for people who aren't dead yet. Yet. Please take a
     number.
-  footprint: {x: 1, y: 1}
-  ring: 2
+  footprint: {x: 2, y: 1}
+  ring: 1
   prefab: {fileID: 6810112773013978883, guid: fe402c6f6bb524e4581e66d9fad89db9, type: 3}
-  plotCount: 18
+  plotCount: 15
   graveTypes:
   - type: {fileID: 11400000, guid: 04676ccba92375e40a40a40afc4e7896, type: 2}
     weight: 2

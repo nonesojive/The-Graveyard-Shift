@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_District_CollapsedVault
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: Open The Collapsed Vault
+  description: Opens The Collapsed Vault.
+  branch: 0
+  maxLevel: 1
+  costResource: 2
+  baseCost: 60
+  costGrowth: 1
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 3936b13161cea614283c2ab1c4ce4d43, type: 2}
+    minLevel: 1
+  treePosition: {x: 600, y: 1450}
+  modifiersPerLevel: []
+  district: {fileID: 11400000, guid: c74b07bbf254f5c458c27487b0267eec, type: 2}
+  districtEffect: 1
+  districtAmount: 0

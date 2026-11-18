@@ -16,10 +16,10 @@ MonoBehaviour:
   kind: 1
   description: Every bone in its place, and a place for every bone. The skulls on
     the walls are decor. Please stop.
-  footprint: {x: 1, y: 1}
-  ring: 3
+  footprint: {x: 1, y: 2}
+  ring: 2
   prefab: {fileID: 6482008787141894395, guid: 00998d3921ae95a4d8eec036b1231ebb, type: 3}
-  plotCount: 16
+  plotCount: 15
   graveTypes:
   - type: {fileID: 11400000, guid: 55d6ea461c7f27b4ca75171092974c14, type: 2}
     weight: 3

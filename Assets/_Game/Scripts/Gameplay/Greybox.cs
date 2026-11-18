@@ -14,7 +14,12 @@ namespace GraveyardShift.Gameplay
         {
             var go = GameObject.CreatePrimitive(type);
             if (name != null) go.name = name;
-            if (!keepCollider) Object.Destroy(go.GetComponent<Collider>());
+            if (!keepCollider)
+            {
+                // DestroyImmediate outside Play mode (edit-mode tests and review captures).
+                if (Application.isPlaying) Object.Destroy(go.GetComponent<Collider>());
+                else Object.DestroyImmediate(go.GetComponent<Collider>());
+            }
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
             go.transform.localScale = scale;

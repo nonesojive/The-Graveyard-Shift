@@ -47,7 +47,10 @@ namespace GraveyardShift.EditorTools
         public const float Border = 1.5f;      // clear strip inside every edge (boundary fences)
         public const float GateWidth = 5f;     // clear at the midpoint of every cell edge
         public const float GateDepth = 2.5f;  // border + 1 m
-        public const float PlotSpacing = 3f;   // the runtime's grave spacing
+        // A district plot (owner, 2026-11-17: fixed plots, each big enough for the biggest grave). Graves in districts
+        // lie along X, headstones toward the centre path, so a cell is GameConfig.plotCell turned: 4.0 along X, 3.3 in Z.
+        public const float PlotX = DistrictPlots.CellX, PlotZ = DistrictPlots.CellZ;
+        public const int MaxPlots = 15; // owner: 3 open with the district, +3 per plot node, up to 15
         const float PropPad = 0.5f;            // spawn areas keep this far from dressing (runtime adds its own clearance)
 
         // ───────────────────────────── Entry points ─────────────────────────────
@@ -104,45 +107,45 @@ namespace GraveyardShift.EditorTools
         static List<Spec> Specs() => new()
         {
             // ── Graves
-            new Spec { id = "OverflowRows", display = "Overflow Rows", kind = DistrictKind.Graves, ring = 1, seed = 101, plots = 18,
+            new Spec { id = "OverflowRows", display = "Overflow Rows", kind = DistrictKind.Graves, ring = 1, fz = 2, seed = 101, plots = MaxPlots,
                 description = "When the yard ran out of room, somebody just kept digging. Neat rows, cheap plots, no refunds.",
                 graves = new[] { ("Shallow", 6f), ("Plain", 3f), ("FamilyPlot", 0.5f) }, ground = mGround, build = OverflowRows },
-            new Spec { id = "PottersField", display = "The Potter's Field", kind = DistrictKind.Graves, ring = 1, seed = 202, plots = 20,
+            new Spec { id = "PottersField", display = "The Potter's Field", kind = DistrictKind.Graves, ring = 1, fx = 2, seed = 202, plots = MaxPlots,
                 description = "Unmarked, unloved and extremely diggable. Mind the puddles and the pots.",
                 graves = new[] { ("Shallow", 8f), ("Plain", 2f) }, ground = mMud, build = PottersField },
-            new Spec { id = "WaitingList", display = "The Waiting List", kind = DistrictKind.Graves, ring = 2, seed = 707, plots = 18,
+            new Spec { id = "WaitingList", display = "The Waiting List", kind = DistrictKind.Graves, ring = 1, fx = 2, seed = 707, plots = MaxPlots,
                 description = "Reserved plots for people who aren't dead yet. Yet. Please take a number.",
                 graves = new[] { ("Shallow", 2f), ("Plain", 5f), ("FamilyPlot", 1f) }, ground = mGround, build = WaitingList },
-            new Spec { id = "ChapelRuin", display = "Chapel Ruin", kind = DistrictKind.Graves, ring = 2, seed = 404, plots = 16,
+            new Spec { id = "ChapelRuin", display = "Chapel Ruin", kind = DistrictKind.Graves, ring = 2, fz = 2, seed = 404, plots = MaxPlots,
                 description = "Services cancelled indefinitely. The congregation is still here, mostly underneath.",
                 graves = new[] { ("Shallow", 1f), ("Plain", 4f), ("FamilyPlot", 2f) }, ground = mGround, build = ChapelRuin },
-            new Spec { id = "MausoleumLane", display = "Mausoleum Lane", kind = DistrictKind.Graves, ring = 2, fx = 2, seed = 303, plots = 17,
+            new Spec { id = "MausoleumLane", display = "Mausoleum Lane", kind = DistrictKind.Graves, ring = 2, fx = 2, seed = 303, plots = MaxPlots,
                 description = "Old money, old bones, new management. Wipe your feet.",
                 graves = new[] { ("Shallow", 1f), ("Plain", 4f), ("FamilyPlot", 3f) }, ground = mGround, build = MausoleumLane },
-            new Spec { id = "FamilyTerraces", display = "Family Crypt Terraces", kind = DistrictKind.Graves, ring = 3, fz = 2, seed = 505, plots = 24,
+            new Spec { id = "FamilyTerraces", display = "Family Crypt Terraces", kind = DistrictKind.Graves, ring = 3, fz = 2, seed = 505, plots = MaxPlots,
                 description = "Three generations, one mortgage. The family beds are kerbed so nobody gets mixed up.",
                 graves = new[] { ("Plain", 2f), ("FamilyPlot", 6f) }, ground = mGround, build = FamilyTerraces },
-            new Spec { id = "OssuaryGarden", display = "The Ossuary Garden", kind = DistrictKind.Graves, ring = 3, seed = 606, plots = 16,
+            new Spec { id = "OssuaryGarden", display = "The Ossuary Garden", kind = DistrictKind.Graves, ring = 2, fz = 2, seed = 606, plots = MaxPlots,
                 description = "Every bone in its place, and a place for every bone. The skulls on the walls are decor. Please stop.",
                 graves = new[] { ("Plain", 3f), ("FamilyPlot", 4f) }, ground = mGround, build = OssuaryGarden },
             // ── Forest
             new Spec { id = "DeadwoodThicket", display = "Deadwood Thicket", kind = DistrictKind.Forest, ring = 1, seed = 808, nodes = 16,
                 description = "The trees died years ago. Nobody has had the heart to tell them. They grow back every night out of spite.",
-                nodeWeights = new[] { ("DeadSapling", 3f), ("DeadTree", 1f) }, ground = mForest, build = DeadwoodThicket },
-            new Spec { id = "HollowGrove", display = "The Hollow Grove", kind = DistrictKind.Forest, ring = 2, seed = 909, nodes = 12,
+                nodeWeights = new[] { ("DeadSapling", 3f), ("DeadTreeMedium", 2f), ("DeadTree", 1f) }, ground = mForest, build = DeadwoodThicket },
+            new Spec { id = "HollowGrove", display = "The Hollow Grove", kind = DistrictKind.Forest, ring = 1, seed = 909, nodes = 12,
                 description = "Something lived in the hollow. It moved out. Probably. Don't knock.",
-                nodeWeights = new[] { ("DeadSapling", 1f), ("DeadTree", 2f) }, ground = mForest, build = HollowGrove },
-            new Spec { id = "LanternOrchard", display = "The Lantern Orchard", kind = DistrictKind.Forest, ring = 3, fx = 2, seed = 1010, nodes = 20,
+                nodeWeights = new[] { ("DeadSapling", 1f), ("DeadTreeMedium", 2f), ("DeadTree", 2f), ("AutumnPine", 1f) }, ground = mForest, build = HollowGrove },
+            new Spec { id = "LanternOrchard", display = "The Lantern Orchard", kind = DistrictKind.Forest, ring = 2, fx = 2, seed = 1010, nodes = 20,
                 description = "Gnarled trees under strings of lanterns. Nobody planted the lanterns either.",
-                nodeWeights = new[] { ("DeadSapling", 1f), ("DeadTree", 3f) }, ground = mForest, build = LanternOrchard },
+                nodeWeights = new[] { ("DeadTreeMedium", 1f), ("DeadTree", 2f), ("AutumnPine", 3f) }, ground = mForest, build = LanternOrchard },
             // ── Mine
             new Spec { id = "OpenQuarry", display = "The Open Quarry", kind = DistrictKind.Mine, ring = 1, seed = 1111, nodes = 8,
                 description = "Dig down. Not for bodies this time. The iron grows back overnight; geology is not our department.",
                 nodeWeights = new[] { ("IronVein", 3f), ("RichIronVein", 1f) }, ground = mMine, build = OpenQuarry },
-            new Spec { id = "OldMineEntrance", display = "The Old Mine", kind = DistrictKind.Mine, ring = 2, seed = 1212, nodes = 10,
+            new Spec { id = "OldMineEntrance", display = "The Old Mine", kind = DistrictKind.Mine, ring = 1, seed = 1212, nodes = 10,
                 description = "Closed after the miners dug into a cemetery from below. They work for us now.",
                 nodeWeights = new[] { ("IronVein", 2f), ("RichIronVein", 1f) }, ground = mMine, build = OldMineEntrance },
-            new Spec { id = "CollapsedVault", display = "The Collapsed Vault", kind = DistrictKind.Mine, ring = 3, seed = 1313, nodes = 12,
+            new Spec { id = "CollapsedVault", display = "The Collapsed Vault", kind = DistrictKind.Mine, ring = 2, seed = 1313, nodes = 12,
                 description = "The dead kept their savings in the walls. The walls disagreed. Rich veins, loose ceiling.",
                 nodeWeights = new[] { ("IronVein", 1f), ("RichIronVein", 2f) }, ground = mMine, build = CollapsedVault },
         };
@@ -170,15 +173,17 @@ namespace GraveyardShift.EditorTools
         static string BuildDistrict(Spec spec, Dictionary<string, ResourceNodeDef> nodes)
         {
             var def = LoadOrCreate<DistrictDef>($"{DistrictDataDir}/District_{spec.id}.asset");
+            s_graveSite = spec.kind == DistrictKind.Graves; // the builders' Subtract calls count plots the same way
             var site = new Site("PF_District_" + spec.id, spec.fx, spec.fz, spec.ground, spec.seed);
             spec.build(site);
-            var free = site.FreeAreas();
+            bool graves = spec.kind == DistrictKind.Graves;
+            s_graveSite = graves;
+            var free = site.FreeAreas(graves);
             int capacity = free.Sum(Capacity);
 
             var district = site.Root.AddComponent<District>();
             district.def = def;
             district.dressing = site.Dressing;
-            bool graves = spec.kind == DistrictKind.Graves;
             district.graveAreas = graves ? free : new List<Rect>();
             district.nodeAreas = graves ? new List<Rect>() : free;
             Physics.SyncTransforms();
@@ -218,7 +223,11 @@ namespace GraveyardShift.EditorTools
             return $"  {spec.id}: {spec.kind} ring {spec.ring} {spec.fx}x{spec.fz}, {(graves ? "plots" : "nodes")} {count}/{want} (fits {capacity} in {free.Count} areas), {tris} tris{warn}";
         }
 
-        static int Capacity(Rect r) => Mathf.FloorToInt(r.width / PlotSpacing + 0.001f) * Mathf.FloorToInt(r.height / PlotSpacing + 0.001f);
+        // Grave districts count 4.0 x 3.3 m plots; forests and mines keep the 3 m node grid.
+        static bool s_graveSite;
+        static int Capacity(Rect r) => s_graveSite
+            ? Mathf.FloorToInt(r.width / PlotX + 0.001f) * Mathf.FloorToInt(r.height / PlotZ + 0.001f)
+            : Mathf.FloorToInt(r.width / 3f + 0.001f) * Mathf.FloorToInt(r.height / 3f + 0.001f);
 
         // ───────────────────────────── Nodes and ore ─────────────────────────────
 
@@ -234,6 +243,12 @@ namespace GraveyardShift.EditorTools
                 TreeNode("PF_Node_DeadSapling", "PF_Tree_Dead_Small", 1.8f, 0.16f));
             d["DeadTree"] = NodeDef("DeadTree", "Dead Tree", WorkKind.Wood, 6f, 1.5f, new[] { branch, branch, branch },
                 TreeNode("PF_Node_DeadTree", "PF_Tree_Dead_Large", 1.7f, 0.2f));
+            // KayKit forest wave (2026-11-17): a middle dead tree, and a living autumn pine for the outer forests
+            // (more wood, more work).
+            d["DeadTreeMedium"] = NodeDef("DeadTreeMedium", "Dead Tree", WorkKind.Wood, 5f, 1.4f, new[] { branch, branch },
+                TreeNode("PF_Node_DeadTreeMedium", "PF_Tree_Dead_Medium", 1.75f, 0.18f));
+            d["AutumnPine"] = NodeDef("AutumnPine", "Autumn Pine", WorkKind.Wood, 8f, 1.6f, new[] { branch, branch, branch, branch },
+                TreeNode("PF_Node_AutumnPine", "PF_Tree_Pine_Orange_Medium", 1.3f, 0.22f));
             // Iron veins: 7 s / 10 s at speed 1 (14 / 20 s bare-handed; a pickaxe later).
             d["IronVein"] = NodeDef("IronVein", "Iron Vein", WorkKind.Metal, 7f, 1.3f, new[] { ore, ore },
                 VeinNode("PF_Node_IronVein", 1f, 4, mGlintIron, 4141));
@@ -350,6 +365,9 @@ namespace GraveyardShift.EditorTools
         static void OverflowRows(Site s)
         {
             s.GridPaths(1.2f, 1.2f, mPathDirt);
+            // Two cells (owner, 2026-11-17: every grave district has room for 15 fixed plots and its dressing):
+            // the dressing below is the one-cell layout, built in one cell; the other is plots round its own crossing.
+            s.DressIn(0f, 10f);
             s.LanternPost(-1.45f, 1.6f, 0f);
             s.LanternPost(1.45f, -1.6f, 180f);
             // "Plots available" by the crossing, a crate of spare markers, a fresh pit with its shovel, a coffin waiting.
@@ -373,6 +391,9 @@ namespace GraveyardShift.EditorTools
         static void PottersField(Site s)
         {
             s.GridPaths(1.0f, 1.0f, mPathMud);
+            // Two cells (owner, 2026-11-17: every grave district has room for 15 fixed plots and its dressing):
+            // the dressing below is the one-cell layout, built in one cell; the other is plots round its own crossing.
+            s.DressIn(-15f, 0f);
             // Puddles on the mud lanes (no keep-out: they're on the path).
             s.Puddle(0f, -5.2f, 1.7f, 1.3f, 15f);
             s.Puddle(-7.5f, 0.1f, 2.2f, 1.2f, -10f);
@@ -401,6 +422,9 @@ namespace GraveyardShift.EditorTools
         static void WaitingList(Site s)
         {
             s.GridPaths(1.2f, 1.2f, mPathDirt);
+            // Two cells (owner, 2026-11-17: every grave district has room for 15 fixed plots and its dressing):
+            // the dressing below is the one-cell layout, built in one cell; the other is plots round its own crossing.
+            s.DressIn(-15f, 0f);
             // Admissions, in the inner column by the crossing: a desk, the clerk's chair, a candle and "take a number".
             s.Pad = 0.25f;
             s.Put("PF_Dungeon_Table_Long", -3.0f, -4.0f, 0f);
@@ -433,6 +457,9 @@ namespace GraveyardShift.EditorTools
         static void ChapelRuin(Site s)
         {
             s.GridPaths(1.2f, 1.2f, mPathDirt);
+            // Two cells (owner, 2026-11-17: every grave district has room for 15 fixed plots and its dressing):
+            // the dressing below is the one-cell layout, built in one cell; the other is plots round its own crossing.
+            s.DressIn(0f, 10f);
             // The chapel, roofless, takes the north-east quarter: doorway to the lane, walls broken to odd heights.
             s.Reserve(Rect.MinMaxRect(3.8f, 2.4f, 13.5f, 8.5f));
             s.Put("PF_Dungeon_Wall", 6.6f, 7.6f, 0f, 1f).transform.localScale = new Vector3(1f, 0.72f, 1f);
@@ -472,7 +499,7 @@ namespace GraveyardShift.EditorTools
             s.GridPaths(1.0f, 1.5f, mPathStone);
             // Old money: four mausoleums along the north side facing the lane, two on the south side.
             foreach (float x in new[] { -24f, -6.5f, 6.5f, 24f }) Mausoleum(s, x, 5.75f, 180f, 1.15f);
-            foreach (float x in new[] { -7f, 7f }) Mausoleum(s, x, -6.1f, 0f, 1.0f);
+            Mausoleum(s, 0f, -6.1f, 0f, 1.0f); // one on the south side (owner, 2026-11-17: room for 15 plots)
             foreach (float x in new[] { -25f, -4f, 4f, 25f }) s.LanternPost(x, 1.85f, -90f);
             foreach (float x in new[] { -21f, 0f, 21f }) s.LanternPost(x, -1.85f, 90f);
         }
@@ -521,6 +548,9 @@ namespace GraveyardShift.EditorTools
         static void OssuaryGarden(Site s)
         {
             s.GridPaths(1.2f, 1.2f, mPathStone);
+            // Two cells (owner, 2026-11-17: every grave district has room for 15 fixed plots and its dressing):
+            // the dressing below is the one-cell layout, built in one cell; the other is plots round its own crossing.
+            s.DressIn(0f, -10f);
             s.Plaza(new Rect(-2.2f, -2.2f, 4.4f, 4.4f), mPlaza);
             // The centrepiece: a plinth with a skull pyramid and candles. You walk round it.
             s.Block("Plinth", new Vector3(0f, 0.4f, 0f), new Vector3(1.4f, 0.8f, 1.4f), mStone);
@@ -722,6 +752,7 @@ namespace GraveyardShift.EditorTools
                 Ground.SetParent(Root.transform, false);
                 var slab = Prim(PrimitiveType.Cube, "Slab", Ground, new Vector3(0f, -0.1f, 0f), new Vector3(Hx * 2f, 0.2f, Hz * 2f), Vector3.zero, ground);
                 slab.isStatic = true;
+                GroundCutout.MarkGround(slab);
                 Paths = new GameObject("Paths").transform;
                 Paths.SetParent(Ground, false);
                 Dressing = new GameObject("Dressing").transform;
@@ -760,18 +791,36 @@ namespace GraveyardShift.EditorTools
             {
                 var go = Prim(PrimitiveType.Cube, "Path", Paths, new Vector3(r.center.x, top - 0.05f, r.center.y), new Vector3(r.width, 0.1f, r.height), Vector3.zero, m);
                 Object.DestroyImmediate(go.GetComponent<Collider>());
+                GroundCutout.MarkGround(go);
                 pathStrips.Add(r);
                 pathClear.Add(Rect.MinMaxRect(r.xMin - 0.3f, r.yMin - 0.3f, r.xMax + 0.3f, r.yMax + 0.3f));
             }
 
             public void Plaza(Rect r, Material m)
             {
+                r = Shifted(r);
                 var go = Prim(PrimitiveType.Cube, "Plaza", Paths, new Vector3(r.center.x, -0.02f, r.center.y), new Vector3(r.width, 0.1f, r.height), Vector3.zero, m);
                 Object.DestroyImmediate(go.GetComponent<Collider>());
+                GroundCutout.MarkGround(go);
                 pathClear.Add(Rect.MinMaxRect(r.xMin - 0.3f, r.yMin - 0.3f, r.xMax + 0.3f, r.yMax + 0.3f));
             }
 
-            public void Reserve(Rect r) => keepOut.Add(r);
+            public void Reserve(Rect r) => keepOut.Add(Shifted(r));
+
+            /// <summary>Where the dressing is being built (DressIn): added to positions that don't go under Dressing.</summary>
+            public Vector2 Off { get; private set; }
+
+            /// <summary>
+            /// Build the following dressing in the cell centred at (<paramref name="x"/>, <paramref name="z"/>): it moves
+            /// Dressing there, so a one-cell layout (paths crossing at 0,0) lands on that cell's own crossing.
+            /// </summary>
+            public void DressIn(float x, float z)
+            {
+                Off = new Vector2(x, z);
+                Dressing.localPosition = new Vector3(x, 0f, z);
+            }
+
+            Rect Shifted(Rect r) => new(r.x + Off.x, r.y + Off.y, r.width, r.height);
 
             /// <summary>Nest a forge prefab under Dressing with a collider, and keep spawn areas clear of it.</summary>
             public GameObject Put(string forge, float x, float z, float yaw = 0f, float scale = 1f, Col col = Col.Box, float trunk = 0.15f)
@@ -856,7 +905,7 @@ namespace GraveyardShift.EditorTools
 
             public void Puddle(float x, float z, float w, float d, float yaw)
             {
-                var go = Prim(PrimitiveType.Cylinder, "Puddle", Paths, new Vector3(x, 0.012f, z), new Vector3(w, 0.01f, d), new Vector3(0f, yaw, 0f), mPuddle);
+                var go = Prim(PrimitiveType.Cylinder, "Puddle", Paths, new Vector3(x + Off.x, 0.012f, z + Off.y), new Vector3(w, 0.01f, d), new Vector3(0f, yaw, 0f), mPuddle);
                 Object.DestroyImmediate(go.GetComponent<Collider>());
                 Reserve(Rect.MinMaxRect(x - w * 0.6f, z - d * 0.6f, x + w * 0.6f, z + d * 0.6f));
             }
@@ -929,10 +978,16 @@ namespace GraveyardShift.EditorTools
 
             public void DarkTree(float x, float z, float keep = 0.9f)
             {
-                bool large = Rng.NextDouble() < 0.7;
-                var go = YardDressing.Nest(large ? "PF_Tree_Dead_Large" : "PF_Tree_Dead_Small", Dressing, new Vector3(x, 0f, z),
-                    Range(Rng, 0f, 360f), Vector3.one * (large ? Range(Rng, 2.2f, 2.7f) : Range(Rng, 2.6f, 3.1f)), "OldTree");
-                foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = mTreeDark;
+                // Mostly the large dead tree, some medium and small, now and then one hung with a lantern and a
+                // skull (that one keeps its own colours so the lantern glows).
+                double roll = Rng.NextDouble();
+                string forge; float scale;
+                if (roll < 0.1) { forge = "PF_Tree_Dead_Large_Decorated"; scale = Range(Rng, 2.0f, 2.4f); }
+                else if (roll < 0.55) { forge = "PF_Tree_Dead_Large"; scale = Range(Rng, 2.2f, 2.7f); }
+                else if (roll < 0.8) { forge = "PF_Tree_Dead_Medium"; scale = Range(Rng, 2.4f, 2.9f); }
+                else { forge = "PF_Tree_Dead_Small"; scale = Range(Rng, 2.6f, 3.1f); }
+                var go = YardDressing.Nest(forge, Dressing, new Vector3(x, 0f, z), Range(Rng, 0f, 360f), Vector3.one * scale, "OldTree");
+                if (roll >= 0.1) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = mTreeDark;
                 YardDressing.AddTrunk(go, 0.3f);
                 // Keep spawns off the trunk only (the crown is up in the air).
                 registered[go] = Rect.MinMaxRect(x - keep, z - keep, x + keep, z + keep);
@@ -1168,14 +1223,15 @@ namespace GraveyardShift.EditorTools
             }
 
             /// <summary>Spawn areas: interior minus gates, paths and every registered / reserved rect.</summary>
-            public List<Rect> FreeAreas()
+            public List<Rect> FreeAreas(bool graves)
             {
                 var areas = new List<Rect> { Interior };
                 foreach (var g in Gates()) areas = Subtract(areas, g);
                 foreach (var p in pathClear) areas = Subtract(areas, p);
                 foreach (var k in keepOut) areas = Subtract(areas, k);
                 foreach (var k in registered.Values) areas = Subtract(areas, k);
-                return areas.Where(r => r.width >= PlotSpacing - 0.001f && r.height >= PlotSpacing - 0.001f)
+                return areas.Where(r => graves ? r.width >= PlotX - 0.001f && r.height >= PlotZ - 0.001f
+                                               : r.width >= 3f - 0.001f && r.height >= 3f - 0.001f)
                     .Select(r => Rect.MinMaxRect(Round(r.xMin), Round(r.yMin), Round(r.xMax), Round(r.yMax)))
                     .OrderBy(r => r.y).ThenBy(r => r.x).ToList();
             }
@@ -1259,6 +1315,9 @@ namespace GraveyardShift.EditorTools
             mPathStone = Toon("M_District_Path_Stone", new Color(0.46f, 0.45f, 0.5f));
             mPathGravel = Toon("M_District_Path_Gravel", new Color(0.5f, 0.46f, 0.41f));
             mPlaza = Toon("M_District_Plaza", new Color(0.54f, 0.52f, 0.56f));
+            // Open graves cut real holes in every ground surface a grave can stand on.
+            foreach (var g in new[] { mGround, mMud, mForest, mMine, mPathDirt, mPathMud, mPathStone, mPathGravel, mPlaza })
+                GroundCutout.MarkGround(g);
             mStone = Toon("M_District_Stone", new Color(0.34f, 0.33f, 0.4f));
             mStoneLight = Toon("M_District_StoneLight", new Color(0.48f, 0.46f, 0.53f));
             mRock = Toon("M_District_Rock", new Color(0.42f, 0.4f, 0.44f));
@@ -1432,48 +1491,54 @@ namespace GraveyardShift.EditorTools
             holder.SetParent(districtGo.transform, false);
             Physics.SyncTransforms();
             bool graves = def.kind == DistrictKind.Graves;
-            var cells = new List<Vector2>();
-            foreach (var r in graves ? district.graveAreas : district.nodeAreas)
+            int want = graves ? def.plotCount : def.nodeCount, placed = 0, blocked = 0;
+            if (graves)
             {
-                int nx = Mathf.FloorToInt(r.width / PlotSpacing + 0.001f), nz = Mathf.FloorToInt(r.height / PlotSpacing + 0.001f);
-                float ox = r.xMin + (r.width - nx * PlotSpacing) * 0.5f + PlotSpacing * 0.5f;
-                float oz = r.yMin + (r.height - nz * PlotSpacing) * 0.5f + PlotSpacing * 0.5f;
+                // The district's fixed plots, as a fully upgraded district opens them (DistrictPlots).
+                var plots = DistrictPlots.Of(district.graveAreas);
+                for (int i = 0; i < plots.Count && placed < want; i++)
+                {
+                    var t = Pick(rng, def.graveTypes.Select(g => (g.type, g.weight)).ToArray());
+                    if (t == null || t.prefab == null) continue;
+                    var go = (GameObject)PrefabUtility.InstantiatePrefab(t.prefab, holder);
+                    go.transform.localPosition = plots[i].Position;
+                    go.transform.localRotation = Quaternion.Euler(0f, plots[i].Yaw, 0f);
+                    placed++;
+                }
+                Debug.Log($"[DistrictKit] preview {def.name}: {placed}/{want} plots placed ({plots.Count} fit)");
+                return;
+            }
+            var cells = new List<Vector2>();
+            const float NodeCell = 3f;
+            foreach (var r in district.nodeAreas)
+            {
+                int nx = Mathf.FloorToInt(r.width / NodeCell + 0.001f), nz = Mathf.FloorToInt(r.height / NodeCell + 0.001f);
+                float ox = r.xMin + (r.width - nx * NodeCell) * 0.5f + NodeCell * 0.5f;
+                float oz = r.yMin + (r.height - nz * NodeCell) * 0.5f + NodeCell * 0.5f;
                 for (int i = 0; i < nx; i++)
                     for (int j = 0; j < nz; j++)
-                        cells.Add(new Vector2(ox + i * PlotSpacing, oz + j * PlotSpacing));
+                        cells.Add(new Vector2(ox + i * NodeCell, oz + j * NodeCell));
             }
             // Deterministic shuffle.
             for (int i = cells.Count - 1; i > 0; i--) { int k = rng.Next(i + 1); (cells[i], cells[k]) = (cells[k], cells[i]); }
-            int want = graves ? def.plotCount : def.nodeCount, placed = 0, blocked = 0;
             foreach (var c in cells)
             {
                 if (placed >= want) break;
                 var world = districtGo.transform.TransformPoint(new Vector3(c.x, 0f, c.y));
-                var half = graves ? new Vector3(0.6f + 0.9f, 1f, 1.3f + 0.9f) : new Vector3(1.2f, 1f, 1.2f);
+                var half = new Vector3(1.2f, 1f, 1.2f);
                 bool hit = Physics.OverlapBox(world + Vector3.up * 1.05f, half, Quaternion.identity)
                     .Any(col => col.transform.IsChildOf(district.dressing));
                 if (hit) { blocked++; continue; }
-                GameObject prefab;
-                float yaw;
-                if (graves)
-                {
-                    var t = Pick(rng, def.graveTypes.Select(g => (g.type, g.weight)).ToArray());
-                    prefab = t != null ? t.prefab : null;
-                    yaw = 180f;
-                }
-                else
-                {
-                    var n = Pick(rng, def.nodes.Select(g => (g.node, g.weight)).ToArray());
-                    prefab = n != null ? n.prefab : null;
-                    yaw = (float)rng.NextDouble() * 360f;
-                    world += new Vector3(Range(rng, -0.4f, 0.4f), 0f, Range(rng, -0.4f, 0.4f));
-                }
+                var n = Pick(rng, def.nodes.Select(g => (g.node, g.weight)).ToArray());
+                var prefab = n != null ? n.prefab : null;
+                float yaw = (float)rng.NextDouble() * 360f;
+                world += new Vector3(Range(rng, -0.4f, 0.4f), 0f, Range(rng, -0.4f, 0.4f));
                 if (prefab == null) continue;
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, holder);
                 go.transform.SetPositionAndRotation(world, Quaternion.Euler(0f, yaw, 0f));
                 placed++;
             }
-            Debug.Log($"[DistrictKit] preview {def.name}: {placed}/{want} placed ({cells.Count} cells, {blocked} blocked by dressing)");
+            Debug.Log($"[DistrictKit] preview {def.name}: {placed}/{want} nodes placed ({cells.Count} cells, {blocked} blocked by dressing)");
         }
 
         static T Pick<T>(System.Random rng, (T item, float weight)[] rows) where T : class

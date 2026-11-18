@@ -1,0 +1,7 @@
+id = "tree-dead-large-decorated"
+name = "SM_Tree_Dead_Large_Decorated"
+class = "prop_large"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 3.0

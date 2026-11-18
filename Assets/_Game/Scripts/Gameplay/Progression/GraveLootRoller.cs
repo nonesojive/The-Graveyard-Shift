@@ -26,7 +26,9 @@ namespace GraveyardShift.Gameplay.Progression
             for (int i = 0; i < type.goodsRolls; i++)
             {
                 if (!pity.Roll(rng)) continue;
-                var goods = WeightedPicker.Pick(type.goodsTable, e => e.loot != null ? e.weight : 0f, rng);
+                // One-per-grave goods (a coin stack) can't come up twice.
+                var goods = WeightedPicker.Pick(type.goodsTable,
+                    e => e.loot != null && !(e.loot.onePerGrave && into.Contains(e.loot)) ? e.weight : 0f, rng);
                 if (goods.loot != null) into.Add(goods.loot);
             }
         }

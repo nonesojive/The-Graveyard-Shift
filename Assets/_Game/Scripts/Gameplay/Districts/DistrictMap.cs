@@ -26,19 +26,18 @@ namespace GraveyardShift.Gameplay.Districts
     }
 
     /// <summary>
-    /// The map's districts and how far it has been opened up (owner, 2026-11-17). The placement list is the
-    /// unlock order: the owner hasn't decided the order yet, so it is pure data, and the first
-    /// <see cref="UnlockedCount"/> entries are open. Locked districts are switched off (WebGL: nothing to draw,
+    /// The map's districts and which are open (owner, 2026-11-17). Each district opens on its own, when its unlock
+    /// node on the upgrade tree's district branch is bought (<see cref="SyncWith"/>); the placement list order is
+    /// only the dev keys' order (F4 opens the next closed one). Locked districts are switched off (WebGL: nothing to draw,
     /// nothing baked into the NavMesh). It also owns the map's perimeter: a fence and an invisible blocker on
     /// every side of an open cell (the yard or an unlocked district) that faces a closed one, rebuilt whenever
     /// the open set changes. This transform is the yard-local frame of <see cref="DistrictGrid"/>, so put it on
     /// the GraveyardGenerator's GameObject (or a child of it at the origin): districts and fences are then
     /// children of the generator and the NavMeshSurface bakes them.
-    /// How districts get unlocked in play (an upgrade, a Wood purchase) isn't decided; F4 / F5 do it in dev.
     /// </summary>
     public sealed class DistrictMap : MonoBehaviour
     {
-        [Tooltip("Unlock order: the first UnlockedCount entries are open.")]
+        [Tooltip("The map's districts. The order is only what F4 (dev) opens next.")]
         [SerializeField] List<DistrictPlacement> placements = new();
         [Tooltip("How many are open at the start of a run.")]
         [SerializeField, Min(0)] int startUnlocked;
@@ -62,7 +61,7 @@ namespace GraveyardShift.Gameplay.Districts
         [SerializeField, Min(0.1f)] float blockerThickness = 0.6f;
         [SerializeField] Color greyboxFenceColor = new(0.3f, 0.29f, 0.36f);
 
-        int _unlocked;
+        bool[] _open = System.Array.Empty<bool>();
         bool _initialised;
         Transform _boundary;
 
@@ -71,19 +70,38 @@ namespace GraveyardShift.Gameplay.Districts
 
         public IReadOnlyList<DistrictPlacement> Placements => placements;
         public int Count => placements.Count;
-        public int UnlockedCount { get { Init(); return _unlocked; } }
-        public bool IsUnlocked(int index) => index >= 0 && index < UnlockedCount;
-        /// <summary>The next placement to unlock, or null when all are open.</summary>
-        public DistrictPlacement Next => UnlockedCount < placements.Count ? placements[UnlockedCount] : null;
+        public int UnlockedCount
+        {
+            get
+            {
+                Init();
+                int n = 0;
+                foreach (bool o in _open) if (o) n++;
+                return n;
+            }
+        }
+
+        public bool IsUnlocked(int index) { Init(); return index >= 0 && index < _open.Length && _open[index]; }
+
+        /// <summary>The first closed placement (what F4 opens), or null when all are open.</summary>
+        public DistrictPlacement Next
+        {
+            get
+            {
+                Init();
+                for (int i = 0; i < placements.Count; i++) if (!_open[i]) return placements[i];
+                return null;
+            }
+        }
 
         /// <summary>Unlocked districts that exist in the scene, in unlock order.</summary>
         public IEnumerable<District> UnlockedDistricts
         {
             get
             {
-                int n = UnlockedCount;
-                for (int i = 0; i < n && i < placements.Count; i++)
-                    if (placements[i] != null && placements[i].instance != null) yield return placements[i].instance;
+                Init();
+                for (int i = 0; i < placements.Count; i++)
+                    if (_open[i] && placements[i] != null && placements[i].instance != null) yield return placements[i].instance;
             }
         }
 
@@ -92,31 +110,92 @@ namespace GraveyardShift.Gameplay.Districts
         /// <summary>Lazy, so the generator or the scene builder can use the map before its Awake.</summary>
         void Init()
         {
-            if (_initialised) return;
+            if (_initialised)
+            {
+                if (_open.Length == placements.Count) return;
+                // The list changed after start-up (editor tools): keep what was open, by index.
+                var old = _open;
+                _open = new bool[placements.Count];
+                for (int i = 0; i < _open.Length && i < old.Length; i++) _open[i] = old[i];
+                return;
+            }
             _initialised = true;
-            _unlocked = Mathf.Clamp(startUnlocked, 0, placements.Count);
+            _open = new bool[placements.Count];
+            for (int i = 0; i < _open.Length && i < startUnlocked; i++) _open[i] = true;
             Validate();
             EnsureInstances();
             ApplyActive();
             RebuildBoundary();
         }
 
+        /// <summary>Dev (F4): opens the first closed placement.</summary>
         public bool UnlockNext()
         {
-            if (UnlockedCount >= placements.Count) return false;
-            SetUnlocked(_unlocked + 1);
-            return true;
+            Init();
+            for (int i = 0; i < placements.Count; i++)
+                if (!_open[i]) { SetOpen(i, true); return true; }
+            return false;
         }
 
-        public void UnlockAll() => SetUnlocked(placements.Count);
+        public void UnlockAll()
+        {
+            Init();
+            bool any = false;
+            for (int i = 0; i < _open.Length; i++) { any |= !_open[i]; _open[i] = true; }
+            if (any) Refresh();
+        }
 
-        /// <summary>Opens the first <paramref name="count"/> placements and closes the rest.</summary>
+        /// <summary>Opens the first <paramref name="count"/> placements and closes the rest (tests, dev).</summary>
         public void SetUnlocked(int count)
         {
             Init();
-            count = Mathf.Clamp(count, 0, placements.Count);
-            if (count == _unlocked) return;
-            _unlocked = count;
+            bool changed = false;
+            for (int i = 0; i < _open.Length; i++)
+            {
+                bool o = i < count;
+                changed |= _open[i] != o;
+                _open[i] = o;
+            }
+            if (changed) Refresh();
+        }
+
+        /// <summary>Opens (or closes) the placement of <paramref name="def"/>.</summary>
+        public bool SetUnlocked(DistrictDef def, bool open)
+        {
+            Init();
+            for (int i = 0; i < placements.Count; i++)
+                if (placements[i] != null && placements[i].def == def) { SetOpen(i, open); return true; }
+            return false;
+        }
+
+        /// <summary>
+        /// Opens every district whose unlock node is owned. Never closes one (the dev keys can open districts that
+        /// aren't bought yet).
+        /// </summary>
+        public void SyncWith(DistrictProgress progress)
+        {
+            if (progress == null) return;
+            Init();
+            bool changed = false;
+            for (int i = 0; i < placements.Count; i++)
+            {
+                var def = placements[i]?.def;
+                if (def == null || _open[i] || !progress.IsUnlocked(def)) continue;
+                _open[i] = true;
+                changed = true;
+            }
+            if (changed) Refresh();
+        }
+
+        void SetOpen(int i, bool open)
+        {
+            if (_open[i] == open) return;
+            _open[i] = open;
+            Refresh();
+        }
+
+        void Refresh()
+        {
             ApplyActive();
             RebuildBoundary();
             Changed?.Invoke();
@@ -144,10 +223,10 @@ namespace GraveyardShift.Gameplay.Districts
         /// <summary>The yard (ring 0) plus every cell of every unlocked placement.</summary>
         public HashSet<Cell> OpenCells()
         {
+            Init();
             var open = new HashSet<Cell>(DistrictGrid.Ring(0));
-            int n = UnlockedCount;
-            for (int i = 0; i < n && i < placements.Count; i++)
-                foreach (var c in CellsOf(placements[i])) open.Add(c);
+            for (int i = 0; i < placements.Count; i++)
+                if (_open[i]) foreach (var c in CellsOf(placements[i])) open.Add(c);
             return open;
         }
 
@@ -186,11 +265,11 @@ namespace GraveyardShift.Gameplay.Districts
         /// <summary>Unlocked districts on, locked ones off.</summary>
         public void ApplyActive()
         {
-            int n = UnlockedCount;
             for (int i = 0; i < placements.Count; i++)
             {
                 var inst = placements[i]?.instance;
-                if (inst != null && inst.gameObject.activeSelf != (i < n)) inst.gameObject.SetActive(i < n);
+                bool on = i < _open.Length && _open[i];
+                if (inst != null && inst.gameObject.activeSelf != on) inst.gameObject.SetActive(on);
             }
         }
 

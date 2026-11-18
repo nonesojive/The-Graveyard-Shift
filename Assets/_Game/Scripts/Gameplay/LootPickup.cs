@@ -11,13 +11,14 @@ namespace GraveyardShift.Gameplay
     /// </summary>
     public sealed class LootPickup : MonoBehaviour
     {
-        enum PickupState { Flying, Resting, Carried, Pooled }
+        enum PickupState { Flying, Resting, Carried, Pooled, Buried }
 
         const float FlightTime = 0.45f;
         const float ArcHeight = 1.4f;
 
         static readonly List<LootPickup> s_loose = new();
         static readonly List<LootPickup> s_flying = new();
+        static readonly List<LootPickup> s_buried = new();
         static readonly Stack<LootPickup> s_pool = new();
         static Transform s_poolRoot;
 
@@ -32,6 +33,7 @@ namespace GraveyardShift.Gameplay
         Transform _visual;
         Vector3 _from, _to;
         float _t, _bobPhase;
+        bool _still; // lying in an open grave: no bob or spin
 
         public static LootPickup Spawn(LootItem item, Vector3 from, Vector3 to)
         {
@@ -42,11 +44,37 @@ namespace GraveyardShift.Gameplay
             return p;
         }
 
+        /// <summary>
+        /// Loot lying on the floor of a grave that is being dug (owner, 2026-11-17): the dirt in the pit covers it
+        /// and uncovers it as it goes down, but it isn't collectable until the grave is dug out (<see cref="Unbury"/>).
+        /// </summary>
+        public static LootPickup SpawnBuried(LootItem item, Vector3 position, Quaternion rotation)
+        {
+            var p = Spawn(item, position, position);
+            s_flying.Remove(p);
+            p._state = PickupState.Buried;
+            p._still = true;
+            p.transform.SetPositionAndRotation(position, rotation);
+            if (p._visual != null) { p._visual.localPosition = Vector3.zero; p._visual.localRotation = Quaternion.identity; }
+            s_buried.Add(p);
+            return p;
+        }
+
+        /// <summary>The grave is dug out: this loot can be picked up where it lies.</summary>
+        public void Unbury()
+        {
+            if (_state != PickupState.Buried) return;
+            s_buried.Remove(this);
+            _state = PickupState.Resting;
+            s_loose.Add(this);
+        }
+
         public static void Release(LootPickup p)
         {
             if (p == null || p._state == PickupState.Pooled) return;
             s_loose.Remove(p);
             s_flying.Remove(p);
+            s_buried.Remove(p);
             p._state = PickupState.Pooled;
             p.ClaimedBy = null;
             if (s_poolRoot == null)
@@ -63,6 +91,7 @@ namespace GraveyardShift.Gameplay
         {
             for (int i = s_loose.Count - 1; i >= 0; i--) Release(s_loose[i]);
             for (int i = s_flying.Count - 1; i >= 0; i--) Release(s_flying[i]);
+            for (int i = s_buried.Count - 1; i >= 0; i--) Release(s_buried[i]);
         }
 
         void Setup(LootItem item, Vector3 from, Vector3 to)
@@ -73,6 +102,7 @@ namespace GraveyardShift.Gameplay
             _to = to;
             _t = 0f;
             _bobPhase = (from.x + to.z) * 3.7f;
+            _still = false;
             transform.SetPositionAndRotation(from, Quaternion.identity);
             transform.localScale = Vector3.one;
             BuildVisual(item.Def);
@@ -83,7 +113,11 @@ namespace GraveyardShift.Gameplay
         void BuildVisual(LootDef def)
         {
             if (_visual != null && _visualDef == def) return;
-            if (_visual != null) Destroy(_visual.gameObject);
+            if (_visual != null)
+            {
+                if (Application.isPlaying) Destroy(_visual.gameObject);
+                else DestroyImmediate(_visual.gameObject); // edit-mode review captures and tests
+            }
             _visualDef = def;
             if (def != null && def.prefab != null)
             {
@@ -104,7 +138,9 @@ namespace GraveyardShift.Gameplay
         {
             s_loose.Remove(this);
             s_flying.Remove(this);
+            s_buried.Remove(this);
             _state = PickupState.Carried;
+            _still = false;
             ClaimedBy = null;
             transform.SetParent(anchor, false);
             transform.localPosition = localPosition;
@@ -133,9 +169,9 @@ namespace GraveyardShift.Gameplay
                     break;
                 }
                 case PickupState.Resting:
-                    // Idle bob + spin so loot reads as "pick me up".
+                    // Idle bob + spin so loot reads as "pick me up" (not in a grave: it lies where it was buried).
                     _bobPhase += Time.deltaTime;
-                    if (_visual != null)
+                    if (_visual != null && !_still)
                     {
                         _visual.localPosition = new Vector3(0f, 0.08f + Mathf.Sin(_bobPhase * 3f) * 0.06f, 0f);
                         _visual.localRotation = Quaternion.Euler(0f, _bobPhase * 90f, 0f);
@@ -149,6 +185,7 @@ namespace GraveyardShift.Gameplay
         {
             s_loose.Clear();
             s_flying.Clear();
+            s_buried.Clear();
             s_pool.Clear();
             s_poolRoot = null;
         }

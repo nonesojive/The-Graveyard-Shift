@@ -10,8 +10,9 @@ using UnityEngine;
 namespace GraveyardShift.Gameplay
 {
     /// <summary>
-    /// Lays out a fresh graveyard every night: PlotCount graves (at most GameConfig.startYardPlotCap) on a
-    /// jittered grid around the portal, types weighted by spawnWeight and gated by GraveTier. Then, for every
+    /// Lays out a fresh graveyard every night: PlotCount graves (at most GameConfig.startYardPlotCap) on the
+    /// yard's fixed plots, nearest the portal first (PlotLayout, the same every night), types weighted by
+    /// spawnWeight and gated by GraveTier. Then, for every
     /// unlocked district (owner, 2026-11-17), its own graves and resource nodes (trees, ore) inside its spawn
     /// areas. Everything it spawns is summoned in, banished at overtime and rebuilt next night. Rebakes the
     /// NavMesh after.
@@ -45,8 +46,8 @@ namespace GraveyardShift.Gameplay
         readonly List<Vector2> _cells = new();
         readonly ResourceNodeSpawner _nodes = new();
         readonly List<Bounds> _districtBlockers = new();
-        readonly List<AreaXZ> _areas = new();
         readonly List<Vector3> _districtGraves = new();
+        readonly List<GraveTypeEntry> _districtTypes = new();
 
         public IReadOnlyList<Grave> Spawned => _spawned;
         /// <summary>Tonight's trees and ore veins in the districts.</summary>
@@ -78,16 +79,14 @@ namespace GraveyardShift.Gameplay
             }
             else
             {
-                BuildCells(count, config, nightRng.Map);
+                BuildCells(count, config);
                 foreach (var cell in _cells)
                 {
                     var type = WeightedPicker.Pick(_eligible, t => t.spawnWeight, nightRng.Map);
-                    float jitter = config.plotSpacing * 0.15f;
-                    var pos = transform.TransformPoint(new Vector3(
-                        cell.x + nightRng.Map.Range(-jitter, jitter), 0f,
-                        cell.y + nightRng.Map.Range(-jitter, jitter)));
+                    // Fixed plots: no jitter, square to the rows (owner, 2026-11-17).
+                    var pos = transform.TransformPoint(new Vector3(cell.x, 0f, cell.y));
                     // Rows face the portal wall (+Z): headstone fronts toward the player's start.
-                    var rot = transform.rotation * Quaternion.Euler(0f, 180f + nightRng.Map.Range(-8f, 8f), 0f);
+                    var rot = transform.rotation * Quaternion.Euler(0f, 180f, 0f);
                     var grave = SpawnGrave(type, pos, rot, nightRng.Loot);
                     _spawned.Add(grave);
                     // In Play mode the Necromancer summons each grave in, in a wave out from the portal.
@@ -100,7 +99,7 @@ namespace GraveyardShift.Gameplay
             var map = districts != null ? districts : GetComponent<DistrictMap>();
             if (map != null)
                 foreach (var district in map.UnlockedDistricts)
-                    GenerateDistrict(district, config, nightRng);
+                    GenerateDistrict(district, config, nightRng, tier);
 
             // Districts are children of this object, so the bake (CollectObjects.Children) includes them;
             // locked ones are inactive and left out.
@@ -108,7 +107,7 @@ namespace GraveyardShift.Gameplay
         }
 
         /// <summary>One unlocked district's graves (def.plotCount in its grave areas) and nodes (def.nodeCount).</summary>
-        void GenerateDistrict(District district, GameConfig config, RunRng nightRng)
+        void GenerateDistrict(District district, GameConfig config, RunRng nightRng, int globalTier)
         {
             if (district == null || !district.gameObject.activeInHierarchy) return;
             var def = district.def;
@@ -119,19 +118,22 @@ namespace GraveyardShift.Gameplay
 
             if (def.plotCount > 0 && def.graveTypes != null && def.graveTypes.Length > 0)
             {
-                _areas.Clear();
-                foreach (var r in district.graveAreas) _areas.Add(new AreaXZ(r.xMin, r.yMin, r.xMax, r.yMax));
-                var points = SpawnLayout.Grid(_areas, def.plotCount, config.plotSpacing, 0.15f, nightRng.Map,
-                    (x, z) => InsideAny(_districtBlockers, dt.TransformPoint(new Vector3(x, 0f, z))));
-                if (points.Count < def.plotCount)
-                    Debug.LogWarning($"[GraveyardGenerator] {def.name}: {def.plotCount} plots wanted, {points.Count} fit.", district);
-                foreach (var p in points)
+                // Fixed plots (DistrictPlots), the first plotCount of them; only the grave type is rolled.
+                var plots = DistrictPlots.Of(district.graveAreas);
+                // The district branch (owner, 2026-11-17): only the plots bought so far, and its own tier bonus.
+                // Outside a session (review captures) or for a district no node opens, all of them.
+                var progress = GameSession.Current != null ? GameSession.Current.Districts : null;
+                bool governed = progress != null && progress.Governs(def);
+                int open = governed ? progress.OpenPlots(def) : def.plotCount;
+                DistrictProgress.Eligible(def, globalTier + (governed ? progress.TierBonus(def) : 0), _districtTypes);
+                if (plots.Count < def.plotCount)
+                    Debug.LogWarning($"[GraveyardGenerator] {def.name}: {def.plotCount} plots wanted, {plots.Count} fit.", district);
+                for (int i = 0; i < open && i < plots.Count && _districtTypes.Count > 0; i++)
                 {
-                    var type = WeightedPicker.Pick(def.graveTypes, e => e.type != null ? e.weight : 0f, nightRng.Map).type;
+                    var type = WeightedPicker.Pick(_districtTypes, e => e.weight, nightRng.Map).type;
                     if (type == null) break; // no grave type has weight
-                    var pos = dt.TransformPoint(new Vector3(p.X, 0f, p.Z));
-                    // Same rule as the yard: rows face the district's -Z (headstones on the north side, toward the portal wall).
-                    var rot = dt.rotation * Quaternion.Euler(0f, 180f + nightRng.Map.Range(-8f, 8f), 0f);
+                    var pos = dt.TransformPoint(plots[i].Position);
+                    var rot = dt.rotation * Quaternion.Euler(0f, plots[i].Yaw, 0f);
                     var grave = SpawnGrave(type, pos, rot, nightRng.Loot);
                     _spawned.Add(grave);
                     _districtGraves.Add(pos);
@@ -212,39 +214,55 @@ namespace GraveyardShift.Gameplay
         }
 
         /// <summary>
-        /// Grid cells inside the walled yard (local XZ, yard centred on this transform), nearest the
-        /// portal first and lightly shuffled, skipping the portal apron and the spawn point. More plots
-        /// therefore means graves further from the portal: longer hauls, which minions pay off.
+        /// The yard's fixed plots (local XZ, yard centred on this transform): whole GameConfig.plotCell cells,
+        /// nearest the portal first, skipping the portal apron, the spawn point and dressing. More plots therefore
+        /// means graves further from the portal: longer hauls, which minions pay off.
         /// </summary>
-        void BuildCells(int count, GameConfig config, RngStream rng)
+        void BuildCells(int count, GameConfig config)
         {
             _cells.Clear();
             if (count <= 0) return;
 
-            float spacing = config.plotSpacing;
             var half = config.yardSize * 0.5f - Vector2.one * config.yardMargin;
             var portalLocal = Local(portal);
             var spawnLocal = Local(playerSpawn);
+            var cell = config.plotCell;
 
             CollectDecorBounds();
-            int nx = Mathf.FloorToInt(half.x * 2f / spacing), nz = Mathf.FloorToInt(half.y * 2f / spacing);
-            // Centre the grid in the yard so the leftover margin is even on both sides.
-            var origin = new Vector2(-nx * spacing * 0.5f, -nz * spacing * 0.5f);
-            var candidates = new List<(Vector2 pos, float key)>();
-            for (int x = 0; x <= nx; x++)
-            for (int z = 0; z <= nz; z++)
-            {
-                var p = origin + new Vector2(x * spacing, z * spacing);
-                if (portalLocal.HasValue && Vector2.Distance(p, portalLocal.Value) < config.portalClearRadius) continue;
-                if (spawnLocal.HasValue && Vector2.Distance(p, spawnLocal.Value) < config.spawnClearRadius) continue;
-                if (HitsDecor(p)) continue;
-                float d = portalLocal.HasValue ? Vector2.Distance(p, portalLocal.Value) : p.magnitude;
-                candidates.Add((p, d + rng.Range(0f, spacing * 0.75f)));
-            }
-            candidates.Sort((a, b) => a.key.CompareTo(b.key));
-            if (count > candidates.Count)
-                Debug.LogWarning($"[GraveyardGenerator] {count} plots requested but the yard fits {candidates.Count}.", this);
-            for (int i = 0; i < count && i < candidates.Count; i++) _cells.Add(candidates[i].pos);
+            var from = portalLocal ?? Vector2.zero;
+            var plots = PlotLayout.Grid(new AreaXZ(-half.x, -half.y, half.x, half.y), cell.x, cell.y, from.x, from.y,
+                (x, z) => PlotBlocked(new Vector2(x, z), portalLocal, spawnLocal, config));
+            if (count > plots.Count)
+                Debug.LogWarning($"[GraveyardGenerator] {count} plots requested but the yard fits {plots.Count}.", this);
+            for (int i = 0; i < count && i < plots.Count; i++) _cells.Add(new Vector2(plots[i].X, plots[i].Z));
+        }
+
+        // Half the ground an undug grave covers (the biggest, a family plot, with its stone rim and headstone).
+        static readonly Vector2 GraveHalf = new(1.05f, 1.65f);
+
+        bool PlotBlocked(Vector2 p, Vector2? portalLocal, Vector2? spawnLocal, GameConfig config)
+        {
+            // Clearances are measured from the grave's edge, not its centre: plots are big now.
+            if (portalLocal.HasValue && DistanceToGrave(p, portalLocal.Value) < config.portalClearRadius) return true;
+            if (spawnLocal.HasValue && DistanceToGrave(p, spawnLocal.Value) < config.spawnClearRadius) return true;
+            var box = new Bounds(new Vector3(p.x, 0f, p.y), new Vector3(GraveHalf.x * 2f, 1f, GraveHalf.y * 2f));
+            foreach (var b in _decorBounds)
+                if (b.Intersects(box)) return true;
+            // Nothing may be under the ground where the pit goes (the crypt workshop's ceiling is 0.7 m down).
+            // The ground slabs end 0.1 m down, so they don't count.
+            var under = transform.TransformPoint(new Vector3(p.x, -0.15f - PitRoom * 0.5f, p.y));
+            return Physics.OverlapBoxNonAlloc(under, new Vector3(GraveHalf.x, PitRoom * 0.5f, GraveHalf.y), s_hits,
+                transform.rotation, ~0, QueryTriggerInteraction.Ignore) > 0;
+        }
+
+        const float PitRoom = 1.1f; // the deepest pit (1 m) and its floor
+        static readonly Collider[] s_hits = new Collider[4];
+
+        static float DistanceToGrave(Vector2 plot, Vector2 point)
+        {
+            float dx = Mathf.Max(0f, Mathf.Abs(point.x - plot.x) - GraveHalf.x);
+            float dz = Mathf.Max(0f, Mathf.Abs(point.y - plot.y) - GraveHalf.y);
+            return Mathf.Sqrt(dx * dx + dz * dz);
         }
 
         /// <summary>Decor colliders as yard-local XZ boxes, grown by decorClearance (a grave is ~1 x 2 m).</summary>
@@ -285,14 +303,6 @@ namespace GraveyardShift.Gameplay
             world.y = 0f;
             foreach (var b in boxes)
                 if (b.Contains(world)) return true;
-            return false;
-        }
-
-        bool HitsDecor(Vector2 cell)
-        {
-            var p = new Vector3(cell.x, 0f, cell.y);
-            foreach (var b in _decorBounds)
-                if (b.Contains(p)) return true;
             return false;
         }
 

@@ -5,6 +5,7 @@ using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Rng;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
+using GraveyardShift.Gameplay.Districts;
 
 namespace GraveyardShift.Gameplay.Progression
 {
@@ -100,13 +101,29 @@ namespace GraveyardShift.Gameplay.Progression
         {
             float night = Stats.Get(StatId.NightLength) * _settings.efficiency;
 
-            // The night's graves, nearest the portal first, typed like GraveyardGenerator does.
-            int plots = Math.Max(0, Stats.GetInt(StatId.PlotCount));
+            // The night's graves, typed like GraveyardGenerator does: the yard's (nearest the portal first, at most
+            // startYardPlotCap), then every open district's open plots (further out).
+            int plots = Math.Min(Math.Max(0, Stats.GetInt(StatId.PlotCount)), _config.startYardPlotCap);
             int tier = Stats.GetInt(StatId.GraveTier);
             var eligible = new List<GraveTypeDef>();
             foreach (var t in _config.graveTypes)
                 if (t != null && t.tier <= tier && t.spawnWeight > 0f) eligible.Add(t);
-            if (eligible.Count == 0) return 0;
+            var tonight = new List<GraveTypeDef>();
+            if (eligible.Count > 0)
+                for (int g = 0; g < plots; g++) tonight.Add(WeightedPicker.Pick(eligible, t => t.spawnWeight, rng.Map));
+            var districts = new DistrictProgress(Upgrades, _config.upgrades);
+            var seen = new HashSet<DistrictDef>();
+            var types = new List<GraveTypeEntry>();
+            foreach (var node in _config.upgrades)
+            {
+                var d = node != null ? node.district : null;
+                if (d == null || !seen.Add(d) || !districts.IsUnlocked(d)) continue;
+                DistrictProgress.Eligible(d, tier + districts.TierBonus(d), types);
+                if (types.Count == 0) continue;
+                for (int g = 0, open = districts.OpenPlots(d); g < open; g++)
+                    tonight.Add(WeightedPicker.Pick(types, e => e.weight, rng.Map).type);
+            }
+            if (tonight.Count == 0) return 0;
 
             var workers = new List<Worker>
             {
@@ -123,9 +140,9 @@ namespace GraveyardShift.Gameplay.Progression
 
             var loot = new List<LootDef>();
             int dug = 0;
-            for (int g = 0; g < plots; g++)
+            for (int g = 0; g < tonight.Count; g++)
             {
-                var type = WeightedPicker.Pick(eligible, t => t.spawnWeight, rng.Map);
+                var type = tonight[g];
                 float distance = _settings.firstGraveDistance + g * _settings.distancePerPlot;
 
                 // The worker who is free first takes the next grave.

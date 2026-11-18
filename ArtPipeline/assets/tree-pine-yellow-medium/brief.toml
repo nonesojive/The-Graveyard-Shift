@@ -1,0 +1,7 @@
+id = "tree-pine-yellow-medium"
+name = "SM_Tree_Pine_Yellow_Medium"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 3.25

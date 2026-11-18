@@ -17,6 +17,8 @@ namespace GraveyardShift.Data
         public ResourceAmount[] yields = Array.Empty<ResourceAmount>();
         [Tooltip("Room it takes in a carry stack. A bone is 1, a fresh corpse 5. An empty stack can always take one item, however big.")]
         [Min(1)] public int slots = 1;
+        [Tooltip("At most one in a grave (owner, 2026-11-17: one coin stack). Further goods rolls skip it.")]
+        public bool onePerGrave;
 
         [Tooltip("Optional model. If empty a greybox block in greyboxColor is used, longer for bigger items.")]
         public GameObject prefab;

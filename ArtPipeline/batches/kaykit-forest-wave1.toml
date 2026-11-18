@@ -1,0 +1,61 @@
+# Forest districts and the pickaxe (2026-11-17): the rest of KayKit Halloween Bits' trees and the
+# RPG Tools Bits pickaxe, all CC0. Drop-in route, no spend.
+# Inbox per asset: <name>.gltf + <name>.bin + the pack texture (halloweenbits_texture.png or
+# tools_bits_texture.png) from the `# source:` folder.
+# SCALE: KayKit height x 0.553, the same factor as tree-dead-large/small (kaykit-wave1).
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/tree_dead_medium.gltf   (216 tris, 4.19 units)
+[tree-dead-medium]
+class = "prop"
+name = "SM_Tree_Dead_Medium"
+height = 2.32
+
+# Hanging lanterns/decorations; 1496 tris, so the large prop budget.
+# source: ArtSource/KayKit_HalloweenBits/gltf/tree_dead_large_decorated.gltf   (1496 tris, 5.42 units)
+[tree-dead-large-decorated]
+class = "prop_large"
+name = "SM_Tree_Dead_Large_Decorated"
+height = 3.00
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/tree_pine_orange_small.gltf   (260 tris, 4.04 units)
+[tree-pine-orange-small]
+class = "prop"
+name = "SM_Tree_Pine_Orange_Small"
+height = 2.24
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/tree_pine_orange_medium.gltf   (318 tris, 5.87 units)
+[tree-pine-orange-medium]
+class = "prop"
+name = "SM_Tree_Pine_Orange_Medium"
+height = 3.25
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/tree_pine_orange_large.gltf   (318 tris, 7.48 units)
+[tree-pine-orange-large]
+class = "prop"
+name = "SM_Tree_Pine_Orange_Large"
+height = 4.13
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/tree_pine_yellow_small.gltf   (260 tris, 4.04 units)
+[tree-pine-yellow-small]
+class = "prop"
+name = "SM_Tree_Pine_Yellow_Small"
+height = 2.24
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/tree_pine_yellow_medium.gltf   (318 tris, 5.87 units)
+[tree-pine-yellow-medium]
+class = "prop"
+name = "SM_Tree_Pine_Yellow_Medium"
+height = 3.25
+
+# source: ArtSource/KayKit_HalloweenBits/gltf/tree_pine_yellow_large.gltf   (318 tris, 7.48 units)
+[tree-pine-yellow-large]
+class = "prop"
+name = "SM_Tree_Pine_Yellow_Large"
+height = 4.13
+
+# Tool slot 4 (picks work metal: the mine districts' ore veins). 508 tris, so prop not loot (300).
+# source: ArtSource/KayKit_RPGToolsBits/gltf/pickaxe.gltf   (508 tris, 1.39 units)
+[tool-pickaxe]
+class = "prop"
+name = "SM_Tool_Pickaxe"
+height = 0.77

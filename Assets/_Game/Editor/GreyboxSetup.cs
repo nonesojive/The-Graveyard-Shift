@@ -57,6 +57,8 @@ namespace GraveyardShift.EditorTools
             // KayKit goods wave 1 (2026-11-11).
             var coin = Loot("Coin", "Coin", LootKind.Goods, 1, 0.1f, new Color(1f, 0.8f, 0.2f), (Resource.Metal, 2));
             var coinStack = Loot("CoinStack", "Coin Stack", LootKind.Goods, 1, 0.3f, new Color(1f, 0.8f, 0.2f), (Resource.Metal, 8));
+            coinStack.onePerGrave = true; // owner: one coin stack per grave (two don't fit a family plot)
+            EditorUtility.SetDirty(coinStack);
             var key = Loot("OldKey", "Old Key", LootKind.Goods, 1, 0.15f, new Color(0.8f, 0.65f, 0.4f), (Resource.Metal, 2));
             var bucket = Loot("MetalBucket", "Metal Bucket", LootKind.Goods, 2, 0.42f, new Color(0.5f, 0.55f, 0.65f), (Resource.Metal, 4));
             var dagger = Loot("Dagger", "Rusty Dagger", LootKind.Goods, 1, 0.15f, new Color(0.5f, 0.55f, 0.65f), (Resource.Metal, 4));
@@ -87,57 +89,63 @@ namespace GraveyardShift.EditorTools
                 goodsRolls: 2, goodsChance: 0.45f, pityStep: 0.04f, // ~49% per roll
                 goods: new[] { (coinStack, 4f), (coin, 3f), (dagger, 3f), (blade, 3f), (shield, 3f), (bucket, 2f), (axe, 3f), (pitchfork, 2f),
                                (sign, 2f), (shovelGoods, 2f), (graveLantern, 3f), (brokenArms, 2f), (knightsArms, 0.5f), (cursed, 1f) });
+            // Standard grave sizes (owner, 2026-11-17), pit inside in metres: everything each type can roll fits,
+            // goods on and around the body (GraveFitTests). Districts lay plots out for the biggest.
+            StandardPit(shallow, 0.8f, 1.4f, 0.65f);
+            StandardPit(plain, 0.9f, 2.1f, 0.9f);
+            StandardPit(family, 1.3f, 2.2f, 1.0f);
 
-            var sack = Upgrade("BiggerSack", "Bigger Sack", "+1 carry slot.", UpgradeBranch.Tools, Resource.Metal, 5, 6, 1.7f,
+            // Every upgrade level is its own node (owner, 2026-11-17: no node you click five times; five nodes).
+            // A chain keeps the old price curve: node k costs baseCost x growth^(k-1), and needs node k-1.
+            var sack = Chain("BiggerSack", "Bigger Sack", "+1 carry slot.", UpgradeBranch.Tools, Resource.Metal, 5, 6, 1.7f, null,
                 (StatId.CarryCapacity, StatOp.Add, 1));
-            // You start digging with your bare hands. Each level is a better tool in hand and +0.5 dig speed.
-            var tool = Upgrade("DiggingTool", "Digging Tool", "Dig faster with a proper tool.", UpgradeBranch.Tools, Resource.Metal, 3, 2, 3f,
+            // You start digging with your bare hands. Each tool is a better one in hand and +0.5 dig speed.
+            var tool = Chain("DiggingTool", "Digging Tool", "Dig faster with a proper tool.", UpgradeBranch.Tools, Resource.Metal, 3, 2, 3f,
+                new[] { "Garden Spade", "Wooden Shovel", "Iron Shovel" },
                 (StatId.ToolTier, StatOp.Add, 1), (StatId.DigSpeed, StatOp.Add, 0.5f));
-            tool.levelNames = new[] { "Garden Spade", "Wooden Shovel", "Iron Shovel" };
-            EditorUtility.SetDirty(tool);
-            var shovel = Upgrade("SharperShovel", "Sharper Shovel", "+20% dig speed.", UpgradeBranch.Tools, Resource.Metal, 5, 5, 1.6f,
+            var shovel = Chain("SharperShovel", "Sharper Shovel", "+20% dig speed.", UpgradeBranch.Tools, Resource.Metal, 5, 5, 1.6f, null,
                 (StatId.DigSpeed, StatOp.PercentAdd, 0.2f));
-            var boots = Upgrade("GraveRobberBoots", "Grave-Robber Boots", "+10% move speed.", UpgradeBranch.Tools, Resource.Metal, 3, 8, 1.8f,
+            var boots = Chain("GraveRobberBoots", "Grave-Robber Boots", "+10% move speed.", UpgradeBranch.Tools, Resource.Metal, 3, 8, 1.8f, null,
                 (StatId.MoveSpeed, StatOp.PercentAdd, 0.1f));
-            var plots = Upgrade("MorePlots", "More Plots", "+4 graves each night.", UpgradeBranch.Graveyard, Resource.Wood, 6, 6, 1.8f,
+            var plots = Chain("MorePlots", "More Plots", "+4 graves each night.", UpgradeBranch.Graveyard, Resource.Wood, 6, 6, 1.8f, null,
                 (StatId.PlotCount, StatOp.Add, 4));
-            var tier = Upgrade("NewGraveTypes", "Deeper Records", "Unlocks the next grave type.", UpgradeBranch.Graveyard, Resource.Wood, 2, 15, 3f,
+            var tier = Chain("NewGraveTypes", "Deeper Records", "Unlocks the next grave type.", UpgradeBranch.Graveyard, Resource.Wood, 2, 15, 3f, null,
                 (StatId.GraveTier, StatOp.Add, 1));
-            var diggers = Upgrade("SkeletonDigger", "Skeleton Digger", "A skeleton that digs and hauls for you.", UpgradeBranch.Minions, Resource.Power, 5, 7, 2.6f,
+            var diggers = Chain("SkeletonDigger", "Skeleton Digger", "A skeleton that digs and hauls for you.", UpgradeBranch.Minions, Resource.Power, 5, 7, 2.6f, null,
                 (StatId.MinionDiggers, StatOp.Add, 1));
-            var haulers = Upgrade("SkeletonHauler", "Skeleton Hauler", "A skeleton that ferries loose loot.", UpgradeBranch.Minions, Resource.Power, 5, 40, 2.4f,
+            var haulers = Chain("SkeletonHauler", "Skeleton Hauler", "A skeleton that ferries loose loot.", UpgradeBranch.Minions, Resource.Power, 5, 40, 2.4f, null,
                 (StatId.MinionHaulers, StatOp.Add, 1));
-            var boneApp = Upgrade("BoneAppetit", "Bone Appetit", "×1.5 Power from remains.", UpgradeBranch.Portal, Resource.Power, 5, 20, 2f,
+            var boneApp = Chain("BoneAppetit", "Bone Appetit", "x1.5 Power from remains.", UpgradeBranch.Portal, Resource.Power, 5, 20, 2f, null,
                 (StatId.PowerMult_Bones, StatOp.Multiply, 1.5f));
-            var pull = Upgrade("PortalPull", "Portal Pull", "+0.75 m deposit radius.", UpgradeBranch.Portal, Resource.Power, 4, 12, 1.9f,
+            var pull = Chain("PortalPull", "Portal Pull", "+0.75 m deposit radius.", UpgradeBranch.Portal, Resource.Power, 4, 12, 1.9f, null,
                 (StatId.PortalRadius, StatOp.Add, 0.75f));
-            var night = Upgrade("LongerNight", "Slow Dawn", "+15 s night length.", UpgradeBranch.Night, Resource.Power, 4, 5, 2.2f,
+            var night = Chain("LongerNight", "Slow Dawn", "+15 s night length.", UpgradeBranch.Night, Resource.Power, 4, 5, 2.2f, null,
                 (StatId.NightLength, StatOp.Add, 15));
 
             // Balance targets (owner, 2026-11-11): something to buy after night 1 (Slow Dawn, 5 Power), and a
             // helper (Skeleton Digger, 7 Power) or the first tool (Garden Spade, 2 Metal) by the end of night 2.
             // BalanceTests checks both against the progression sim.
-            // The upgrade tree (2026-11-16): the Necromancer's seal in the middle, five branches radiating out,
-            // each a chain of prerequisites. Radial for now; the owner expects it to grow into a web (cross-links
-            // are just more prerequisites, positions are free).
-            Requires(diggers);
-            Requires(haulers, (diggers, 1));
-            Requires(boneApp);
-            Requires(pull, (boneApp, 1));
-            Requires(night);
-            Requires(plots);
-            Requires(tier, (plots, 1));
-            Requires(tool);
-            Requires(shovel, (tool, 3)); // sharpen the iron shovel
-            Requires(sack, (tool, 1));
-            Requires(boots, (sack, 1));
-            // Branch angles clockwise from straight up: Minions 0°, Portal 72°, Night 144°, Graveyard 216°,
-            // Tools 288°. Rings at 170, 330 and 480 units.
-            Place(diggers, 0f, 170f);   Place(haulers, 0f, 330f);
-            Place(boneApp, 72f, 170f);  Place(pull, 72f, 330f);
-            Place(night, 144f, 170f);
-            Place(plots, 216f, 170f);   Place(tier, 216f, 330f);
-            Place(tool, 288f, 170f);    Place(shovel, 274f, 330f);  Place(sack, 302f, 330f);  Place(boots, 302f, 480f);
+            // The upgrade tree (2026-11-16): the Necromancer's seal in the middle, five branches radiating out.
+            // A chain's first node hangs off the seal or off another chain; cross-links are just more prerequisites.
+            Requires(diggers[0]);
+            Requires(haulers[0], (diggers[0], 1));
+            Requires(boneApp[0]);
+            Requires(pull[0], (boneApp[0], 1));
+            Requires(night[0]);
+            Requires(plots[0]);
+            Requires(tier[0], (plots[0], 1));
+            Requires(tool[0]);
+            Requires(shovel[0], (tool[2], 1)); // sharpen the iron shovel
+            Requires(sack[0], (tool[0], 1));
+            Requires(boots[0], (sack[0], 1));
+            // Branch angles clockwise from straight up: Minions 0, Portal 72, Night 144, Graveyard 216, Tools 288.
+            // Chains run outward from the seal; side chains start one step out, a little round the circle.
+            PlaceChain(diggers, 0f, 170f);   PlaceChain(haulers, 22f, 275f);
+            PlaceChain(boneApp, 72f, 170f);  PlaceChain(pull, 94f, 275f);
+            PlaceChain(night, 144f, 170f);
+            PlaceChain(plots, 216f, 170f);   PlaceChain(tier, 238f, 275f);
+            PlaceChain(tool, 288f, 170f);    PlaceChain(shovel, 288f, 170f + ChainStep * 3f);
+            PlaceChain(sack, 310f, 275f);    PlaceChain(boots, 332f, 380f);
 
             var configPath = $"{DataRoot}/GameConfig.asset";
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>(configPath);
@@ -170,7 +178,10 @@ namespace GraveyardShift.EditorTools
                 Base(StatId.MinionCarryCapacity, 2f),
                 Base(StatId.MinionMoveSpeed, 3f),
             };
-            config.upgrades = new[] { plots, tier, tool, sack, shovel, boots, diggers, haulers, boneApp, pull, night };
+            var all = new System.Collections.Generic.List<UpgradeDef>();
+            foreach (var chain in new[] { plots, tier, tool, sack, shovel, boots, diggers, haulers, boneApp, pull, night }) all.AddRange(chain);
+            all.AddRange(DistrictBranch(plots[0]));
+            config.upgrades = all.ToArray();
             config.graveTypes = new[] { shallow, plain, family };
             EditorUtility.SetDirty(config);
             AssetDatabase.SaveAssets();
@@ -215,20 +226,118 @@ namespace GraveyardShift.EditorTools
         /// </summary>
         static readonly (string def, int x, int z)[] MapLayout =
         {
-            ("District_OverflowRows", -1, 0),
+            // Every grave district is two cells (owner, 2026-11-17), so the map was re-laid round them.
+            ("District_OverflowRows", -1, -1),    // 1 x 2: west of the yard, (-1,-1) and (-1,0)
             ("District_DeadwoodThicket", 1, 0),
-            ("District_PottersField", -1, -1),
+            ("District_PottersField", -1, -2),    // 2 x 1: south, (-1,-2) and (0,-2)
             ("District_OpenQuarry", 1, -1),
-            ("District_ChapelRuin", -1, 1),
+            ("District_WaitingList", -1, 1),      // 2 x 1: north, (-1,1) and (0,1) behind the portal wall
             ("District_HollowGrove", 1, 1),
-            ("District_WaitingList", 0, 1),
             ("District_OldMineEntrance", 1, -2),
-            ("District_MausoleumLane", -1, -2),   // 2 x 1: (-1,-2) and (0,-2), south of the crypt
-            ("District_OssuaryGarden", -2, 0),
+            ("District_ChapelRuin", -2, 0),       // 1 x 2: (-2,0) and (-2,1)
+            ("District_OssuaryGarden", -2, -2),   // 1 x 2: (-2,-2) and (-2,-1)
+            ("District_MausoleumLane", -1, -3),   // 2 x 1: (-1,-3) and (0,-3)
             ("District_LanternOrchard", 1, 2),    // 2 x 1: (1,2) and (2,2)
-            ("District_FamilyTerraces", -2, 1),   // 1 x 2: (-2,1) and (-2,2)
+            ("District_FamilyTerraces", -2, 2),   // 1 x 2: (-2,2) and (-2,3)
             ("District_CollapsedVault", 2, -1),
         };
+
+        /// <summary>
+        /// Which district each district's unlock node hangs off (null = More Plots I: the first expansion past the
+        /// yard). Roughly "the district you walk through to get there".
+        /// </summary>
+        static readonly System.Collections.Generic.Dictionary<string, string> DistrictVia = new()
+        {
+            ["District_OverflowRows"] = null,
+            ["District_DeadwoodThicket"] = null,
+            ["District_PottersField"] = null,
+            ["District_OpenQuarry"] = null,
+            ["District_WaitingList"] = null,
+            ["District_HollowGrove"] = "District_DeadwoodThicket",
+            ["District_OldMineEntrance"] = "District_OpenQuarry",
+            ["District_ChapelRuin"] = "District_OverflowRows",
+            ["District_OssuaryGarden"] = "District_OverflowRows",
+            ["District_MausoleumLane"] = "District_PottersField",
+            ["District_LanternOrchard"] = "District_HollowGrove",
+            ["District_FamilyTerraces"] = "District_ChapelRuin",
+            ["District_CollapsedVault"] = "District_OldMineEntrance",
+        };
+
+        const float DistrictTreeScale = 10f;      // tree units per metre of map
+        const float DistrictTreeTop = 1350f;      // tree Y of the yard's centre (the map hangs below the seal)
+        const int PlotsOnUnlock = 3, PlotsPerNode = 3, PlotNodes = 4; // owner, 2026-11-17: 3 open, +3 a node, up to 15
+
+        /// <summary>
+        /// The district branch (owner, 2026-11-17, "like Can 'Em All's conveyor section"): laid out like the map,
+        /// each district's nodes where the district is. An unlock node opens the district with 3 plots; a grave
+        /// district then has four plot nodes (+3 each, up to 15) and a tier node (its graves a tier better).
+        /// Costs are Wood and placeholders for the balance pass. Needs the district kit built first.
+        /// </summary>
+        static System.Collections.Generic.List<UpgradeDef> DistrictBranch(UpgradeDef root)
+        {
+            var nodes = new System.Collections.Generic.List<UpgradeDef>();
+            var unlocks = new System.Collections.Generic.Dictionary<string, UpgradeDef>();
+            foreach (var (defName, cx, cz) in MapLayout)
+            {
+                var def = AssetDatabase.LoadAssetAtPath<DistrictDef>($"Assets/_Game/Data/Districts/{defName}.asset");
+                if (def == null) { Debug.LogWarning($"[Graveyard Shift] {defName} missing: build the district kit, then Create Default Content again."); continue; }
+                string id = defName.Replace("District_", "");
+                var size = new Vector2Int(Mathf.Max(1, def.footprint.x), Mathf.Max(1, def.footprint.y));
+                // Footprint centre on the map (metres, yard-local), then on the tree (+y is down, north up).
+                float mx = (cx + (size.x - 1) * 0.5f) * 30f, mz = cz * 20f + size.y * 10f;
+                var centre = new Vector2(mx * DistrictTreeScale, DistrictTreeTop - mz * DistrictTreeScale);
+                double unlockCost = def.ring <= 1 ? 20 : def.ring == 2 ? 60 : 150;
+
+                bool graves = def.kind == DistrictKind.Graves;
+                var open = Upgrade($"District_{id}", $"Open {def.displayName}",
+                    graves ? $"Opens {def.displayName} with {PlotsOnUnlock} of its {def.plotCount} plots." : $"Opens {def.displayName}.",
+                    UpgradeBranch.Graveyard, Resource.Wood, 1, unlockCost, 1f);
+                SetDistrict(open, def, DistrictUpgrade.Unlock, graves ? PlotsOnUnlock : 0);
+                DistrictVia.TryGetValue(defName, out var via);
+                Requires(open, (via != null && unlocks.TryGetValue(via, out var parent) ? parent : root, 1));
+                unlocks[defName] = open;
+                nodes.Add(open);
+
+                // Where each node sits round the district's centre: tall districts stack, wide ones run along.
+                Vector2[] spots = size.y > 1
+                    ? new[] { new Vector2(0f, -130f), new Vector2(-55f, -25f), new Vector2(55f, -25f), new Vector2(-55f, 80f), new Vector2(55f, 80f), new Vector2(0f, 175f) }
+                    : size.x > 1
+                        ? new[] { new Vector2(-270f, 0f), new Vector2(-160f, 0f), new Vector2(-50f, 0f), new Vector2(60f, 0f), new Vector2(170f, 0f), new Vector2(280f, 0f) }
+                        : new[] { Vector2.zero };
+                open.treePosition = centre + spots[0];
+                if (!graves) continue;
+
+                var prev = open;
+                for (int k = 1; k <= PlotNodes; k++)
+                {
+                    var more = Upgrade($"District_{id}_Plots_{k}", $"Plots {Roman(k)}",
+                        $"Opens {PlotsPerNode} more plots in {def.displayName}.",
+                        UpgradeBranch.Graveyard, Resource.Wood, 1, System.Math.Round(unlockCost * 0.6 * System.Math.Pow(1.5, k - 1)), 1f);
+                    SetDistrict(more, def, DistrictUpgrade.Plots, PlotsPerNode);
+                    Requires(more, (prev, 1));
+                    more.treePosition = centre + spots[k];
+                    nodes.Add(more);
+                    prev = more;
+                }
+                var older = Upgrade($"District_{id}_Tier", "Older Dead",
+                    $"{def.displayName}'s graves are a grave tier better.",
+                    UpgradeBranch.Graveyard, Resource.Wood, 1, unlockCost * 2.5, 1f);
+                SetDistrict(older, def, DistrictUpgrade.Tier, 1);
+                Requires(older, (prev, 1));
+                older.treePosition = centre + spots[PlotNodes + 1];
+                nodes.Add(older);
+            }
+            return nodes;
+        }
+
+        static void SetDistrict(UpgradeDef node, DistrictDef def, DistrictUpgrade effect, int amount)
+        {
+            node.district = def;
+            node.districtEffect = effect;
+            node.districtAmount = amount;
+            node.levelNames = System.Array.Empty<string>();
+            EditorUtility.SetDirty(node);
+        }
 
         static DistrictMap BuildDistrictMap(GameObject yard)
         {
@@ -291,6 +400,36 @@ namespace GraveyardShift.EditorTools
             return ps;
         }
 
+        const float ChainStep = 105f;
+
+        /// <summary>
+        /// One upgrade as a chain of single-buy nodes: Upgrade_{file} is the first (so its id and asset survive),
+        /// Upgrade_{file}_2 the second, and so on. Each needs the one before; names come from <paramref name="names"/>
+        /// or are numbered ("Sharper Shovel II"). Call Requires on the first node for what the chain hangs off.
+        /// </summary>
+        static UpgradeDef[] Chain(string file, string display, string desc, UpgradeBranch branch, Resource costResource,
+            int count, double baseCost, float growth, string[] names, params (StatId stat, StatOp op, float value)[] mods)
+        {
+            var chain = new UpgradeDef[count];
+            for (int k = 0; k < count; k++)
+            {
+                string node = k == 0 ? file : $"{file}_{k + 1}";
+                var def = Upgrade(node, names != null && k < names.Length ? names[k] : count > 1 ? $"{display} {Roman(k + 1)}" : display,
+                    desc, branch, costResource, 1, System.Math.Round(baseCost * System.Math.Pow(growth, k)), 1f, mods);
+                def.levelNames = System.Array.Empty<string>();
+                if (k > 0) Requires(def, (chain[k - 1], 1));
+                chain[k] = def;
+            }
+            return chain;
+        }
+
+        static string Roman(int n) => n switch { 1 => "I", 2 => "II", 3 => "III", 4 => "IV", 5 => "V", 6 => "VI", 7 => "VII", 8 => "VIII", _ => n.ToString() };
+
+        static void PlaceChain(UpgradeDef[] chain, float degrees, float radius)
+        {
+            for (int k = 0; k < chain.Length; k++) Place(chain[k], degrees, radius + ChainStep * k);
+        }
+
         static void Requires(UpgradeDef def, params (UpgradeDef upgrade, int level)[] reqs)
         {
             def.prerequisites = new UpgradePrerequisite[reqs.Length];
@@ -341,6 +480,13 @@ namespace GraveyardShift.EditorTools
             def.goodsTable = Table(goods);
             EditorUtility.SetDirty(def);
             return def;
+        }
+
+        static void StandardPit(GraveTypeDef def, float width, float length, float depth)
+        {
+            def.pitSize = new Vector2(width, length);
+            def.pitDepth = depth;
+            EditorUtility.SetDirty(def);
         }
 
         static LootEntry[] Table((LootDef loot, float weight)[] rows)
@@ -647,6 +793,7 @@ namespace GraveyardShift.EditorTools
                 toonGround.SetFloat("_OutlineWidth", 0f); // slab edges would otherwise draw seam lines across the yard
                 EditorUtility.SetDirty(toonGround);
             }
+            GroundCutout.MarkGround(toonGround); // open graves cut real holes in it
             // The yard's slabs stop at the yard (2026-11-17): districts bring their own ground, and the
             // OuterGround (outside the yard root, so it isn't baked) shows bare earth under locked cells.
             float x0 = -w * 0.5f, x1 = w * 0.5f, z0 = -l * 0.5f, z1 = l * 0.5f;
@@ -660,6 +807,7 @@ namespace GraveyardShift.EditorTools
                 g.transform.localScale = new Vector3(bx - ax, 0.1f, bz - az);
                 if (toonGround != null) g.GetComponent<Renderer>().sharedMaterial = toonGround;
                 else SetColor(g, new Color(0.16f, 0.22f, 0.14f));
+                GroundCutout.MarkGround(g);
             }
             Slab("GroundNorth", x0, x1, hz1, z1);
             Slab("GroundSouth", x0, x1, z0, hz0);
@@ -667,16 +815,30 @@ namespace GraveyardShift.EditorTools
             Slab("GroundEast", hx, x1, hz0, hz1);
 
             // Under the whole map plus a margin, a few cm lower so district slabs win where they overlap.
+            // Four slabs framing the yard, never one under it: a single slab roofed over the crypt stair
+            // opening and stopped the player at the top step (2026-11-17).
             const float margin = 40f;
             float mx = DistrictGrid.CellWidth * (DistrictGrid.MaxRing + 0.5f) + margin;
             float mz0 = -DistrictGrid.CellDepth * (DistrictGrid.MaxRing + 1) - margin;
             float mz1 = DistrictGrid.CellDepth * (DistrictGrid.MaxRing + 1) + margin;
-            var outer = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            outer.name = "OuterGround";
-            outer.transform.position = yard.TransformPoint(new Vector3(0f, -0.13f, (mz0 + mz1) * 0.5f));
-            outer.transform.localScale = new Vector3(mx * 2f, 0.2f, mz1 - mz0);
-            if (toonGround != null) outer.GetComponent<Renderer>().sharedMaterial = toonGround;
-            else SetColor(outer, new Color(0.16f, 0.22f, 0.14f));
+            var outer = new GameObject("OuterGround").transform;
+            outer.position = yard.position;
+            outer.rotation = yard.rotation;
+            void Outer(string name, float ax, float bx, float az, float bz)
+            {
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                g.name = name;
+                g.transform.SetParent(outer, false);
+                g.transform.localPosition = new Vector3((ax + bx) * 0.5f, -0.13f, (az + bz) * 0.5f);
+                g.transform.localScale = new Vector3(bx - ax, 0.2f, bz - az);
+                if (toonGround != null) g.GetComponent<Renderer>().sharedMaterial = toonGround;
+                else SetColor(g, new Color(0.16f, 0.22f, 0.14f));
+                GroundCutout.MarkGround(g);
+            }
+            Outer("OuterNorth", -mx, mx, z1, mz1);
+            Outer("OuterSouth", -mx, mx, mz0, z0);
+            Outer("OuterWest", -mx, x0, z0, z1);
+            Outer("OuterEast", x1, mx, z0, z1);
         }
 
         /// <summary>

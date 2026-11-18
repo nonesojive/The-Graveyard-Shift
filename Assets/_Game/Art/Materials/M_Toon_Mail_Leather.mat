@@ -38,6 +38,8 @@ Material:
     - _OutlineWidth: 0.004
     - _RimPower: 3
     - _RimStrength: 0.12
+    - _StencilComp: 8
+    - _StencilRef: 0
     m_Colors:
     - _BaseColor: {r: 0.45, g: 0.29, b: 0.17, a: 1}
     - _EmissionColor: {r: 2, g: 2, b: 2, a: 1}

@@ -42,6 +42,13 @@ namespace GraveyardShift.Data
         [Tooltip("Seconds of work to break it at speed 1 (bare hands are 0.5).")]
         [Min(0f)] public float markerWork;
 
+        [Header("Standard grave size (owner, 2026-11-17: one fixed size per type)")]
+        [Tooltip("Inside of the pit in metres: width (x) and length (y). Everything the type can roll must fit, goods " +
+                 "on and around the body (GraveFitTests checks). Zero = the builder works out the smallest that fits.")]
+        public Vector2 pitSize;
+        [Tooltip("Pit depth in metres, ground to floor. Zero = worked out with pitSize.")]
+        [Min(0f)] public float pitDepth;
+
         [Tooltip("Optional model. If empty a greybox headstone + mound is built.")]
         public GameObject prefab;
         public Color greyboxColor = new(0.55f, 0.55f, 0.6f);

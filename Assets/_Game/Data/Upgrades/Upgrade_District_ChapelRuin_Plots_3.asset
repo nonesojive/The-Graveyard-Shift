@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_District_ChapelRuin_Plots_3
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: Plots III
+  description: Opens 3 more plots in Chapel Ruin.
+  branch: 0
+  maxLevel: 1
+  costResource: 2
+  baseCost: 81
+  costGrowth: 1
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: ea01d8829c4670443a460301e66ccaa1, type: 2}
+    minLevel: 1
+  treePosition: {x: -655, y: 1230}
+  modifiersPerLevel: []
+  district: {fileID: 11400000, guid: 7473f02e1cc274849bfb8476dd4fb9ef, type: 2}
+  districtEffect: 2
+  districtAmount: 3

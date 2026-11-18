@@ -4,6 +4,7 @@ using GraveyardShift.Core.Night;
 using GraveyardShift.Core.Rng;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
+using GraveyardShift.Gameplay.Districts;
 using GraveyardShift.Gameplay.Progression;
 using UnityEngine;
 
@@ -28,6 +29,8 @@ namespace GraveyardShift.Gameplay
         /// <summary>What opened graves give; keeps the grave-goods pity for the whole run.</summary>
         public GraveLootRoller LootRoller { get; private set; }
         public UpgradeService Upgrades { get; private set; }
+        /// <summary>The district branch: which districts are open, their open plots and tier bonus.</summary>
+        public DistrictProgress Districts { get; private set; }
         public NightClock Clock { get; private set; }
         public RunRng Run { get; private set; }
         /// <summary>Re-derived from <see cref="Run"/> at the start of every night.</summary>
@@ -60,6 +63,13 @@ namespace GraveyardShift.Gameplay
             Wallet = new Wallet();
             LootRoller = new GraveLootRoller();
             Upgrades = new UpgradeService(Stats, Wallet);
+            Districts = new DistrictProgress(Upgrades, config.upgrades);
+            // Buying a district's unlock node opens it on the map at once (its fences move); its graves come next night.
+            Upgrades.Purchased += (def, _) =>
+            {
+                if (def != null && def.districtEffect == DistrictUpgrade.Unlock)
+                    FindFirstObjectByType<DistrictMap>()?.SyncWith(Districts);
+            };
             Clock = new NightClock();
 
             Debug.Log($"[GameSession] seed {s}");

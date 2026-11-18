@@ -1,0 +1,76 @@
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace GraveyardShift.EditorTools
+{
+    /// <summary>
+    /// Real holes in the ground for open graves (2026-11-17). A grave's Opening quad (GraveOpening shader) marks
+    /// the stencil; ground materials marked here don't draw there, so the pit built under the ground shows.
+    /// Ground also casts no shadows: it is flat, and its shadow would only black out the inside of the pits.
+    /// </summary>
+    public static class GroundCutout
+    {
+        public const string OpeningMaterialPath = "Assets/_Game/Art/Materials/M_GraveOpening.mat";
+
+        /// <summary>A ground material: skipped wherever a grave opening is (Toon shader stencil props).</summary>
+        public static void MarkGround(Material m)
+        {
+            if (m == null || !m.HasProperty("_StencilComp")) return;
+            m.SetFloat("_StencilRef", 1f);
+            m.SetFloat("_StencilComp", (float)CompareFunction.NotEqual);
+            EditorUtility.SetDirty(m);
+        }
+
+        /// <summary>A ground renderer: casts no shadow (it would roof over every pit).</summary>
+        public static void MarkGround(GameObject go)
+        {
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        const string OpenTileMeshPath = "Assets/_Game/Art/Meshes/SM_Grave_Hole_Open.asset";
+
+        /// <summary>
+        /// KayKit's open-grave tile has a floor across its mouth, which would cover the pit. This copy drops the
+        /// upward-facing triangles inside the mouth (below the rim), keeping the rim and its sloped inner walls.
+        /// </summary>
+        public static Mesh OpenTileMesh(Mesh src)
+        {
+            var b = src.bounds;
+            // The mouth in tile units (2.2 m square tile, opening about 1.3 x 1.9 m at the bottom of the bevel).
+            float mx = b.extents.x * 0.6f, mz = b.extents.z * 0.86f, below = b.min.y + b.size.y * 0.6f;
+            var verts = src.vertices;
+            var mesh = Object.Instantiate(src);
+            mesh.name = "SM_Grave_Hole_Open";
+            for (int s = 0; s < src.subMeshCount; s++)
+            {
+                var tris = src.GetTriangles(s);
+                var keep = new System.Collections.Generic.List<int>(tris.Length);
+                for (int i = 0; i < tris.Length; i += 3)
+                {
+                    Vector3 a = verts[tris[i]], c = verts[tris[i + 1]], d = verts[tris[i + 2]];
+                    var centre = (a + c + d) / 3f;
+                    var n = Vector3.Cross(c - a, d - a).normalized;
+                    bool floor = n.y > 0.8f && centre.y < below && Mathf.Abs(centre.x - b.center.x) < mx && Mathf.Abs(centre.z - b.center.z) < mz;
+                    if (floor) continue;
+                    keep.Add(tris[i]); keep.Add(tris[i + 1]); keep.Add(tris[i + 2]);
+                }
+                mesh.SetTriangles(keep, s);
+            }
+            System.IO.Directory.CreateDirectory("Assets/_Game/Art/Meshes");
+            var old = AssetDatabase.LoadAssetAtPath<Mesh>(OpenTileMeshPath);
+            if (old != null) { EditorUtility.CopySerialized(mesh, old); EditorUtility.SetDirty(old); return old; }
+            AssetDatabase.CreateAsset(mesh, OpenTileMeshPath);
+            return mesh;
+        }
+
+        public static Material OpeningMaterial()
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(OpeningMaterialPath);
+            if (m != null) return m;
+            m = new Material(Shader.Find("GraveyardShift/GraveOpening"));
+            AssetDatabase.CreateAsset(m, OpeningMaterialPath);
+            return m;
+        }
+    }
+}

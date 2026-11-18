@@ -57,6 +57,8 @@ MonoBehaviour:
     weight: 1
   markerLoot: {fileID: 0}
   markerWork: 0
+  pitSize: {x: 0.9, y: 2.1}
+  pitDepth: 0.9
   prefab: {fileID: 4585130786452604592, guid: bb9c196479597544d84ff8d742badf9b, type: 3}
   greyboxColor: {r: 0.62, g: 0.62, b: 0.66, a: 1}
   rarityGlow: {r: 0.3, g: 0.5, b: 1, a: 1}

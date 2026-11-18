@@ -13,19 +13,22 @@ MonoBehaviour:
   m_Name: Upgrade_SharperShovel
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Sharper Shovel
+  displayName: Sharper Shovel I
   description: +20% dig speed.
   branch: 1
-  maxLevel: 5
+  maxLevel: 1
   costResource: 1
   baseCost: 5
-  costGrowth: 1.6
+  costGrowth: 1
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 9520ca91fa4c495479ec62dc828b9134, type: 2}
-    minLevel: 3
-  treePosition: {x: -329.19614, y: -23.019667}
+  - upgrade: {fileID: 11400000, guid: 9d7898e93063efb43b9c8cbea4a17275, type: 2}
+    minLevel: 1
+  treePosition: {x: -461.2624, y: -149.8733}
   modifiersPerLevel:
   - stat: 0
     op: 1
     valuePerLevel: 0.2
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

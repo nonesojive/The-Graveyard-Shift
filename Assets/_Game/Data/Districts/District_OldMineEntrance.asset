@@ -17,7 +17,7 @@ MonoBehaviour:
   description: Closed after the miners dug into a cemetery from below. They work
     for us now.
   footprint: {x: 1, y: 1}
-  ring: 2
+  ring: 1
   prefab: {fileID: 4900289738448647092, guid: 7bf6a87b5125761448a6732e6738e03a, type: 3}
   plotCount: 0
   graveTypes: []

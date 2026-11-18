@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: Upgrade_SkeletonDigger
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Skeleton Digger
+  displayName: Skeleton Digger I
   description: A skeleton that digs and hauls for you.
   branch: 2
-  maxLevel: 5
+  maxLevel: 1
   costResource: 0
   baseCost: 7
-  costGrowth: 2.6
+  costGrowth: 1
   levelNames: []
   prerequisites: []
   treePosition: {x: 0, y: -170}
@@ -27,3 +27,6 @@ MonoBehaviour:
   - stat: 40
     op: 0
     valuePerLevel: 1
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

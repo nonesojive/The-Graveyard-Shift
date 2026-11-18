@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_District_PottersField_Plots_2
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: Plots II
+  description: Opens 3 more plots in The Potter's Field.
+  branch: 0
+  maxLevel: 1
+  costResource: 2
+  baseCost: 18
+  costGrowth: 1
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: a2497a3887884e447a2a12ea49367cb8, type: 2}
+    minLevel: 1
+  treePosition: {x: -200, y: 1650}
+  modifiersPerLevel: []
+  district: {fileID: 11400000, guid: 1cd4ed4e6ba7a2845add68695b84e08b, type: 2}
+  districtEffect: 2
+  districtAmount: 3

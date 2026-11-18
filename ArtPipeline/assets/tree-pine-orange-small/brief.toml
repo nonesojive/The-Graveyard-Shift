@@ -1,0 +1,7 @@
+id = "tree-pine-orange-small"
+name = "SM_Tree_Pine_Orange_Small"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 2.24
