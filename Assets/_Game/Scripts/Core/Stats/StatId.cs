@@ -13,6 +13,10 @@ namespace GraveyardShift.Core.Stats
         MoveSpeed = 2,
         ToolTier = 3,
         HandSpeed = 4,  // bare-hands work speed on anything (digging, punching wood)   // 0 bare hands, 1 garden spade, 2 wooden shovel, 3 iron shovel (what you hold, not how fast)
+        AxeTier = 5,    // 0 none, 1 hatchet, 2 woodsman's axe, 3 iron axe
+        AxeSpeed = 6,   // axe work speed on wood
+        PickTier = 7,   // 0 none, 1 old pick, 2 iron pick, 3 steel pick
+        PickSpeed = 8,  // pickaxe work speed on metal
 
         // Night
         NightLength = 10,
@@ -30,11 +34,23 @@ namespace GraveyardShift.Core.Stats
         MetalMult = 35,
         WoodMult = 36,
 
-        // Minions
-        MinionDiggers = 40,
-        MinionHaulers = 41,
-        MinionDigSpeed = 42,
-        MinionCarryCapacity = 43,
-        MinionMoveSpeed = 44,
+        // Minions (owner, 2026-11-18): the Intern does every job a bit slower; specialists only do their own
+        // job and leave what they free on the ground; zombies carry everything.
+        MinionDiggers = 40,        // skeleton diggers
+        MinionHaulers = 41,        // zombie haulers (were skeleton haulers)
+        MinionDigSpeed = 42,       // diggers' swing speed
+        MinionCarryCapacity = 43,  // zombies' carry slots
+        MinionMoveSpeed = 44,      // diggers' walking speed
+        MinionInterns = 45,
+        MinionLoggers = 46,
+        MinionMiners = 47,
+        InternWorkSpeed = 48,      // interns' swing speed on anything
+        InternMoveSpeed = 49,
+        InternCarryCapacity = 50,
+        ZombieMoveSpeed = 51,
+        LoggerChopSpeed = 52,
+        LoggerMoveSpeed = 53,
+        MinerSwingSpeed = 54,
+        MinerMoveSpeed = 55,
     }
 }

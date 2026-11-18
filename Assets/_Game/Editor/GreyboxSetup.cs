@@ -105,16 +105,58 @@ namespace GraveyardShift.EditorTools
                 (StatId.ToolTier, StatOp.Add, 1), (StatId.DigSpeed, StatOp.Add, 0.5f));
             var shovel = Chain("SharperShovel", "Sharper Shovel", "+20% dig speed.", UpgradeBranch.Tools, Resource.Metal, 5, 5, 1.6f, null,
                 (StatId.DigSpeed, StatOp.PercentAdd, 0.2f));
+            // The axe and the pickaxe (owner, 2026-11-18): three tools each like the digging tool, and a swing-speed
+            // chain once you have the best one (Sharper Shovel is the shovel's).
+            var axeTool = Chain("Axe", "Axe", "Chop wood faster with a proper axe.", UpgradeBranch.Tools, Resource.Metal, 3, 3, 3f,
+                new[] { "Hatchet", "Woodsman's Axe", "Iron Axe" },
+                (StatId.AxeTier, StatOp.Add, 1), (StatId.AxeSpeed, StatOp.Add, 0.5f));
+            var pickTool = Chain("Pickaxe", "Pickaxe", "Mine ore faster with a proper pick.", UpgradeBranch.Tools, Resource.Metal, 3, 4, 3f,
+                new[] { "Old Pick", "Iron Pick", "Steel Pick" },
+                (StatId.PickTier, StatOp.Add, 1), (StatId.PickSpeed, StatOp.Add, 0.5f));
+            var edge = Chain("KeenerEdge", "Keener Edge", "+20% chop speed.", UpgradeBranch.Tools, Resource.Metal, 5, 6, 1.6f, null,
+                (StatId.AxeSpeed, StatOp.PercentAdd, 0.2f));
+            var temper = Chain("TemperedPick", "Tempered Pick", "+20% mining speed.", UpgradeBranch.Tools, Resource.Metal, 5, 7, 1.6f, null,
+                (StatId.PickSpeed, StatOp.PercentAdd, 0.2f));
             var boots = Chain("GraveRobberBoots", "Grave-Robber Boots", "+10% move speed.", UpgradeBranch.Tools, Resource.Metal, 3, 8, 1.8f, null,
                 (StatId.MoveSpeed, StatOp.PercentAdd, 0.1f));
             var plots = Chain("MorePlots", "More Plots", "+4 graves each night.", UpgradeBranch.Graveyard, Resource.Wood, 6, 6, 1.8f, null,
                 (StatId.PlotCount, StatOp.Add, 4));
             var tier = Chain("NewGraveTypes", "Deeper Records", "Unlocks the next grave type.", UpgradeBranch.Graveyard, Resource.Wood, 2, 15, 3f, null,
                 (StatId.GraveTier, StatOp.Add, 1));
-            var diggers = Chain("SkeletonDigger", "Skeleton Digger", "A skeleton that digs and hauls for you.", UpgradeBranch.Minions, Resource.Power, 5, 7, 2.6f, null,
-                (StatId.MinionDiggers, StatOp.Add, 1));
-            var haulers = Chain("SkeletonHauler", "Skeleton Hauler", "A skeleton that ferries loose loot.", UpgradeBranch.Minions, Resource.Power, 5, 40, 2.4f, null,
-                (StatId.MinionHaulers, StatOp.Add, 1));
+            // Minions (owner, 2026-11-18): the first node is the Skeleton Intern, who does every job a bit slower
+            // and carries what it frees. Then the specialists, who only do their own job and leave the loot lying:
+            // skeleton diggers, loggers and miners; zombies carry everything. Each type has a walking-speed chain
+            // (Brisk), the skeletons a swing-speed chain (Keen), the zombies a carry chain (Strong Backs).
+            var interns = Chain("SkeletonIntern", "Skeleton Intern", "A skeleton that does every job, a bit slower, and carries what it frees.",
+                UpgradeBranch.Minions, Resource.Power, 3, 7, 2.6f, null, (StatId.MinionInterns, StatOp.Add, 1));
+            var internWalk = Chain("BriskInterns", "Brisk Interns", "+10% intern walking speed.", UpgradeBranch.Minions, Resource.Power, 3, 12, 1.8f, null,
+                (StatId.InternMoveSpeed, StatOp.PercentAdd, 0.1f));
+            var internSwing = Chain("KeenInterns", "Keen Interns", "+20% intern swing speed.", UpgradeBranch.Minions, Resource.Power, 3, 12, 1.8f, null,
+                (StatId.InternWorkSpeed, StatOp.PercentAdd, 0.2f));
+            var diggers = Chain("SkeletonDigger", "Skeleton Digger", "A skeleton that only digs graves. It leaves the loot for the zombies.",
+                UpgradeBranch.Minions, Resource.Power, 5, 20, 2.4f, null, (StatId.MinionDiggers, StatOp.Add, 1));
+            var diggerWalk = Chain("BriskDiggers", "Brisk Diggers", "+10% digger walking speed.", UpgradeBranch.Minions, Resource.Power, 4, 15, 1.8f, null,
+                (StatId.MinionMoveSpeed, StatOp.PercentAdd, 0.1f));
+            var diggerSwing = Chain("KeenDiggers", "Keen Diggers", "+20% digger swing speed.", UpgradeBranch.Minions, Resource.Power, 4, 15, 1.8f, null,
+                (StatId.MinionDigSpeed, StatOp.PercentAdd, 0.2f));
+            var zombies = Chain("ZombieHauler", "Zombie Hauler", "A zombie that carries loose loot to the portal.",
+                UpgradeBranch.Minions, Resource.Power, 5, 20, 2.4f, null, (StatId.MinionHaulers, StatOp.Add, 1));
+            var zombieWalk = Chain("BriskZombies", "Brisk Zombies", "+10% zombie walking speed.", UpgradeBranch.Minions, Resource.Power, 4, 15, 1.8f, null,
+                (StatId.ZombieMoveSpeed, StatOp.PercentAdd, 0.1f));
+            var zombieBack = Chain("StrongBacks", "Strong Backs", "+1 zombie carry slot.", UpgradeBranch.Minions, Resource.Power, 4, 20, 1.9f, null,
+                (StatId.MinionCarryCapacity, StatOp.Add, 1));
+            var loggers = Chain("SkeletonLogger", "Skeleton Logger", "A skeleton that only chops trees. It leaves the wood for the zombies.",
+                UpgradeBranch.Minions, Resource.Power, 5, 25, 2.4f, null, (StatId.MinionLoggers, StatOp.Add, 1));
+            var loggerWalk = Chain("BriskLoggers", "Brisk Loggers", "+10% logger walking speed.", UpgradeBranch.Minions, Resource.Power, 4, 15, 1.8f, null,
+                (StatId.LoggerMoveSpeed, StatOp.PercentAdd, 0.1f));
+            var loggerSwing = Chain("KeenLoggers", "Keen Loggers", "+20% logger swing speed.", UpgradeBranch.Minions, Resource.Power, 4, 15, 1.8f, null,
+                (StatId.LoggerChopSpeed, StatOp.PercentAdd, 0.2f));
+            var miners = Chain("SkeletonMiner", "Skeleton Miner", "A skeleton that only mines ore. It leaves the ore for the zombies.",
+                UpgradeBranch.Minions, Resource.Power, 5, 30, 2.4f, null, (StatId.MinionMiners, StatOp.Add, 1));
+            var minerWalk = Chain("BriskMiners", "Brisk Miners", "+10% miner walking speed.", UpgradeBranch.Minions, Resource.Power, 4, 15, 1.8f, null,
+                (StatId.MinerMoveSpeed, StatOp.PercentAdd, 0.1f));
+            var minerSwing = Chain("KeenMiners", "Keen Miners", "+20% miner swing speed.", UpgradeBranch.Minions, Resource.Power, 4, 15, 1.8f, null,
+                (StatId.MinerSwingSpeed, StatOp.PercentAdd, 0.2f));
             var boneApp = Chain("BoneAppetit", "Bone Appetit", "x1.5 Power from remains.", UpgradeBranch.Portal, Resource.Power, 5, 20, 2f, null,
                 (StatId.PowerMult_Bones, StatOp.Multiply, 1.5f));
             var pull = Chain("PortalPull", "Portal Pull", "+0.75 m deposit radius.", UpgradeBranch.Portal, Resource.Power, 4, 12, 1.9f, null,
@@ -123,12 +165,24 @@ namespace GraveyardShift.EditorTools
                 (StatId.NightLength, StatOp.Add, 15));
 
             // Balance targets (owner, 2026-11-11): something to buy after night 1 (Slow Dawn, 5 Power), and a
-            // helper (Skeleton Digger, 7 Power) or the first tool (Garden Spade, 2 Metal) by the end of night 2.
+            // helper (Skeleton Intern, 7 Power) or the first tool (Garden Spade, 2 Metal) by the end of night 2.
             // BalanceTests checks both against the progression sim.
             // The upgrade tree (2026-11-16): the Necromancer's seal in the middle, five branches radiating out.
             // A chain's first node hangs off the seal or off another chain; cross-links are just more prerequisites.
-            Requires(diggers[0]);
-            Requires(haulers[0], (diggers[0], 1));
+            Requires(interns[0]);
+            Requires(internWalk[0], (interns[0], 1));
+            Requires(internSwing[0], (interns[0], 1));
+            foreach (var (count, a, b) in new[] { (diggers, diggerWalk, diggerSwing), (zombies, zombieWalk, zombieBack),
+                         (loggers, loggerWalk, loggerSwing), (miners, minerWalk, minerSwing) })
+            {
+                Requires(count[0], (interns[0], 1));
+                Requires(a[0], (count[0], 1));
+                Requires(b[0], (count[0], 1));
+            }
+            Requires(axeTool[0], (tool[0], 1));
+            Requires(pickTool[0], (tool[0], 1));
+            Requires(edge[0], (axeTool[2], 1));   // sharpen the iron axe
+            Requires(temper[0], (pickTool[2], 1)); // temper the steel pick
             Requires(boneApp[0]);
             Requires(pull[0], (boneApp[0], 1));
             Requires(night[0]);
@@ -140,12 +194,27 @@ namespace GraveyardShift.EditorTools
             Requires(boots[0], (sack[0], 1));
             // Branch angles clockwise from straight up: Minions 0, Portal 72, Night 144, Graveyard 216, Tools 288.
             // Chains run outward from the seal; side chains start one step out, a little round the circle.
-            PlaceChain(diggers, 0f, 170f);   PlaceChain(haulers, 22f, 275f);
+            // Minions (straight up) is a web: the interns in the middle, the four specialists in a row above, each
+            // with its two boost chains beside it.
+            Column(interns, 0f, -170f);
+            Column(internWalk, -100f, -275f);
+            Column(internSwing, 100f, -275f);
+            float[] groupX = { -570f, -190f, 190f, 570f };
+            var groups = new[] { (diggers, diggerWalk, diggerSwing), (zombies, zombieWalk, zombieBack),
+                (loggers, loggerWalk, loggerSwing), (miners, minerWalk, minerSwing) };
+            for (int gi = 0; gi < groups.Length; gi++)
+            {
+                Column(groups[gi].Item1, groupX[gi], -620f);
+                Column(groups[gi].Item2, groupX[gi] - 115f, -620f - ChainStep);
+                Column(groups[gi].Item3, groupX[gi] + 115f, -620f - ChainStep);
+            }
             PlaceChain(boneApp, 72f, 170f);  PlaceChain(pull, 94f, 275f);
             PlaceChain(night, 144f, 170f);
             PlaceChain(plots, 216f, 170f);   PlaceChain(tier, 238f, 275f);
             PlaceChain(tool, 288f, 170f);    PlaceChain(shovel, 288f, 170f + ChainStep * 3f);
             PlaceChain(sack, 310f, 275f);    PlaceChain(boots, 332f, 380f);
+            PlaceChain(axeTool, 266f, 380f);     PlaceChain(edge, 266f, 380f + ChainStep * 3f);
+            PlaceChain(pickTool, 252f, 485f);    PlaceChain(temper, 252f, 485f + ChainStep * 3f);
 
             var configPath = $"{DataRoot}/GameConfig.asset";
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>(configPath);
@@ -172,14 +241,36 @@ namespace GraveyardShift.EditorTools
                 Base(StatId.PowerMult_All, 1f),
                 Base(StatId.MetalMult, 1f),
                 Base(StatId.WoodMult, 1f),
+                Base(StatId.AxeTier, 0f),
+                Base(StatId.AxeSpeed, 0.5f),   // the hatchet makes it 1.0 (bare hands chop at HandSpeed)
+                Base(StatId.PickTier, 0f),
+                Base(StatId.PickSpeed, 0.5f),
+                // Minions (2026-11-18). The intern is a bit slower than the specialists at everything.
+                Base(StatId.MinionInterns, 0f),
+                Base(StatId.InternWorkSpeed, 0.35f),
+                Base(StatId.InternMoveSpeed, 2.4f),
+                Base(StatId.InternCarryCapacity, 2f),
                 Base(StatId.MinionDiggers, 0f),
-                Base(StatId.MinionHaulers, 0f),
                 Base(StatId.MinionDigSpeed, 0.5f),
-                Base(StatId.MinionCarryCapacity, 2f),
                 Base(StatId.MinionMoveSpeed, 3f),
+                Base(StatId.MinionHaulers, 0f),     // zombies
+                Base(StatId.MinionCarryCapacity, 3f),
+                Base(StatId.ZombieMoveSpeed, 2.6f),
+                Base(StatId.MinionLoggers, 0f),
+                Base(StatId.LoggerChopSpeed, 0.5f),
+                Base(StatId.LoggerMoveSpeed, 3f),
+                Base(StatId.MinionMiners, 0f),
+                Base(StatId.MinerSwingSpeed, 0.5f),
+                Base(StatId.MinerMoveSpeed, 3f),
             };
             var all = new System.Collections.Generic.List<UpgradeDef>();
-            foreach (var chain in new[] { plots, tier, tool, sack, shovel, boots, diggers, haulers, boneApp, pull, night }) all.AddRange(chain);
+            foreach (var chain in new[] { plots, tier, tool, sack, shovel, boots, axeTool, pickTool, edge, temper,
+                         interns, internWalk, internSwing, diggers, diggerWalk, diggerSwing, zombies, zombieWalk, zombieBack,
+                         loggers, loggerWalk, loggerSwing, miners, minerWalk, minerSwing, boneApp, pull, night })
+                all.AddRange(chain);
+            // Skeleton haulers became zombies (2026-11-18): their old node assets go.
+            foreach (var guid in AssetDatabase.FindAssets("Upgrade_SkeletonHauler t:UpgradeDef", new[] { $"{DataRoot}/Upgrades" }))
+                AssetDatabase.DeleteAsset(AssetDatabase.GUIDToAssetPath(guid));
             all.AddRange(DistrictBranch(plots[0]));
             config.upgrades = all.ToArray();
             config.graveTypes = new[] { shallow, plain, family };
@@ -424,6 +515,16 @@ namespace GraveyardShift.EditorTools
         }
 
         static string Roman(int n) => n switch { 1 => "I", 2 => "II", 3 => "III", 4 => "IV", 5 => "V", 6 => "VI", 7 => "VII", 8 => "VIII", _ => n.ToString() };
+
+        /// <summary>A chain running straight up the tree (toward -y) from (<paramref name="x"/>, <paramref name="y"/>).</summary>
+        static void Column(UpgradeDef[] chain, float x, float y)
+        {
+            for (int k = 0; k < chain.Length; k++)
+            {
+                chain[k].treePosition = new Vector2(x, y - ChainStep * k);
+                EditorUtility.SetDirty(chain[k]);
+            }
+        }
 
         static void PlaceChain(UpgradeDef[] chain, float degrees, float radius)
         {
@@ -674,6 +775,8 @@ namespace GraveyardShift.EditorTools
             // Loaded after NewScene: handles from before it get unloaded.
             var minionPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Prefabs/Game/PF_Minion.prefab");
             if (minionPrefab != null) SetRef(minions, "prefab", minionPrefab.GetComponent<MinionBrain>());
+            var zombiePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MinionSetup.ZombiePath);
+            if (zombiePrefab != null) SetRef(minions, "zombiePrefab", zombiePrefab.GetComponent<MinionBrain>());
             var nightCtl = systems.AddComponent<NightController>();
             SetRef(nightCtl, "generator", generator);
             SetRef(nightCtl, "minions", minions);

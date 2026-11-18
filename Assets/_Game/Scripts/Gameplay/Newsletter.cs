@@ -8,7 +8,7 @@ namespace GraveyardShift.Gameplay
     public struct NewsletterContext
     {
         public NightReport Report;
-        public int Minions;            // skeletons on staff tonight
+        public int Minions;            // minions on staff tonight (skeletons and zombies)
         public int MinionsLastNight;   // to welcome new hires
         public int TreesFelled;        // tonight
         public ResourceSet Holding;    // what you hold after the shift

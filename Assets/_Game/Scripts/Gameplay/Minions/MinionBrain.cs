@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Core.Stats;
 using UnityEngine;
@@ -5,39 +6,45 @@ using UnityEngine.AI;
 
 namespace GraveyardShift.Gameplay.Minions
 {
-    public enum MinionRole
-    {
-        Digger = 0,
-        Hauler = 1,
-    }
-
     /// <summary>
-    /// Tiny state machine: FindWork → MoveToGrave → Dig → (collect) → MoveToPortal.
-    /// Haulers skip digging and only ferry loose loot. Claims stop minions dogpiling one target.
+    /// Tiny state machine: FindWork → MoveToTarget → Work → FindWork, plus MoveToLoot / MoveToPortal for the
+    /// ones that carry. What a minion works on and whether it carries comes from <see cref="MinionJobs"/>:
+    /// interns do everything (graves, trees, ore, hauling), diggers / loggers / miners only their own job and
+    /// leave the loot lying, zombies only haul. Claims stop minions dogpiling one target.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent), typeof(CarryStack))]
     public sealed class MinionBrain : MonoBehaviour
     {
-        enum State { FindWork, MoveToGrave, Dig, MoveToLoot, MoveToPortal, Idle }
+        enum State { FindWork, MoveToTarget, Work, MoveToLoot, MoveToPortal, Idle }
 
         [SerializeField] MinionRole role;
+        [Tooltip("How close (flat) to a grave's pivot, or to the edge of a tree or rock, to work it.")]
         [SerializeField] float digReach = 1.7f;
         [SerializeField] float idleRecheck = 0.5f;
+        [Tooltip("Give up on a target it can't get any closer to after this long, and leave it alone for a while.")]
+        [SerializeField] float stuckSeconds = 2.5f;
+        [SerializeField] float ignoreSeconds = 20f;
 
         NavMeshAgent _agent;
         CarryStack _carry;
         Transform _portal;
         State _state;
-        Grave _grave;
+        IWorkTarget _target;
         LootPickup _loot;
-        float _idleTimer;
-        float _holdTimer;
+        float _idleTimer, _holdTimer, _stuckTimer;
+        readonly Dictionary<object, float> _ignore = new();
+        readonly List<object> _expired = new();
 
         public MinionRole Role => role;
-        /// <summary>True while standing at a grave digging (drives the dig animation).</summary>
-        public bool IsDigging => _state == State.Dig;
-        /// <summary>The grave being dug, or null.</summary>
-        public Grave DigTarget => _state == State.Dig ? _grave : null;
+        /// <summary>True while standing at something working it (drives the work animation).</summary>
+        public bool IsWorking => _state == State.Work;
+        /// <summary>Kept for older callers: working a grave.</summary>
+        public bool IsDigging => IsWorking && _target != null && _target.Kind == WorkKind.Grave;
+        /// <summary>What it is working, or null.</summary>
+        public IWorkTarget WorkTarget => _state == State.Work ? _target : null;
+        /// <summary>What it last went to work on (an intern shows the tool for it).</summary>
+        public WorkKind? Job { get; private set; }
+        public bool Carries => MinionJobs.Carries(role);
 
         /// <summary>Stand still for a while before working (e.g. while climbing out of the ground).</summary>
         public void HoldFor(float seconds) => _holdTimer = Mathf.Max(_holdTimer, seconds);
@@ -52,9 +59,9 @@ namespace GraveyardShift.Gameplay.Minions
         {
             role = minionRole;
             _portal = portal;
-            _carry.SetFixedCapacity(stats.GetInt(StatId.MinionCarryCapacity));
-            _carry.AutoCollect = true;
-            _agent.speed = stats.Get(StatId.MinionMoveSpeed);
+            _carry.SetFixedCapacity(Mathf.Max(1, MinionJobs.Capacity(role, stats)));
+            _carry.AutoCollect = Carries;
+            _agent.speed = stats.Get(MinionJobs.MoveStat(role));
             _state = State.FindWork;
         }
 
@@ -72,8 +79,8 @@ namespace GraveyardShift.Gameplay.Minions
             switch (_state)
             {
                 case State.FindWork: FindWork(); break;
-                case State.MoveToGrave: TickMoveToGrave(); break;
-                case State.Dig: TickDig(s); break;
+                case State.MoveToTarget: TickMoveToTarget(); break;
+                case State.Work: TickWork(s); break;
                 case State.MoveToLoot: TickMoveToLoot(); break;
                 case State.MoveToPortal: TickMoveToPortal(); break;
                 case State.Idle:
@@ -83,69 +90,90 @@ namespace GraveyardShift.Gameplay.Minions
             }
         }
 
-        // Overtime: no graves left, but haulers and diggers alike still ferry loose loot to the portal.
+        // Overtime: no graves or nodes left, but the carriers still ferry loose loot to the portal.
         static bool IsWorkPhase(NightPhase p) => p == NightPhase.Running || p == NightPhase.Overtime;
 
         void FindWork()
         {
             ReleaseClaims();
+            ForgetOldIgnores();
 
-            if (_carry.IsFull) { GoToPortal(); return; }
+            if (Carries && _carry.IsFull) { GoToPortal(); return; }
 
-            if (role == MinionRole.Digger)
+            if (MinionJobs.WorksAnything(role))
             {
-                _grave = NearestFreeGrave();
-                if (_grave != null)
+                _target = NearestFreeTarget();
+                if (_target != null)
                 {
-                    _grave.ClaimedBy = this;
-                    _agent.SetDestination(_grave.transform.position);
-                    _state = State.MoveToGrave;
+                    Claim(_target, this);
+                    Job = _target.Kind;
+                    _agent.SetDestination(_target.transform.position);
+                    _stuckTimer = 0f;
+                    _state = State.MoveToTarget;
                     return;
                 }
             }
 
-            _loot = NearestFreeLoot();
-            if (_loot != null)
+            if (Carries)
             {
-                _loot.ClaimedBy = _carry;
-                _agent.SetDestination(_loot.transform.position);
-                _state = State.MoveToLoot;
-                return;
+                _loot = NearestFreeLoot();
+                if (_loot != null)
+                {
+                    _loot.ClaimedBy = _carry;
+                    _agent.SetDestination(_loot.transform.position);
+                    _stuckTimer = 0f;
+                    _state = State.MoveToLoot;
+                    return;
+                }
+                if (_carry.Count > 0) { GoToPortal(); return; }
             }
-
-            if (_carry.Count > 0) { GoToPortal(); return; }
 
             _state = State.Idle;
             _idleTimer = idleRecheck;
         }
 
-        void TickMoveToGrave()
+        void TickMoveToTarget()
         {
-            // Auto-collect can fill us up en route; deposit first rather than dig loot we can't carry.
-            if (_grave == null || !_grave.IsDiggable || _carry.IsFull) { _state = State.FindWork; return; }
-            if (FlatDistance(_grave.transform.position) <= digReach)
+            // Auto-collect can fill a carrier up en route; deposit first rather than free loot it can't carry.
+            if (!Alive(_target) || !_target.IsWorkable || (Carries && _carry.IsFull)) { _state = State.FindWork; return; }
+            float reach = ReachOf(_target);
+            if (FlatDistance(_target.transform.position) <= reach)
             {
                 _agent.ResetPath();
-                _state = State.Dig;
+                _state = State.Work;
+                return;
             }
+            // A tree in a thicket or a rock against a wall may be out of reach: give up on it for a while.
+            if (!_agent.pathPending && (_agent.velocity.sqrMagnitude < 0.01f || _agent.pathStatus != NavMeshPathStatus.PathComplete))
+            {
+                _stuckTimer += Time.deltaTime;
+                if (_stuckTimer >= stuckSeconds) GiveUp(_target);
+            }
+            else _stuckTimer = 0f;
         }
 
-        void TickDig(GameSession s)
+        void TickWork(GameSession s)
         {
-            if (_grave == null || !_grave.IsDiggable) { _state = State.FindWork; return; }
-            var to = _grave.transform.position - transform.position;
+            if (!Alive(_target) || !_target.IsWorkable) { _state = State.FindWork; return; }
+            var to = _target.transform.position - transform.position;
             to.y = 0f;
             if (to.sqrMagnitude > 0.001f)
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to), Time.deltaTime * 8f);
-            if (_grave.ApplyDig(Time.deltaTime, s.Stats.Get(StatId.MinionDigSpeed)))
-                _state = State.FindWork; // loot pops out; next FindWork grabs it
+            if (_target.ApplyWork(Time.deltaTime, s.Stats.Get(MinionJobs.WorkStat(role))))
+                _state = State.FindWork; // the loot pops out; carriers grab it on their next FindWork
         }
 
         void TickMoveToLoot()
         {
             // CarryStack auto-collects on arrival; the pickup then stops being collectable.
             if (_loot == null || !_loot.IsCollectable) { _state = State.FindWork; return; }
-            if (!_agent.pathPending && _agent.remainingDistance < 0.3f) _state = State.FindWork;
+            if (!_agent.pathPending && _agent.remainingDistance < 0.3f) { _state = State.FindWork; return; }
+            if (!_agent.pathPending && _agent.velocity.sqrMagnitude < 0.01f)
+            {
+                _stuckTimer += Time.deltaTime;
+                if (_stuckTimer >= stuckSeconds) GiveUp(_loot);
+            }
+            else _stuckTimer = 0f;
         }
 
         void TickMoveToPortal()
@@ -160,19 +188,57 @@ namespace GraveyardShift.Gameplay.Minions
             _state = State.MoveToPortal;
         }
 
-        Grave NearestFreeGrave()
+        void GiveUp(object thing)
         {
-            Grave best = null;
+            _ignore[thing] = Time.time + ignoreSeconds;
+            _state = State.FindWork;
+        }
+
+        void ForgetOldIgnores()
+        {
+            if (_ignore.Count == 0) return;
+            _expired.Clear();
+            foreach (var kv in _ignore) if (kv.Value <= Time.time) _expired.Add(kv.Key);
+            foreach (var k in _expired) _ignore.Remove(k);
+        }
+
+        float ReachOf(IWorkTarget t) => t is Breakable b ? digReach * 0.6f + b.Radius : digReach;
+
+        IWorkTarget NearestFreeTarget()
+        {
+            IWorkTarget best = null;
             float bestD = float.MaxValue;
-            var all = Grave.All;
-            for (int i = 0; i < all.Count; i++)
+            if (MinionJobs.Works(role, WorkKind.Grave))
             {
-                var g = all[i];
-                if (!g.IsDiggable || (g.ClaimedBy != null && !ReferenceEquals(g.ClaimedBy, this))) continue;
-                float d = FlatDistance(g.transform.position);
-                if (d < bestD) { bestD = d; best = g; }
+                var all = Grave.All;
+                for (int i = 0; i < all.Count; i++)
+                {
+                    var g = all[i];
+                    if (!g.IsDiggable || !Free(g.ClaimedBy) || _ignore.ContainsKey(g)) continue;
+                    float d = FlatDistance(g.transform.position);
+                    if (d < bestD) { bestD = d; best = g; }
+                }
+            }
+            var nodes = WorkRegistry.Breakables;
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                var b = nodes[i];
+                if (b == null || !b.IsWorkable || !MinionJobs.Works(role, b.Kind) || !Free(b.ClaimedBy) || _ignore.ContainsKey(b)) continue;
+                float d = FlatDistance(b.transform.position);
+                if (d < bestD) { bestD = d; best = b; }
             }
             return best;
+        }
+
+        // Graves are destroyed when the night ends; an interface reference doesn't see Unity's fake null.
+        static bool Alive(IWorkTarget t) => t is Object o ? o != null : t != null;
+
+        bool Free(object claimedBy) => claimedBy == null || ReferenceEquals(claimedBy, this) || (claimedBy is Object o && o == null);
+
+        static void Claim(IWorkTarget t, object by)
+        {
+            if (t is Grave g) g.ClaimedBy = by;
+            else if (t is Breakable b) b.ClaimedBy = by;
         }
 
         LootPickup NearestFreeLoot()
@@ -184,7 +250,7 @@ namespace GraveyardShift.Gameplay.Minions
             {
                 var p = all[i];
                 if (!p.IsCollectable || (p.ClaimedBy != null && !ReferenceEquals(p.ClaimedBy, _carry))) continue;
-                if (!_carry.CanFit(p)) continue; // a corpse won't go on a half-full head
+                if (_ignore.ContainsKey(p) || !_carry.CanFit(p)) continue; // a corpse won't go on a half-full head
                 float d = FlatDistance(p.transform.position);
                 if (d < bestD) { bestD = d; best = p; }
             }
@@ -193,9 +259,10 @@ namespace GraveyardShift.Gameplay.Minions
 
         void ReleaseClaims()
         {
-            if (_grave != null && ReferenceEquals(_grave.ClaimedBy, this)) _grave.ClaimedBy = null;
+            if (_target is Grave g && g != null && ReferenceEquals(g.ClaimedBy, this)) g.ClaimedBy = null;
+            if (_target is Breakable b && b != null && ReferenceEquals(b.ClaimedBy, this)) b.ClaimedBy = null;
             if (_loot != null && ReferenceEquals(_loot.ClaimedBy, _carry)) _loot.ClaimedBy = null;
-            _grave = null;
+            _target = null;
             _loot = null;
         }
 

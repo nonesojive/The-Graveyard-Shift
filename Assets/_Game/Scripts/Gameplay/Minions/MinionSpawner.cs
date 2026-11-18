@@ -6,12 +6,17 @@ using UnityEngine.AI;
 
 namespace GraveyardShift.Gameplay.Minions
 {
-    /// <summary>Spawns MinionDiggers + MinionHaulers around the portal after the NavMesh is baked.</summary>
+    /// <summary>
+    /// Spawns every minion the stats call for (interns, diggers, zombie haulers, loggers, miners) around the
+    /// portal after the NavMesh is baked. Skeletons use <see cref="prefab"/>, zombies <see cref="zombiePrefab"/>.
+    /// </summary>
     public sealed class MinionSpawner : MonoBehaviour
     {
         [SerializeField] Transform portal;
-        [Tooltip("Optional prefab with MinionBrain. If empty, greybox capsules are built.")]
+        [Tooltip("Skeleton prefab with MinionBrain (interns, diggers, loggers, miners). If empty, greybox capsules are built.")]
         [SerializeField] MinionBrain prefab;
+        [Tooltip("Zombie prefab with MinionBrain (haulers). Falls back to the skeleton prefab.")]
+        [SerializeField] MinionBrain zombiePrefab;
         [SerializeField] float spawnRadius = 3.5f;
 
         readonly List<MinionBrain> _active = new();
@@ -23,10 +28,8 @@ namespace GraveyardShift.Gameplay.Minions
             DespawnAll();
             var s = GameSession.Current;
             if (s == null) return;
-            int diggers = s.Stats.GetInt(StatId.MinionDiggers);
-            int haulers = s.Stats.GetInt(StatId.MinionHaulers);
-            for (int i = 0; i < diggers; i++) Spawn(MinionRole.Digger, rng, s.Stats);
-            for (int i = 0; i < haulers; i++) Spawn(MinionRole.Hauler, rng, s.Stats);
+            foreach (var role in MinionJobs.All)
+                for (int i = 0, n = s.Stats.GetInt(MinionJobs.CountStat(role)); i < n; i++) Spawn(role, rng, s.Stats);
         }
 
         public void DespawnAll()
@@ -47,20 +50,29 @@ namespace GraveyardShift.Gameplay.Minions
                 return;
             }
 
-            MinionBrain brain = prefab != null
-                ? Instantiate(prefab, hit.position, Quaternion.identity, transform)
+            var source = role == MinionRole.Hauler && zombiePrefab != null ? zombiePrefab : prefab;
+            MinionBrain brain = source != null
+                ? Instantiate(source, hit.position, Quaternion.identity, transform)
                 : BuildGreybox(role, hit.position);
+            brain.name = MinionJobs.Title(role);
             brain.Init(role, portal, stats);
             _active.Add(brain);
         }
 
         MinionBrain BuildGreybox(MinionRole role, Vector3 position)
         {
-            var go = new GameObject(role == MinionRole.Digger ? "Skeleton_Digger" : "Skeleton_Hauler");
+            var go = new GameObject(MinionJobs.Title(role));
             go.transform.SetParent(transform, false);
             go.transform.position = position;
 
-            var color = role == MinionRole.Digger ? new Color(0.93f, 0.9f, 0.8f) : new Color(0.7f, 0.95f, 0.75f);
+            var color = role switch
+            {
+                MinionRole.Hauler => new Color(0.55f, 0.75f, 0.5f),
+                MinionRole.Intern => new Color(0.95f, 0.85f, 0.6f),
+                MinionRole.Logger => new Color(0.8f, 0.65f, 0.5f),
+                MinionRole.Miner => new Color(0.7f, 0.72f, 0.8f),
+                _ => new Color(0.93f, 0.9f, 0.8f),
+            };
             Greybox.Primitive(PrimitiveType.Capsule, go.transform, new Vector3(0f, 0.6f, 0f), new Vector3(0.5f, 0.6f, 0.5f), color, false, "Body");
             Greybox.Primitive(PrimitiveType.Sphere, go.transform, new Vector3(0f, 1.35f, 0f), Vector3.one * 0.4f, color, false, "Head");
 

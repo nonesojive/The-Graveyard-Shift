@@ -14,9 +14,11 @@ namespace GraveyardShift.Gameplay.Progression
     /// wallet, grave roller) and a simple model of how fast people dig and haul, then a greedy shopper spends
     /// everything each day. Used by the balance test and the "Run Progression Sim" menu.
     ///
-    /// The worker model (per night): each worker (the player, then any digger skeletons) takes the next
-    /// nearest grave, walks to it, digs it (digTime / dig speed), picks up what comes out, and walks to the
-    /// portal and back whenever their stack is full. Graves are nearest-first, so later graves are further
+    /// The worker model (per night): each worker (the player, then any skeleton interns and diggers) takes the
+    /// next nearest grave, walks to it, digs it (digTime / dig speed), picks up what comes out, and walks to the
+    /// portal and back whenever their stack is full. Diggers never carry (zombies or the player haul their loot,
+    /// in overtime at worst), and an intern makes no trips while there is a zombie for it. Loggers, miners,
+    /// and the swing / walk boosts other than the intern's and digger's, are not modelled. Graves are nearest-first, so later graves are further
     /// from the portal. The player also punches apart the wooden cross on each grave they dig. Dead trees are
     /// not modelled (a bonus a real player can take). Only the night timer limits work; loot already dug is
     /// all hauled in overtime.
@@ -94,7 +96,7 @@ namespace GraveyardShift.Gameplay.Progression
             public float time, digSpeed, moveSpeed;
             public int capacity, used, count;
             public float stackDistance; // furthest grave in the current stack (trip length back to the portal)
-            public bool freeTrips;      // a hauler skeleton ferries this digger's loot
+            public bool freeTrips;      // someone else carries this worker's loot (diggers always; interns with a zombie)
         }
 
         int PlayNight(RunRng rng, GraveLootRoller roller)
@@ -129,13 +131,21 @@ namespace GraveyardShift.Gameplay.Progression
             {
                 new() { digSpeed = Stats.Get(StatId.DigSpeed), moveSpeed = Stats.Get(StatId.MoveSpeed), capacity = Math.Max(1, Stats.GetInt(StatId.CarryCapacity)) },
             };
-            int diggers = Stats.GetInt(StatId.MinionDiggers), haulers = Stats.GetInt(StatId.MinionHaulers);
+            int interns = Stats.GetInt(StatId.MinionInterns), diggers = Stats.GetInt(StatId.MinionDiggers);
+            int zombies = Stats.GetInt(StatId.MinionHaulers);
+            for (int i = 0; i < interns; i++)
+                workers.Add(new Worker
+                {
+                    time = _settings.minionWakeSeconds,
+                    digSpeed = Stats.Get(StatId.InternWorkSpeed), moveSpeed = Stats.Get(StatId.InternMoveSpeed),
+                    capacity = Math.Max(1, Stats.GetInt(StatId.InternCarryCapacity)), freeTrips = i < zombies,
+                });
             for (int i = 0; i < diggers; i++)
                 workers.Add(new Worker
                 {
                     time = _settings.minionWakeSeconds,
                     digSpeed = Stats.Get(StatId.MinionDigSpeed), moveSpeed = Stats.Get(StatId.MinionMoveSpeed),
-                    capacity = Math.Max(1, Stats.GetInt(StatId.MinionCarryCapacity)), freeTrips = i < haulers,
+                    capacity = 1, freeTrips = true,
                 });
 
             var loot = new List<LootDef>();

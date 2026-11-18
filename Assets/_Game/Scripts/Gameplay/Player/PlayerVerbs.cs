@@ -7,7 +7,7 @@ namespace GraveyardShift.Gameplay.Player
     /// <summary>
     /// The player's action seam. Input, tests and debug tools all call these verbs; gameplay logic never
     /// reads input devices directly.
-    /// Equip: bare hands (always), the digging tool once bought (graves only), and later an axe (wood) and a
+    /// Equip: bare hands (always), and once bought the digging tool (graves only), the axe (wood) and the
     /// pickaxe (metal). Work: hold on the target under the crosshair with a tool that can work on it.
     /// </summary>
     public sealed class PlayerVerbs : MonoBehaviour
@@ -24,7 +24,7 @@ namespace GraveyardShift.Gameplay.Player
         /// <summary>True when the target needs a different tool than the one in hand.</summary>
         public bool WrongTool => Target != null && !ToolRules.CanWork(Equipped, Target.Kind);
 
-        int _lastToolTier;
+        int _lastToolTier, _lastAxeTier, _lastPickTier;
 
         static GameSession S => GameSession.Current;
 
@@ -36,9 +36,17 @@ namespace GraveyardShift.Gameplay.Player
         void Update()
         {
             // The first digging tool you buy goes straight into your hand.
-            int tier = S != null && S.Stats != null ? S.Stats.GetInt(StatId.ToolTier) : 0;
+            // So do the first axe and the first pickaxe.
+            var stats = S != null ? S.Stats : null;
+            int tier = stats != null ? stats.GetInt(StatId.ToolTier) : 0;
+            int axe = stats != null ? stats.GetInt(StatId.AxeTier) : 0;
+            int pick = stats != null ? stats.GetInt(StatId.PickTier) : 0;
             if (tier > 0 && _lastToolTier == 0 && Equipped == Equip.Hands) Equipped = Equip.Digger;
+            if (axe > 0 && _lastAxeTier == 0) Equipped = Equip.Axe;
+            if (pick > 0 && _lastPickTier == 0) Equipped = Equip.Pick;
             _lastToolTier = tier;
+            _lastAxeTier = axe;
+            _lastPickTier = pick;
             Target = FindTarget();
         }
 
@@ -48,7 +56,9 @@ namespace GraveyardShift.Gameplay.Player
         {
             Equip.Hands => true,
             Equip.Digger => S != null && S.Stats != null && S.Stats.GetInt(StatId.ToolTier) > 0,
-            _ => false, // axe and pickaxe aren't in the game yet
+            Equip.Axe => S != null && S.Stats != null && S.Stats.GetInt(StatId.AxeTier) > 0,
+            Equip.Pick => S != null && S.Stats != null && S.Stats.GetInt(StatId.PickTier) > 0,
+            _ => false,
         };
 
         public void Select(Equip tool)
@@ -88,6 +98,8 @@ namespace GraveyardShift.Gameplay.Player
         {
             Equip.Hands => stats.Get(StatId.HandSpeed),
             Equip.Digger => stats.Get(StatId.DigSpeed),
+            Equip.Axe => stats.Get(StatId.AxeSpeed),
+            Equip.Pick => stats.Get(StatId.PickSpeed),
             _ => 0f,
         };
 

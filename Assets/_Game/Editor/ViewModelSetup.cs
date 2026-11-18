@@ -55,6 +55,11 @@ namespace GraveyardShift.EditorTools
             tools[1] = Tool("PF_Tool_Garden_Spade", right, bladeTip: new Vector3(0.22f, -0.36f, 1.12f), grip: 0.15f, null, "GardenSpade", bladeAtTop: true);
             tools[2] = Tool("PF_Shovel", right, bladeTip: new Vector3(0.16f, -0.4f, 1.65f), grip: 0.9f, woodShovel, "WoodenShovel");
             tools[3] = Tool("PF_Shovel", right, bladeTip: new Vector3(0.16f, -0.4f, 1.65f), grip: 0.9f, null, "IronShovel");
+            // The axe and the pickaxe (2026-11-18), one model each for every tier: held by the end of the handle,
+            // head up and out front: the axe shows its blade side on, the pick is turned so its points run front to back.
+            var axe = Tool("PF_Goods_Axe", right, bladeTip: new Vector3(0.3f, 0.02f, 1.0f), grip: 0.1f, null, "Axe", bladeAtTop: true);
+            var pick = Tool("PF_Tool_Pickaxe", right, bladeTip: new Vector3(0.28f, 0.06f, 1.05f), grip: 0.1f, null, "Pickaxe", bladeAtTop: true);
+            if (pick != null) pick.transform.localRotation *= Quaternion.Euler(0f, 90f, 0f);
 
             var vm = pivot.gameObject.AddComponent<PlayerViewModel>();
             var so = new SerializedObject(vm);
@@ -63,6 +68,8 @@ namespace GraveyardShift.EditorTools
             var toolsProp = so.FindProperty("tools");
             toolsProp.arraySize = tools.Length;
             for (int i = 0; i < tools.Length; i++) toolsProp.GetArrayElementAtIndex(i).objectReferenceValue = tools[i];
+            so.FindProperty("axe").objectReferenceValue = axe;
+            so.FindProperty("pick").objectReferenceValue = pick;
             // Bare hands scoop (forward, down and curl); tools stab along their shaft.
             var motions = new (float rate, Vector3 offset, Vector3 tilt)[]
             {

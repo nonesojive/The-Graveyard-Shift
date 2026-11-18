@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_KeenInterns_3
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: Keen Interns III
+  description: +20% intern swing speed.
+  branch: 2
+  maxLevel: 1
+  costResource: 0
+  baseCost: 39
+  costGrowth: 1
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 243ad6ec77e60bb408c3ca4067b11545, type: 2}
+    minLevel: 1
+  treePosition: {x: 100, y: -485}
+  modifiersPerLevel:
+  - stat: 48
+    op: 1
+    valuePerLevel: 0.2
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

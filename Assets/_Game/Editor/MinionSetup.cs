@@ -11,10 +11,12 @@ using UnityEngine.Playables;
 namespace GraveyardShift.EditorTools
 {
     /// <summary>
-    /// Builds the skeleton minion from the AssetForge KayKit minion (PF_SkeletonMinion):
-    /// imports the KayKit "Tools" clips (Dig, Holding) as Humanoid, builds AC_Minion, and wraps the
-    /// forge prefab into Art/Prefabs/Game/PF_Minion with the agent, carry stack, brain and animator
-    /// driver. AC_Character (AssetForge's shared controller) is left alone.
+    /// Builds the minions: the skeleton (interns, diggers, loggers, miners) from the AssetForge KayKit minion
+    /// (PF_SkeletonMinion) holding a shovel, an axe and a pickaxe (MinionAnimator shows the one for its job),
+    /// and the zombie hauler from Asset Forge's zombie-basic (PF_ZombieBasic, Humanoid, so the same clips
+    /// play on it). Imports the KayKit "Tools" clips (Digging, Chopping, Pickaxing) as Humanoid, builds
+    /// AC_Minion, and wraps the forge prefabs into Art/Prefabs/Game/PF_Minion and PF_Zombie with the agent,
+    /// carry stack, brain and animator driver. AC_Character (AssetForge's shared controller) is left alone.
     /// </summary>
     public static class MinionSetup
     {
@@ -24,6 +26,11 @@ namespace GraveyardShift.EditorTools
         const string ControllerPath = AnimDir + "/AC_Minion.controller";
         const string ForgeMinion = "Assets/_Game/Art/Prefabs/PF_SkeletonMinion.prefab";
         const string PrefabPath = "Assets/_Game/Art/Prefabs/Game/PF_Minion.prefab";
+        const string ForgeZombie = "Assets/_Game/Art/Prefabs/PF_ZombieBasic.prefab";
+        public const string ZombiePath = "Assets/_Game/Art/Prefabs/Game/PF_Zombie.prefab";
+        // The axe and pick, upright beside the hand in the rest pose, gripped near the end of the handle.
+        const float AxeScale = 0.95f, PickScale = 0.8f;
+        static readonly Vector3 AxeGripOffset = new(0f, -0.1f, 0f), PickGripOffset = new(0f, -0.12f, 0f);
 
         // Where the carried stack sits in the rest pose: just above the top of the skull (minion is 1.2 m).
         public static readonly Vector3 StackAnchor = new(0f, 1.22f, 0f);
@@ -36,6 +43,7 @@ namespace GraveyardShift.EditorTools
         {
             ConfigureToolsImport();
             var controller = BuildController(out float awakenLength);
+            BuildZombie(controller, awakenLength);
             return BuildPrefab(controller, awakenLength);
         }
 
@@ -84,6 +92,8 @@ namespace GraveyardShift.EditorTools
             var run = Clip(MinionClips, "Running_A");
             var awaken = Clip(MinionClips, "Skeletons_Awaken_Floor");
             var dig = Clip(ToolsClips, "Digging");
+            var chop = Clip(ToolsClips, "Chopping");
+            var mine = Clip(ToolsClips, "Pickaxing");
             var hold = Clip(ToolsClips, "Holding_A");
             awakenLength = awaken.length;
 
@@ -91,6 +101,8 @@ namespace GraveyardShift.EditorTools
             var ac = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
             ac.AddParameter("Speed", AnimatorControllerParameterType.Float);
             ac.AddParameter("Digging", AnimatorControllerParameterType.Bool);
+            ac.AddParameter("Chopping", AnimatorControllerParameterType.Bool);
+            ac.AddParameter("Mining", AnimatorControllerParameterType.Bool);
             ac.AddParameter("Awaken", AnimatorControllerParameterType.Trigger);
 
             var sm = ac.layers[0].stateMachine;
@@ -103,14 +115,18 @@ namespace GraveyardShift.EditorTools
             tree.AddChild(run, 3.5f);
             sm.defaultState = loco;
 
-            var digState = sm.AddState("Dig");
-            digState.motion = dig;
-            var toDig = loco.AddTransition(digState);
-            toDig.hasExitTime = false; toDig.duration = 0.15f;
-            toDig.AddCondition(AnimatorConditionMode.If, 0f, "Digging");
-            var fromDig = digState.AddTransition(loco);
-            fromDig.hasExitTime = false; fromDig.duration = 0.2f;
-            fromDig.AddCondition(AnimatorConditionMode.IfNot, 0f, "Digging");
+            // One work state per job, each in and out of locomotion on its own bool.
+            foreach (var (state, clip, param) in new[] { ("Dig", dig, "Digging"), ("Chop", chop, "Chopping"), ("Mine", mine, "Mining") })
+            {
+                var work = sm.AddState(state);
+                work.motion = clip;
+                var to = loco.AddTransition(work);
+                to.hasExitTime = false; to.duration = 0.15f;
+                to.AddCondition(AnimatorConditionMode.If, 0f, param);
+                var from = work.AddTransition(loco);
+                from.hasExitTime = false; from.duration = 0.2f;
+                from.AddCondition(AnimatorConditionMode.IfNot, 0f, param);
+            }
 
             var awakenState = sm.AddState("Awaken");
             awakenState.motion = awaken;
@@ -188,6 +204,39 @@ namespace GraveyardShift.EditorTools
                 shovel.transform.SetParent(hand, true);
             }
 
+            // Loggers hold the KayKit axe, miners the pickaxe (an intern swaps between all three).
+            var axe = HeldTool(root, hand, "PF_Goods_Axe", "Axe", AxeScale, AxeGripOffset);
+            var pick = HeldTool(root, hand, "PF_Tool_Pickaxe", "Pickaxe", PickScale, PickGripOffset);
+
+            Wire(root, animator, anchor, awakenLength, shovel, axe, pick);
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            Object.DestroyImmediate(root);
+            Debug.Log($"[MinionSetup] Built {PrefabPath} (awaken {awakenLength:0.00}s).");
+            return prefab.GetComponent<MinionBrain>();
+        }
+
+        static GameObject HeldTool(GameObject root, Transform hand, string prefab, string name, float scale, Vector3 gripOffset)
+        {
+            var src = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Game/Art/Prefabs/{prefab}.prefab");
+            if (hand == null || src == null)
+            {
+                Debug.LogWarning($"[MinionSetup] no {prefab}: minions doing that job hold nothing.");
+                return null;
+            }
+            var tool = (GameObject)PrefabUtility.InstantiatePrefab(src, root.transform);
+            tool.name = name;
+            tool.transform.localScale = Vector3.one * scale;
+            tool.transform.position = hand.position + gripOffset;
+            tool.transform.rotation = Quaternion.Euler(0f, ShovelYaw, 0f);
+            tool.transform.SetParent(hand, true);
+            tool.SetActive(false);
+            return tool;
+        }
+
+        /// <summary>The agent, carry stack, brain and animator driver every minion has.</summary>
+        static void Wire(GameObject root, Animator animator, Transform anchor, float awakenLength,
+            GameObject shovel, GameObject axe, GameObject pick)
+        {
             var agent = root.AddComponent<NavMeshAgent>();
             agent.radius = 0.3f;
             agent.height = 1.2f;
@@ -206,13 +255,40 @@ namespace GraveyardShift.EditorTools
             var dso = new SerializedObject(drive);
             dso.FindProperty("animator").objectReferenceValue = animator;
             dso.FindProperty("digTool").objectReferenceValue = shovel;
+            dso.FindProperty("axeTool").objectReferenceValue = axe;
+            dso.FindProperty("pickTool").objectReferenceValue = pick;
             dso.FindProperty("awakenSeconds").floatValue = awakenLength * 0.95f;
             dso.ApplyModifiedPropertiesWithoutUndo();
+        }
 
-            var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+        /// <summary>
+        /// The zombie hauler (owner, 2026-11-18: zombies are the haulers): Asset Forge's zombie-basic on the same
+        /// controller (it is Humanoid, so the KayKit clips retarget), the stack riding on its head, no tools.
+        /// </summary>
+        static void BuildZombie(AnimatorController controller, float awakenLength)
+        {
+            var src = AssetDatabase.LoadAssetAtPath<GameObject>(ForgeZombie);
+            if (src == null) { Debug.LogWarning($"[MinionSetup] missing {ForgeZombie}: zombies fall back to skeletons."); return; }
+            var root = new GameObject("PF_Zombie");
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(src, root.transform);
+            model.name = "Model";
+            var animator = model.GetComponentInChildren<Animator>();
+            animator.runtimeAnimatorController = controller;
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+
+            float top = 1.25f;
+            foreach (var r in model.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, r.bounds.max.y);
+            var head = animator.GetBoneTransform(HumanBodyBones.Head);
+            var anchor = new GameObject("StackAnchor").transform;
+            anchor.SetParent(root.transform, false);
+            anchor.localPosition = new Vector3(0f, top - 0.02f, 0f);
+            if (head != null) anchor.SetParent(head, true);
+
+            Wire(root, animator, anchor, awakenLength, null, null, null);
+            PrefabUtility.SaveAsPrefabAsset(root, ZombiePath);
             Object.DestroyImmediate(root);
-            Debug.Log($"[MinionSetup] Built {PrefabPath} (awaken {awakenLength:0.00}s).");
-            return prefab.GetComponent<MinionBrain>();
+            Debug.Log($"[MinionSetup] Built {ZombiePath}.");
         }
 
         // ───────────────────────────── Review ─────────────────────────────

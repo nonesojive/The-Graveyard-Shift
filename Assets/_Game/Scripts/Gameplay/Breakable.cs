@@ -32,11 +32,35 @@ namespace GraveyardShift.Gameplay
         public bool IsWorkable => !Broken && work > 0f && drops != null && drops.Length > 0 && isActiveAndEnabled;
         public IReadOnlyList<LootDef> Drops => drops;
         public float Work => work;
+        /// <summary>The minion working this, so two don't pile onto one tree.</summary>
+        public object ClaimedBy { get; set; }
+        /// <summary>Roughly how far its colliders reach from its pivot (for minions standing next to it).</summary>
+        public float Radius { get; private set; } = 0.5f;
 
         Vector3 _scale;
         float _wobble, _breakT = -1f;
 
         void Awake() => _scale = transform.localScale;
+
+        void OnEnable()
+        {
+            if (!WorkRegistry.Breakables.Contains(this)) WorkRegistry.Breakables.Add(this);
+            float r = 0.3f;
+            foreach (var c in GetComponentsInChildren<Collider>())
+            {
+                if (!c.enabled) continue;
+                var e = c.bounds.extents;
+                var o = c.bounds.center - transform.position;
+                r = Mathf.Max(r, Mathf.Min(e.x, e.z) + new Vector2(o.x, o.z).magnitude);
+            }
+            Radius = r;
+        }
+
+        void OnDisable()
+        {
+            WorkRegistry.Breakables.Remove(this);
+            ClaimedBy = null;
+        }
 
         /// <summary>Set up from data (grave crosses read theirs from the GraveTypeDef).</summary>
         public void Configure(string displayName, WorkKind workKind, float seconds, params LootDef[] lootDrops)
@@ -47,6 +71,7 @@ namespace GraveyardShift.Gameplay
             drops = lootDrops ?? Array.Empty<LootDef>();
             Progress = 0f;
             Broken = false;
+            ClaimedBy = null;
         }
 
         public bool ApplyWork(float seconds, float speed)

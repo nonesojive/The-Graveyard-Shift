@@ -15,8 +15,8 @@ namespace GraveyardShift.Gameplay
     {
         Hands = 0,   // works on everything, slowly
         Digger = 1,  // garden spade / wooden shovel / iron shovel: graves only
-        Axe = 2,     // wood only (not in the game yet)
-        Pick = 3,    // metal only (not in the game yet)
+        Axe = 2,     // wood only (hatchet / woodsman's axe / iron axe, from AxeTier)
+        Pick = 3,    // metal only (old pick / iron pick / steel pick, from PickTier)
     }
 
     /// <summary>Anything the player can hold the work button on: graves and breakables.</summary>
@@ -29,6 +29,18 @@ namespace GraveyardShift.Gameplay
         Transform transform { get; }
         /// <returns>True on the call that finishes it.</returns>
         bool ApplyWork(float seconds, float speed);
+    }
+
+    /// <summary>
+    /// Every workable thing that isn't a grave (trees, crosses, ore veins), so minions can find work without
+    /// physics. Breakables add themselves while enabled.
+    /// </summary>
+    public static class WorkRegistry
+    {
+        public static readonly System.Collections.Generic.List<Breakable> Breakables = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => Breakables.Clear();
     }
 
     /// <summary>The owner's rule (2026-11-11): each tool works on one kind of thing; bare hands work on everything.</summary>

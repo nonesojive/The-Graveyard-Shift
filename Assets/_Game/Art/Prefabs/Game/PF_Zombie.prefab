@@ -1,0 +1,229 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &453153696772037798
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4967658716489418017}
+  m_Layer: 0
+  m_Name: StackAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4967658716489418017
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 453153696772037798}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.00018, y: 0.5200599, z: -0.018350005}
+  m_LocalScale: {x: 1, y: 1.0000001, z: 1.0000001}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5987136348132938622}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7723711535356857223
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1125651936428349346}
+  - component: {fileID: 667953904029248085}
+  - component: {fileID: 1217119843844023925}
+  - component: {fileID: 317106936439974095}
+  - component: {fileID: 3325094126736770434}
+  m_Layer: 0
+  m_Name: PF_Zombie
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1125651936428349346
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7723711535356857223}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8291815746140268952}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!195 &667953904029248085
+NavMeshAgent:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7723711535356857223}
+  m_Enabled: 1
+  m_AgentTypeID: 0
+  m_Radius: 0.3
+  m_Speed: 3.5
+  m_Acceleration: 20
+  avoidancePriority: 50
+  m_AngularSpeed: 540
+  m_StoppingDistance: 0.2
+  m_AutoTraverseOffMeshLink: 1
+  m_AutoBraking: 1
+  m_AutoRepath: 1
+  m_Height: 1.2
+  m_BaseOffset: 0
+  m_WalkableMask: 4294967295
+  m_ObstacleAvoidanceType: 4
+--- !u!114 &1217119843844023925
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7723711535356857223}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cf8bac0ae8d98a43b0c5c15b5aa3ddd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Gameplay.CarryStack
+  stackAnchor: {fileID: 4967658716489418017}
+  usePlayerCapacity: 1
+  fixedCapacity: 3
+  autoCollect: 1
+  collectRadius: 1.4
+  carriedScale: 0.8
+  swayFromMove: 2.5
+  swayFromTurn: 0.05
+  swayStiffness: 60
+  swayDamping: 7
+  maxSwayDegrees: 25
+--- !u!114 &317106936439974095
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7723711535356857223}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52c6004e1c114d340b3558dd090ce288, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Gameplay.Minions.MinionBrain
+  role: 0
+  digReach: 1.7
+  idleRecheck: 0.5
+  stuckSeconds: 2.5
+  ignoreSeconds: 20
+--- !u!114 &3325094126736770434
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7723711535356857223}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b3b51f9ad999fa4f8700feb6a7b609a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Gameplay.Minions.MinionAnimator
+  animator: {fileID: 2108533080382416305}
+  digTool: {fileID: 0}
+  axeTool: {fileID: 0}
+  pickTool: {fileID: 0}
+  awakenSeconds: 2.1850002
+  carryBlendSpeed: 6
+  faceTargetTurnSpeed: 540
+--- !u!1001 &2663928709658743531
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1125651936428349346}
+    m_Modifications:
+    - target: {fileID: 3424857830575692493, guid: 1d9b0cf6f9982fe4bb061e74abe009c1, type: 3}
+      propertyPath: m_Name
+      value: Model
+      objectReference: {fileID: 0}
+    - target: {fileID: 4159969972840707930, guid: 1d9b0cf6f9982fe4bb061e74abe009c1, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: a86a377fcc8807249baf240296d83d07, type: 2}
+    - target: {fileID: 6334980765415308147, guid: 1d9b0cf6f9982fe4bb061e74abe009c1, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6334980765415308147, guid: 1d9b0cf6f9982fe4bb061e74abe009c1, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6334980765415308147, guid: 1d9b0cf6f9982fe4bb061e74abe009c1, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6334980765415308147, guid: 1d9b0cf6f9982fe4bb061e74abe009c1, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6334980765415308147, guid: 1d9b0cf6f9982fe4bb061e74abe009c1, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6334980765415308147, guid: 1d9b0cf6f9982fe4bb061e74abe009c1, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6334980765415308147, guid: 1d9b0cf6f9982fe4bb061e74abe009c1, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6334980765415308147, guid: 1d9b0cf6f9982fe4bb061e74abe009c1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6334980765415308147, guid: 1d9b0cf6f9982fe4bb061e74abe009c1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6334980765415308147, guid: 1d9b0cf6f9982fe4bb061e74abe009c1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 8642048993052295573, guid: 1d9b0cf6f9982fe4bb061e74abe009c1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4967658716489418017}
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 1d9b0cf6f9982fe4bb061e74abe009c1, type: 3}
+--- !u!95 &2108533080382416305 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 4159969972840707930, guid: 1d9b0cf6f9982fe4bb061e74abe009c1, type: 3}
+  m_PrefabInstance: {fileID: 2663928709658743531}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &5987136348132938622 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8642048993052295573, guid: 1d9b0cf6f9982fe4bb061e74abe009c1, type: 3}
+  m_PrefabInstance: {fileID: 2663928709658743531}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8291815746140268952 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6334980765415308147, guid: 1d9b0cf6f9982fe4bb061e74abe009c1, type: 3}
+  m_PrefabInstance: {fileID: 2663928709658743531}
+  m_PrefabAsset: {fileID: 0}

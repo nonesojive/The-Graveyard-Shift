@@ -150,7 +150,8 @@ namespace GraveyardShift.Gameplay
 
             s.Clock.EndNight();
             LastReport = new NightReport(s.Clock.NightIndex, s.Wallet.EarnedThisNight, _gravesOpened, _itemsDeposited, lost);
-            int staff = s.Stats.GetInt(StatId.MinionDiggers) + s.Stats.GetInt(StatId.MinionHaulers);
+            int staff = 0;
+            foreach (var role in MinionJobs.All) staff += s.Stats.GetInt(MinionJobs.CountStat(role));
             LastIssue = NewsletterWriter.Write(new NewsletterContext
             {
                 Report = LastReport, Minions = staff, MinionsLastNight = _minionsLastNight,

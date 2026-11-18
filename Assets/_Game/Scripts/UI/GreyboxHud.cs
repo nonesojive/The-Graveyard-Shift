@@ -314,8 +314,8 @@ namespace GraveyardShift.UI
         {
             Equip.Hands => "Hands",
             Equip.Digger => s.Stats.GetInt(Core.Stats.StatId.ToolTier) switch { 1 => "Garden Spade", 2 => "Wooden Shovel", _ => "Iron Shovel" },
-            Equip.Axe => "Axe",
-            Equip.Pick => "Pickaxe",
+            Equip.Axe => s.Stats.GetInt(Core.Stats.StatId.AxeTier) switch { 1 => "Hatchet", 2 => "Woodsman's Axe", _ => "Iron Axe" },
+            Equip.Pick => s.Stats.GetInt(Core.Stats.StatId.PickTier) switch { 1 => "Old Pick", 2 => "Iron Pick", _ => "Steel Pick" },
             _ => tool.ToString(),
         };
 

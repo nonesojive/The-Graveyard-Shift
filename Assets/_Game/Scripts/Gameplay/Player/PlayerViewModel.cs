@@ -29,6 +29,12 @@ namespace GraveyardShift.Gameplay.Player
         [SerializeField] GameObject[] tools = new GameObject[0];
         [Tooltip("Dig stroke per ToolTier (same indexing). Hands scoop; tools stab.")]
         [SerializeField] DigMotion[] motions = new DigMotion[0];
+        [Tooltip("The axe (one model for every AxeTier) and its chop.")]
+        [SerializeField] GameObject axe;
+        [SerializeField] DigMotion chop = new() { rate = 2.4f, offset = new Vector3(-0.08f, -0.22f, 0.2f), tilt = new Vector3(55f, 0f, 0f) };
+        [Tooltip("The pickaxe (one model for every PickTier) and its swing.")]
+        [SerializeField] GameObject pick;
+        [SerializeField] DigMotion mine = new() { rate = 2.0f, offset = new Vector3(-0.06f, -0.24f, 0.24f), tilt = new Vector3(65f, 0f, 0f) };
         [Tooltip("Bare-hands punch, for breaking wood.")]
         [SerializeField] DigMotion punch = new() { rate = 3.4f, offset = new Vector3(-0.12f, 0.12f, 0.32f), tilt = new Vector3(-10f, 0f, 0f) };
 
@@ -78,11 +84,16 @@ namespace GraveyardShift.Gameplay.Player
 
             var s = GameSession.Current;
             // What's in hand: bare hands show tier 0; the digging tool shows the tier you own.
-            bool hands = verbs == null || verbs.Equipped == Equip.Hands;
+            var equipped = verbs != null ? verbs.Equipped : Equip.Hands;
+            bool hands = equipped == Equip.Hands;
             int owned = s != null && s.Stats != null ? s.Stats.GetInt(StatId.ToolTier) : 0;
-            ShowTier(hands ? 0 : owned);
+            ShowTier(equipped == Equip.Digger ? owned : 0);
+            if (axe != null && axe.activeSelf != (equipped == Equip.Axe)) axe.SetActive(equipped == Equip.Axe);
+            if (pick != null && pick.activeSelf != (equipped == Equip.Pick)) pick.SetActive(equipped == Equip.Pick);
 
             var m = motions.Length > 0 ? motions[Mathf.Clamp(_tier, 0, motions.Length - 1)] : default;
+            if (equipped == Equip.Axe) m = chop;
+            if (equipped == Equip.Pick) m = mine;
             if (hands && verbs != null && verbs.Target != null && verbs.Target.Kind != WorkKind.Grave) m = punch;
             bool digging = verbs != null && verbs.IsWorking;
             _stabBlend = Mathf.MoveTowards(_stabBlend, digging ? 1f : 0f, dt * 8f);

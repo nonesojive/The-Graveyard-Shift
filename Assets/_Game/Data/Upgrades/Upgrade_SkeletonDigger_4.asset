@@ -14,17 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
   displayName: Skeleton Digger IV
-  description: A skeleton that digs and hauls for you.
+  description: A skeleton that only digs graves. It leaves the loot for the zombies.
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 123
+  baseCost: 276
   costGrowth: 1
   levelNames: []
   prerequisites:
   - upgrade: {fileID: 11400000, guid: b3d75da9656aad245835cd9f715378ed, type: 2}
     minLevel: 1
-  treePosition: {x: 0, y: -485}
+  treePosition: {x: -570, y: -935}
   modifiersPerLevel:
   - stat: 40
     op: 0

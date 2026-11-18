@@ -52,7 +52,7 @@ namespace GraveyardShift.Tests
             {
                 if (u == null) continue;
                 if (u.name == "Upgrade_DiggingTool") tool = u;
-                if (u.name == "Upgrade_SkeletonDigger") digger = u;
+                if (u.name == "Upgrade_SkeletonIntern") digger = u; // the first helper (owner, 2026-11-18)
             }
             Assert.IsNotNull(tool);
             Assert.IsNotNull(digger);
