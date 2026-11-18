@@ -27,7 +27,7 @@ namespace GraveyardShift.EditorTools
         /// Where the lantern floats (owner, 2026-11-18: in the top left of the screen, held up by necro magic).
         /// The player's realtime light sits just behind it.
         /// </summary>
-        public static readonly Vector3 LanternFloat = new(-0.62f, 0.3f, 1.0f);
+        public static readonly Vector3 LanternFloat = new(-0.74f, 0.33f, 1.0f); // critic pass 6: up in the corner, bigger
 
         /// <summary>Where the stack of loot rides: centre, between the hands.</summary>
         public static readonly Vector3 StackAnchor = new(0.02f, -0.6f, 1.05f);
@@ -45,12 +45,12 @@ namespace GraveyardShift.EditorTools
             var lantern = Place("PF_Hand_Lantern", left, "Lantern");
             if (lantern != null)
             {
-                const float s = 0.42f;
+                const float s = 0.9f;
                 float h = ModelHeight(lantern) * s;
                 lantern.transform.localScale = Vector3.one * s;
                 lantern.transform.localPosition = new Vector3(0f, -h * 0.5f, 0f);
                 lantern.transform.localRotation = Quaternion.Euler(0f, 25f, 0f);
-                NecroVfx.LanternWisps(left, Mathf.Max(0.09f, h * 0.55f));
+                NecroVfx.LanternWisps(left, Mathf.Max(0.09f, h * 0.5f));
             }
 
             // One tool per tier. Blade tips low in front, shafts up through the right glove.

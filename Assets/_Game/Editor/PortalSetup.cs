@@ -83,7 +83,24 @@ namespace GraveyardShift.EditorTools
             var dc = d.AddComponent<BoxCollider>();
             dc.center = d.transform.InverseTransformPoint(db.center);
             dc.size = new Vector3(db.size.x / DaisScale.x, db.size.y / DaisScale.y, db.size.z / DaisScale.z);
-            Glow(d, "PortalBase", 1.8f);
+            // No glow on the slab: its painted greens read as three flat tiles (critic, 2026-11-18); the
+            // round rune NecroVfx lays on top is the dais's glow now. The slab is darkened so the rune has contrast.
+            foreach (var r in d.GetComponentsInChildren<Renderer>())
+            {
+                if (r.sharedMaterial == null) continue;
+                const string darkPath = "Assets/_Game/Art/Materials/Portal/M_PortalBase_Dark.mat";
+                var dark = AssetDatabase.LoadAssetAtPath<Material>(darkPath);
+                if (dark == null)
+                {
+                    dark = new Material(r.sharedMaterial);
+                    AssetDatabase.CreateAsset(dark, darkPath);
+                }
+                else if (dark != r.sharedMaterial) dark.CopyPropertiesFromMaterial(r.sharedMaterial);
+                dark.SetColor("_BaseColor", new Color(0.5f, 0.52f, 0.68f));
+                dark.SetColor("_EmissionColor", Color.black);
+                EditorUtility.SetDirty(dark);
+                r.sharedMaterial = dark;
+            }
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);

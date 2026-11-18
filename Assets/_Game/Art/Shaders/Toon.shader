@@ -10,6 +10,9 @@ Shader "GraveyardShift/Toon"
         _EmissionMap ("Palette (Emission)", 2D) = "black" {}
         [HDR] _EmissionColor ("Emission Strength", Color) = (2,2,2,1)
         _ShadowTint ("Shadow Tint", Color) = (0.45,0.4,0.65,1)
+        // The least light anything gets, as a fraction of the shadow tint (critic, 2026-11-18: props outside a
+        // light pool went pure black). Silhouettes stay readable at night.
+        _ShadowFloor ("Shadow Floor", Range(0,1.5)) = 0.62
         _Bands ("Light Bands", Range(1,5)) = 2
         _BandSoftness ("Band Softness", Range(0.001,0.3)) = 0.04
         _RimColor ("Rim Color", Color) = (0.55,0.6,1,1)
@@ -49,7 +52,7 @@ Shader "GraveyardShift/Toon"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor, _EmissionColor, _ShadowTint, _RimColor, _OutlineColor;
-            half _Bands, _BandSoftness, _RimPower, _RimStrength, _OutlineWidth;
+            half _Bands, _BandSoftness, _RimPower, _RimStrength, _OutlineWidth, _ShadowFloor;
             half4 _GrassDark, _GrassMid, _GrassLight, _Dirt, _DirtDark, _PathColor;
             float4 _GroundMapRect;
             half _PatchScale, _DirtAmount, _GroundMode, _OuterDarken;
@@ -107,21 +110,33 @@ Shader "GraveyardShift/Toon"
                 float mid = Fbm(xz * _PatchScale * 4.0 + 13.0);
                 float fine = ValueNoise(xz * 3.1);
                 float g = big * 0.6 + mid * 0.4;
-                half3 grass = g < 0.42 ? _GrassDark.rgb : (g < 0.6 ? _GrassMid.rgb : _GrassLight.rgb);
+                half3 grass = lerp(_GrassDark.rgb, _GrassMid.rgb, smoothstep(0.38, 0.46, g));
+                grass = lerp(grass, _GrassLight.rgb, smoothstep(0.56, 0.64, g));
                 grass = lerp(grass, _GrassDark.rgb * 0.82, step(0.8, fine) * 0.75);
                 half3 dirtCol = lerp(_DirtDark.rgb, _Dirt.rgb, step(0.5, mid));
-                float dirt = step(_DirtAmount, big + (mid - 0.5) * 0.3);
+                float dv = big + (mid - 0.5) * 0.3;
+                // Two steps, not one: a ragged in-between band softens the patch edges (no camouflage blobs).
+                float edge = ValueNoise(xz * 2.3 + 9.0);
+                float dirt = smoothstep(_DirtAmount - 0.03 - 0.03 * edge, _DirtAmount + 0.04, dv);
                 half3 col = lerp(grass, dirtCol, dirt);
+                // Fine breakup at half-metre scale: pebbles and dark clods on bare ground, light flecks in grass.
+                float peb = ValueNoise(xz * 6.5 + 21.0);
+                float clod = step(0.8, peb);
+                float fleck = step(0.86, ValueNoise(xz * 9.7 + 3.0));
 
                 float2 muv = (xz - _GroundMapRect.xy) / _GroundMapRect.zw;
                 half4 m = SAMPLE_TEXTURE2D(_GroundMap, sampler_GroundMap, muv);
                 m *= (all(muv >= 0) && all(muv <= 1)) ? 1.0 : 0.0;
                 float wobble = (mid - 0.5) * 0.45;
-                float path = step(0.5, m.r + wobble);
-                float worn = step(0.5, m.g + wobble * 1.3);
+                float path = smoothstep(0.44, 0.56, m.r + wobble);
+                float worn = smoothstep(0.42, 0.58, m.g + wobble * 1.3);
                 float bare = step(0.8, m.g + wobble * 0.5);                 // turned earth close round the graves
                 half3 wornCol = lerp(lerp(grass, dirtCol, 0.6), dirtCol * 0.85, bare);
                 col = lerp(col, wornCol, worn * (1.0 - path));
+                float earth = saturate(dirt + worn);
+                col *= lerp(1.0, 0.62, clod * earth);                        // clods on earth
+                col = lerp(col, col * 1.36, fleck * (1.0 - earth) * 0.85);   // dry blades in grass
+                col = lerp(col, col * 1.42, step(0.93, peb) * earth);       // pale pebbles
                 half3 pathCol = lerp(_PathColor.rgb, _PathColor.rgb * 0.74, step(0.72, fine));
                 pathCol = lerp(pathCol, _PathColor.rgb * 1.25, step(0.9, ValueNoise(xz * 7.3 + 5.0)));
                 col = lerp(col, pathCol, path);
@@ -180,6 +195,7 @@ Shader "GraveyardShift/Toon"
                 half3 emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, i.uv).rgb * _EmissionColor.rgb;
 
                 half3 light = SampleSH(n) * lerp(_ShadowTint.rgb, 1.0, 0.5);
+                half3 floorLight = _ShadowTint.rgb * _ShadowFloor;
 
                 float4 shadowCoord = TransformWorldToShadowCoord(i.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
@@ -203,6 +219,8 @@ Shader "GraveyardShift/Toon"
                     light += ToonLight(l, n);
                 LIGHT_LOOP_END
                 #endif
+
+                light = max(light, floorLight);
 
                 half3 v = normalize(GetWorldSpaceViewDir(i.positionWS));
                 half rim = pow(1.0 - saturate(dot(n, v)), _RimPower) * _RimStrength;

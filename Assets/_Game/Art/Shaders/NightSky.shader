@@ -114,6 +114,8 @@ Shader "GraveyardShift/NightSky"
                 float craters = Noise2((d.xy - md.xy) * 140.0);
                 half3 moon = _MoonColor.rgb * (0.86 + 0.14 * step(0.55, craters));
                 float halo = pow(saturate(cosA), 900.0) * 0.55 + pow(saturate(cosA), 60.0) * 0.18;
+                // A clear ring of light about three discs wide (critic, 2026-11-18).
+                halo += smoothstep(cos(_MoonRadius * 3.2), edge, cosA) * 0.15;
 
                 col += _HaloColor.rgb * halo;
                 col += star * (1.0 - disc);
@@ -124,16 +126,30 @@ Shader "GraveyardShift/NightSky"
                 if (y > 0.0)
                 {
                     // Small drifting clouds high in the sky, kept off the horizon so they never read as hills.
-                    float2 uv = d.xz / (y + 0.35) * 0.5 + _Time.y * float2(0.006, 0.002);
+                    float2 uv = d.xz / (y + 0.35) * float2(0.35, 1.1) + _Time.y * float2(0.006, 0.002);
                     float n = Fbm2(uv);
                     float t = 0.66 - _CloudCover * 0.12;
-                    cloud = step(t, n) * smoothstep(0.18, 0.4, y);
+                    cloud = step(t, n) * smoothstep(0.3, 0.5, y);
                     rim = step(t, n) - step(t + 0.04, n);
                 }
                 float2 flat = normalize(d.xz + 1e-5), mflat = normalize(md.xz + 1e-5);
                 float moonSide = saturate(dot(flat, mflat) * 0.5 + 0.5);
                 half3 cloudCol = lerp(_CloudColor.rgb, _CloudRim.rgb, rim * moonSide * moonSide);
                 col = lerp(col, cloudCol, cloud * 0.92);
+
+                // Thin wisps of cloud drifting across the moon's part of the sky (critic, 2026-11-18: no clouds
+                // read from the yard). Long stretched bands in moon-relative coordinates, brightest near the moon,
+                // so some pass in front of its disc.
+                float3 mr = normalize(cross(float3(0, 1, 0), md));
+                float3 mu = cross(md, mr);
+                float2 m2 = float2(dot(d, mr), dot(d, mu));
+                float near = smoothstep(0.62, 0.12, length(m2)) * step(0.0, cosA);
+                float wn = Fbm2(float2(m2.x * 2.6 + _Time.y * 0.004, m2.y * 15.0 + m2.x * 1.3));
+                float wisp = step(0.6, wn) * near;
+                float wispEdge = (step(0.6, wn) - step(0.66, wn)) * near;
+                half3 wispCol = lerp(_CloudColor.rgb, _CloudRim.rgb * 1.35, saturate(1.0 - length(m2) * 1.6));
+                wispCol = lerp(wispCol, _CloudRim.rgb * 1.7, wispEdge * 0.6);
+                col = lerp(col, wispCol, wisp * 0.82);
 
                 // Horizon silhouettes: far hills, then a row of pines in front.
                 float az = atan2(d.x, d.z);

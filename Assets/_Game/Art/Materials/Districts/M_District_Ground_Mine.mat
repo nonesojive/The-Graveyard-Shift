@@ -47,6 +47,7 @@ Material:
     - _PatchScale: 0.3
     - _RimPower: 3
     - _RimStrength: 0.12
+    - _ShadowFloor: 0.62
     - _StencilComp: 6
     - _StencilRef: 1
     m_Colors:

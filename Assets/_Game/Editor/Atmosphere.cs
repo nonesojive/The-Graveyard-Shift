@@ -102,6 +102,8 @@ namespace GraveyardShift.EditorTools
             }
 
             CryptRoof(yard);
+            CryptLights(yard, yardL);
+            if (walls != null) WallBanners(walls, yardW, yardL);
 
             // Warm light up the crypt stairwell (the workshop below is lit): an additive ellipse over the opening.
             var warm = LoadOrCreateMaterial("M_GlowPool_Warm", "GraveyardShift/GlowDecal");
@@ -120,10 +122,124 @@ namespace GraveyardShift.EditorTools
         /// </summary>
         static void CryptRoof(Transform yard)
         {
-            var slate = PaletteVariant("Crypt", (1, H("#4A485E"), null));
+            var slate = PaletteVariant("Crypt", (1, H("#4A485E"), null), (15, H("#3E3C50"), null)); // 15: rust roof tiles
+            // A cool rim so the crypt's edges separate from the night sky behind spawn (critic, 2026-11-18).
+            slate.SetColor("_RimColor", H("#8FA6FF"));
+            slate.SetFloat("_RimStrength", 0.38f);
+            slate.SetFloat("_RimPower", 2.4f);
+            EditorUtility.SetDirty(slate);
             foreach (var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (mf.sharedMesh != null && mf.sharedMesh.name.Contains("Crypt") && mf.TryGetComponent(out MeshRenderer r))
                     r.sharedMaterial = slate;
+            // The districts' mausoleums are the same crypt inside the district prefabs, which DistrictMap
+            // instantiates at runtime: give the prefab assets the slate roof too (critic: orange roofs on the map).
+            foreach (var guid in AssetDatabase.FindAssets("PF_District_ t:Prefab", new[] { "Assets/_Game/Art/Prefabs/Districts" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var root = PrefabUtility.LoadPrefabContents(path);
+                bool changed = false;
+                foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+                    if (mf.sharedMesh != null && mf.sharedMesh.name.Contains("Crypt") && mf.TryGetComponent(out MeshRenderer pr) && pr.sharedMaterial != slate)
+                    {
+                        pr.sharedMaterial = slate;
+                        changed = true;
+                    }
+                if (changed) PrefabUtility.SaveAsPrefabAsset(root, path);
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>
+        /// The crypt behind spawn was navy on navy (critic, 2026-11-18): warm light in its doorway, a lantern on an
+        /// iron arm either side of the door, and their wash on the facade. No realtime lights.
+        /// </summary>
+        static void CryptLights(Transform yard, float yardL)
+        {
+            float front = CryptWorkshop.CryptFrontZ(yardL * 0.5f);
+            var root = new GameObject("CryptLights").transform;
+            root.SetParent(yard, false);
+            var warm = LoadOrCreateMaterial("M_GlowWash_CryptDoor", "GraveyardShift/GlowDecal");
+            warm.SetColor("_Color", new Color(1f, 0.62f, 0.28f, 0.75f));
+            warm.SetFloat("_Falloff", 1.4f);
+            warm.SetFloat("_Wobble", 0.12f);
+            EditorUtility.SetDirty(warm);
+            Wash(root, "DoorGlow", new Vector3(0f, 1.6f, front + 0.06f), new Vector2(3.2f, 3.6f), warm);
+
+            var wash = LoadOrCreateMaterial("M_GlowWash_Warm", "GraveyardShift/GlowDecal");
+            var iron = StoneMaterial("M_Toon_Iron", "#1E1D28");
+            foreach (float x in new[] { -2.4f, 2.4f })
+            {
+                var arm = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                arm.name = "LanternArm";
+                Object.DestroyImmediate(arm.GetComponent<Collider>());
+                arm.transform.SetParent(root, true);
+                arm.transform.position = new Vector3(x, 3.2f, front + 0.3f);
+                arm.transform.localScale = new Vector3(0.08f, 0.08f, 0.6f);
+                arm.GetComponent<MeshRenderer>().sharedMaterial = iron;
+                var lantern = YardDressing.Nest("PF_Lantern_Hanging", root, Vector3.zero, 0f, Vector3.one, "CryptLantern");
+                if (lantern != null) lantern.transform.position = new Vector3(x, 3.2f - 0.78f, front + 0.55f);
+                Wash(root, "LanternWash", new Vector3(x, 2.6f, front + 0.05f), new Vector2(3.4f, 3.4f), wash);
+            }
+        }
+
+        static void Wash(Transform parent, string name, Vector3 at, Vector2 size, Material mat)
+        {
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            q.name = name;
+            Object.DestroyImmediate(q.GetComponent<Collider>());
+            q.transform.SetParent(parent, true);
+            q.transform.SetPositionAndRotation(at, Quaternion.identity);
+            q.transform.localScale = new Vector3(size.x, size.y, 1f);
+            var r = q.GetComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+        }
+
+        /// <summary>
+        /// The tall north wall either side of the portal was blank (critic, 2026-11-18): the Necromancer's green
+        /// banners hang between the piers, from just under the coping.
+        /// </summary>
+        static void WallBanners(Transform walls, float yardW, float yardL)
+        {
+            float face = yardL * 0.5f;
+            foreach (float x in new[] { -12.5f, -7.6f, 7.6f, 12.5f })
+            {
+                if (Mathf.Abs(x) > yardW * 0.5f) continue;
+                var b = YardDressing.Nest("PF_Dungeon_Banner_Green", walls, Vector3.zero, 0f, Vector3.one * 1.4f, "WallBanner");
+                if (b == null) continue;
+                b.transform.position = new Vector3(x, 0f, face - 0.1f);
+                // Hang it by its top, just under the coping (KayKit banners face -Z: toward the yard).
+                var rs = b.GetComponentsInChildren<Renderer>();
+                if (rs.Length == 0) continue;
+                var bounds = rs[0].bounds;
+                foreach (var r in rs) bounds.Encapsulate(r.bounds);
+                b.transform.position += Vector3.up * (8.6f - bounds.max.y);
+                b.transform.position += Vector3.forward * (face - 0.06f - bounds.max.z);
+                foreach (var r in rs)
+                {
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                    // Bright yellow-green banners outshone the portal (critic, 2026-11-18): a dark, unlit copy.
+                    r.sharedMaterial = DarkCopy(r.sharedMaterial, "M_Toon_Palette_BannerDark", new Color(0.42f, 0.5f, 0.4f));
+                }
+            }
+        }
+
+        /// <summary>A darkened, non-glowing copy of a palette material (one per name).</summary>
+        static Material DarkCopy(Material source, string name, Color tint)
+        {
+            string path = $"{Dir}/{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(source);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.CopyPropertiesFromMaterial(source);
+            m.SetColor("_BaseColor", tint);
+            m.SetColor("_EmissionColor", Color.black);
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         /// <summary>
@@ -515,14 +631,22 @@ namespace GraveyardShift.EditorTools
                 EditorUtility.SetDirty(m);
             }
             // The yard and the land around it: the critic's three grasses, dirt and a lighter packed path.
-            Set("Assets/_Game/Art/Materials/M_Toon_Ground.mat", H("#2F5A3E"), H("#386846"), H("#46704A"), H("#5C4332"), H("#4A3526"), H("#8A7258"), 0.9f, 0.7f);
+            Set("Assets/_Game/Art/Materials/M_Toon_Ground.mat", H("#2F5A3E"), H("#386846"), H("#46704A"), H("#504539"), H("#3E352D"), H("#57524C"), 0.9f, 0.7f);
             const string d = "Assets/_Game/Art/Materials/Districts/";
+            // District paths read as rust stripes under the night's purple light (critic, 2026-11-18): greyer.
+            foreach (var (name, col) in new[] { ("M_District_Path_Dirt", new Color(0.35f, 0.31f, 0.28f)), ("M_District_Path_Mud", new Color(0.27f, 0.23f, 0.21f)) })
+            {
+                var pm = AssetDatabase.LoadAssetAtPath<Material>(d + name + ".mat");
+                if (pm == null) continue;
+                pm.SetColor("_BaseColor", col);
+                EditorUtility.SetDirty(pm);
+            }
             // Forest floor: darker, mossier, more leaf litter.
-            Set(d + "M_District_Ground_Forest.mat", H("#243F2C"), H("#2F4E30"), H("#4A4A2C"), H("#4D3A28"), H("#3A2B1D"), H("#5E4C3A"), 0.68f);
+            Set(d + "M_District_Ground_Forest.mat", H("#243F2C"), H("#2F4E30"), H("#4A4A2C"), H("#4A3E32"), H("#382F27"), H("#5A4E40"), 0.68f);
             // Mines: stony grey-brown ground with only a little grass.
             Set(d + "M_District_Ground_Mine.mat", H("#353A3A"), H("#3E4340"), H("#3A4A3A"), H("#52463A"), H("#40372D"), H("#665E54"), 0.6f);
             // Mud fields: wet browns with tufts of sour grass.
-            Set(d + "M_District_Ground_Mud.mat", H("#3A4A2E"), H("#45533A"), H("#4F4A30"), H("#4E3A2A"), H("#3B2B1E"), H("#5E4A38"), 0.6f);
+            Set(d + "M_District_Ground_Mud.mat", H("#3A4A2E"), H("#45533A"), H("#4F4A30"), H("#4A3E33"), H("#3A3029"), H("#5A5046"), 0.6f);
         }
 
         // ───────────────────────────── grass ─────────────────────────────
@@ -663,6 +787,9 @@ namespace GraveyardShift.EditorTools
             m.SetColor("_BaseColor", c);
             m.SetFloat("_OutlineWidth", 0f);
             m.SetFloat("_RimStrength", 0.05f);
+            // Blades turned away from the light went black near the camera (critic, 2026-11-18): grass is thin and
+            // lets light through, so its floor is much higher than solid props'.
+            m.SetFloat("_ShadowFloor", 1.35f);
             m.enableInstancing = true;
             EditorUtility.SetDirty(m);
             return m;

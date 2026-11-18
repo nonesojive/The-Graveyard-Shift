@@ -52,6 +52,24 @@ namespace GraveyardShift.EditorTools
         /// <summary>Additive glow (motes, sparks, trails). Colour comes from the particles / trail.</summary>
         public static Material Glow() => Particle("M_Vfx_Glow", additive: true, SoftDot());
 
+        /// <summary>Additive glow with an HDR base colour, so bloom catches it (portal streaks, wisps).</summary>
+        public static Material Hot()
+        {
+            var m = Particle("M_Vfx_GlowHot", additive: true, SoftDot());
+            m.SetColor("_BaseColor", new Color(1.2f, 2.6f, 1.4f, 1f)); // green, so it blooms green, not white
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>A soft glow disc in one colour (the lantern's halo).</summary>
+        static Material Tinted(string name, Color colour)
+        {
+            var m = Particle(name, additive: true, SoftDot());
+            m.SetColor("_BaseColor", colour);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
         /// <summary>Plain alpha-blended, for solid bits (dirt, chips) drawn as little meshes.</summary>
         public static Material Solid() => Particle("M_Vfx_Solid", additive: false, null);
 
@@ -132,39 +150,108 @@ namespace GraveyardShift.EditorTools
 
         // ───────────────────────────── the lantern ─────────────────────────────
 
-        /// <summary>Faint green wisps circling the floating lantern (local to it, so they ride with it).</summary>
+        /// <summary>
+        /// The magic that holds the floating lantern up (critic, pass 6: it has to read as held by magic, not as a
+        /// lamp in the world): a soft green halo behind it, three bright wisps orbiting it with trails, and fine
+        /// motes drifting off. All local to the float point, so they ride with it.
+        /// </summary>
         public static void LanternWisps(Transform lantern, float radius)
         {
-            var ps = NewSystem("NecroWisps", lantern, Vector3.zero, Glow(), world: false);
-            var main = ps.main;
-            main.loop = true;
-            main.prewarm = true;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 1.8f);
-            main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.03f);
-            main.startColor = NecroGreen;
-            main.maxParticles = 40;
-            var em = ps.emission;
-            em.rateOverTime = 14f;
-            var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Circle;
-            shape.radius = radius;
-            shape.radiusThickness = 0.3f;
-            shape.rotation = new Vector3(90f, 0f, 0f); // ring round the lantern's vertical axis
-            var vel = ps.velocityOverLifetime;
-            vel.enabled = true;
-            vel.space = ParticleSystemSimulationSpace.Local;
-            vel.orbitalY = new ParticleSystem.MinMaxCurve(2.2f, 3.2f);
-            vel.y = new ParticleSystem.MinMaxCurve(0.03f, 0.08f);
-            vel.x = new ParticleSystem.MinMaxCurve(0f, 0f);
-            vel.z = new ParticleSystem.MinMaxCurve(0f, 0f);
-            var col = ps.colorOverLifetime;
-            col.enabled = true;
-            col.color = Fade(NecroGreen, new Color(0.6f, 1f, 0.8f));
-            var size = ps.sizeOverLifetime;
-            size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0.2f));
-            ps.Play();
+            // Halo: a camera-facing soft disc just behind the lantern (the float point is camera-local, so an
+            // unrotated quad always faces the lens).
+            var halo = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            halo.name = "Halo";
+            Object.DestroyImmediate(halo.GetComponent<Collider>());
+            halo.transform.SetParent(lantern, false);
+            halo.transform.localPosition = new Vector3(0f, 0f, 0.06f);
+            halo.transform.localScale = Vector3.one * radius * 6f;
+            var hr = halo.GetComponent<MeshRenderer>();
+            hr.sharedMaterial = Tinted("M_Vfx_LanternHalo", new Color(0.24f, 1f, 0.42f, 0.45f)); // #3CFF6A
+            hr.shadowCastingMode = ShadowCastingMode.Off;
+            hr.receiveShadows = false;
+
+            // Three wisps on a ring round the lantern, each leaving a fading trail.
+            var glow = Glow();
+            var wisps = NewSystem("NecroWisps", lantern, Vector3.zero, glow, world: false);
+            {
+                var main = wisps.main;
+                main.loop = true;
+                main.prewarm = true;
+                main.duration = 3f;
+                main.startLifetime = 3f;
+                main.startSpeed = 0f;
+                main.startSize = radius * 0.16f;
+                main.startColor = new Color(0.61f, 1f, 0.61f, 0.85f); // #9CFF9C
+                main.maxParticles = 6;
+                var em = wisps.emission;
+                em.rateOverTime = 0f;
+                em.SetBursts(new[] { new ParticleSystem.Burst(0f, 3) });
+                var shape = wisps.shape;
+                shape.shapeType = ParticleSystemShapeType.Circle;
+                shape.radius = radius;
+                shape.radiusThickness = 0f;
+                shape.arcMode = ParticleSystemShapeMultiModeValue.BurstSpread;
+                shape.arcSpread = 0.333f;
+                shape.rotation = new Vector3(90f, 0f, 0f);
+                var vel = wisps.velocityOverLifetime;
+                vel.enabled = true;
+                vel.space = ParticleSystemSimulationSpace.Local;
+                vel.orbitalY = 3.4f;
+                vel.x = new ParticleSystem.MinMaxCurve(0f);
+                vel.z = new ParticleSystem.MinMaxCurve(0f);
+                // A gentle bob as they go round.
+                vel.y = new ParticleSystem.MinMaxCurve(radius * 0.9f, new AnimationCurve(
+                    new Keyframe(0f, 0f), new Keyframe(0.25f, 1f), new Keyframe(0.5f, 0f), new Keyframe(0.75f, -1f), new Keyframe(1f, 0f)));
+                var col = wisps.colorOverLifetime;
+                col.enabled = true;
+                var g = new Gradient();
+                g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                    new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.08f), new GradientAlphaKey(1f, 0.92f), new GradientAlphaKey(0f, 1f) });
+                col.color = new ParticleSystem.MinMaxGradient(g);
+                var trails = wisps.trails;
+                trails.enabled = true;
+                trails.mode = ParticleSystemTrailMode.PerParticle;
+                trails.ratio = 1f;
+                trails.lifetime = 0.16f;
+                trails.minVertexDistance = 0.004f;
+                trails.worldSpace = false;
+                trails.dieWithParticles = true;
+                trails.inheritParticleColor = true;
+                trails.widthOverTrail = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
+                trails.colorOverTrail = new ParticleSystem.MinMaxGradient(new Color(0.4f, 1f, 0.55f, 0.9f), new Color(0.2f, 0.8f, 0.4f, 0f));
+                var r = wisps.GetComponent<ParticleSystemRenderer>();
+                r.trailMaterial = glow;
+                wisps.Play();
+            }
+
+            // Fine motes drifting up and off.
+            var motes = NewSystem("NecroMotes", lantern, Vector3.zero, Glow(), world: false);
+            {
+                var main = motes.main;
+                main.loop = true;
+                main.prewarm = true;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.5f);
+                main.startSpeed = 0f;
+                main.startSize = new ParticleSystem.MinMaxCurve(radius * 0.1f, radius * 0.22f);
+                main.startColor = NecroGreen;
+                main.maxParticles = 40;
+                var em = motes.emission;
+                em.rateOverTime = 16f;
+                var shape = motes.shape;
+                shape.shapeType = ParticleSystemShapeType.Sphere;
+                shape.radius = radius * 0.8f;
+                var vel = motes.velocityOverLifetime;
+                vel.enabled = true;
+                vel.space = ParticleSystemSimulationSpace.Local;
+                vel.orbitalY = new ParticleSystem.MinMaxCurve(1.5f, 2.5f);
+                vel.y = new ParticleSystem.MinMaxCurve(radius * 0.4f, radius * 0.9f);
+                vel.x = new ParticleSystem.MinMaxCurve(0f);
+                vel.z = new ParticleSystem.MinMaxCurve(0f);
+                var col = motes.colorOverLifetime;
+                col.enabled = true;
+                col.color = Fade(NecroGreen, new Color(0.6f, 1f, 0.8f));
+                motes.Play();
+            }
         }
 
         // ───────────────────────────── the portal ─────────────────────────────
@@ -176,103 +263,176 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>
-        /// The portal's necro energy: motes drawn into the swirl from a ring round it (<paramref name="swirl"/>, the
-        /// spinning Visual, facing <paramref name="facing"/>), embers rising off the dais
-        /// (<paramref name="dais"/>, its top centre, <paramref name="daisSize"/> wide x deep), and the swallow burst.
+        /// The portal's necro energy (critic, pass 6: make it read as suction): bright streaks spiralling into the
+        /// swirl, a pale pulsing core, green light spilling onto the stone ring, embers rising well off the dais, a
+        /// round rune glowing on the dais (instead of the slab's painted rectangles), and the swallow burst.
+        /// <paramref name="swirlWorld"/> is the swirl's centre; the swirl faces the yard (-Z). Bloom picks up the
+        /// hot material (HDR base colour).
         /// </summary>
         public static PortalVfx Portal(Transform portalRoot, Vector3 swirlWorld, Quaternion facing, float swirlRadius, Vector3 daisTopWorld, Vector2 daisSize)
         {
             var glow = Glow();
+            var hot = Hot();
             var root = new GameObject("NecroVfx").transform;
             root.SetParent(portalRoot, false);
 
-            // Inflow: a ring of motes round the swirl, falling inward and round as they go.
-            var inflow = NewSystem("Inflow", root, Vector3.zero, glow, world: false);
-            inflow.transform.SetPositionAndRotation(swirlWorld, facing);
+            // Inflow: streaks from a wide ring, falling inward and round, stretched along their motion.
+            var inflow = NewSystem("Inflow", root, Vector3.zero, hot, world: false);
+            inflow.transform.SetPositionAndRotation(swirlWorld + Vector3.back * 0.25f, facing);
             {
                 var main = inflow.main;
                 main.loop = true;
                 main.prewarm = true;
-                main.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 2.1f);
+                main.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 1.6f);
                 main.startSpeed = 0f;
-                main.startSize = new ParticleSystem.MinMaxCurve(0.07f, 0.2f);
-                main.startColor = new ParticleSystem.MinMaxGradient(NecroGreen, new Color(0.75f, 1f, 0.6f));
-                main.maxParticles = 160;
+                main.startSize = new ParticleSystem.MinMaxCurve(0.07f, 0.14f);
+                main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.45f, 1f, 0.55f), new Color(0.85f, 1f, 0.75f));
+                main.maxParticles = 400;
                 var em = inflow.emission;
-                em.rateOverTime = 55f;
+                em.rateOverTime = 150f;
                 var shape = inflow.shape;
                 shape.shapeType = ParticleSystemShapeType.Circle; // in the local XY plane: the swirl's face
-                shape.radius = swirlRadius * 1.25f;
-                shape.radiusThickness = 0.35f;
+                shape.radius = swirlRadius * 1.5f;
+                shape.radiusThickness = 0.45f;
                 var vel = inflow.velocityOverLifetime;
                 vel.enabled = true;
                 vel.space = ParticleSystemSimulationSpace.Local;
-                vel.radial = new ParticleSystem.MinMaxCurve(-1.6f, -2.4f);
-                vel.orbitalZ = new ParticleSystem.MinMaxCurve(0.9f, 1.4f);
+                vel.radial = new ParticleSystem.MinMaxCurve(-2.4f, -3.4f);
+                vel.orbitalZ = new ParticleSystem.MinMaxCurve(1.1f, 1.7f);
                 vel.z = new ParticleSystem.MinMaxCurve(0.1f, 0.4f); // and a little into the arch (local +z, away from the yard)
                 vel.x = new ParticleSystem.MinMaxCurve(0f, 0f);
                 vel.y = new ParticleSystem.MinMaxCurve(0f, 0f);
                 var col = inflow.colorOverLifetime;
                 col.enabled = true;
-                col.color = Fade(new Color(0.3f, 0.9f, 0.5f), new Color(0.85f, 1f, 0.85f));
+                col.color = Fade(new Color(0.35f, 0.95f, 0.5f), new Color(0.95f, 1f, 0.9f));
                 var size = inflow.sizeOverLifetime;
                 size.enabled = true;
-                size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0.15f));
+                size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.8f, 1f, 0.25f));
                 var r = inflow.GetComponent<ParticleSystemRenderer>();
                 r.renderMode = ParticleSystemRenderMode.Stretch;
-                r.velocityScale = 0.12f;
-                r.lengthScale = 1.4f;
+                r.velocityScale = 0.09f;
+                r.lengthScale = 2.2f;
                 inflow.Play();
             }
 
-            // Embers off the dais, drifting up and toward the swirl.
-            var embers = NewSystem("DaisEmbers", root, Vector3.zero, glow, world: true);
+            // Core: soft pale discs pulsing at the centre of the swirl.
+            var core = NewSystem("Core", root, Vector3.zero, glow, world: false);
+            core.transform.SetPositionAndRotation(swirlWorld + Vector3.back * 0.35f, facing);
+            {
+                var main = core.main;
+                main.loop = true;
+                main.prewarm = true;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 1.8f);
+                main.startSpeed = 0f;
+                main.startSize = new ParticleSystem.MinMaxCurve(swirlRadius * 0.4f, swirlRadius * 0.62f);
+                main.startColor = new Color(0.72f, 1f, 0.69f, 0.42f); // #B8FFB0, not white: the painted vortex shows through
+                main.maxParticles = 20;
+                var em = core.emission;
+                em.rateOverTime = 7f;
+                var shape = core.shape;
+                shape.shapeType = ParticleSystemShapeType.Sphere;
+                shape.radius = 0.1f;
+                var col = core.colorOverLifetime;
+                col.enabled = true;
+                col.color = Fade(Color.white, new Color(0.6f, 1f, 0.7f));
+                var size = core.sizeOverLifetime;
+                size.enabled = true;
+                size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.6f, 1f, 1.1f));
+                core.Play();
+            }
+
+            // Rim: big faint green glows along the ring, so the light spills onto the stone.
+            var rim = NewSystem("RimGlow", root, Vector3.zero, glow, world: false);
+            rim.transform.SetPositionAndRotation(swirlWorld + Vector3.back * 0.45f, facing);
+            {
+                var main = rim.main;
+                main.loop = true;
+                main.prewarm = true;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 2.4f);
+                main.startSpeed = 0f;
+                main.startSize = new ParticleSystem.MinMaxCurve(swirlRadius * 0.45f, swirlRadius * 0.7f);
+                main.startColor = new Color(0.3f, 1f, 0.45f, 0.22f);
+                main.maxParticles = 60;
+                var em = rim.emission;
+                em.rateOverTime = 22f;
+                var shape = rim.shape;
+                shape.shapeType = ParticleSystemShapeType.Circle;
+                shape.radius = swirlRadius * 1.02f;
+                shape.radiusThickness = 0.05f;
+                var col = rim.colorOverLifetime;
+                col.enabled = true;
+                col.color = Fade(new Color(0.3f, 1f, 0.45f), new Color(0.3f, 1f, 0.45f));
+                rim.Play();
+            }
+
+            // Embers rising well off the dais, drifting toward the swirl.
+            var embers = NewSystem("DaisEmbers", root, Vector3.zero, hot, world: true);
             embers.transform.SetPositionAndRotation(daisTopWorld + Vector3.up * 0.05f, Quaternion.identity);
             {
                 var main = embers.main;
                 main.loop = true;
                 main.prewarm = true;
-                main.startLifetime = new ParticleSystem.MinMaxCurve(2.2f, 3.4f);
-                main.startSpeed = new ParticleSystem.MinMaxCurve(0.15f, 0.45f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.11f);
-                main.startColor = new ParticleSystem.MinMaxGradient(NecroGreen, new Color(0.55f, 1f, 0.75f));
-                main.maxParticles = 120;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(1.8f, 2.8f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.7f, 1.3f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.14f);
+                main.startColor = new ParticleSystem.MinMaxGradient(NecroGreen, new Color(0.7f, 1f, 0.8f));
+                main.maxParticles = 200;
                 var em = embers.emission;
-                em.rateOverTime = 22f;
+                em.rateOverTime = 70f;
                 var shape = embers.shape;
-                shape.shapeType = ParticleSystemShapeType.Box;
-                shape.scale = new Vector3(daisSize.x * 0.9f, 0.02f, daisSize.y * 0.9f);
-                shape.rotation = new Vector3(-90f, 0f, 0f); // emit upward
+                shape.shapeType = ParticleSystemShapeType.Circle;
+                shape.radius = Mathf.Min(daisSize.x, daisSize.y) * 0.45f;
+                shape.radiusThickness = 0.25f;
+                shape.rotation = new Vector3(-90f, 0f, 0f); // flat on the dais, emitting upward
                 var toSwirl = swirlWorld - daisTopWorld;
                 toSwirl.y = 0f;
                 var force = embers.forceOverLifetime;
                 force.enabled = true;
                 force.space = ParticleSystemSimulationSpace.World;
-                force.x = new ParticleSystem.MinMaxCurve(toSwirl.normalized.x * 0.25f);
-                force.y = new ParticleSystem.MinMaxCurve(0.35f);
-                force.z = new ParticleSystem.MinMaxCurve(toSwirl.normalized.z * 0.25f);
+                force.x = new ParticleSystem.MinMaxCurve(toSwirl.normalized.x * 0.35f);
+                force.y = new ParticleSystem.MinMaxCurve(0.25f);
+                force.z = new ParticleSystem.MinMaxCurve(toSwirl.normalized.z * 0.35f);
                 var noise = embers.noise;
                 noise.enabled = true;
-                noise.strength = 0.25f;
+                noise.strength = 0.3f;
                 noise.frequency = 0.6f;
                 var col = embers.colorOverLifetime;
                 col.enabled = true;
-                col.color = Fade(NecroGreen, new Color(0.7f, 1f, 0.8f));
+                col.color = Fade(NecroGreen, new Color(0.75f, 1f, 0.85f));
+                var r = embers.GetComponent<ParticleSystemRenderer>();
+                r.renderMode = ParticleSystemRenderMode.Stretch;
+                r.velocityScale = 0.06f;
+                r.lengthScale = 1.5f;
                 embers.Play();
             }
 
+            // The round rune on the dais, where loot is set down.
+            var rune = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            rune.name = "DaisRune";
+            Object.DestroyImmediate(rune.GetComponent<Collider>());
+            rune.transform.SetParent(root, false);
+            rune.transform.SetPositionAndRotation(daisTopWorld + Vector3.up * 0.02f, Quaternion.Euler(90f, 0f, 0f));
+            float runeSize = Mathf.Min(daisSize.x, daisSize.y) * 0.95f;
+            rune.transform.localScale = new Vector3(runeSize, runeSize, 1f);
+            var rr = rune.GetComponent<MeshRenderer>();
+            rr.sharedMaterial = RuneMaterial();
+            rr.shadowCastingMode = ShadowCastingMode.Off;
+            rr.receiveShadows = false;
+            var spin = rune.AddComponent<GraveyardShift.Gameplay.Spin>();
+            spin.Set(Vector3.forward, 8f);
+
             // The burst when it swallows something (emitted by Portal.Swallow).
-            var burst = NewSystem("SwallowBurst", root, Vector3.zero, glow, world: true);
-            burst.transform.position = swirlWorld;
+            var burst = NewSystem("SwallowBurst", root, Vector3.zero, hot, world: true);
+            burst.transform.position = swirlWorld + Vector3.back * 0.3f;
             {
                 var main = burst.main;
                 main.loop = false;
                 main.playOnAwake = false;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.75f);
-                main.startSpeed = new ParticleSystem.MinMaxCurve(1.8f, 4.2f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.22f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(2.2f, 5f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.1f, 0.26f);
                 main.startColor = new ParticleSystem.MinMaxGradient(NecroGreen, new Color(0.9f, 1f, 0.9f));
-                main.maxParticles = 120;
+                main.maxParticles = 160;
                 var em = burst.emission;
                 em.rateOverTime = 0f;
                 var shape = burst.shape;
@@ -293,6 +453,56 @@ namespace GraveyardShift.EditorTools
 
             return new PortalVfx { SwallowBurst = burst, Trail = glow };
         }
+
+        /// <summary>A rune circle (two rings, glyph ticks between them, a soft centre), additive green.</summary>
+        static Material RuneMaterial()
+        {
+            string path = $"{Dir}/T_RuneCircle.png";
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (tex == null)
+            {
+                Directory.CreateDirectory(Dir);
+                const int n = 256;
+                var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float ang = Mathf.Atan2(dy, dx);
+                    float a = 0f;
+                    a = Mathf.Max(a, Band(r, 0.9f, 0.025f));                 // outer ring
+                    a = Mathf.Max(a, Band(r, 0.66f, 0.018f));                // inner ring
+                    // Twelve glyph ticks between the rings, alternating long and short.
+                    float seg = ang / (Mathf.PI * 2f) * 12f;
+                    float f = Mathf.Abs(seg - Mathf.Round(seg));
+                    bool longTick = ((int)Mathf.Round(seg) & 1) == 0;
+                    if (r > 0.7f && r < (longTick ? 0.86f : 0.79f)) a = Mathf.Max(a, Mathf.Clamp01(1f - f * 22f));
+                    // Small dots on the inner ring's inside, and a faint fill.
+                    float seg2 = ang / (Mathf.PI * 2f) * 24f;
+                    float f2 = Mathf.Abs(seg2 - Mathf.Round(seg2));
+                    a = Mathf.Max(a, Band(r, 0.58f, 0.02f) * Mathf.Clamp01(1f - f2 * 8f));
+                    a = Mathf.Max(a, Mathf.Clamp01(1f - r / 0.66f) * 0.18f);
+                    a *= Mathf.Clamp01((1f - r) * 12f);
+                    t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+                File.WriteAllBytes(path, t.EncodeToPNG());
+                Object.DestroyImmediate(t);
+                AssetDatabase.ImportAsset(path);
+                var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+                imp.alphaIsTransparency = true;
+                imp.mipmapEnabled = true;
+                imp.wrapMode = TextureWrapMode.Clamp;
+                imp.SaveAndReimport();
+                tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            }
+            var m = Particle("M_Vfx_DaisRune", additive: true, tex);
+            m.SetColor("_BaseColor", new Color(0.8f, 2.8f, 1.2f, 1f));
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static float Band(float r, float at, float half) => Mathf.Clamp01(1f - Mathf.Abs(r - at) / half);
 
         // ───────────────────────────── strikes ─────────────────────────────
 

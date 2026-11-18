@@ -226,7 +226,7 @@ namespace GraveyardShift.EditorTools
             // and the rim sits a few cm into the ground so it stops looking like a tray laid on the grass.
             var gravePalette = Atmosphere.PaletteVariant("Grave",
                 (16, Atmosphere.H("#5A3A28"), null), (17, Atmosphere.H("#47301F"), null),
-                (9, Atmosphere.H("#5A5770"), null), (10, Atmosphere.H("#403E52"), null));
+                (9, Atmosphere.H("#4A4858"), null), (10, Atmosphere.H("#363446"), null)); // darker again (critic, pass 7: grey trays)
             foreach (var r in mound.GetComponentsInChildren<Renderer>()) r.sharedMaterial = gravePalette;
             foreach (var r in pile.GetComponentsInChildren<Renderer>()) r.sharedMaterial = gravePalette;
             foreach (var r in tile.GetComponentsInChildren<Renderer>()) r.sharedMaterial = gravePalette;
