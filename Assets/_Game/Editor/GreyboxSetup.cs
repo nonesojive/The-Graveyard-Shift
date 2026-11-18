@@ -766,6 +766,8 @@ namespace GraveyardShift.EditorTools
             if (minionPrefab != null) SetRef(minions, "prefab", minionPrefab.GetComponent<MinionBrain>());
             var zombiePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MinionSetup.ZombiePath);
             if (zombiePrefab != null) SetRef(minions, "zombiePrefab", zombiePrefab.GetComponent<MinionBrain>());
+            var internPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MinionSetup.InternPath);
+            if (internPrefab != null) SetRef(minions, "internPrefab", internPrefab.GetComponent<MinionBrain>());
             var nightCtl = systems.AddComponent<NightController>();
             SetRef(nightCtl, "generator", generator);
             SetRef(nightCtl, "minions", minions);

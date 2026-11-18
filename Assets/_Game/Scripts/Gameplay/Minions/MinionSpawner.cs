@@ -17,6 +17,8 @@ namespace GraveyardShift.Gameplay.Minions
         [SerializeField] MinionBrain prefab;
         [Tooltip("Zombie prefab with MinionBrain (haulers). Falls back to the skeleton prefab.")]
         [SerializeField] MinionBrain zombiePrefab;
+        [Tooltip("The Skeleton Intern's own look (the hooded Rogue). Falls back to the skeleton prefab.")]
+        [SerializeField] MinionBrain internPrefab;
         [SerializeField] float spawnRadius = 3.5f;
 
         readonly List<MinionBrain> _active = new();
@@ -50,7 +52,12 @@ namespace GraveyardShift.Gameplay.Minions
                 return;
             }
 
-            var source = role == MinionRole.Hauler && zombiePrefab != null ? zombiePrefab : prefab;
+            var source = role switch
+            {
+                MinionRole.Hauler when zombiePrefab != null => zombiePrefab,
+                MinionRole.Intern when internPrefab != null => internPrefab,
+                _ => prefab,
+            };
             MinionBrain brain = source != null
                 ? Instantiate(source, hit.position, Quaternion.identity, transform)
                 : BuildGreybox(role, hit.position);

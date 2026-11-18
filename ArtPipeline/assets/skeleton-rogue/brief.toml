@@ -1,0 +1,7 @@
+id = "skeleton-rogue"
+name = "SK_SkeletonRogue"
+class = "character"
+route = "dropin"
+kind = "character"
+yaw_deg = 0.0
+rig = "keep"

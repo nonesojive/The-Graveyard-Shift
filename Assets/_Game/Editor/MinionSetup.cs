@@ -26,6 +26,9 @@ namespace GraveyardShift.EditorTools
         const string ControllerPath = AnimDir + "/AC_Minion.controller";
         const string ForgeMinion = "Assets/_Game/Art/Prefabs/PF_SkeletonMinion.prefab";
         const string PrefabPath = "Assets/_Game/Art/Prefabs/Game/PF_Minion.prefab";
+        // The Skeleton Intern wears KayKit's hooded Rogue (owner, 2026-11-18) so it stands out from the rest.
+        const string ForgeIntern = "Assets/_Game/Art/Prefabs/PF_SkeletonRogue.prefab";
+        public const string InternPath = "Assets/_Game/Art/Prefabs/Game/PF_Intern.prefab";
         const string ForgeZombie = "Assets/_Game/Art/Prefabs/PF_ZombieBasic.prefab";
         public const string ZombiePath = "Assets/_Game/Art/Prefabs/Game/PF_Zombie.prefab";
         // The axe and pick, upright beside the hand in the rest pose, gripped near the end of the handle.
@@ -44,7 +47,10 @@ namespace GraveyardShift.EditorTools
             ConfigureToolsImport();
             var controller = BuildController(out float awakenLength);
             BuildZombie(controller, awakenLength);
-            return BuildPrefab(controller, awakenLength);
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(ForgeIntern) != null)
+                BuildPrefab(controller, awakenLength, ForgeIntern, InternPath, "PF_Intern");
+            else Debug.LogWarning($"[MinionSetup] {ForgeIntern} isn't imported: interns use the plain skeleton.");
+            return BuildPrefab(controller, awakenLength, ForgeMinion, PrefabPath, "PF_Minion");
         }
 
         static void ConfigureToolsImport()
@@ -169,12 +175,12 @@ namespace GraveyardShift.EditorTools
             return mask;
         }
 
-        static MinionBrain BuildPrefab(AnimatorController controller, float awakenLength)
+        static MinionBrain BuildPrefab(AnimatorController controller, float awakenLength, string forgePath, string outPath, string rootName)
         {
-            var src = AssetDatabase.LoadAssetAtPath<GameObject>(ForgeMinion);
-            if (src == null) throw new System.InvalidOperationException($"[MinionSetup] missing {ForgeMinion} (AssetForge skeleton-minion)");
+            var src = AssetDatabase.LoadAssetAtPath<GameObject>(forgePath);
+            if (src == null) throw new System.InvalidOperationException($"[MinionSetup] missing {forgePath} (AssetForge)");
 
-            var root = new GameObject("PF_Minion");
+            var root = new GameObject(rootName);
             var model = (GameObject)PrefabUtility.InstantiatePrefab(src, root.transform);
             model.name = "Model";
             var animator = model.GetComponentInChildren<Animator>();
@@ -209,9 +215,9 @@ namespace GraveyardShift.EditorTools
             var pick = HeldTool(root, hand, "PF_Tool_Pickaxe", "Pickaxe", PickScale, PickGripOffset);
 
             Wire(root, animator, anchor, awakenLength, shovel, axe, pick);
-            var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, outPath);
             Object.DestroyImmediate(root);
-            Debug.Log($"[MinionSetup] Built {PrefabPath} (awaken {awakenLength:0.00}s).");
+            Debug.Log($"[MinionSetup] Built {outPath} (awaken {awakenLength:0.00}s).");
             return prefab.GetComponent<MinionBrain>();
         }
 
