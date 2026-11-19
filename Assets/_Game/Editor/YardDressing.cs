@@ -225,7 +225,8 @@ namespace GraveyardShift.EditorTools
             // picture frames on the lawn. A grave palette darkens the earth (cells 16, 17) and the rim stone (9, 10),
             // and the rim sits a few cm into the ground so it stops looking like a tray laid on the grass.
             var gravePalette = Atmosphere.PaletteVariant("Grave",
-                (16, Atmosphere.H("#4A3022"), null), (17, Atmosphere.H("#3A2619"), null), // darker mound (pass 10)
+                // Pass 11 (critic: near-black blobs): back up between pass 9's orange and pass 10's dark.
+                (16, Atmosphere.H("#634634"), null), (17, Atmosphere.H("#4A3324"), null),
                 (9, Atmosphere.H("#4A4858"), null), (10, Atmosphere.H("#363446"), null)); // darker again (critic, pass 7: grey trays)
             foreach (var r in mound.GetComponentsInChildren<Renderer>()) r.sharedMaterial = gravePalette;
             foreach (var r in pile.GetComponentsInChildren<Renderer>()) r.sharedMaterial = gravePalette;
@@ -235,6 +236,7 @@ namespace GraveyardShift.EditorTools
             // six separate flat stones, nearly flush with the lawn, each a little different, with gaps between them.
             foreach (var r in tile.GetComponentsInChildren<Renderer>()) r.enabled = false;
             RimStones(root.transform, ox, oz, cz, name);
+            Clods(mound.transform, name);
 
             var hide = new List<GameObject> { mound, fill };
             if (dugHeadstone != null)
@@ -273,10 +275,45 @@ namespace GraveyardShift.EditorTools
             return Save(root);
         }
 
+        /// <summary>
+        /// Clods of lighter earth sitting on the mound (critic pass 11: the mounds were formless blobs): six lumps,
+        /// children of the mound so they sink and flatten with it, set on its dome from the mesh's own bounds.
+        /// </summary>
+        static void Clods(Transform mound, string seed)
+        {
+            var mf = mound.GetComponentInChildren<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null) return;
+            var mat = Atmosphere.StoneMaterial("M_Toon_Clod", "#7A5A44");
+            var rng = new System.Random(seed.GetHashCode() ^ 0x51ab);
+            float R(float a, float c) => a + (float)rng.NextDouble() * (c - a);
+            // World bounds of the mound (robust to the FBX's own axes).
+            var wb = mf.GetComponent<Renderer>().bounds;
+            for (int i = 0; i < 6; i++)
+            {
+                // A point on the dome: radius u (0.2..0.8 of the half extents), height following a dome's curve.
+                float ang = i * 2.39996f + R(-0.3f, 0.3f), u = Mathf.Sqrt(R(0.04f, 0.64f));
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                g.name = "Clod";
+                Object.DestroyImmediate(g.GetComponent<Collider>());
+                g.transform.SetParent(mound, false);
+                float wx = wb.center.x + Mathf.Cos(ang) * u * wb.extents.x, wz = wb.center.z + Mathf.Sin(ang) * u * wb.extents.z;
+                float wy = wb.min.y + wb.size.y * (1f - u * u) * 0.92f;
+                g.transform.position = new Vector3(wx, wy, wz);
+                g.transform.rotation = Quaternion.Euler(R(-25f, 25f), R(0f, 360f), R(-25f, 25f));
+                float s = R(0.1f, 0.18f);
+                var ls = mound.lossyScale;
+                g.transform.localScale = new Vector3(s / ls.x, s * R(0.55f, 0.8f) / ls.y, s * R(0.8f, 1.2f) / ls.z);
+                var r = g.GetComponent<MeshRenderer>();
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+        }
+
         /// <summary>Six flat stones round the pit's mouth (two down each side, one at each end), lipping 4 cm over it.</summary>
         static void RimStones(Transform root, float ox, float oz, float cz, string seed)
         {
-            var mat = Atmosphere.StoneMaterial("M_Toon_GraveRim", "#4A4858");
+            // Pass 11 (critic): lighter, so the rim catches the moon and frames the mound.
+            var mat = Atmosphere.StoneMaterial("M_Toon_GraveRim", "#6A687E");
             var rng = new System.Random(seed.GetHashCode());
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
             var rim = new GameObject("Rim").transform;
