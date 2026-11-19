@@ -56,6 +56,8 @@ namespace GraveyardShift.Gameplay.Districts
         [SerializeField, Range(0f, 1f)] float brokenFenceChance = 0.2f;
         [Tooltip("A post at both ends of every piece (KayKit PF_Fence_Pillar). Greybox if empty.")]
         [SerializeField] GameObject fencePillarPrefab;
+        [Tooltip("If set, every fence piece and pillar is drawn with this (a darker copy of the palette; critic pass 12: the stone outshone the scene).")]
+        [SerializeField] Material fenceMaterial;
         [Tooltip("Length of one fence piece along its local X (KayKit after AssetForge scaling: 2.22 m). Pieces stretch to fit.")]
         [SerializeField, Min(0.5f)] float fencePieceLength = 2.22f;
         [Tooltip("Invisible wall on every fenced side, so nobody hops over (jump height is ~1.2 m).")]
@@ -353,6 +355,7 @@ namespace GraveyardShift.Gameplay.Districts
                     piece.transform.localPosition = mid;
                     piece.transform.localRotation = rot;
                     piece.transform.localScale = Vector3.Scale(piece.transform.localScale, new Vector3(stretch, 1f, 1f));
+                    Restyle(piece);
                 }
                 else
                 {
@@ -370,7 +373,12 @@ namespace GraveyardShift.Gameplay.Districts
                     var pillar = Instantiate(fencePillarPrefab, _boundary);
                     pillar.name = "FencePillar";
                     pillar.transform.localPosition = p;
-                    pillar.transform.localRotation = rot;
+                    // One in four leans a degree or two (hashed, so it is the same every rebuild): the run stops looking tiled.
+                    float h = Hash01(p + new Vector3(3.1f, 0f, 7.7f));
+                    pillar.transform.localRotation = h < 0.25f
+                        ? rot * Quaternion.Euler((h * 8f - 1f) * 1.8f, 0f, (Hash01(p + Vector3.one) * 2f - 1f) * 1.8f)
+                        : rot;
+                    Restyle(pillar);
                 }
                 else GreyboxPart("FencePillar", p + Vector3.up * 0.6f, rot, new Vector3(0.22f, 1.2f, 0.22f));
             }
@@ -380,6 +388,17 @@ namespace GraveyardShift.Gameplay.Districts
             blocker.transform.localPosition = (from + to) * 0.5f + Vector3.up * (blockerHeight * 0.5f);
             blocker.transform.localRotation = rot;
             blocker.AddComponent<BoxCollider>().size = new Vector3(len + blockerThickness, blockerHeight, blockerThickness);
+        }
+
+        void Restyle(GameObject go)
+        {
+            if (fenceMaterial == null) return;
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = fenceMaterial;
+                r.sharedMaterials = mats;
+            }
         }
 
         void GreyboxPart(string name, Vector3 localPos, Quaternion rot, Vector3 scale)

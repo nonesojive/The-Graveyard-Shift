@@ -78,5 +78,47 @@ namespace GraveyardShift.Tests
                 if (Play(config, seed, 2).Upgrades.LevelOf(plots) > 0) ok++;
             Assert.GreaterOrEqual(ok, Seeds * 0.95f, $"only {ok}/{Seeds} runs could buy More Plots by night 2");
         }
+
+        /// <summary>
+        /// The browser demo (owner, 2026-11-19): with money no object it sells a real slice of the tree (forest, quarry
+        /// and the three near grave districts, helpers of every kind) and stops well short of the full game.
+        /// </summary>
+        [Test]
+        public void Demo_SellsASliceOfTheTree()
+        {
+            var config = Config();
+            var wallet = new Core.Economy.Wallet();
+            foreach (Core.Economy.Resource r in System.Enum.GetValues(typeof(Core.Economy.Resource))) wallet.Add(r, 1e15);
+            var svc = new UpgradeService(new Core.Stats.StatSheet(), wallet, EditionCap.For(EditionKind.Demo, config));
+            int bought = 0, districts = 0;
+            for (bool any = true; any;)
+            {
+                any = false;
+                foreach (var u in config.upgrades)
+                    if (u != null && svc.TryPurchase(u))
+                    {
+                        any = true; bought++;
+                        if (u.districtEffect == DistrictUpgrade.Unlock) districts++;
+                    }
+            }
+            UnityEngine.Debug.Log($"[Demo] sells {bought} of {config.upgrades.Length} nodes, opens {districts} districts");
+            Assert.AreEqual(config.demoDistricts.Length, districts, "the demo opens exactly its own districts");
+            Assert.Less(bought, config.upgrades.Length * 0.7f, "the full game keeps a good share of the tree");
+            Assert.Greater(bought, 40, "the demo is a real game, not a teaser");
+            foreach (var u in config.upgrades)
+                if (u != null && u.branch == UpgradeBranch.Minions && u.name.IndexOf('_', 8) < 0 && (u.name.StartsWith("Upgrade_Skeleton") || u.name == "Upgrade_ZombieHauler"))
+                    Assert.Greater(svc.LevelOf(u), 0, $"every kind of helper is in the demo ({u.name})");
+
+            // The demo plays the same opening as the full game: nothing the first two nights buy is past the cap.
+            for (ulong seed = 1; seed <= 10; seed++)
+            {
+                var s = ProgressionSim.Settings.Default;
+                s.seed = seed; s.nights = 2;
+                var full = new ProgressionSim(config, s); full.Run();
+                s.edition = EditionKind.Demo;
+                var demo = new ProgressionSim(config, s); demo.Run();
+                Assert.AreEqual(string.Join(",", full.Results[0].Bought) + "|" + string.Join(",", full.Results[1].Bought), string.Join(",", demo.Results[0].Bought) + "|" + string.Join(",", demo.Results[1].Bought), $"seed {seed}: the demo's opening differs");
+            }
+        }
     }
 }

@@ -1,0 +1,167 @@
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.Rendering;
+
+namespace GraveyardShift.EditorTools
+{
+    /// <summary>
+    /// The two releases (owner, 2026-11-19):
+    ///  - Browser demo (WebGL): fully playable with the upgrade tree capped (GameConfig.demoMaxDepth / demoDistricts;
+    ///    the cap switches on by itself in a WebGL build, see Edition). Drawn with the "Browser" quality level.
+    ///  - Full game (Windows): the whole tree, drawn with the "PC" quality level.
+    /// Batch: Unity -batchmode -projectPath P -executeMethod GraveyardShift.EditorTools.ReleaseBuilds.BuildWebGLDemo -quit
+    /// (or BuildWindowsFull). Output goes to Builds/ (git-ignored). Build settings the browser needs (compression,
+    /// memory) are set here at build time, so ProjectSettings.asset changes on disk: don't commit it.
+    /// </summary>
+    public static class ReleaseBuilds
+    {
+        const string SettingsDir = "Assets/Settings";
+        const string BrowserAsset = SettingsDir + "/Browser_RPAsset.asset";
+        const string BrowserRenderer = SettingsDir + "/Browser_Renderer.asset";
+
+        /// <summary>
+        /// The toon outline (Toon.shader's "ToonOutline" pass) is drawn by a Render Objects feature just before the opaques,
+        /// on every renderer the game can use; without the feature there are no outlines.
+        /// </summary>
+        // Before the opaques, as the old SRPDefaultUnlit pass was (URP drew it ahead of each object's forward pass):
+        // where an outline and its own surface meet at equal depth, the surface drawn after wins. Drawn after the
+        // opaques instead, the outline painted over thin double-sided things (grass blades went black).
+        const RenderPassEvent OutlineEvent = RenderPassEvent.BeforeRenderingOpaques;
+
+        [MenuItem("Graveyard Shift/Release/Add Outline Pass To Renderers", priority = 199)]
+        public static void EnsureOutlinePass()
+        {
+            foreach (var path in new[] { SettingsDir + "/PC_Renderer.asset", SettingsDir + "/Mobile_Renderer.asset", BrowserRenderer })
+            {
+                var data = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(path);
+                if (data == null) continue;
+                var existing = data.rendererFeatures.OfType<RenderObjects>().FirstOrDefault(f => f.name == "ToonOutline");
+                if (existing != null)
+                {
+                    existing.settings.Event = OutlineEvent;
+                    EditorUtility.SetDirty(existing);
+                    data.SetDirty();
+                    continue;
+                }
+                var feature = ScriptableObject.CreateInstance<RenderObjects>();
+                feature.name = "ToonOutline";
+                feature.settings.passTag = "ToonOutline";
+                feature.settings.Event = OutlineEvent;
+                feature.settings.filterSettings.RenderQueueType = RenderQueueType.Opaque;
+                feature.settings.filterSettings.LayerMask = ~0;
+                feature.settings.filterSettings.PassNames = new[] { "ToonOutline" };
+                AssetDatabase.AddObjectToAsset(feature, data);
+                AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature, out _, out long id);
+                var so = new SerializedObject(data);
+                var list = so.FindProperty("m_RendererFeatures");
+                list.arraySize++;
+                list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = feature;
+                var map = so.FindProperty("m_RendererFeatureMap");
+                map.arraySize++;
+                map.GetArrayElementAtIndex(map.arraySize - 1).longValue = id;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                data.SetDirty();
+                EditorUtility.SetDirty(data);
+                Debug.Log($"[Release] ToonOutline feature added to {path}");
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        [MenuItem("Graveyard Shift/Release/Set Up Browser Quality", priority = 200)]
+        public static void SetUpBrowserQuality()
+        {
+            EnsureOutlinePass();
+            // A copy of the PC pipeline, so the browser keeps the look every review was judged on (SSAO, soft moon
+            // shadows, depth and opaque textures, full resolution), trimmed where it costs most and shows least.
+            if (AssetDatabase.LoadAssetAtPath<Object>(BrowserRenderer) == null)
+                AssetDatabase.CopyAsset(SettingsDir + "/PC_Renderer.asset", BrowserRenderer);
+            if (AssetDatabase.LoadAssetAtPath<Object>(BrowserAsset) == null)
+                AssetDatabase.CopyAsset(SettingsDir + "/PC_RPAsset.asset", BrowserAsset);
+            AssetDatabase.Refresh();
+
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(BrowserRenderer);
+            foreach (var f in renderer.rendererFeatures)
+            {
+                if (f == null || f.GetType().Name != "ScreenSpaceAmbientOcclusion") continue;
+                var fso = new SerializedObject(f);
+                fso.FindProperty("m_Settings.Downsample").boolValue = true; // half-resolution AO: soft anyway
+                fso.ApplyModifiedPropertiesWithoutUndo();
+            }
+            EditorUtility.SetDirty(renderer);
+
+            var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(BrowserAsset);
+            var so = new SerializedObject(asset);
+            so.FindProperty("m_RendererDataList").GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+            so.FindProperty("m_ShadowCascadeCount").intValue = 2;              // 4 on PC: each is another shadow pass
+            so.FindProperty("m_ShadowDistance").floatValue = 40f;              // fog hides most of what's past it
+            so.FindProperty("m_SoftShadowQuality").intValue = 1;               // low: still soft, fewer taps
+            so.FindProperty("m_AdditionalLightShadowsSupported").boolValue = false; // no shadowed lamps in the game
+            so.FindProperty("m_GPUResidentDrawerMode").intValue = 0;           // not available on WebGL
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(asset);
+
+            // Quality level 0 (WebGL's default, was "Mobile" with no AO and hard shadows) becomes "Browser".
+            var quality = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset").FirstOrDefault();
+            var qso = new SerializedObject(quality);
+            var levels = qso.FindProperty("m_QualitySettings");
+            var level0 = levels.GetArrayElementAtIndex(0);
+            level0.FindPropertyRelative("name").stringValue = "Browser";
+            level0.FindPropertyRelative("customRenderPipeline").objectReferenceValue = asset;
+            qso.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+            EnsureOutlinePass(); // a Browser renderer copied before the feature existed gets it too
+            Debug.Log("[Release] Browser quality level set up (quality 0 -> Browser_RPAsset).");
+        }
+
+        const string PlayAsDemoMenu = "Graveyard Shift/Release/Play As Browser Demo";
+
+        [MenuItem(PlayAsDemoMenu, priority = 201)]
+        static void TogglePlayAsDemo() =>
+            EditorPrefs.SetBool(Gameplay.Progression.Edition.PlayAsDemoPref, !EditorPrefs.GetBool(Gameplay.Progression.Edition.PlayAsDemoPref, false));
+
+        [MenuItem(PlayAsDemoMenu, true)]
+        static bool TogglePlayAsDemoCheck()
+        {
+            Menu.SetChecked(PlayAsDemoMenu, EditorPrefs.GetBool(Gameplay.Progression.Edition.PlayAsDemoPref, false));
+            return true;
+        }
+
+        [MenuItem("Graveyard Shift/Release/Build Browser Demo (WebGL)", priority = 210)]
+        public static void BuildWebGLDemo()
+        {
+            SetUpBrowserQuality();
+            // Gzip with a fallback decompressor: plays on any static host (itch.io, GitHub Pages) without server setup.
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            PlayerSettings.WebGL.dataCaching = true;
+            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+            Build(BuildTarget.WebGL, "Builds/WebGL_Demo", BuildTargetGroup.WebGL);
+        }
+
+        [MenuItem("Graveyard Shift/Release/Build Full Game (Windows)", priority = 211)]
+        public static void BuildWindowsFull() =>
+            Build(BuildTarget.StandaloneWindows64, "Builds/Windows_Full/TheGraveyardShift.exe", BuildTargetGroup.Standalone);
+
+        static void Build(BuildTarget target, string path, BuildTargetGroup group)
+        {
+            var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".");
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = scenes,
+                locationPathName = path,
+                target = target,
+                targetGroup = group,
+                options = BuildOptions.None,
+            });
+            var s = report.summary;
+            Debug.Log($"[Release] {target}: {s.result}, {s.totalSize / (1024f * 1024f):0.0} MB, {s.totalTime.TotalMinutes:0.0} min, " +
+                      $"{s.totalErrors} errors -> {path}");
+            if (Application.isBatchMode && s.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+    }
+}

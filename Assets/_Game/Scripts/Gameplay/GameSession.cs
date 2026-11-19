@@ -62,7 +62,7 @@ namespace GraveyardShift.Gameplay
 
             Wallet = new Wallet();
             LootRoller = new GraveLootRoller();
-            Upgrades = new UpgradeService(Stats, Wallet);
+            Upgrades = new UpgradeService(Stats, Wallet, EditionCap.For(Edition.Current, config));
             Districts = new DistrictProgress(Upgrades, config.upgrades);
             // Buying a district's unlock node opens it on the map at once (its fences move); its graves come next night.
             Upgrades.Purchased += (def, _) =>
@@ -78,6 +78,18 @@ namespace GraveyardShift.Gameplay
         public void BeginNightRng(int nightIndex) => NightRng = Run.ForNight(nightIndex);
 
         public bool HasWon => Wallet != null && Wallet.LifetimeEarned(Resource.Power) >= config.winPowerThreshold;
+
+        /// <summary>The browser demo is done: every node it sells is owned.</summary>
+        public bool DemoComplete
+        {
+            get
+            {
+                if (Upgrades?.Cap == null) return false;
+                foreach (var u in config.upgrades)
+                    if (u != null && Upgrades.InEdition(u) && Upgrades.LevelOf(u) < u.maxLevel) return false;
+                return true;
+            }
+        }
 
         void OnDestroy()
         {

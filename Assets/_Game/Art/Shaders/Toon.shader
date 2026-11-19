@@ -235,7 +235,10 @@ Shader "GraveyardShift/Toon"
         Pass
         {
             Name "Outline"
-            Tags { "LightMode"="SRPDefaultUnlit" }
+            // Its own light mode, drawn by the renderers' ToonOutline feature just before the opaques (late-game test,
+            // 2026-11-19): as SRPDefaultUnlit it ran inside the forward loop, so every object switched shader twice
+            // (2,700 SetPass calls a frame; 100 without it). Drawn first, as before, so a surface covers its own outline.
+            Tags { "LightMode"="ToonOutline" }
             Cull Front
 
             HLSLPROGRAM

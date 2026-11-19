@@ -29,6 +29,12 @@ namespace GraveyardShift.Data
                  "beyond this need districts, which bring their own graves.")]
         [Min(0)] public int startYardPlotCap = 30;
 
+        [Header("Browser demo (owner, 2026-11-19)")]
+        [Tooltip("Deepest node the demo sells, counted in steps from the seal (a root node is 1).")]
+        [Min(1)] public int demoMaxDepth = 4;
+        [Tooltip("The only districts the demo opens; their nodes are still subject to demoMaxDepth.")]
+        public DistrictDef[] demoDistricts = Array.Empty<DistrictDef>();
+
         [Header("Ending")]
         [Tooltip("Lifetime Power that raises the Necromancer's army.")]
         public double winPowerThreshold = 1_000_000;

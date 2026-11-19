@@ -44,6 +44,7 @@ namespace GraveyardShift.EditorTools
             Grass(yard, plots, groundMap, mapRect, portal.position, stairTop, yardW, yardL);
             Scatter(yard, plots, groundMap, mapRect, portal.position, yardW, yardL);
             DistrictGrass(yard, land, groundMap, mapRect);
+            FenceMaterial(generator.GetComponent<Gameplay.Districts.DistrictMap>());
             LightPools(yard, portal);
             Mist(yard, yardW, yardL);
         }
@@ -108,6 +109,8 @@ namespace GraveyardShift.EditorTools
 
             CryptRoof(yard);
             CryptLights(yard, yardL);
+            CryptGrime(yard);
+            LanternPosts(yard);
             if (walls != null) { WallBanners(walls, yardW, yardL); WallStains(walls, yardW, yardL); WallCourses(walls, yardW, yardL); }
 
             // Warm light up the crypt stairwell (the workshop below is lit): an additive ellipse over the opening.
@@ -132,6 +135,8 @@ namespace GraveyardShift.EditorTools
             slate.SetColor("_RimColor", H("#8FA6FF"));
             slate.SetFloat("_RimStrength", 0.38f);
             slate.SetFloat("_RimPower", 2.4f);
+            // Pass 12 (critic: a flat lavender block lighter than everything round it): a shade darker overall.
+            slate.SetColor("_BaseColor", new Color(0.8f, 0.79f, 0.86f));
             EditorUtility.SetDirty(slate);
             foreach (var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (mf.sharedMesh != null && mf.sharedMesh.name.Contains("Crypt") && mf.TryGetComponent(out MeshRenderer r))
@@ -428,9 +433,105 @@ namespace GraveyardShift.EditorTools
                     r.shadowCastingMode = ShadowCastingMode.Off;
                     // Bright yellow-green banners outshone the portal (critic, 2026-11-18): a dark, unlit copy.
                     // Pass 11: a little less saturated again (critic: the green fights the portal).
-                    r.sharedMaterial = DarkCopy(r.sharedMaterial, "M_Toon_Palette_BannerDark", new Color(0.66f, 0.72f, 0.66f));
+                    // Pass 12: green pulled down against red and blue, so it reads as dull cloth rather than a logo.
+                    r.sharedMaterial = DarkCopy(r.sharedMaterial, "M_Toon_Palette_BannerDark", new Color(0.7f, 0.56f, 0.66f));
                 }
             }
+        }
+
+        /// <summary>
+        /// Grime on the crypt (critic pass 12: no base, no grime, no edge wear): the wall's stain streaks hung under the
+        /// eaves on both long sides and the back.
+        /// </summary>
+        static void CryptGrime(Transform yard)
+        {
+            Bounds? b = null;
+            foreach (var mf in yard.GetComponentsInChildren<MeshFilter>())
+                if (mf.sharedMesh != null && mf.sharedMesh.name.Contains("Crypt") && mf.TryGetComponent(out MeshRenderer r))
+                {
+                    if (b == null) b = r.bounds; else { var bb = b.Value; bb.Encapsulate(r.bounds); b = bb; }
+                }
+            if (b == null) return;
+            var c = b.Value;
+            var mat = AssetDatabase.LoadAssetAtPath<Material>($"{Dir}/M_WallStains.mat");
+            if (mat == null) return;
+            var root = new GameObject("CryptGrime").transform;
+            root.SetParent(yard, true);
+            float h = c.size.y * 0.5f, y = c.min.y + c.size.y * 0.62f;
+            void Streak(Vector3 at, Vector3 facing, float width, bool mirror)
+            {
+                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                q.name = "Grime";
+                Object.DestroyImmediate(q.GetComponent<Collider>());
+                q.transform.SetParent(root, true);
+                // A quad's visible side faces -Z: turn it so that side looks out of the facade.
+                q.transform.SetPositionAndRotation(at, Quaternion.LookRotation(-facing));
+                q.transform.localScale = new Vector3(mirror ? -width : width, h, 1f);
+                var mr = q.GetComponent<MeshRenderer>();
+                mr.sharedMaterial = mat;
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
+            // Inset a little from the bounds: the cornice overhangs the wall face.
+            float inX = c.size.x * 0.06f, inZ = c.size.z * 0.06f;
+            for (int i = 0; i < 2; i++)
+            {
+                float z = c.center.z + (i == 0 ? -0.22f : 0.22f) * c.size.z;
+                Streak(new Vector3(c.min.x + inX - 0.03f, y, z), Vector3.left, c.size.z * 0.42f, i == 1);
+                Streak(new Vector3(c.max.x - inX + 0.03f, y, z), Vector3.right, c.size.z * 0.42f, i == 0);
+            }
+            Streak(new Vector3(c.center.x, y, c.min.z + inZ - 0.03f), Vector3.back, c.size.x * 0.7f, false);
+        }
+
+        /// <summary>
+        /// The avenue's lantern posts read as black sticks against the lawn (critic passes 10-12): a palette copy with a
+        /// higher shadow floor and a warm rim, so the wood shows its shape; the glass keeps its glow.
+        /// </summary>
+        static void LanternPosts(Transform yard)
+        {
+            string path = $"{Dir}/M_Toon_Palette_Post.mat";
+            foreach (var t in yard.GetComponentsInChildren<Transform>())
+            {
+                if (t.name != "LanternPost") continue;
+                foreach (var r in t.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var src = r.sharedMaterial;
+                    if (src == null || src.name == "M_Toon_Palette_Post") continue;
+                    var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                    if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, path); }
+                    m.CopyPropertiesFromMaterial(src);
+                    m.SetColor("_BaseColor", new Color(1.25f, 1.15f, 1.1f));
+                    m.SetFloat("_ShadowFloor", 1.25f);
+                    m.SetColor("_RimColor", H("#C89A70"));
+                    m.SetFloat("_RimStrength", 0.45f);
+                    m.SetFloat("_RimPower", 2.2f);
+                    EditorUtility.SetDirty(m);
+                    r.sharedMaterial = m;
+                }
+            }
+        }
+
+        /// <summary>
+        /// The district fences' stone was the brightest thing in the map shots (critic pass 12): every fence piece and
+        /// pillar is drawn with a darker, cooler copy of its palette material (DistrictMap.fenceMaterial).
+        /// </summary>
+        static void FenceMaterial(Gameplay.Districts.DistrictMap map)
+        {
+            if (map == null) return;
+            var pillar = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Prefabs/PF_Fence_Pillar.prefab");
+            var src = pillar != null ? pillar.GetComponentInChildren<MeshRenderer>()?.sharedMaterial : null;
+            if (src == null) return;
+            string path = $"{Dir}/M_Toon_Palette_Fence.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, path); }
+            m.CopyPropertiesFromMaterial(src);
+            m.SetColor("_BaseColor", new Color(0.72f, 0.71f, 0.8f));
+            m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            var so = new SerializedObject(map);
+            so.FindProperty("fenceMaterial").objectReferenceValue = m;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            map.RebuildBoundary();
         }
 
         /// <summary>A darkened, non-glowing copy of a palette material (one per name).</summary>
@@ -798,6 +899,9 @@ namespace GraveyardShift.EditorTools
             RenderSettings.ambientEquatorColor = new Color(0.13f, 0.125f, 0.22f);
             RenderSettings.ambientGroundColor = new Color(0.06f, 0.055f, 0.1f);
             cam.clearFlags = CameraClearFlags.Skybox;
+            // Nothing past the fog's end shows but fog colour over the sky's own painted hills (late-game test,
+            // 2026-11-19: the 120 m clip drew the whole map, up to 7k draw calls): stop just past it.
+            cam.farClipPlane = FogEnd + 6f;
             // The moonlight carries the scene: a touch stronger than the greybox had it, still cool.
             foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
                 if (l.type == LightType.Directional)
@@ -994,7 +1098,7 @@ namespace GraveyardShift.EditorTools
                 EditorUtility.SetDirty(m);
             }
             // The yard and the land around it: the critic's three grasses, dirt and a lighter packed path.
-            Set("Assets/_Game/Art/Materials/M_Toon_Ground.mat", H("#2F5A3E"), H("#386846"), H("#46704A"), H("#504539"), H("#3E352D"), H("#57524C"), 0.9f, 0.7f);
+            Set("Assets/_Game/Art/Materials/M_Toon_Ground.mat", H("#2F5A3E"), H("#386846"), H("#46704A"), H("#5A4D40"), H("#4A4036"), H("#57524C"), 0.9f, 0.7f); // pass 12: dirt lifted (read as oil stains)
             const string d = "Assets/_Game/Art/Materials/Districts/";
             // District paths read as rust stripes under the night's purple light (critic, 2026-11-18): greyer.
             // Terracotta urns read garish red, outside the palette (critic pass 11): a dull clay.
@@ -1269,7 +1373,9 @@ namespace GraveyardShift.EditorTools
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = mat;
             r.shadowCastingMode = ShadowCastingMode.Off;
-            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
+            // Not batching-static: it is already one mesh, and Unity's static batching of these 32-bit-index meshes
+            // turned some tufts black in Play mode (late-game test, 2026-11-19).
+            GameObjectUtility.SetStaticEditorFlags(go, 0);
         }
 
         /// <summary>A tuft: five tapering blades leaning out from the centre, normals pointing up so it lights like the ground.</summary>

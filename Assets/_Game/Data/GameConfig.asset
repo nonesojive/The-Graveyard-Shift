@@ -280,4 +280,11 @@ MonoBehaviour:
   portalClearRadius: 5
   spawnClearRadius: 3
   startYardPlotCap: 30
+  demoMaxDepth: 4
+  demoDistricts:
+  - {fileID: 11400000, guid: d4f5ab8eabcfbdb4b82a1170d3d0697d, type: 2}
+  - {fileID: 11400000, guid: 02c707894e70e0a4ab38e8803fe8c570, type: 2}
+  - {fileID: 11400000, guid: 58106931b44387647b85e81be24fe6b4, type: 2}
+  - {fileID: 11400000, guid: 1cd4ed4e6ba7a2845add68695b84e08b, type: 2}
+  - {fileID: 11400000, guid: 04553074a1da12c41ad9c7dd16d96de1, type: 2}
   winPowerThreshold: 1000000

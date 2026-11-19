@@ -12,6 +12,7 @@ namespace GraveyardShift.Gameplay.Progression
         MaxLevel,
         Locked,
         TooExpensive,
+        NotInEdition, // past the browser demo's cap: in the full game only
     }
 
     /// <summary>
@@ -24,13 +25,20 @@ namespace GraveyardShift.Gameplay.Progression
         readonly Wallet _wallet;
         readonly Dictionary<string, int> _levels = new();
 
+        /// <summary>The demo's cap on the tree, or null for the full game.</summary>
+        public EditionCap Cap { get; set; }
+
         public event Action<UpgradeDef, int> Purchased;
 
-        public UpgradeService(StatSheet stats, Wallet wallet)
+        public UpgradeService(StatSheet stats, Wallet wallet, EditionCap cap = null)
         {
             _stats = stats;
             _wallet = wallet;
+            Cap = cap;
         }
+
+        /// <summary>In this edition at all (true for every node in the full game).</summary>
+        public bool InEdition(UpgradeDef def) => Cap == null || Cap.Allows(def);
 
         public int LevelOf(UpgradeDef def) => _levels.TryGetValue(def.Id, out var l) ? l : 0;
 
@@ -43,6 +51,7 @@ namespace GraveyardShift.Gameplay.Progression
                 foreach (var p in def.prerequisites)
                     if (p.upgrade != null && LevelOf(p.upgrade) < Math.Max(1, p.minLevel))
                         return PurchaseCheck.Locked;
+            if (!InEdition(def)) return PurchaseCheck.NotInEdition;
             if (!_wallet.CanAfford(def.costResource, NextCost(def))) return PurchaseCheck.TooExpensive;
             return PurchaseCheck.Ok;
         }

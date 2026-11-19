@@ -282,6 +282,39 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(NodeState.Affordable, UpgradeTree.StateOf(gated, svc));
             foreach (var d in new[] { root, child, grandchild, gated }) Object.DestroyImmediate(d);
         }
+
+        [Test]
+        public void DemoCap_StopsAtDepthAndForeignDistricts()
+        {
+            var demoDistrict = ScriptableObject.CreateInstance<DistrictDef>();
+            var fullDistrict = ScriptableObject.CreateInstance<DistrictDef>();
+            var wallet = new Wallet();
+            wallet.Add(Resource.Power, 1000);
+            var svc = new UpgradeService(new StatSheet(), wallet, new EditionCap(2, new[] { demoDistrict }));
+            var root = Make("Root", 1, 5);
+            var second = Make("Second", 1, 5, (root, 1));
+            var third = Make("Third", 1, 5, (second, 1));
+            var past = Make("PastThird", 1, 5, (third, 1));
+            var open = Make("OpenDemoDistrict", 1, 5, (root, 1));
+            open.district = demoDistrict;
+            var closed = Make("OpenFullDistrict", 1, 5, (root, 1));
+            closed.district = fullDistrict;
+
+            Assert.AreEqual(3, svc.Cap.Depth(third));
+            Assert.IsTrue(svc.TryPurchase(root));
+            Assert.IsTrue(svc.TryPurchase(second));
+            Assert.IsTrue(svc.TryPurchase(open), "a demo district inside the depth cap");
+            Assert.AreEqual(PurchaseCheck.NotInEdition, svc.Check(closed), "a district the demo doesn't open");
+            Assert.IsFalse(svc.TryPurchase(closed));
+            Assert.AreEqual(PurchaseCheck.NotInEdition, svc.Check(third), "one step past the depth cap");
+            Assert.AreEqual(NodeState.FullGame, UpgradeTree.StateOf(third, svc), "the demo's edge shows as full game");
+            Assert.AreEqual(NodeState.Hidden, UpgradeTree.StateOf(past, svc), "nothing past the edge, not even a '?'");
+
+            svc.Cap = null; // the full game
+            Assert.AreEqual(PurchaseCheck.Ok, svc.Check(third));
+            Assert.AreEqual(PurchaseCheck.Ok, svc.Check(closed));
+            foreach (var o in new Object[] { root, second, third, past, open, closed, demoDistrict, fullDistrict }) Object.DestroyImmediate(o);
+        }
     }
 
     public class ToolRulesTests

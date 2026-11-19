@@ -12,6 +12,7 @@ namespace GraveyardShift.Gameplay.Progression
         TooExpensive = 3, // buyable, not affordable yet
         Affordable = 4,   // buy it now
         Maxed = 5,        // every level owned
+        FullGame = 6,     // its prerequisites are owned but it is past the browser demo's cap
     }
 
     /// <summary>
@@ -32,6 +33,7 @@ namespace GraveyardShift.Gameplay.Progression
                 case PurchaseCheck.MaxLevel: return NodeState.Maxed;
                 case PurchaseCheck.Ok: return NodeState.Affordable;
                 case PurchaseCheck.TooExpensive: return NodeState.TooExpensive;
+                case PurchaseCheck.NotInEdition: return NodeState.FullGame;
             }
 
             // Locked by prerequisites. Owned to some level but not enough: show it with what it needs.
@@ -42,7 +44,7 @@ namespace GraveyardShift.Gameplay.Progression
                 if (p.upgrade == null) continue;
                 if (service.LevelOf(p.upgrade) <= 0) allOwned = false;
                 var parent = StateOf(p.upgrade, service, visiting);
-                if (parent >= NodeState.Locked) anyKnown = true;
+                if (parent >= NodeState.Locked && parent != NodeState.FullGame) anyKnown = true;
             }
             visiting.Remove(def);
             if (allOwned) return NodeState.Locked;

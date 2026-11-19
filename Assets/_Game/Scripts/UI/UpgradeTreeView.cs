@@ -219,9 +219,9 @@ namespace GraveyardShift.UI
                         name.text = Title(def, level);
                         name.style.fontSize = 12;
                         pips.text = Pips(level, def.maxLevel);
-                        float bright = state == NodeState.Locked ? 0.45f : state == NodeState.TooExpensive ? 0.75f : 1f;
+                        float bright = state == NodeState.Locked || state == NodeState.FullGame ? 0.45f : state == NodeState.TooExpensive ? 0.75f : 1f;
                         name.style.color = Color.Lerp(Ink, Paper, bright);
-                        var edge = state == NodeState.Maxed ? Gold : colour;
+                        var edge = state == NodeState.Maxed ? Gold : state == NodeState.FullGame ? FullGameEdge : colour;
                         SetBorder(node, state == NodeState.Affordable ? 5 : 3,
                             new Color(edge.r * bright, edge.g * bright, edge.b * bright), NodeSize * 0.5f);
                         node.style.backgroundColor = state == NodeState.Affordable
@@ -258,10 +258,13 @@ namespace GraveyardShift.UI
             {
                 NodeState.Maxed => def.maxLevel > 1 ? "Fully upgraded" : "Owned",
                 NodeState.Locked => UpgradeTree.Requirement(def, svc),
+                NodeState.FullGame => "In the full game (Windows). The browser demo stops here.",
                 NodeState.Affordable => $"Click to buy: {NumberFormat.Short(svc.NextCost(def))} {def.costResource}",
                 _ => $"Costs {NumberFormat.Short(svc.NextCost(def))} {def.costResource} (you have {NumberFormat.Short(S.Wallet.Get(def.costResource))})",
             };
         }
+
+        static readonly Color FullGameEdge = new(0.55f, 0.5f, 0.62f); // muted violet: past the demo's edge
 
         /// <summary>Tiered upgrades name the next thing you'd get ("Wooden Shovel").</summary>
         static string Title(UpgradeDef def, int level) =>

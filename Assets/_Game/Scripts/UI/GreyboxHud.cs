@@ -250,6 +250,13 @@ namespace GraveyardShift.UI
                     GUILayout.Label(section.Body, _paperBody);
                     GUILayout.Space(8);
                 }
+            if (s.DemoComplete && !s.HasWon)
+            {
+                GUILayout.Label("<b>END OF THE DEMO</b>", _paperHeading);
+                GUILayout.Label("You've bought everything the Necromancer sells in the browser. The full graveyard (all thirteen " +
+                                "districts, the deeper tools and the rest of the staff) is in the full game for Windows. " +
+                                "You can keep digging here as long as you like.", _paperBody);
+            }
             if (s.HasWon)
             {
                 GUILayout.Label("<b>SPECIAL ANNOUNCEMENT</b>", _paperHeading);
@@ -291,6 +298,7 @@ namespace GraveyardShift.UI
                 {
                     PurchaseCheck.MaxLevel => "MAX",
                     PurchaseCheck.Locked => "Locked",
+                    PurchaseCheck.NotInEdition => "Full game",
                     _ => $"{NumberFormat.Short(s.Upgrades.NextCost(def))} {def.costResource}",
                 };
                 GUI.enabled = check == PurchaseCheck.Ok;

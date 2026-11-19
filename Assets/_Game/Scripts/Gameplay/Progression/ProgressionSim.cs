@@ -31,6 +31,7 @@ namespace GraveyardShift.Gameplay.Progression
         public struct Settings
         {
             public int nights;
+            public EditionKind edition; // Demo: shop only what the browser demo sells
             public ulong seed;
             public float efficiency;          // share of the night spent usefully (0-1)
             public float walkBetweenGraves;   // metres
@@ -76,7 +77,7 @@ namespace GraveyardShift.Gameplay.Progression
             Stats = new StatSheet();
             foreach (var b in config.baseStats) Stats.SetBase(b.stat, b.value);
             Wallet = new Wallet();
-            Upgrades = new UpgradeService(Stats, Wallet);
+            Upgrades = new UpgradeService(Stats, Wallet, EditionCap.For(settings.edition, config));
         }
 
         public List<NightResult> Run()
