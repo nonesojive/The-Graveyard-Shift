@@ -182,6 +182,37 @@ namespace GraveyardShift.Gameplay
             Opened?.Invoke(this);
         }
 
+        /// <summary>
+        /// The grave is going away (owner, 2026-11-18): loose loot lying in its open pit, its own or anything tossed
+        /// in, pops up out of the hole and lands on the ground where the grave was, so the closing pit doesn't swallow
+        /// it. Loot still buried under the dirt of a half-dug grave goes with it, as before.
+        /// </summary>
+        public int PopLootOut()
+        {
+            var anchor = lootAnchor != null ? lootAnchor : transform;
+            var inv = Quaternion.Inverse(transform.rotation);
+            float groundY = transform.position.y;
+            float hx = pitSize.x * 0.5f + 0.15f, hz = pitSize.y * 0.5f + 0.15f;
+            int n = 0;
+            var loose = LootPickup.Loose;
+            for (int i = loose.Count - 1; i >= 0; i--)
+            {
+                var p = loose[i];
+                if (p == null || !p.IsCollectable) continue;
+                var pos = p.transform.position;
+                if (pos.y > groundY - 0.15f) continue; // on the ground, not down in the pit
+                var local = inv * (pos - anchor.position);
+                if (Mathf.Abs(local.x) > hx || Mathf.Abs(local.z) > hz) continue;
+                // Spread out a little (hashed, no RNG stream) so a full grave doesn't land in one pile.
+                float a = (n * 2.39996f) + transform.position.x * 1.7f;
+                float r = 0.25f + 0.2f * (n % 3);
+                var land = new Vector3(pos.x + Mathf.Cos(a) * r, groundY + 0.05f, pos.z + Mathf.Sin(a) * r);
+                p.Launch(null, land, 1.3f, 0.6f);
+                n++;
+            }
+            return n;
+        }
+
         /// <summary>Loot still under the dirt goes with the grave (banished at overtime, cleared at night end).</summary>
         void ReleaseBuried()
         {

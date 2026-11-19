@@ -161,7 +161,8 @@ namespace GraveyardShift.Gameplay
         }
 
         /// <summary>
-        /// End of the timer: the graves go, loot already dug up stays where it lies. Rebakes the NavMesh
+        /// End of the timer: the graves go, loot already dug up stays (loot in an open pit pops up onto the ground,
+        /// <see cref="Grave.PopLootOut"/>). Rebakes the NavMesh
         /// so minions can walk straight across the old plots.
         /// </summary>
         public void ClearGraves()
@@ -179,6 +180,7 @@ namespace GraveyardShift.Gameplay
                 }
                 else
                 {
+                    g.PopLootOut();
                     g.gameObject.SetActive(false);
                     Destroy(g.gameObject);
                 }

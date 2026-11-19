@@ -40,7 +40,7 @@ MonoBehaviour:
   - loot: {fileID: 11400000, guid: 02e9f1ef9e695474f869cb0e14a81e9e, type: 2}
     weight: 2
   markerLoot: {fileID: 11400000, guid: a1845629ca64f974999a60a9354fc899, type: 2}
-  markerWork: 0.5
+  markerWork: 1.25
   pitSize: {x: 0.8, y: 1.4}
   pitDepth: 0.65
   prefab: {fileID: 8153560503221335632, guid: 89726c18b1abe264eab2ebaed04fd3cb, type: 3}

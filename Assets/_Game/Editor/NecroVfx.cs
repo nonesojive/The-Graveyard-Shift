@@ -164,9 +164,9 @@ namespace GraveyardShift.EditorTools
             Object.DestroyImmediate(halo.GetComponent<Collider>());
             halo.transform.SetParent(lantern, false);
             halo.transform.localPosition = new Vector3(0f, 0f, 0.06f);
-            halo.transform.localScale = Vector3.one * radius * 6f;
+            halo.transform.localScale = Vector3.one * radius * 3.2f; // critic pass 9: it flooded the corner
             var hr = halo.GetComponent<MeshRenderer>();
-            hr.sharedMaterial = Tinted("M_Vfx_LanternHalo", new Color(0.24f, 1f, 0.42f, 0.45f)); // #3CFF6A
+            hr.sharedMaterial = Tinted("M_Vfx_LanternHalo", new Color(0.24f, 1f, 0.42f, 0.22f)); // #3CFF6A, half strength (pass 10)
             hr.shadowCastingMode = ShadowCastingMode.Off;
             hr.receiveShadows = false;
 
@@ -196,9 +196,13 @@ namespace GraveyardShift.EditorTools
                 var vel = wisps.velocityOverLifetime;
                 vel.enabled = true;
                 vel.space = ParticleSystemSimulationSpace.Local;
-                vel.orbitalY = 3.4f;
-                vel.x = new ParticleSystem.MinMaxCurve(0f);
-                vel.z = new ParticleSystem.MinMaxCurve(0f);
+                // Each module's x/y/z and orbital x/y/z must share one curve mode (else Unity errors every frame).
+                vel.orbitalX = new ParticleSystem.MinMaxCurve(0f);
+                vel.orbitalY = new ParticleSystem.MinMaxCurve(3.4f);
+                vel.orbitalZ = new ParticleSystem.MinMaxCurve(0f);
+                var flat = AnimationCurve.Constant(0f, 1f, 0f);
+                vel.x = new ParticleSystem.MinMaxCurve(1f, flat);
+                vel.z = new ParticleSystem.MinMaxCurve(1f, flat);
                 // A gentle bob as they go round.
                 vel.y = new ParticleSystem.MinMaxCurve(radius * 0.9f, new AnimationCurve(
                     new Keyframe(0f, 0f), new Keyframe(0.25f, 1f), new Keyframe(0.5f, 0f), new Keyframe(0.75f, -1f), new Keyframe(1f, 0f)));
@@ -243,10 +247,12 @@ namespace GraveyardShift.EditorTools
                 var vel = motes.velocityOverLifetime;
                 vel.enabled = true;
                 vel.space = ParticleSystemSimulationSpace.Local;
+                vel.orbitalX = new ParticleSystem.MinMaxCurve(0f, 0f);
                 vel.orbitalY = new ParticleSystem.MinMaxCurve(1.5f, 2.5f);
+                vel.orbitalZ = new ParticleSystem.MinMaxCurve(0f, 0f);
                 vel.y = new ParticleSystem.MinMaxCurve(radius * 0.4f, radius * 0.9f);
-                vel.x = new ParticleSystem.MinMaxCurve(0f);
-                vel.z = new ParticleSystem.MinMaxCurve(0f);
+                vel.x = new ParticleSystem.MinMaxCurve(0f, 0f);
+                vel.z = new ParticleSystem.MinMaxCurve(0f, 0f);
                 var col = motes.colorOverLifetime;
                 col.enabled = true;
                 col.color = Fade(NecroGreen, new Color(0.6f, 1f, 0.8f));
@@ -298,6 +304,8 @@ namespace GraveyardShift.EditorTools
                 vel.enabled = true;
                 vel.space = ParticleSystemSimulationSpace.Local;
                 vel.radial = new ParticleSystem.MinMaxCurve(-2.4f, -3.4f);
+                vel.orbitalX = new ParticleSystem.MinMaxCurve(0f, 0f);
+                vel.orbitalY = new ParticleSystem.MinMaxCurve(0f, 0f);
                 vel.orbitalZ = new ParticleSystem.MinMaxCurve(1.1f, 1.7f);
                 vel.z = new ParticleSystem.MinMaxCurve(0.1f, 0.4f); // and a little into the arch (local +z, away from the yard)
                 vel.x = new ParticleSystem.MinMaxCurve(0f, 0f);
@@ -325,16 +333,17 @@ namespace GraveyardShift.EditorTools
                 main.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 1.8f);
                 main.startSpeed = 0f;
                 main.startSize = new ParticleSystem.MinMaxCurve(swirlRadius * 0.4f, swirlRadius * 0.62f);
-                main.startColor = new Color(0.72f, 1f, 0.69f, 0.42f); // #B8FFB0, not white: the painted vortex shows through
+                // Capped green-white (pass 10): additive discs stacked up to a white hotspot over the painted vortex.
+                main.startColor = new Color(0.42f, 0.8f, 0.48f, 0.2f);
                 main.maxParticles = 20;
                 var em = core.emission;
-                em.rateOverTime = 7f;
+                em.rateOverTime = 4.5f;
                 var shape = core.shape;
                 shape.shapeType = ParticleSystemShapeType.Sphere;
                 shape.radius = 0.1f;
                 var col = core.colorOverLifetime;
                 col.enabled = true;
-                col.color = Fade(Color.white, new Color(0.6f, 1f, 0.7f));
+                col.color = Fade(new Color(0.75f, 1f, 0.8f), new Color(0.45f, 0.95f, 0.55f));
                 var size = core.sizeOverLifetime;
                 size.enabled = true;
                 size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.6f, 1f, 1.1f));
@@ -457,7 +466,7 @@ namespace GraveyardShift.EditorTools
         /// <summary>A rune circle (two rings, glyph ticks between them, a soft centre), additive green.</summary>
         static Material RuneMaterial()
         {
-            string path = $"{Dir}/T_RuneCircle.png";
+            string path = $"{Dir}/T_RuneCircle_Eye.png";
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             if (tex == null)
             {
@@ -471,18 +480,23 @@ namespace GraveyardShift.EditorTools
                     float r = Mathf.Sqrt(dx * dx + dy * dy);
                     float ang = Mathf.Atan2(dy, dx);
                     float a = 0f;
-                    a = Mathf.Max(a, Band(r, 0.9f, 0.025f));                 // outer ring
-                    a = Mathf.Max(a, Band(r, 0.66f, 0.018f));                // inner ring
+                    a = Mathf.Max(a, Band(r, 0.9f, 0.045f));                 // outer ring
+                    a = Mathf.Max(a, Band(r, 0.66f, 0.032f));                // inner ring
+                    // The Necromancer's eye in the middle, like the keystone: an almond outline and a pupil.
+                    float ex = dx / 0.42f, ey = dy / 0.2f;
+                    float lid = Mathf.Abs(ey) - (1f - ex * ex);              // < 0 inside the almond
+                    if (Mathf.Abs(ex) < 1f) a = Mathf.Max(a, Mathf.Clamp01(1f - Mathf.Abs(lid) / 0.12f));
+                    a = Mathf.Max(a, Mathf.Clamp01(1f - (r - 0.1f) / 0.03f));   // pupil
                     // Twelve glyph ticks between the rings, alternating long and short.
                     float seg = ang / (Mathf.PI * 2f) * 12f;
                     float f = Mathf.Abs(seg - Mathf.Round(seg));
                     bool longTick = ((int)Mathf.Round(seg) & 1) == 0;
-                    if (r > 0.7f && r < (longTick ? 0.86f : 0.79f)) a = Mathf.Max(a, Mathf.Clamp01(1f - f * 22f));
+                    if (r > 0.7f && r < (longTick ? 0.86f : 0.79f)) a = Mathf.Max(a, Mathf.Clamp01(1f - f * 12f));
                     // Small dots on the inner ring's inside, and a faint fill.
                     float seg2 = ang / (Mathf.PI * 2f) * 24f;
                     float f2 = Mathf.Abs(seg2 - Mathf.Round(seg2));
                     a = Mathf.Max(a, Band(r, 0.58f, 0.02f) * Mathf.Clamp01(1f - f2 * 8f));
-                    a = Mathf.Max(a, Mathf.Clamp01(1f - r / 0.66f) * 0.18f);
+                    a = Mathf.Max(a, Mathf.Clamp01(1f - r / 0.66f) * 0.12f);
                     a *= Mathf.Clamp01((1f - r) * 12f);
                     t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
                 }
@@ -497,7 +511,7 @@ namespace GraveyardShift.EditorTools
                 tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             }
             var m = Particle("M_Vfx_DaisRune", additive: true, tex);
-            m.SetColor("_BaseColor", new Color(0.8f, 2.8f, 1.2f, 1f));
+            m.SetColor("_BaseColor", new Color(0.42f, 1.45f, 0.62f, 1f)); // pale green, not blown to white (pass 10)
             EditorUtility.SetDirty(m);
             return m;
         }

@@ -50,6 +50,10 @@ namespace GraveyardShift.EditorTools
                 lantern.transform.localScale = Vector3.one * s;
                 lantern.transform.localPosition = new Vector3(0f, -h * 0.5f, 0f);
                 lantern.transform.localRotation = Quaternion.Euler(0f, 25f, 0f);
+                // Warm, lit glass (critic pass 9: the panes were flat cream and read unlit): cells 25 and 30 glow.
+                var lit = Atmosphere.PaletteVariant("HandLantern",
+                    (25, Atmosphere.H("#FFC24A"), Atmosphere.H("#E89A2E")), (30, Atmosphere.H("#FFD36A"), Atmosphere.H("#E89A2E")));
+                foreach (var r in lantern.GetComponentsInChildren<Renderer>()) r.sharedMaterial = lit;
                 NecroVfx.LanternWisps(left, Mathf.Max(0.09f, h * 0.5f));
             }
 

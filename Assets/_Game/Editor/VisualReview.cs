@@ -19,6 +19,20 @@ namespace GraveyardShift.EditorTools
     {
         const string Scene = "Assets/_Game/Scenes/Graveyard.unity";
 
+        /// <summary>
+        /// No editor open: Unity.exe -batchmode -projectPath &lt;game&gt; -executeMethod
+        /// GraveyardShift.EditorTools.VisualReview.BatchBuildAndCapture -reviewLabel passN -quit
+        /// rebuilds the scene and renders the review shots to Review/passN.
+        /// </summary>
+        public static void BatchBuildAndCapture()
+        {
+            string label = "batch";
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-reviewLabel") label = args[i + 1];
+            GreyboxSetup.BuildGreyboxScene();
+            Capture(label);
+        }
+
         [MenuItem("Graveyard Shift/Dev/Visual Review Shots", priority = 101)]
         static void Menu() => Capture("latest");
 
@@ -98,6 +112,9 @@ namespace GraveyardShift.EditorTools
                 cam.farClipPlane = 400f;
                 Shot("8_districts", new Vector3(-14f, 2.2f, -18f), new Vector3(-40f, 1f, -30f));
                 Shot("9_map_high", new Vector3(0f, 40f, -55f), new Vector3(0f, 0f, -10f));
+                // The passages that open in the fence when a neighbouring district is bought (2026-11-18).
+                Shot("10_passage_west", new Vector3(-8f, 1.7f, -10f), new Vector3(-30f, 1.2f, -10f));
+                Shot("11_passage_east", new Vector3(8f, 1.7f, 10f), new Vector3(30f, 1.2f, 10f));
                 Object.DestroyImmediate(cam.gameObject);
             }
 

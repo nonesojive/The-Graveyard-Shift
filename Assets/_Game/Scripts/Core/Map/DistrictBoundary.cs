@@ -52,5 +52,48 @@ namespace GraveyardShift.Core.Map
         }
 
         public static (float x0, float z0, float x1, float z1) Segment(BoundaryEdge e) => Segment(e.Open, e.Outside);
+
+        /// <summary>
+        /// Every district is on the map, open or not (owner, 2026-11-18): a fence goes round each area (the yard,
+        /// each district) wherever it meets a different area, an empty cell or the map's edge. Where two open
+        /// areas meet, the fence has a gap in its middle (<see cref="WallEdge.Gap"/>): unlocking a district opens a
+        /// passage on every side it shares with open land. Sides inside one area get nothing; permanent edges
+        /// get nothing. <paramref name="areaOf"/> maps each cell to its area id; <paramref name="openAreas"/> are
+        /// the open ids. Each side is listed once, in a stable order.
+        /// </summary>
+        public static List<WallEdge> Walls(IReadOnlyDictionary<Cell, int> areaOf, ISet<int> openAreas, ISet<(Cell, Cell)> permanent)
+        {
+            var walls = new List<WallEdge>();
+            if (areaOf == null) return walls;
+            var cells = new List<Cell>(areaOf.Keys);
+            cells.Sort((a, b) => a.X != b.X ? a.X.CompareTo(b.X) : a.Z.CompareTo(b.Z));
+            foreach (var c in cells)
+            foreach (var n in DistrictGrid.Neighbours(c))
+            {
+                int area = areaOf[c];
+                int other = -1;
+                bool neighbourIsArea = DistrictGrid.IsOnMap(n) && areaOf.TryGetValue(n, out other);
+                if (neighbourIsArea)
+                {
+                    if (other == area) continue;
+                    // Both sides are areas: list the side once, from the cell that sorts first.
+                    if (n.X < c.X || (n.X == c.X && n.Z < c.Z)) continue;
+                }
+                if (permanent != null && (permanent.Contains((c, n)) || permanent.Contains((n, c)))) continue;
+                bool gap = neighbourIsArea && openAreas != null && openAreas.Contains(area) && openAreas.Contains(other);
+                walls.Add(new WallEdge(c, n, gap));
+            }
+            return walls;
+        }
+    }
+
+    /// <summary>A fenced side between cell A (an area) and B (another area, an empty cell or off the map).</summary>
+    public readonly struct WallEdge
+    {
+        public readonly Cell A, B;
+        /// <summary>Both sides are open: the fence has a passage in its middle.</summary>
+        public readonly bool Gap;
+        public WallEdge(Cell a, Cell b, bool gap) { A = a; B = b; Gap = gap; }
+        public override string ToString() => $"{A}|{B}{(Gap ? " gap" : "")}";
     }
 }

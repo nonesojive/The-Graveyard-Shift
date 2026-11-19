@@ -36,9 +36,12 @@ namespace GraveyardShift.EditorTools
             var groundMap = PaintGroundMap(yard, plots, portal.position, stairTop, yardW, yardL, out var mapRect);
             GroundMaterials(groundMap, mapRect);
             Architecture(yard, yardW, yardL);
+            DaisKerb(portal);
+            StairParapets(yard);
             Dress(yard, plots, portal.position, yardW, yardL);
             // Grass last: it keeps clear of everything placed before it.
             Grass(yard, plots, groundMap, mapRect, portal.position, stairTop, yardW, yardL);
+            Scatter(yard, plots, groundMap, mapRect, portal.position, yardW, yardL);
             LightPools(yard, portal);
             Mist(yard, yardW, yardL);
         }
@@ -56,7 +59,7 @@ namespace GraveyardShift.EditorTools
             {
                 var body = StoneMaterial("M_Toon_WallStone", "#36344C");
                 var plinth = StoneMaterial("M_Toon_WallPlinth", "#2C3D36");
-                var cap = StoneMaterial("M_Toon_WallCap", "#4A4862");
+                var cap = StoneMaterial("M_Toon_WallCap", "#5C5A76"); // a lighter top edge against the sky
                 var pier = StoneMaterial("M_Toon_WallPier", "#3D3B55");
                 foreach (var r in walls.GetComponentsInChildren<MeshRenderer>())
                     r.sharedMaterial = r.name switch
@@ -103,7 +106,7 @@ namespace GraveyardShift.EditorTools
 
             CryptRoof(yard);
             CryptLights(yard, yardL);
-            if (walls != null) WallBanners(walls, yardW, yardL);
+            if (walls != null) { WallBanners(walls, yardW, yardL); WallStains(walls, yardW, yardL); }
 
             // Warm light up the crypt stairwell (the workshop below is lit): an additive ellipse over the opening.
             var warm = LoadOrCreateMaterial("M_GlowPool_Warm", "GraveyardShift/GlowDecal");
@@ -182,6 +185,208 @@ namespace GraveyardShift.EditorTools
             }
         }
 
+        /// <summary>
+        /// The dais was a plain slab (critic, 2026-11-18): a kerb of separate dressed stones along its front and
+        /// sides, each a little different in size, height and turn. No colliders (it is dressing; the slab's own
+        /// collider carries the player and the NavMesh).
+        /// </summary>
+        static void DaisKerb(Transform portal)
+        {
+            var dais = portal.Find("PortalArt/Dais");
+            if (dais == null) return;
+            var rs = dais.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return;
+            var b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            var root = new GameObject("DaisKerb").transform;
+            root.SetParent(portal, true);
+            var stone = StoneMaterial("M_Toon_DaisKerb", "#4E4C66");
+            var rng = new System.Random(77);
+            void Run(Vector3 from, Vector3 to)
+            {
+                float len = Vector3.Distance(from, to);
+                int n = Mathf.Max(2, Mathf.RoundToInt(len / 0.62f));
+                var dir = (to - from).normalized;
+                for (int i = 0; i < n; i++)
+                {
+                    float t = (i + 0.5f) / n;
+                    var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    c.name = "KerbStone";
+                    Object.DestroyImmediate(c.GetComponent<Collider>());
+                    c.transform.SetParent(root, true);
+                    float h = 0.1f + (float)rng.NextDouble() * 0.06f;
+                    c.transform.position = Vector3.Lerp(from, to, t) + Vector3.up * (h * 0.5f - 0.02f);
+                    c.transform.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(0f, (float)(rng.NextDouble() - 0.5) * 6f, 0f);
+                    c.transform.localScale = new Vector3(0.34f, h, len / n - 0.07f);
+                    var mr = c.GetComponent<MeshRenderer>();
+                    mr.sharedMaterial = stone;
+                    mr.shadowCastingMode = ShadowCastingMode.Off;
+                }
+            }
+            float top = b.max.y, inset = 0.12f; // the stones overhang the slab's edge (pass 10: it showed as a skirt)
+            var fl = new Vector3(b.min.x + inset, top, b.min.z + inset);
+            var fr = new Vector3(b.max.x - inset, top, b.min.z + inset);
+            Run(fl, fr);                                                     // the front, facing the yard
+            Run(fl + Vector3.forward * 0.4f, new Vector3(fl.x, top, b.max.z - 0.4f)); // the sides, up to the frame
+            Run(fr + Vector3.forward * 0.4f, new Vector3(fr.x, top, b.max.z - 0.4f));
+        }
+
+        /// <summary>
+        /// The two parapets along the crypt stairwell were plain greybox boxes (critic pass 9, first view of every
+        /// night). Their renderers go (colliders stay) and a course of dressed slate blocks with a lighter, overhanging
+        /// cap takes their place, each block a little different, one corner knocked off. No colliders.
+        /// </summary>
+        static void StairParapets(Transform yard)
+        {
+            var body = StoneMaterial("M_Toon_Parapet", "#4A485E");
+            var cap = StoneMaterial("M_Toon_WallCap", "#5C5A76");
+            var rng = new System.Random(311);
+            float J(float a) => (float)(rng.NextDouble() * 2 - 1) * a;
+            foreach (var t in yard.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name != "PitParapet") continue;
+                var mr = t.GetComponent<MeshRenderer>();
+                if (mr == null || !mr.enabled) continue;
+                var b = mr.bounds;
+                mr.enabled = false;
+                var root = new GameObject("ParapetStones").transform;
+                root.SetParent(t.parent, true);
+                void Block(string name, Vector3 c, Vector3 size, float yaw, Material m)
+                {
+                    var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    g.name = name;
+                    Object.DestroyImmediate(g.GetComponent<Collider>());
+                    g.transform.SetParent(root, true);
+                    g.transform.SetPositionAndRotation(c, Quaternion.Euler(0f, yaw, 0f));
+                    g.transform.localScale = size;
+                    g.GetComponent<MeshRenderer>().sharedMaterial = m;
+                }
+                float capH = 0.09f, bodyH = b.size.y - capH + 0.04f; // the body starts a little below the ground
+                // The course: blocks of 0.5-0.85 m with thin joints.
+                for (float z = b.min.z; z < b.max.z - 0.05f; )
+                {
+                    float len = Mathf.Min(0.5f + (float)rng.NextDouble() * 0.35f, b.max.z - z);
+                    float h = bodyH - (float)rng.NextDouble() * 0.04f;
+                    Block("Block", new Vector3(b.center.x + J(0.02f), b.min.y - 0.04f + h * 0.5f, z + len * 0.5f),
+                        new Vector3(b.size.x - 0.04f + J(0.02f), h, len - 0.03f), J(1.5f), body);
+                    z += len;
+                }
+                // The cap: longer slabs, wider than the course, lighter, one end chipped short.
+                bool chipped = false;
+                for (float z = b.min.z - 0.04f; z < b.max.z + 0.02f; )
+                {
+                    float len = Mathf.Min(0.8f + (float)rng.NextDouble() * 0.4f, b.max.z + 0.04f - z);
+                    if (len < 0.15f) break;
+                    float cut = !chipped && z > b.min.z + 0.5f ? 0.12f : 0f; // a knocked-off corner
+                    chipped |= cut > 0f;
+                    Block("Cap", new Vector3(b.center.x + J(0.015f), b.max.y - capH * 0.5f + 0.02f, z + (len - cut) * 0.5f),
+                        new Vector3(b.size.x + 0.1f, capH, len - cut - 0.025f), J(1.2f), cap);
+                    if (cut > 0f)
+                        Block("CapChip", new Vector3(b.center.x - b.size.x * 0.22f, b.max.y - capH * 0.75f + 0.02f, z + len - cut * 0.5f),
+                            new Vector3(b.size.x * 0.5f, capH * 0.5f, cut - 0.02f), J(4f), cap);
+                    z += len;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Small things on the lawn round the plots (critic pass 9: the ground at walking distance was a dark plane):
+        /// pebbles, twigs, fallen leaves and bone shards, about one per 2 m² in a band round each plot, a few more
+        /// across the lawn. Four combined meshes, no colliders or shadows, never on a plot, a path or under a collider.
+        /// </summary>
+        static void Scatter(Transform yard, List<Vector3> plots, Texture2D map, Vector4 rect, Vector3 portal, float yardW, float yardL)
+        {
+            var cube = Resources.GetBuiltinResource<UnityEngine.Mesh>("Cube.fbx");
+            var blockers = new List<Bounds>();
+            foreach (var c in yard.GetComponentsInChildren<Collider>())
+            {
+                if (c.transform.parent != null && c.transform.parent.name == "Ground") continue;
+                if (c.bounds.size.x > yardW * 0.9f || c.bounds.size.z > yardL * 0.9f) continue;
+                var bb = c.bounds;
+                bb.Expand(new Vector3(0.2f, 0f, 0.2f));
+                blockers.Add(bb);
+            }
+            var rng = new System.Random(5150);
+            float R(float a, float b2) => a + (float)rng.NextDouble() * (b2 - a);
+            var pebbles = new List<CombineInstance>();
+            var twigs = new List<CombineInstance>();
+            var leaves = new List<CombineInstance>();
+            var bones = new List<CombineInstance>();
+            var plotHalf = GraveyardGenerator.GraveHalf;
+            float hx = yardW * 0.5f - 0.6f, hz = yardL * 0.5f - 0.6f;
+            bool Free(float x, float z)
+            {
+                if (Mathf.Abs(x) > hx || Mathf.Abs(z) > hz) return false;
+                foreach (var p in plots)
+                    if (Mathf.Abs(x - p.x) < plotHalf.x + 0.15f && Mathf.Abs(z - p.z) < plotHalf.y + 0.15f) return false;
+                foreach (var bb in blockers)
+                    if (bb.Contains(new Vector3(x, bb.center.y, z))) return false;
+                if (new Vector2(x - portal.x, z - portal.z).sqrMagnitude < 16f) return false;
+                return SampleMap(map, rect, x, z).r <= 0.25f;
+            }
+            void Drop(float x, float z)
+            {
+                if (!Free(x, z)) return;
+                double k = rng.NextDouble();
+                float yaw = R(0f, 360f);
+                if (k < 0.38)
+                {
+                    var s = new Vector3(R(0.06f, 0.14f), R(0.04f, 0.08f), R(0.06f, 0.13f));
+                    pebbles.Add(new CombineInstance { mesh = cube, transform = Matrix4x4.TRS(new Vector3(x, s.y * 0.3f, z),
+                        Quaternion.Euler(R(-12f, 12f), yaw, R(-12f, 12f)), s) });
+                }
+                else if (k < 0.62)
+                {
+                    var s = new Vector3(0.025f, 0.022f, R(0.22f, 0.42f));
+                    twigs.Add(new CombineInstance { mesh = cube, transform = Matrix4x4.TRS(new Vector3(x, 0.012f, z),
+                        Quaternion.Euler(R(-4f, 4f), yaw, 0f), s) });
+                }
+                else if (k < 0.9)
+                {
+                    // Leaves fall in little drifts of two or three.
+                    int n = 2 + rng.Next(2);
+                    for (int i = 0; i < n; i++)
+                        leaves.Add(new CombineInstance { mesh = cube, transform = Matrix4x4.TRS(
+                            new Vector3(x + R(-0.15f, 0.15f), 0.006f, z + R(-0.15f, 0.15f)),
+                            Quaternion.Euler(R(-8f, 8f), R(0f, 360f), R(-8f, 8f)), new Vector3(R(0.07f, 0.11f), 0.01f, R(0.05f, 0.08f))) });
+                }
+                else
+                {
+                    var s = new Vector3(0.04f, 0.035f, R(0.1f, 0.18f));
+                    bones.Add(new CombineInstance { mesh = cube, transform = Matrix4x4.TRS(new Vector3(x, 0.015f, z),
+                        Quaternion.Euler(0f, yaw, R(-10f, 10f)), s) });
+                }
+            }
+            // A band round each plot, out to 1.6 m past its edge.
+            foreach (var p in plots)
+                for (int i = 0; i < 12; i++)
+                {
+                    float sx = R(-1f, 1f) * (plotHalf.x + 1.6f), sz = R(-1f, 1f) * (plotHalf.y + 1.6f);
+                    Drop(p.x + sx, p.z + sz);
+                }
+            // And a thin sprinkle across the rest of the lawn.
+            for (int i = 0; i < 220; i++) Drop(R(-hx, hx), R(-hz, hz));
+            var root = new GameObject("Scatter").transform;
+            root.SetParent(yard, false);
+            Combined(root, "ScatterPebbles", pebbles, ScatterMaterial("M_Scatter_Pebble", "#5E5C6E"));
+            Combined(root, "ScatterTwigs", twigs, ScatterMaterial("M_Scatter_Twig", "#4B3A2C"));
+            Combined(root, "ScatterLeaves", leaves, ScatterMaterial("M_Scatter_Leaf", "#7A4426"));
+            Combined(root, "ScatterBones", bones, ScatterMaterial("M_Scatter_Bone", "#C9BFA6"));
+        }
+
+        static Material ScatterMaterial(string name, string hex)
+        {
+            var m = LoadOrCreateMaterial(name, "GraveyardShift/Toon");
+            ColorUtility.TryParseHtmlString(hex, out var c);
+            m.SetTexture("_BaseMap", Texture2D.whiteTexture);
+            m.SetColor("_BaseColor", c);
+            m.SetFloat("_OutlineWidth", 0f);
+            m.SetFloat("_ShadowFloor", 1.0f);
+            m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
         static void Wash(Transform parent, string name, Vector3 at, Vector2 size, Material mat)
         {
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -220,7 +425,7 @@ namespace GraveyardShift.EditorTools
                 {
                     r.shadowCastingMode = ShadowCastingMode.Off;
                     // Bright yellow-green banners outshone the portal (critic, 2026-11-18): a dark, unlit copy.
-                    r.sharedMaterial = DarkCopy(r.sharedMaterial, "M_Toon_Palette_BannerDark", new Color(0.42f, 0.5f, 0.4f));
+                    r.sharedMaterial = DarkCopy(r.sharedMaterial, "M_Toon_Palette_BannerDark", new Color(0.7f, 0.82f, 0.68f));
                 }
             }
         }
@@ -238,8 +443,94 @@ namespace GraveyardShift.EditorTools
             m.CopyPropertiesFromMaterial(source);
             m.SetColor("_BaseColor", tint);
             m.SetColor("_EmissionColor", Color.black);
+            m.SetFloat("_ShadowFloor", 1.0f); // cloth in shadow still reads as cloth, not a hole
             EditorUtility.SetDirty(m);
             return m;
+        }
+
+        /// <summary>
+        /// Moss and water stains running down the tall north wall from under the coping (critic, 2026-11-18: the
+        /// panels either side of the portal were flat and empty). Alpha-blended quads just off the wall face,
+        /// behind the banners.
+        /// </summary>
+        static void WallStains(Transform walls, float yardW, float yardL)
+        {
+            float face = yardL * 0.5f;
+            var mat = LoadOrCreateMaterial("M_WallStains", "Universal Render Pipeline/Particles/Unlit");
+            mat.SetTexture("_BaseMap", StainTexture());
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", 0f);
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            mat.SetInt("_ZWrite", 0);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)RenderQueue.Transparent - 10;
+            EditorUtility.SetDirty(mat);
+            int i = 0;
+            foreach (float x in new[] { -12.5f, -7.6f, 7.6f, 12.5f })
+            {
+                if (Mathf.Abs(x) > yardW * 0.5f) continue;
+                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                q.name = "WallStains";
+                Object.DestroyImmediate(q.GetComponent<Collider>());
+                q.transform.SetParent(walls, true);
+                q.transform.SetPositionAndRotation(new Vector3(x + (i % 2 == 0 ? 0.3f : -0.4f), 6.4f, face - 0.03f), Quaternion.identity);
+                // Mirror every other one so the four panels don't repeat.
+                q.transform.localScale = new Vector3(i % 2 == 0 ? 4.4f : -4.4f, 5.6f, 1f);
+                var r = q.GetComponent<MeshRenderer>();
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                i++;
+            }
+        }
+
+        static Texture2D StainTexture()
+        {
+            string path = $"{Dir}/T_WallStains.png";
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (tex != null) return tex;
+            const int w = 128, h = 192;
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            var rng = new System.Random(4242);
+            var moss = H("#2E4A34");
+            var damp = H("#1E1C2A");
+            var a = new float[w];
+            var kind = new float[w];
+            // Drips: runs of columns of varying length from the top, some moss, some dark water.
+            for (int x = 0; x < w; )
+            {
+                int run = 1 + rng.Next(4);
+                float len = (float)(0.15 + rng.NextDouble() * 0.8);
+                float k = (float)rng.NextDouble();
+                for (int j = 0; j < run && x < w; j++, x++) { a[x] = rng.NextDouble() < 0.35 ? 0f : len * (0.85f + (float)rng.NextDouble() * 0.3f); kind[x] = k; }
+            }
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float fromTop = 1f - (y + 0.5f) / h;         // 0 at the top
+                float alpha = 0f;
+                if (a[x] > 0f && fromTop < a[x]) alpha = Mathf.Lerp(0.55f, 0.1f, fromTop / a[x]);
+                // A band of moss right under the coping, ragged.
+                float band = Mathf.Clamp01(1f - fromTop / (0.08f + 0.05f * Mathf.PerlinNoise(x * 0.15f, 3f)));
+                alpha = Mathf.Max(alpha, band * 0.6f);
+                // Soft sides so the quad's edges never show.
+                float side = Mathf.Clamp01(Mathf.Min(x, w - 1 - x) / 14f);
+                alpha *= side;
+                var c = kind[x] < 0.6f ? moss : damp;
+                t.SetPixel(x, y, new Color(c.r, c.g, c.b, alpha));
+            }
+            File.WriteAllBytes(path, t.EncodeToPNG());
+            Object.DestroyImmediate(t);
+            AssetDatabase.ImportAsset(path);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.alphaIsTransparency = true;
+            imp.wrapMode = TextureWrapMode.Clamp;
+            imp.filterMode = FilterMode.Point; // crisp, painted drips like the rest of the low-poly look
+            imp.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         /// <summary>
@@ -303,7 +594,7 @@ namespace GraveyardShift.EditorTools
 
         public static Color H(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
 
-        static Material StoneMaterial(string name, string hex)
+        public static Material StoneMaterial(string name, string hex)
         {
             var m = LoadOrCreateMaterial(name, "GraveyardShift/Toon");
             ColorUtility.TryParseHtmlString(hex, out var c);
@@ -378,8 +669,8 @@ namespace GraveyardShift.EditorTools
             // Along the walls: two benches, a shrine with a candle plaque, a scarecrow in the far corner.
             Put("PF_Bench_Decorated", -hw + 1.3f, 2.0f, 90f, 0.6f);
             Put("PF_Bench", hw - 1.3f, -3.0f, -90f, 0.6f);
-            Put("PF_Shrine_Candles", -hw + 1.2f, 11.0f, 90f, 0.5f);
-            Put("PF_Plaque_Candles", -hw + 2.3f, 11.0f, 90f, 0.4f);
+            Put("PF_Shrine_Candles", -hw + 1.2f, 14.5f, 90f, 0.5f); // clear of the west passage (z 8-12)
+            Put("PF_Plaque_Candles", -hw + 2.3f, 14.5f, 90f, 0.4f);
             Put("PF_Scarecrow", hw - 2.0f, hl - 6.0f, -140f, 0.5f);
             Put("PF_Skull_Candle", hw - 1.4f, 4.0f, -90f, 0.3f);
             Put("PF_Candle_Melted", -hw + 1.4f, -6.5f, 0f, 0.2f);
@@ -675,13 +966,16 @@ namespace GraveyardShift.EditorTools
             List<CombineInstance> Pick() { double r = rng.NextDouble(); return r < 0.45 ? combineA : r < 0.8 ? combineB : combineC; }
             float hx = yardW * 0.5f - 0.7f, hz = yardL * 0.5f - 0.7f;
             var plotHalf = GraveyardGenerator.GraveHalf;
-            for (int k = 0; k < 9000 && combineA.Count + combineB.Count + combineC.Count < 1100; k++)
+            // Twice the tufts of pass 7 (critic, 2026-11-18: the ground at the player's feet felt dead).
+            for (int k = 0; k < 26000 && combineA.Count + combineB.Count + combineC.Count < 2300; k++)
             {
                 float x = (float)(rng.NextDouble() * 2 - 1) * hx, z = (float)(rng.NextDouble() * 2 - 1) * hz;
                 // Clumps: keep a point only where low-frequency noise is high, more so near the walls.
                 float edge = Mathf.Min(hx - Mathf.Abs(x), hz - Mathf.Abs(z));
                 float keep = Mathf.PerlinNoise(x * 0.23f + 11f, z * 0.23f + 5f) + (edge < 2.5f ? 0.35f : 0f);
-                if (keep < 0.55f) continue;
+                var mm = SampleMap(map, rect, x, z);
+                if (mm.r > 0.1f && mm.r <= 0.25f) keep += 0.35f;  // a fringe of grass along the paths
+                if (keep < 0.47f) continue;
                 bool blocked = false;
                 foreach (var p in plots)
                     if (Mathf.Abs(x - p.x) < plotHalf.x + 0.6f && Mathf.Abs(z - p.z) < plotHalf.y + 0.6f) { blocked = true; break; }
@@ -711,6 +1005,18 @@ namespace GraveyardShift.EditorTools
                     float s = 0.6f + (float)rng.NextDouble() * 0.6f;
                     Pick().Add(new CombineInstance { mesh = tuft, transform = Matrix4x4.TRS(new Vector3(x, 0f, z),
                         Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f), Vector3.one * s) });
+                }
+                // Small tufts growing over the stone rim, so it sits in the lawn instead of on it (critic: trays).
+                for (int t = 0; t < 11; t++)
+                {
+                    float u = (float)rng.NextDouble() * 2f - 1f;
+                    bool longSide = rng.NextDouble() < 0.65;
+                    float side = rng.NextDouble() < 0.5 ? -1f : 1f;
+                    float x = p.x + (longSide ? side * (plotHalf.x - 0.05f) : u * plotHalf.x * 0.9f);
+                    float z = p.z + (longSide ? u * plotHalf.y * 0.9f : side * (plotHalf.y - 0.05f));
+                    float s = 0.5f + (float)rng.NextDouble() * 0.35f; // pass 10: the small ones vanished at eye height
+                    Pick().Add(new CombineInstance { mesh = tuft, transform = Matrix4x4.TRS(new Vector3(x, 0.02f, z),
+                        Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f), new Vector3(s, s * 0.8f, s)) });
                 }
             }
             var root = new GameObject("Grass").transform;

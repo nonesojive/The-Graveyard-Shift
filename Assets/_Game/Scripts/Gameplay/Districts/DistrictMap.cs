@@ -28,10 +28,12 @@ namespace GraveyardShift.Gameplay.Districts
     /// <summary>
     /// The map's districts and which are open (owner, 2026-11-17). Each district opens on its own, when its unlock
     /// node on the upgrade tree's district branch is bought (<see cref="SyncWith"/>); the placement list order is
-    /// only the dev keys' order (F4 opens the next closed one). Locked districts are switched off (WebGL: nothing to draw,
-    /// nothing baked into the NavMesh). It also owns the map's perimeter: a fence and an invisible blocker on
-    /// every side of an open cell (the yard or an unlocked district) that faces a closed one, rebuilt whenever
-    /// the open set changes. This transform is the yard-local frame of <see cref="DistrictGrid"/>, so put it on
+    /// only the dev keys' order (F4 opens the next closed one). Every district is in the world from the start (owner,
+    /// 2026-11-18: you see the land you haven't bought across the fence); a locked one is dormant, since only unlocked
+    /// districts get graves and nodes (<see cref="UnlockedDistricts"/>). It also owns the fences: one round every
+    /// area (the yard, each district) with an invisible blocker, and a passage in the middle of every side two open
+    /// areas share (<see cref="DistrictBoundary.Walls"/>), rebuilt whenever the open set changes.
+    /// This transform is the yard-local frame of <see cref="DistrictGrid"/>, so put it on
     /// the GraveyardGenerator's GameObject (or a child of it at the origin): districts and fences are then
     /// children of the generator and the NavMeshSurface bakes them.
     /// </summary>
@@ -59,6 +61,8 @@ namespace GraveyardShift.Gameplay.Districts
         [Tooltip("Invisible wall on every fenced side, so nobody hops over (jump height is ~1.2 m).")]
         [SerializeField, Min(1f)] float blockerHeight = 6f;
         [SerializeField, Min(0.1f)] float blockerThickness = 0.6f;
+        [Tooltip("Width of the passage that opens in the middle of a side two open areas share.")]
+        [SerializeField, Min(1f)] float passageWidth = 4f;
         [SerializeField] Color greyboxFenceColor = new(0.3f, 0.29f, 0.36f);
 
         bool[] _open = System.Array.Empty<bool>();
@@ -262,25 +266,41 @@ namespace GraveyardShift.Gameplay.Districts
             }
         }
 
-        /// <summary>Unlocked districts on, locked ones off.</summary>
+        /// <summary>Every district is shown, locked or not (it is dormant until opened: no graves or nodes).</summary>
         public void ApplyActive()
         {
             for (int i = 0; i < placements.Count; i++)
             {
                 var inst = placements[i]?.instance;
-                bool on = i < _open.Length && _open[i];
-                if (inst != null && inst.gameObject.activeSelf != on) inst.gameObject.SetActive(on);
+                if (inst != null && !inst.gameObject.activeSelf) inst.gameObject.SetActive(true);
             }
+        }
+
+        /// <summary>Area ids per cell: the yard is 0, placement i is i + 1. Open ids: the yard and unlocked placements.</summary>
+        public Dictionary<Cell, int> Areas(out HashSet<int> open)
+        {
+            Init();
+            var areas = new Dictionary<Cell, int>();
+            foreach (var c in DistrictGrid.Ring(0)) areas[c] = 0;
+            open = new HashSet<int> { 0 };
+            for (int i = 0; i < placements.Count; i++)
+            {
+                foreach (var c in CellsOf(placements[i])) if (!areas.ContainsKey(c)) areas[c] = i + 1;
+                if (_open[i]) open.Add(i + 1);
+            }
+            return areas;
         }
 
         // ───────────────────────────── Boundary ─────────────────────────────
 
         /// <summary>
-        /// Fences the open area: a fence run (pieces stretched to fit, a pillar at every joint) and one invisible
-        /// box per closed side, under the child "Boundary". Sides between two open cells get nothing.
+        /// Fences every area: a fence run (pieces stretched to fit, a pillar at every joint) and an invisible box per
+        /// side, under the child "Boundary". A side two open areas share gets a passage in its middle.
         /// </summary>
         public void RebuildBoundary()
         {
+            // First: Init itself rebuilds the boundary once, and Areas() below would otherwise trigger it mid-build.
+            Init();
             if (_boundary == null)
             {
                 _boundary = transform.Find("Boundary");
@@ -293,11 +313,21 @@ namespace GraveyardShift.Gameplay.Districts
             for (int i = _boundary.childCount - 1; i >= 0; i--) Kill(_boundary.GetChild(i).gameObject);
 
             var pillars = new HashSet<(int, int)>();
-            foreach (var e in DistrictBoundary.Edges(OpenCells(), PermanentEdgeSet()))
+            var areas = Areas(out var open);
+            foreach (var e in DistrictBoundary.Walls(areas, open, PermanentEdgeSet()))
             {
-                var (x0, z0, x1, z1) = DistrictBoundary.Segment(e);
-                BuildFence(new Vector3(x0, 0f, z0), new Vector3(x1, 0f, z1), pillars);
+                var (x0, z0, x1, z1) = DistrictBoundary.Segment(e.A, e.B);
+                var from = new Vector3(x0, 0f, z0);
+                var to = new Vector3(x1, 0f, z1);
+                if (!e.Gap) { BuildFence(from, to, pillars); continue; }
+                // A passage in the middle: the kits keep the middle of every side clear for it.
+                var mid = (from + to) * 0.5f;
+                var dir = (to - from).normalized;
+                BuildFence(from, mid - dir * (passageWidth * 0.5f), pillars);
+                BuildFence(mid + dir * (passageWidth * 0.5f), to, pillars);
             }
+            // Every district is fenced now: about 2,000 fence pieces and pillars. Batch them into a few draws (WebGL).
+            if (Application.isPlaying) StaticBatchingUtility.Combine(_boundary.gameObject);
         }
 
         void BuildFence(Vector3 from, Vector3 to, HashSet<(int, int)> pillars)

@@ -110,6 +110,8 @@ namespace GraveyardShift.Gameplay
             if (_mode == Mode.Done) return;
             if (_delay > 0f) { _delay -= Time.deltaTime; return; }
             if (_t == 0f && _disc != null) _disc.parent.gameObject.SetActive(true);
+            // A dug grave going away throws the loot still lying in its pit up onto the ground first.
+            if (_t == 0f && _mode == Mode.Vanish && _grave != null) _grave.PopLootOut();
             _t += Time.deltaTime / Duration;
             float t = Mathf.Clamp01(_t);
             Pose(t);

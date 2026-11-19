@@ -225,12 +225,16 @@ namespace GraveyardShift.EditorTools
             // picture frames on the lawn. A grave palette darkens the earth (cells 16, 17) and the rim stone (9, 10),
             // and the rim sits a few cm into the ground so it stops looking like a tray laid on the grass.
             var gravePalette = Atmosphere.PaletteVariant("Grave",
-                (16, Atmosphere.H("#5A3A28"), null), (17, Atmosphere.H("#47301F"), null),
+                (16, Atmosphere.H("#4A3022"), null), (17, Atmosphere.H("#3A2619"), null), // darker mound (pass 10)
                 (9, Atmosphere.H("#4A4858"), null), (10, Atmosphere.H("#363446"), null)); // darker again (critic, pass 7: grey trays)
             foreach (var r in mound.GetComponentsInChildren<Renderer>()) r.sharedMaterial = gravePalette;
             foreach (var r in pile.GetComponentsInChildren<Renderer>()) r.sharedMaterial = gravePalette;
             foreach (var r in tile.GetComponentsInChildren<Renderer>()) r.sharedMaterial = gravePalette;
             tile.transform.localPosition += Vector3.down * 0.04f;
+            // Pass 10 (critic, still trays): the KayKit tile's one-piece rim is hidden and the hole is edged instead by
+            // six separate flat stones, nearly flush with the lawn, each a little different, with gaps between them.
+            foreach (var r in tile.GetComponentsInChildren<Renderer>()) r.enabled = false;
+            RimStones(root.transform, ox, oz, cz, name);
 
             var hide = new List<GameObject> { mound, fill };
             if (dugHeadstone != null)
@@ -267,6 +271,43 @@ namespace GraveyardShift.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
 
             return Save(root);
+        }
+
+        /// <summary>Six flat stones round the pit's mouth (two down each side, one at each end), lipping 4 cm over it.</summary>
+        static void RimStones(Transform root, float ox, float oz, float cz, string seed)
+        {
+            var mat = Atmosphere.StoneMaterial("M_Toon_GraveRim", "#4A4858");
+            var rng = new System.Random(seed.GetHashCode());
+            float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+            var rim = new GameObject("Rim").transform;
+            rim.SetParent(root, false);
+            void Stone(Vector3 c, float w, float l, float yaw)
+            {
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                g.name = "RimStone";
+                Object.DestroyImmediate(g.GetComponent<Collider>());
+                g.transform.SetParent(rim, false);
+                float h = R(0.06f, 0.09f);
+                g.transform.localPosition = new Vector3(c.x, h * 0.5f - 0.035f, c.z); // tops 2-5 cm above the lawn
+                g.transform.localRotation = Quaternion.Euler(R(-1.5f, 1.5f), yaw + R(-2.5f, 2.5f), R(-1.5f, 1.5f));
+                g.transform.localScale = new Vector3(w, h, l);
+                var r = g.GetComponent<MeshRenderer>();
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            const float w = 0.2f, lip = 0.04f;
+            float sideX = ox + w * 0.5f - lip, endZ = oz + w * 0.5f - lip;
+            float runL = oz * 2f + w * 2f - lip * 2f, split = R(0.42f, 0.58f);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float z0 = cz - runL * 0.5f, z1 = z0 + runL * split;
+                Stone(new Vector3(side * sideX, 0f, (z0 + z1) * 0.5f), w + R(-0.02f, 0.03f), z1 - z0 - 0.05f, 0f);
+                Stone(new Vector3(side * sideX, 0f, (z1 + cz + runL * 0.5f) * 0.5f), w + R(-0.02f, 0.03f), cz + runL * 0.5f - z1 - 0.05f, 0f);
+                split = 1f - split + R(-0.08f, 0.08f); // the other side breaks somewhere else
+            }
+            float endW = ox * 2f - lip * 2f - 0.06f;
+            Stone(new Vector3(R(-0.03f, 0.03f), 0f, cz - endZ), w * 0.9f, endW, 90f);
+            Stone(new Vector3(R(-0.03f, 0.03f), 0f, cz + endZ), w * 0.9f, endW, 90f);
         }
 
         // Half the KayKit hole tile's mouth, in tile units (the opening sits just under the rim's inner edge).
@@ -416,7 +457,7 @@ namespace GraveyardShift.EditorTools
             var trees = new (float x, float z, bool large)[]
             {
                 (-hw + 2f, -hl + 2f, true), (hw - 2.4f, -hl + 2.4f, true), (-hw + 1.8f, -5f, false),
-                (hw - 2f, -6f, true), (-hw + 1.8f, 6f, true), (hw - 1.8f, 8f, false),
+                (hw - 2f, -6f, true), (-hw + 1.8f, 6f, true), (hw - 1.8f, 4.5f, false), // clear of the passages at z ±10
                 (7f, -hl + 1.7f, false), (-6.5f, -hl + 1.6f, false), (hw - 1.8f, -14f, false),
             };
             foreach (var t in trees)

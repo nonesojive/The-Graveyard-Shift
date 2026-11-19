@@ -119,6 +119,7 @@ namespace GraveyardShift.Gameplay
             _still = false;
             ClaimedBy = null;
             _state = PickupState.Flying;
+            s_loose.Remove(this); // it may be launched from the ground (popped out of a closing grave)
             s_flying.Add(this);
         }
 

@@ -189,6 +189,19 @@ namespace GraveyardShift.Gameplay.Player
             return p != null && _carry.TryAdd(p);
         }
 
+        /// <summary>
+        /// The one loot button (owner, 2026-11-18): picks up what the crosshair is on if there is something,
+        /// otherwise throws the top of your stack. True if either happened.
+        /// </summary>
+        public bool Interact()
+        {
+            var s = S;
+            if (s == null || !s.Clock.IsNight) return false;
+            LookedAtLoot = FindLoot();
+            if (LookedAtLoot != null && _carry != null && _carry.CanFit(LookedAtLoot)) return PickUp();
+            return Toss();
+        }
+
         /// <summary>Throws the top of your stack a few metres ahead (onto the portal's base, say). True if it threw.</summary>
         public bool Toss()
         {

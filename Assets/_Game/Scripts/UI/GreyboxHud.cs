@@ -201,7 +201,7 @@ namespace GraveyardShift.UI
             {
                 var item = verbs.LookedAtLoot;
                 string name = item.Item.Def != null ? item.Item.Def.displayName : "loot";
-                string fit = playerCarry != null && !playerCarry.CanFit(item) ? "  — no room (G to toss one)" : "  — E pick up";
+                string fit = playerCarry != null && !playerCarry.CanFit(item) ? "  — no room (E tosses your top one)" : "  — E pick up";
                 GUI.Label(new Rect(w * 0.5f - 160, h * 0.5f + 24, 420, 24), name + fit, _label);
             }
             if (verbs != null && verbs.IsPulling)
@@ -213,7 +213,7 @@ namespace GraveyardShift.UI
 
             if (_paused) return;
             if (_toastTimer > 0f) GUI.Label(new Rect(w * 0.5f - 150, h * 0.3f, 300, 40), _toast, _big);
-            GUI.Label(new Rect(16, h - 30, 960, 24), "WASD move · Shift sprint · Space jump · hold LMB swing · E pick up · G toss · F grasp · 1-4 or wheel: tool · Set loot on the portal base · Crypt stairs: end the night · Esc settings", _label);
+            GUI.Label(new Rect(16, h - 30, 960, 24), "WASD move · Shift sprint · Space jump · hold LMB swing · E pick up / toss · F grasp · 1-4 or wheel: tool · Set loot on the portal base · Crypt stairs: end the night · Esc settings", _label);
         }
 
         /// <summary>

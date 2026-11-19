@@ -134,6 +134,66 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(4, cornerEdges);
         }
 
+        // ── Walls: every area fenced, passages where open areas meet (owner, 2026-11-18) ──
+
+        static Dictionary<Cell, int> YardAreas()
+        {
+            var d = new Dictionary<Cell, int>();
+            foreach (var c in DistrictGrid.Ring(0)) d[c] = 0;
+            return d;
+        }
+
+        static readonly HashSet<(Cell, Cell)> Portal = new() { (YardN, PortalSide) };
+
+        [Test]
+        public void Walls_YardAlone_FencedAllRound_NoPassage()
+        {
+            var walls = DistrictBoundary.Walls(YardAreas(), new HashSet<int> { 0 }, Portal);
+            Assert.AreEqual(5, walls.Count);
+            foreach (var w in walls) Assert.IsFalse(w.Gap);
+        }
+
+        [Test]
+        public void Walls_OpenNeighbour_SharedSideListedOnce_WithAPassage()
+        {
+            var areas = YardAreas();
+            var east = new Cell(1, 0);
+            areas[east] = 1;
+            var walls = DistrictBoundary.Walls(areas, new HashSet<int> { 0, 1 }, Portal);
+            // The yard's 4 other sides, the shared side once, the district's 3 outer sides.
+            Assert.AreEqual(8, walls.Count);
+            int shared = 0;
+            foreach (var w in walls)
+            {
+                bool isShared = (w.A.Equals(YardN) && w.B.Equals(east)) || (w.A.Equals(east) && w.B.Equals(YardN));
+                if (isShared) { shared++; Assert.IsTrue(w.Gap, "open land meets open land: a passage"); }
+                else Assert.IsFalse(w.Gap, $"{w} faces closed land");
+            }
+            Assert.AreEqual(1, shared);
+        }
+
+        [Test]
+        public void Walls_LockedNeighbour_IsFencedShut_ButStillThere()
+        {
+            var areas = YardAreas();
+            areas[new Cell(1, 0)] = 1;
+            var walls = DistrictBoundary.Walls(areas, new HashSet<int> { 0 }, Portal);
+            Assert.AreEqual(8, walls.Count, "the locked district is fenced round too");
+            foreach (var w in walls) Assert.IsFalse(w.Gap);
+        }
+
+        [Test]
+        public void Walls_NoFenceInsideOneDistrict()
+        {
+            var areas = YardAreas();
+            var a = new Cell(2, 0);
+            var b = new Cell(2, 1);
+            areas[a] = 3;
+            areas[b] = 3;
+            foreach (var w in DistrictBoundary.Walls(areas, new HashSet<int> { 0, 3 }, Portal))
+                Assert.IsFalse((w.A.Equals(a) && w.B.Equals(b)) || (w.A.Equals(b) && w.B.Equals(a)), "a two-cell district has no fence down its middle");
+        }
+
         [Test]
         public void Segment_IsTheSharedSideInYardMetres()
         {

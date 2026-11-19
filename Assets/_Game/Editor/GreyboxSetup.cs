@@ -77,7 +77,9 @@ namespace GraveyardShift.EditorTools
                 goods: new[] { (coin, 6f), (key, 3f), (tooth, 3f), (cross, 5f), (sign, 3f), (oldLantern, 2f), (hammer, 2f) });
             // Shallow graves are marked with a wooden cross you can punch apart for a little wood.
             shallow.markerLoot = splinters;
-            shallow.markerWork = 0.5f; // about a second of punching
+            // Five bare-handed punches (owner, 2026-11-18: two was too few, wanted 4-5). A punch is
+            // 1 / BaseStrokeRate(Hands) x HandSpeed = 0.28 of work, so 1.25 needs five; an axe takes two.
+            shallow.markerWork = 1.25f;
             EditorUtility.SetDirty(shallow);
             var plain = GraveType("Plain", "Plain Grave", 1, 6, 3.5f, new Color(0.62f, 0.62f, 0.66f), new Color(0.3f, 0.5f, 1f),
                 remains: new[] { (bone, 40f), (partial, 40f), (skeleton, 20f) },
@@ -130,7 +132,8 @@ namespace GraveyardShift.EditorTools
             // skeleton diggers, loggers and miners; zombies carry everything. Each type has a walking-speed chain
             // (Brisk), the skeletons a swing-speed chain (Keen), the zombies a carry chain (Strong Backs).
             var interns = Chain("SkeletonIntern", "Skeleton Intern", "A skeleton that does every job, a bit slower, and carries what it frees.",
-                UpgradeBranch.Minions, Resource.Power, 3, 7, 2.6f, null, (StatId.MinionInterns, StatOp.Add, 1));
+                // 6, not 7 (2026-11-18): five-punch crosses slowed night 1 and the night-2 helper target slipped.
+                UpgradeBranch.Minions, Resource.Power, 3, 6, 2.6f, null, (StatId.MinionInterns, StatOp.Add, 1));
             var internWalk = Chain("BriskInterns", "Brisk Interns", "+10% intern walking speed.", UpgradeBranch.Minions, Resource.Power, 3, 12, 1.8f, null,
                 (StatId.InternMoveSpeed, StatOp.PercentAdd, 0.1f));
             var internSwing = Chain("KeenInterns", "Keen Interns", "+20% intern swing speed.", UpgradeBranch.Minions, Resource.Power, 3, 12, 1.8f, null,
@@ -898,7 +901,7 @@ namespace GraveyardShift.EditorTools
             // pickup radius means "dig, take a step, it's yours" instead of hunting for bones.
             var carrySo = new SerializedObject(carry);
             carrySo.FindProperty("collectRadius").floatValue = 2.4f;
-            // Owner, 2026-11-18: nothing is picked up by walking over it; E picks up, G tosses (PlayerVerbs).
+            // Owner, 2026-11-18: nothing is picked up by walking over it; E picks up, or tosses when not looking at loot (PlayerVerbs.Interact).
             carrySo.FindProperty("autoCollect").boolValue = false;
             carrySo.FindProperty("carriedScale").floatValue = 0.55f;
             carrySo.ApplyModifiedPropertiesWithoutUndo();
