@@ -6,6 +6,7 @@ using GraveyardShift.Core.Rng;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Districts;
+using GraveyardShift.Gameplay.Smelting;
 
 namespace GraveyardShift.Gameplay.Progression
 {
@@ -216,6 +217,7 @@ namespace GraveyardShift.Gameplay.Progression
                 foreach (var def in _config.upgrades)
                 {
                     if (def == null || Upgrades.Check(def) != PurchaseCheck.Ok) continue;
+                    if (SmelterIntake.IsSmelterNode(def)) continue; // the sim models no ore
                     double share = Upgrades.NextCost(def) / Math.Max(1, Wallet.Get(def.costResource));
                     if (share < bestShare) { bestShare = share; best = def; }
                 }

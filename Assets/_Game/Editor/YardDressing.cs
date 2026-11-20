@@ -73,6 +73,9 @@ namespace GraveyardShift.EditorTools
             var axe = Goods("PF_LootSet_Axe", "PF_Goods_Axe", 0.58f);
             var pitchfork = Goods("PF_LootSet_Pitchfork", "PF_Goods_Pitchfork", 1.28f);
             var sign = Goods("PF_LootSet_GraveSign", "PF_Goods_Grave_Sign", 0.8f);
+            // The smelter's ingot (AssetForge, iron-ingot): a cast bar, modelled flat, so it lies as it is; 1.5x and in
+            // steel so it reads at night (critic pass 16), glowing hot as it drops out of the smelter (HotIngot).
+            var ingot = Ingot();
 
             // Wood you break out of the yard: a small dead tree lying down reads as a branch; a cross lying down.
             var branch = Pieces("PF_LootSet_DeadBranch", ("PF_Tree_Dead_Small", new Vector3(0f, 0.04f, 0.25f), new Vector3(-90f, 0f, 0f), 0.32f));
@@ -102,6 +105,7 @@ namespace GraveyardShift.EditorTools
             AssignLoot("Loot_Axe", axe);
             AssignLoot("Loot_Pitchfork", pitchfork);
             AssignLoot("Loot_GraveSign", sign);
+            if (ingot != null) AssignLoot("Loot_IronIngot", ingot);
             AssignLoot("Loot_DeadBranch", branch);
             AssignLoot("Loot_SplinteredCross", splinters);
 
@@ -414,6 +418,64 @@ namespace GraveyardShift.EditorTools
             return upright
                 ? Pieces(name, (forgePrefab, Vector3.zero, new Vector3(0f, 30f, 0f), 1f))
                 : Pieces(name, (forgePrefab, new Vector3(0f, 0.04f, length * 0.5f), new Vector3(-90f, 0f, 0f), 1f));
+        }
+
+        /// <summary>The ingot model's scale in its wrapper (critic pass 16: 0.32 m read as a pebble; 1.5x is ~0.48 m).</summary>
+        public const float IngotScale = 1.5f;
+        public const string IronMaterialPath = "Assets/_Game/Art/Materials/M_Toon_Loot_Iron.mat";
+
+        /// <summary>
+        /// <c>PF_LootSet_IronIngot</c>: the forge's PF_IronIngot nested at <see cref="IngotScale"/>, every renderer in
+        /// <see cref="IronMaterial"/>, and a disabled <see cref="Gameplay.Smelting.HotIngot"/> the smelter heats as it
+        /// drops one (an ingot from any other path stays cold). Null while the forge prefab isn't imported.
+        /// </summary>
+        static GameObject Ingot()
+        {
+            const string forge = "PF_IronIngot";
+            if (AssetDatabase.LoadAssetAtPath<GameObject>($"{ForgeDir}/{forge}.prefab") == null)
+            {
+                Debug.LogWarning($"[YardDressing] {forge} not imported yet; PF_LootSet_IronIngot stays greybox");
+                return null;
+            }
+            var root = new GameObject("PF_LootSet_IronIngot");
+            var model = Nest(forge, root.transform, Vector3.zero, 0f, Vector3.one * IngotScale, forge.Replace("PF_", ""));
+            model.transform.localRotation = Quaternion.Euler(0f, 30f, 0f);
+            var iron = IronMaterial();
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = iron;
+                r.sharedMaterials = mats;
+            }
+            var hot = root.AddComponent<Gameplay.Smelting.HotIngot>();
+            hot.enabled = false; // cold until the smelter heats it
+            return Save(root);
+        }
+
+        /// <summary>
+        /// <c>M_Toon_Loot_Iron</c>: the palette with the ingot's two swatches recoloured (cells counted bottom row
+        /// first; the forge's iron 22 is cell 14, its near-black iron_dark 7, the skull stamp, is cell 31): steel
+        /// #9AA2B8 and a pale raised stamp #D8E0F0, so the bar is lighter than the ground and the stamp no longer
+        /// reads as a hole. Both swatches glow white in its emission map, scaled down to a faint cool lift by
+        /// <c>_EmissionColor</c> (HotIngot drives that colour orange while it cools). A strong cool rim catches the
+        /// moon; a thinner outline keeps the tiny stamp from inking over.
+        /// </summary>
+        static Material IronMaterial()
+        {
+            // Fix round 1: #9AA2B8 / #D8E0F0 read as soap (white-lavender, the rim stones' value). Iron grey, a little
+            // lighter than the ground; the stamp darker than the bar so it reads as a recess, not a hole.
+            ColorUtility.TryParseHtmlString("#7A8294", out var steel);
+            ColorUtility.TryParseHtmlString("#5C6375", out var stamp);
+            ColorUtility.TryParseHtmlString("#C8D4FF", out var rim);
+            var m = Atmosphere.PaletteVariantAt(IronMaterialPath, "Ingot", (14, steel, Color.white), (31, stamp, Color.white));
+            m.SetColor("_BaseColor", Color.white);
+            m.SetColor("_EmissionColor", new Color(0.0175f, 0.0225f, 0.035f, 1f));
+            m.SetColor("_RimColor", rim);
+            m.SetFloat("_RimStrength", 0.2f);
+            m.SetFloat("_OutlineWidth", 0.002f);
+            m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         /// <summary>A loot prefab made of several forge models: (prefab, position, euler, scale).</summary>

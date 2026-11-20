@@ -82,6 +82,7 @@ namespace GraveyardShift.UI
         }
 
         static readonly object DebugStressSource = new();
+        const float SmelterHudRange = 4f; // metres from the hearth
 
         /// <summary>Dev builds only. F1 +1000 Power, +100 Metal, +100 Wood · F2 skip to overtime · F3 toggle stress (+20 plots, +5/+5 skeletons) · F4 open the next district · F5 open all districts.</summary>
         void HandleDebugKeys(Keyboard kb, GameSession s)
@@ -207,6 +208,16 @@ namespace GraveyardShift.UI
             if (verbs != null && verbs.IsPulling)
                 GUI.Label(new Rect(w * 0.5f - 90, h * 0.5f - 50, 220, 24), "<color=#7CFF9A>Necromancer's Grasp</color>", _label);
             DrawSlots(s, w, h);
+
+            // Near the smelter: what's in it and what it needs.
+            var smelter = Gameplay.Smelting.Smelter.Active;
+            if (smelter != null && playerCarry != null)
+            {
+                var d = playerCarry.transform.position - smelter.HearthCentre;
+                d.y = 0f;
+                if (d.sqrMagnitude <= SmelterHudRange * SmelterHudRange)
+                    GUI.Label(new Rect(w * 0.5f - 230, h * 0.5f + 70, 460, 24), smelter.Status(), _label);
+            }
 
             if (overtime)
                 GUI.Label(new Rect(16, 102, 520, 50), "The graves have closed. Haul what's left to the portal,\nthen head back down the crypt stairs to clock off.", _label);

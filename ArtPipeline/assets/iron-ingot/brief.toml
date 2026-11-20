@@ -1,0 +1,7 @@
+id = "iron-ingot"
+name = "SM_IronIngot"
+class = "loot"
+route = "code"
+kind = "prop"
+yaw_deg = 0.0
+description = "a chunky cast iron ingot, a tapered bar about 0.32 m long, 0.14 m wide and 0.09 m tall, with a small raised skull mark stamped on top"

@@ -144,6 +144,8 @@ namespace GraveyardShift.Gameplay
             var s = S;
             // Whatever is already on the portal's base counts (owner, 2026-11-18); then the rest is lost.
             if (Portal.Active != null) Portal.Active.FlushOffered();
+            // The smelter keeps its hearth overnight only with Banked Coals.
+            if (Smelting.Smelter.Active != null) Smelting.Smelter.Active.EndNight();
             int lost = 0;
             var carriers = CarryStack.All;
             for (int i = 0; i < carriers.Count; i++) lost += carriers[i].DropAll();

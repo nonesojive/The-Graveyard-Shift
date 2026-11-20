@@ -605,5 +605,194 @@ namespace GraveyardShift.EditorTools
             r.mesh = mesh;
             return ps;
         }
+
+        // ───────────────────────────── the smelter ─────────────────────────────
+
+        public struct SmelterVfx
+        {
+            public ParticleSystem Smoke, Embers;
+        }
+
+        /// <summary>
+        /// The smelter's fire (2026-11-19): soft grey-violet smoke puffing up from the chimney while it smelts (the
+        /// Smelter starts and stops it) and a burst of hot orange embers out of the mouth as each ingot pops out.
+        /// </summary>
+        public static SmelterVfx Smelter(Transform parent, Vector3 chimneyTopWorld, Vector3 mouthWorld)
+        {
+            var smoke = NewSystem("ChimneySmoke", parent, Vector3.zero, SmokeMaterial(), world: true);
+            smoke.transform.position = chimneyTopWorld;
+            smoke.transform.rotation = Quaternion.Euler(-90f, 0f, 0f); // the cone points up
+            {
+                var main = smoke.main;
+                main.loop = true;
+                main.playOnAwake = false;
+                // Critic pass 16: thicker, paler, bigger and longer-lived, so it reads against the dark north wall and
+                // climbs past the plinth toward the sky (3-4 m of rise), drifting a little east, off the portal.
+                // ~50 alive at once (WebGL).
+                main.startLifetime = new ParticleSystem.MinMaxCurve(4.2f, 5.6f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.6f, 0.9f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.36f, 0.56f);
+                main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+                main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.88f, 0.86f, 0.88f), new Color(1f, 1f, 1f));
+                main.maxParticles = 64;
+                var em = smoke.emission;
+                em.rateOverTime = 10f;
+                var shape = smoke.shape;
+                shape.shapeType = ParticleSystemShapeType.Cone;
+                shape.angle = 8f;
+                shape.radius = 0.1f;
+                var noise = smoke.noise;
+                noise.enabled = true;
+                noise.strength = 0.25f;
+                noise.frequency = 0.4f;
+                // A slow sideways drift (world space). Each axis the same curve mode (constant), and orbital too,
+                // or Unity logs an error every frame.
+                var vel = smoke.velocityOverLifetime;
+                vel.enabled = true;
+                vel.space = ParticleSystemSimulationSpace.World;
+                vel.x = new ParticleSystem.MinMaxCurve(0.22f);
+                vel.y = new ParticleSystem.MinMaxCurve(0f);
+                vel.z = new ParticleSystem.MinMaxCurve(-0.06f);
+                vel.orbitalX = new ParticleSystem.MinMaxCurve(0f);
+                vel.orbitalY = new ParticleSystem.MinMaxCurve(0f);
+                vel.orbitalZ = new ParticleSystem.MinMaxCurve(0f);
+                var sz = smoke.sizeOverLifetime;
+                sz.enabled = true;
+                sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 2.6f)); // capped: late-life overdraw
+                var col = smoke.colorOverLifetime;
+                col.enabled = true;
+                // Warm and pale at the chimney (#C9A88A), fading to a cool grey-violet (#6A6680) as it thins.
+                var g = new Gradient();
+                g.SetKeys(new[] { new GradientColorKey(new Color(0.79f, 0.66f, 0.54f), 0f), new GradientColorKey(new Color(0.62f, 0.6f, 0.66f), 0.45f), new GradientColorKey(new Color(0.42f, 0.4f, 0.5f), 1f) },
+                    new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.62f, 0.1f), new GradientAlphaKey(0.42f, 0.55f), new GradientAlphaKey(0f, 1f) });
+                col.color = new ParticleSystem.MinMaxGradient(g);
+                var rot = smoke.rotationOverLifetime;
+                rot.enabled = true;
+                rot.z = new ParticleSystem.MinMaxCurve(-0.6f, 0.6f);
+            }
+
+            var embers = NewSystem("IngotEmbers", parent, Vector3.zero, EmberMaterial(), world: true);
+            embers.transform.position = mouthWorld;
+            {
+                var main = embers.main;
+                main.loop = false;
+                main.playOnAwake = false;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.4f, 0.9f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 3.5f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.12f);
+                main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.55f, 0.2f), new Color(1f, 0.85f, 0.45f));
+                main.gravityModifier = 0.6f;
+                main.maxParticles = 80;
+                var em = embers.emission;
+                em.rateOverTime = 0f;
+                var shape = embers.shape;
+                shape.shapeType = ParticleSystemShapeType.Sphere;
+                shape.radius = 0.15f;
+                var col = embers.colorOverLifetime;
+                col.enabled = true;
+                col.color = Fade(new Color(1f, 0.9f, 0.6f), new Color(1f, 0.35f, 0.1f));
+                var r = embers.GetComponent<ParticleSystemRenderer>();
+                r.renderMode = ParticleSystemRenderMode.Stretch;
+                r.velocityScale = 0.05f;
+                r.lengthScale = 1.3f;
+            }
+            return new SmelterVfx { Smoke = smoke, Embers = embers };
+        }
+
+        /// <summary>
+        /// The hearth's ground mark (critic pass 16: the portal's eye read as a second deposit point): its own glyph,
+        /// <see cref="FlameRuneTexture"/>, in the forge orange of the mouth (#FF8A3A family).
+        /// </summary>
+        public static Material HearthRune()
+        {
+            var m = Particle("M_Vfx_HearthRune", additive: true, FlameRuneTexture());
+            m.SetColor("_BaseColor", new Color(1.25f, 0.6f, 0.2f, 0.85f));
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>
+        /// <c>T_RuneCircle_Flame.png</c>: two rings with eight ticks between them and, in the middle, a crucible (a
+        /// bowl and its rim) with a flame rising out of it, outlined, its core filled. Made here every build (the
+        /// same pixels each time); white, the colour is the material's.
+        /// </summary>
+        static Texture2D FlameRuneTexture()
+        {
+            string path = $"{Dir}/T_RuneCircle_Flame.png";
+            Directory.CreateDirectory(Dir);
+            const int n = 256;
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+                float r = Mathf.Sqrt(dx * dx + dy * dy);
+                float ang = Mathf.Atan2(dy, dx);
+                float a = 0f;
+                a = Mathf.Max(a, Band(r, 0.9f, 0.045f));   // outer ring
+                a = Mathf.Max(a, Band(r, 0.7f, 0.03f));    // inner ring
+                // Eight ticks between the rings.
+                float seg = ang / (Mathf.PI * 2f) * 8f;
+                float f = Mathf.Abs(seg - Mathf.Round(seg));
+                if (r > 0.74f && r < 0.86f) a = Mathf.Max(a, Mathf.Clamp01(1f - f * 9f));
+
+                // The crucible: the lower half of a circle and a rim across its top.
+                const float bowlY = -0.1f, bowlR = 0.34f;
+                float bx = dx, by = dy - bowlY;
+                float br = Mathf.Sqrt(bx * bx + by * by);
+                if (by < 0.01f) a = Mathf.Max(a, Band(br, bowlR, 0.04f));
+                if (Mathf.Abs(dx) < 0.44f) a = Mathf.Max(a, Band(dy, bowlY, 0.03f) * Mathf.Clamp01((0.44f - Mathf.Abs(dx)) * 30f));
+
+                // The flame: broad at the base, pointed at the top, leaning a little; outline plus a filled core.
+                const float baseY = -0.24f, height = 0.74f;
+                float u = (dy - baseY) / height;
+                if (u > 0f && u < 1f)
+                {
+                    float w = 0.24f * Mathf.Pow(1f - u, 0.9f) * Mathf.Sqrt(u) * 1.9f;
+                    float cx = 0.05f * Mathf.Sin(u * Mathf.PI * 1.4f) * u;
+                    float d = Mathf.Abs(dx - cx) - w;                     // < 0 inside
+                    a = Mathf.Max(a, Mathf.Clamp01(1f - Mathf.Abs(d) / 0.035f));
+                    float inner = 0.5f * w;
+                    float v = (dy - baseY - 0.06f) / (height * 0.62f);  // the core: a smaller flame inside
+                    if (v > 0f && v < 1f)
+                    {
+                        float wi = 0.24f * Mathf.Pow(1f - v, 0.9f) * Mathf.Sqrt(v) * 1.9f * 0.48f;
+                        if (Mathf.Abs(dx - cx) < wi) a = Mathf.Max(a, 0.85f);
+                    }
+                    if (d < 0f && inner >= 0f) a = Mathf.Max(a, 0.22f); // a soft fill inside the outline
+                }
+                a = Mathf.Max(a, Mathf.Clamp01(1f - r / 0.7f) * 0.1f);    // a faint glow inside the rings
+                a *= Mathf.Clamp01((1f - r) * 12f);
+                t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+            File.WriteAllBytes(path, t.EncodeToPNG());
+            Object.DestroyImmediate(t);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.alphaIsTransparency = true;
+            imp.mipmapEnabled = true;
+            imp.wrapMode = TextureWrapMode.Clamp;
+            imp.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// <summary>Hot orange sparks (HDR, so bloom catches them).</summary>
+        static Material EmberMaterial()
+        {
+            var m = Particle("M_Vfx_EmberHot", additive: true, SoftDot());
+            m.SetColor("_BaseColor", new Color(2.6f, 1.3f, 0.45f, 1f));
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>Soft alpha-blended smoke (not additive: it darkens the sky behind it a little).</summary>
+        static Material SmokeMaterial()
+        {
+            var m = Particle("M_Vfx_Smoke", additive: true, SoftDot());
+            m.SetFloat("_Blend", 0f); // alpha
+            m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
     }
 }

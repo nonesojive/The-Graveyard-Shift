@@ -15,7 +15,7 @@ namespace GraveyardShift.Gameplay.Minions
     [RequireComponent(typeof(NavMeshAgent), typeof(CarryStack))]
     public sealed class MinionBrain : MonoBehaviour
     {
-        enum State { FindWork, MoveToTarget, Work, MoveToLoot, MoveToPortal, Idle }
+        enum State { FindWork, MoveToTarget, Work, MoveToLoot, MoveToPortal, MoveToSmelter, Idle }
 
         [SerializeField] MinionRole role;
         [Tooltip("How close (flat) to a grave's pivot, or to the edge of a tree or rock, to work it.")]
@@ -32,6 +32,7 @@ namespace GraveyardShift.Gameplay.Minions
         IWorkTarget _target;
         LootPickup _loot;
         float _idleTimer, _holdTimer, _stuckTimer;
+        bool _portalOnly; // the hearth already had its share of this load
         readonly Dictionary<object, float> _ignore = new();
         readonly List<object> _expired = new();
 
@@ -83,6 +84,7 @@ namespace GraveyardShift.Gameplay.Minions
                 case State.Work: TickWork(s); break;
                 case State.MoveToLoot: TickMoveToLoot(); break;
                 case State.MoveToPortal: TickMoveToPortal(); break;
+                case State.MoveToSmelter: TickMoveToSmelter(); break;
                 case State.Idle:
                     _idleTimer -= Time.deltaTime;
                     if (_idleTimer <= 0f) _state = State.FindWork;
@@ -97,6 +99,7 @@ namespace GraveyardShift.Gameplay.Minions
         {
             ReleaseClaims();
             ForgetOldIgnores();
+            if (_carry.Count == 0) _portalOnly = false;
 
             if (Carries && _carry.IsFull) { GoToPortal(); return; }
 
@@ -190,8 +193,71 @@ namespace GraveyardShift.Gameplay.Minions
             }
         }
 
+        // Stoker: smelter-bound items are set down on the hearth first, the rest go on to the portal.
+        static bool SmelterOpen(Smelting.Smelter sm) => sm != null && sm.isActiveAndEnabled && sm.Built && sm.Core.Accepting;
+
+        static bool HasStoker(GameSession s) => s != null && s.Stats != null && s.Stats.GetInt(StatId.SmelterStoker) >= 1;
+
+        bool PlansSmelterStop()
+        {
+            var sm = Smelting.Smelter.Active;
+            if (_portalOnly || !HasStoker(GameSession.Current) || !SmelterOpen(sm)) return false;
+            foreach (var stop in PlanLoad(sm)) if (stop == DeliveryStop.Smelter) return true;
+            return false;
+        }
+
+        /// <summary>Stops for the carried items (in stack order), budgeted against the hearth as it is now.</summary>
+        DeliveryStop[] PlanLoad(Smelting.Smelter sm)
+        {
+            var items = _carry.Carried;
+            var load = new List<(Smelting.SmeltRole role, int charges)>(items.Count);
+            for (int i = 0; i < items.Count; i++)
+            {
+                var role = Smelting.SmelterIntake.Classify(items[i].Item.Def, out int charges);
+                load.Add((role, charges));
+            }
+            // Unclamped: spare fuel on the hearth (fuel above its ore) makes the budget negative, so no branch is sent.
+            return DeliveryRules.Plan(load, true, true, sm.Core.OreRoom, sm.Core.FuelBudget);
+        }
+
+        void TickMoveToSmelter()
+        {
+            if (_carry.Count == 0) { _state = State.FindWork; return; }
+            var sm = Smelting.Smelter.Active;
+            if (!SmelterOpen(sm)) { GoToPortal(); return; } // overtime or gone: carry everything on to the portal
+            if (FlatDistance(sm.HearthCentre) <= 1.5f)
+            {
+                _agent.ResetPath();
+                // Budget again now, with what the hearth has room for at this moment.
+                var stops = PlanLoad(sm);
+                // Each item's stop is found by its place in the load as planned, not by the order or number of calls.
+                var load = new List<LootPickup>(_carry.Carried);
+                _carry.SetDownAround(sm.HearthCentre, sm.HearthRadius * 0.7f, p =>
+                {
+                    int i = load.IndexOf(p);
+                    return i >= 0 && stops[i] == DeliveryStop.Smelter;
+                });
+                _portalOnly = true; // whatever is left goes to the portal, never back to the hearth
+                GoToPortal();
+                return;
+            }
+            if (!_agent.pathPending && _agent.velocity.sqrMagnitude < 0.01f)
+            {
+                _stuckTimer += Time.deltaTime;
+                if (_stuckTimer >= stuckSeconds) { _portalOnly = true; GoToPortal(); }
+            }
+            else _stuckTimer = 0f;
+        }
+
         void GoToPortal()
         {
+            if (PlansSmelterStop())
+            {
+                _agent.SetDestination(Smelting.Smelter.Active.HearthCentre);
+                _stuckTimer = 0f;
+                _state = State.MoveToSmelter;
+                return;
+            }
             if (_portal == null) { _state = State.Idle; return; }
             _agent.SetDestination(_portal.position);
             _state = State.MoveToPortal;
@@ -261,6 +327,9 @@ namespace GraveyardShift.Gameplay.Minions
                 if (!p.IsCollectable || (p.ClaimedBy != null && !ReferenceEquals(p.ClaimedBy, _carry))) continue;
                 if (_ignore.ContainsKey(p) || !_carry.CanFit(p)) continue; // a corpse won't go on a half-full head
                 if (Portal.Active != null && Portal.Active.IsOnBase(p.transform.position)) continue; // already delivered
+                // Ore and wood on an accepting hearth are about to be eaten (or were refused and stay put until the
+                // smelter closes): leave them, or a carrier would take them off and set them back forever.
+                if (Smelting.Smelter.Active != null && Smelting.Smelter.Active.Holds(p)) continue;
                 float d = FlatDistance(p.transform.position);
                 if (d < bestD) { bestD = d; best = p; }
             }

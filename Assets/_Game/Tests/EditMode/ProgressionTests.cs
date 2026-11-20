@@ -353,4 +353,113 @@ namespace GraveyardShift.Tests
             Assert.IsFalse(CarryRules.CanFit(5, 1, 3, 1));
         }
     }
+
+    /// <summary>The smelter branch against the real content: the demo's slice and the sim's blind spot.</summary>
+    public class SmelterBranchTests
+    {
+        static GameConfig Config() => UnityEditor.AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/_Game/Data/GameConfig.asset");
+
+        static UpgradeDef Node(GameConfig config, string name)
+        {
+            foreach (var u in config.upgrades) if (u != null && u.name == name) return u;
+            Assert.Fail($"{name} is not in the config's upgrade list");
+            return null;
+        }
+
+        [Test]
+        public void IngotLootUsesTheForgeModel()
+        {
+            var def = UnityEditor.AssetDatabase.LoadAssetAtPath<LootDef>("Assets/_Game/Data/Loot/Loot_IronIngot.asset");
+            Assert.IsNotNull(def, "Loot_IronIngot is missing");
+            Assert.IsNotNull(def.prefab, "Loot_IronIngot has no prefab (greybox block)");
+            Assert.AreEqual("PF_LootSet_IronIngot", def.prefab.name);
+            var forge = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Prefabs/PF_IronIngot.prefab");
+            bool nested = false;
+            foreach (Transform child in def.prefab.transform)
+                if (UnityEditor.PrefabUtility.GetCorrespondingObjectFromSource(child.gameObject) == forge) nested = true;
+            Assert.IsTrue(nested, "PF_LootSet_IronIngot does not hold the forge's PF_IronIngot");
+        }
+
+        /// <summary>
+        /// Critic pass 16: the ingot reads at night. The wrapper scales the forge bar 1.5x, draws it in the steel loot
+        /// material (lighter swatches, a faint emission, a thinner outline) and carries a disabled HotIngot that only
+        /// the smelter switches on; the stack height matches the bigger bar.
+        /// </summary>
+        [Test]
+        public void IngotWrapperIsBiggerSteelAndStartsCold()
+        {
+            var def = UnityEditor.AssetDatabase.LoadAssetAtPath<LootDef>("Assets/_Game/Data/Loot/Loot_IronIngot.asset");
+            Assert.IsNotNull(def);
+            Assert.IsNotNull(def.prefab, "Loot_IronIngot has no prefab");
+            var iron = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/M_Toon_Loot_Iron.mat");
+            Assert.IsNotNull(iron, "M_Toon_Loot_Iron exists");
+
+            Transform model = null;
+            foreach (Transform child in def.prefab.transform) model = child;
+            Assert.IsNotNull(model);
+            Assert.AreEqual(1.5f, model.localScale.x, 0.001f, "the forge bar at 1.5x");
+            Assert.AreEqual(1.5f, model.localScale.y, 0.001f);
+            Assert.AreEqual(1.5f, model.localScale.z, 0.001f);
+            var renderers = def.prefab.GetComponentsInChildren<Renderer>(true);
+            Assert.Greater(renderers.Length, 0);
+            foreach (var r in renderers)
+                foreach (var m in r.sharedMaterials)
+                    Assert.AreEqual(iron, m, $"{r.name} draws in M_Toon_Loot_Iron");
+
+            // Iron grey, not dark iron and not white: the bar's swatch (cell 14); the skull stamp's (cell 31) a little
+            // darker (a recess), but nowhere near the forge's near-black iron_dark (the "black hole").
+            var baseMap = iron.GetTexture("_BaseMap");
+            Assert.IsNotNull(baseMap);
+            var copy = new Texture2D(2, 2);
+            copy.LoadImage(System.IO.File.ReadAllBytes(UnityEditor.AssetDatabase.GetAssetPath(baseMap)));
+            Color Cell(int cell) => copy.GetPixel((cell % 8) * copy.width / 8 + copy.width / 16, (cell / 8) * copy.height / 4 + copy.height / 8);
+            Assert.Greater(Cell(14).grayscale, 0.42f, $"the bar is iron grey, not dark iron ({Cell(14)})");
+            Assert.Less(Cell(14).grayscale, 0.65f, $"the bar is iron grey, not white ({Cell(14)})");
+            Assert.Less(Cell(31).grayscale, Cell(14).grayscale, "the stamp is a little darker than the bar (a recess)");
+            Assert.Greater(Cell(31).grayscale, 0.3f, "the stamp is not near-black (not a hole)");
+            Object.DestroyImmediate(copy);
+            var e = iron.GetColor("_EmissionColor");
+            Assert.Greater(e.maxColorComponent, 0f, "a faint cool emission");
+            Assert.Less(e.maxColorComponent, 0.3f, "faint: not glowing like the cursed trinket");
+            Assert.Greater(e.b, e.r, "cool");
+            Assert.Less(iron.GetFloat("_OutlineWidth"), 0.004f, "a thinner outline than the palette's");
+
+            var hot = def.prefab.GetComponent<GraveyardShift.Gameplay.Smelting.HotIngot>();
+            Assert.IsNotNull(hot, "the wrapper carries HotIngot");
+            Assert.IsFalse(hot.enabled, "cold unless the smelter heats it");
+            Assert.AreEqual(0.15f, def.stackHeight, 0.001f, "stack height matches the 1.5x bar");
+        }
+
+        [Test]
+        public void DemoSellsTheFirstSmelterNodes()
+        {
+            var config = Config();
+            var cap = EditionCap.For(EditionKind.Demo, config);
+            foreach (var n in new[] { "Upgrade_BuildSmelter", "Upgrade_BankedCoals", "Upgrade_Bellows" })
+                Assert.IsTrue(cap.Allows(Node(config, n)), n);
+            foreach (var n in new[] { "Upgrade_Bellows_2", "Upgrade_SecondCrucible", "Upgrade_Stoker" })
+                Assert.IsFalse(cap.Allows(Node(config, n)), n);
+        }
+
+        [Test]
+        public void SimNeverBuysSmelterNodes()
+        {
+            var config = Config();
+            var names = new List<string>();
+            foreach (var u in config.upgrades)
+                if (u != null && GraveyardShift.Gameplay.Smelting.SmelterIntake.IsSmelterNode(u)) names.Add(u.displayName);
+            Assert.AreEqual(6, names.Count, "build, coals, two bellows, crucible, stoker");
+            for (ulong seed = 1; seed <= 5; seed++)
+            {
+                var s = ProgressionSim.Settings.Default;
+                s.seed = seed; s.nights = 20;
+                var sim = new ProgressionSim(config, s);
+                sim.Run();
+                foreach (var r in sim.Results)
+                    foreach (var line in r.Bought)
+                        foreach (var n in names)
+                            Assert.IsFalse(line.Contains(n), $"seed {seed}: bought '{line}'");
+            }
+        }
+    }
 }

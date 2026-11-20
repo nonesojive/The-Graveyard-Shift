@@ -1,0 +1,8 @@
+id = "smelter"
+name = "SM_Smelter"
+class = "landmark"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 2.2
+texture_mode = "graded"

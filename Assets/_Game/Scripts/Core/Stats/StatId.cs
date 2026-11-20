@@ -63,5 +63,12 @@ namespace GraveyardShift.Core.Stats
         // The Necromancer's Grasp (2026-11-18): hold F to draw loose loot into your hands. 0 range = not learned.
         PullRange = 56,     // metres
         PullStrength = 57,  // metres per second items fly at you
+
+        // The smelter (2026-11-19). Built, Keep and Stoker are 0/1 switches the upgrade nodes flip.
+        SmelterBuilt = 58,     // 1 once the smelter is built
+        SmelterKeep = 59,      // 1 = Banked Coals: queue, fuel and in-progress smelts survive the night
+        SmeltSpeed = 60,       // multiplier on smelting speed (base 1; each Bellows adds 35%)
+        SmelterCrucibles = 61, // smelts at once (base 1)
+        SmelterStoker = 62,    // 1 = a carrier feeds the smelter
     }
 }

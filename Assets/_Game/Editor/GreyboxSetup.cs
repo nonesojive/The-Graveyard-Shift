@@ -66,6 +66,8 @@ namespace GraveyardShift.EditorTools
             var shield = Loot("Shield", "Dented Shield", LootKind.Goods, 2, 0.15f, new Color(0.5f, 0.4f, 0.3f), (Resource.Metal, 5), (Resource.Wood, 1));
             var brokenArms = Loot("BrokenArms", "Broken Sword and Shield", LootKind.Goods, 3, 0.2f, new Color(0.5f, 0.55f, 0.65f), (Resource.Metal, 8), (Resource.Wood, 2));
             var knightsArms = Loot("KnightsArms", "Knight's Gilded Arms", LootKind.Goods, 3, 0.2f, new Color(1f, 0.8f, 0.2f), (Resource.Metal, 25));
+            // What the smelter makes: worth 3 Metal, against 1 for the raw ore. Stack height 0.15: the bar at 1.5x (YardDressing.IngotScale).
+            Loot("IronIngot", "Iron Ingot", LootKind.Goods, 1, 0.15f, new Color(0.62f, 0.66f, 0.72f), (Resource.Metal, 3));
             var hammer = Loot("Hammer", "Hammer", LootKind.Goods, 1, 0.15f, new Color(0.5f, 0.55f, 0.65f), (Resource.Metal, 2), (Resource.Wood, 2));
             var axe = Loot("Axe", "Woodcutter's Axe", LootKind.Goods, 2, 0.15f, new Color(0.45f, 0.3f, 0.2f), (Resource.Wood, 3), (Resource.Metal, 2));
             var pitchfork = Loot("Pitchfork", "Pitchfork", LootKind.Goods, 2, 0.12f, new Color(0.45f, 0.3f, 0.2f), (Resource.Wood, 4), (Resource.Metal, 1));
@@ -117,6 +119,17 @@ namespace GraveyardShift.EditorTools
             var pickTool = Chain("Pickaxe", "Pickaxe", "Mine ore faster with a proper pick.", UpgradeBranch.Tools, Resource.Metal, 3, 4, 3f,
                 new[] { "Old Pick", "Iron Pick", "Steel Pick" },
                 (StatId.PickTier, StatOp.Add, 1), (StatId.PickSpeed, StatOp.Add, 0.5f));
+            // The smelter (2026-11-19): ore + wood fuel in, iron ingots out. Prices are placeholders until the balance pass.
+            var buildSmelter = Chain("BuildSmelter", "Build the Smelter", "A hearth in the yard. Set iron ore and wood on it; ingots come out.",
+                UpgradeBranch.Tools, Resource.Wood, 1, 8, 1f, null, (StatId.SmelterBuilt, StatOp.Add, 1));
+            var bankedCoals = Chain("BankedCoals", "Banked Coals", "What's left in the smelter keeps till tomorrow night.",
+                UpgradeBranch.Tools, Resource.Wood, 1, 12, 1f, null, (StatId.SmelterKeep, StatOp.Add, 1));
+            var bellows = Chain("Bellows", "Bellows", "+35% smelting speed.", UpgradeBranch.Tools, Resource.Metal, 2, 6, 2f, null,
+                (StatId.SmeltSpeed, StatOp.PercentAdd, 0.35f));
+            var secondCrucible = Chain("SecondCrucible", "Second Crucible", "The smelter melts two at once.",
+                UpgradeBranch.Tools, Resource.Metal, 1, 20, 1f, null, (StatId.SmelterCrucibles, StatOp.Add, 1));
+            var stoker = Chain("Stoker", "Stoker", "A zombie feeds the smelter for you.",
+                UpgradeBranch.Tools, Resource.Power, 1, 25, 1f, null, (StatId.SmelterStoker, StatOp.Add, 1));
             var edge = Chain("KeenerEdge", "Keener Edge", "+20% axe swing speed.", UpgradeBranch.Tools, Resource.Metal, 5, 6, 1.6f, null,
                 (StatId.AxeSwing, StatOp.PercentAdd, 0.2f));
             var temper = Chain("TemperedPick", "Tempered Pick", "+20% pickaxe swing speed.", UpgradeBranch.Tools, Resource.Metal, 5, 7, 1.6f, null,
@@ -197,6 +210,11 @@ namespace GraveyardShift.EditorTools
             }
             Requires(axeTool[0], (tool[0], 1));
             Requires(pickTool[0], (tool[0], 1));
+            Requires(buildSmelter[0], (pickTool[0], 1));
+            Requires(bankedCoals[0], (buildSmelter[0], 1));
+            Requires(bellows[0], (buildSmelter[0], 1));
+            Requires(secondCrucible[0], (bellows[0], 1));
+            Requires(stoker[0], (bellows[0], 1), (zombies[0], 1)); // Bellows I keeps it out of the demo
             Requires(edge[0], (axeTool[2], 1));   // sharpen the iron axe
             Requires(temper[0], (pickTool[2], 1)); // temper the steel pick
             Requires(boneApp[0]);
@@ -236,6 +254,10 @@ namespace GraveyardShift.EditorTools
             PlaceChain(sack, 310f, 275f);    PlaceChain(boots, 332f, 380f);
             PlaceChain(axeTool, 266f, 380f);     PlaceChain(edge, 266f, 380f + ChainStep * 3f);
             PlaceChain(pickTool, 252f, 485f);    PlaceChain(temper, 252f, 485f + ChainStep * 3f);
+            // The smelter branch sits between the pick chain and Deeper Records, off the pick's first node.
+            PlaceChain(buildSmelter, 238f, 485f);  PlaceChain(bankedCoals, 227f, 590f);
+            PlaceChain(bellows, 238f, 590f);       PlaceChain(secondCrucible, 230f, 695f);
+            PlaceChain(stoker, 238f, 800f);
 
             var configPath = $"{DataRoot}/GameConfig.asset";
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>(configPath);
@@ -273,6 +295,12 @@ namespace GraveyardShift.EditorTools
                 Base(StatId.PortalSuck, 1f),
                 Base(StatId.PullRange, 0f),
                 Base(StatId.PullStrength, 0f),
+                // The smelter (2026-11-19): not built, nothing banked, one crucible at x1 speed.
+                Base(StatId.SmelterBuilt, 0f),
+                Base(StatId.SmelterKeep, 0f),
+                Base(StatId.SmeltSpeed, 1f),
+                Base(StatId.SmelterCrucibles, 1f),
+                Base(StatId.SmelterStoker, 0f),
                 // Minions (2026-11-18). The intern is a bit slower than the specialists at everything.
                 Base(StatId.MinionInterns, 0f),
                 Base(StatId.InternWorkSpeed, 0.35f),
@@ -293,6 +321,7 @@ namespace GraveyardShift.EditorTools
             };
             var all = new System.Collections.Generic.List<UpgradeDef>();
             foreach (var chain in new[] { plots, tier, tool, sack, shovel, boots, axeTool, pickTool, edge, temper,
+                         buildSmelter, bankedCoals, bellows, secondCrucible, stoker,
                          interns, internWalk, internSwing, diggers, diggerWalk, diggerSwing, zombies, zombieWalk, zombieBack,
                          loggers, loggerWalk, loggerSwing, miners, minerWalk, minerSwing, boneApp, pull, hunger, grasp, reach, firm, night })
                 all.AddRange(chain);
@@ -312,7 +341,7 @@ namespace GraveyardShift.EditorTools
         /// The Necromancer's green magic (grave summon / banish): URP Particles/Unlit, additive, so the rune disc
         /// and beam glow and see-through; GraveSummon fades them per grave through _BaseColor alpha.
         /// </summary>
-        static Material SummonMaterial()
+        internal static Material SummonMaterial()
         {
             const string path = "Assets/_Game/Art/Materials/M_Summon_Additive.mat";
             var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
@@ -778,6 +807,9 @@ namespace GraveyardShift.EditorTools
             portalSo.FindProperty("trailMaterial").objectReferenceValue = vfx.Trail;
             portalSo.ApplyModifiedPropertiesWithoutUndo();
 
+            // The smelter's pad (2026-11-19): yard dressing from night 1, by the portal toward the mines.
+            SmelterSetup.Build(yard.transform, decor, portalGo.transform);
+
             // The player starts (and spends every day) in the workshop under the crypt.
             var spawn = crypt.PlayerSpawn;
 
@@ -790,6 +822,7 @@ namespace GraveyardShift.EditorTools
             SetRef(generator, "summonMaterial", SummonMaterial());
             var map = BuildDistrictMap(yard);
             SetRef(generator, "districts", map);
+            FitYardPlotCap(generator, config);
 
             var player = BuildPlayer(spawn.position, out var motor, out var verbs, out var carry);
 
@@ -1074,6 +1107,22 @@ namespace GraveyardShift.EditorTools
             go.transform.localScale = scale;
             SetColor(go, color);
             return go;
+        }
+
+        /// <summary>
+        /// The yard's plot cap is never more than its fixed grid holds (2026-11-19: the smelter pad took a cell, so
+        /// 30 became what the grid yields with the pad). Never raises the cap; the balance pass may set it lower.
+        /// </summary>
+        static void FitYardPlotCap(GraveyardGenerator generator, GameConfig config)
+        {
+            int cap = config.startYardPlotCap;
+            config.startYardPlotCap = 1000;
+            int fits = generator.YardPlotPositions(config).Count;
+            config.startYardPlotCap = Mathf.Min(cap, fits);
+            if (config.startYardPlotCap != cap)
+                Debug.Log($"[GreyboxSetup] startYardPlotCap {cap} -> {config.startYardPlotCap} (the yard's grid holds {fits})");
+            EditorUtility.SetDirty(config);
+            AssetDatabase.SaveAssets();
         }
 
         // ───────────────────────────── Helpers ─────────────────────────────

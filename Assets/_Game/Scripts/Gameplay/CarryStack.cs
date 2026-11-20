@@ -42,6 +42,8 @@ namespace GraveyardShift.Gameplay
         public event Action Changed;
 
         public int Count => _carried.Count;
+        /// <summary>What is carried, bottom to top (read only).</summary>
+        public IReadOnlyList<LootPickup> Carried => _carried;
         /// <summary>Stack slots in use: a bone takes 1, a fresh corpse 5.</summary>
         public int UsedSlots { get; private set; }
         public bool IsFull => CarryRules.IsFull(UsedSlots, Count, Capacity);
@@ -120,18 +122,36 @@ namespace GraveyardShift.Gameplay
         /// Sets everything down around <paramref name="centre"/> (a minion unloading onto the portal base): each item
         /// takes a short hop to its own spot on a ring, so they don't land in one heap.
         /// </summary>
-        public int SetDownAround(Vector3 centre, float radius)
+        public int SetDownAround(Vector3 centre, float radius) => SetDownAround(centre, radius, null);
+
+        /// <summary>
+        /// Like <see cref="SetDownAround(Vector3, float)"/> but only the items <paramref name="which"/> accepts (null = all)
+        /// leave the stack; the rest stay carried, in order. Returns how many were set down.
+        /// </summary>
+        public int SetDownAround(Vector3 centre, float radius, Predicate<LootPickup> which)
         {
-            int n = _carried.Count;
+            var down = new List<LootPickup>();
+            for (int i = 0; i < _carried.Count; i++)
+                if (which == null || which(_carried[i])) down.Add(_carried[i]);
+            int n = down.Count;
+            if (n == 0) return 0;
+
+            _carried.RemoveAll(p => down.Contains(p));
+            UsedSlots = 0;
+            float y = 0f;
+            foreach (var c in _carried) // close the gaps left in the stack
+            {
+                UsedSlots += c.Item.Slots;
+                c.transform.localPosition = new Vector3(0f, y, 0f);
+                y += (c.Item.Def != null ? c.Item.Def.stackHeight : 0.25f) * carriedScale;
+            }
             for (int i = 0; i < n; i++)
             {
                 float a = (i + 0.5f) / n * Mathf.PI * 2f + transform.position.x;
                 var spot = centre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * radius * (0.4f + 0.6f * ((i * 0.618f) % 1f));
-                _carried[i].Launch(this, spot, 0.5f, 0.35f);
+                down[i].Launch(this, spot, 0.5f, 0.35f);
             }
-            _carried.Clear();
-            UsedSlots = 0;
-            if (n > 0) Changed?.Invoke();
+            Changed?.Invoke();
             return n;
         }
 
@@ -182,6 +202,7 @@ namespace GraveyardShift.Gameplay
                 var p = loose[i];
                 if (p.ClaimedBy != null && !ReferenceEquals(p.ClaimedBy, this)) continue;
                 if (Portal.Active != null && Portal.Active.IsOnBase(p.transform.position)) continue; // delivered
+                if (Smelting.Smelter.Active != null && Smelting.Smelter.Active.Holds(p)) continue; // the hearth's (eaten or waiting for room)
                 var d = p.transform.position - pos;
                 d.y = 0f;
                 if (d.sqrMagnitude <= r2) TryAdd(p);

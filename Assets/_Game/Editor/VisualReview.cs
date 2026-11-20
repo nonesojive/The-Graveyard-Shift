@@ -119,6 +119,7 @@ namespace GraveyardShift.EditorTools
             }
 
             EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single); // drop the edit-mode night
+            SmelterSetup.CaptureInto(dir); // smelter idle and burning, same pass
             Debug.Log($"[VisualReview] shots in {Path.GetFullPath(dir)}");
             return Path.GetFullPath(dir);
         }

@@ -11,6 +11,8 @@ using GraveyardShift.Gameplay.Districts;
 using GraveyardShift.Gameplay.Minions;
 using GraveyardShift.Gameplay.Player;
 using GraveyardShift.Gameplay.Progression;
+using GraveyardShift.Gameplay.Smelting;
+using GraveyardShift.Data;
 using NUnit.Framework;
 using Unity.Profiling;
 using UnityEngine;
@@ -46,6 +48,7 @@ namespace GraveyardShift.Tests
 
         static IEnumerator Run(EditionKind edition, string qualityName, string tag)
         {
+            s_fed = 0;
             var before = Edition.Current;
             Edition.Current = edition; // before the scene loads: GameSession picks its cap in Awake
             int q = System.Array.IndexOf(QualitySettings.names, qualityName);
@@ -83,6 +86,12 @@ namespace GraveyardShift.Tests
             log.AppendLine($"edition {edition}, quality {QualitySettings.names[QualitySettings.GetQualityLevel()]} (asked {qualityName} = {q} of [{string.Join(", ", QualitySettings.names)}]), " +
                            $"pipeline {GraphicsSettings.currentRenderPipeline?.name}");
             log.AppendLine($"upgrades bought: {bought} of {s.Config.upgrades.Length} ({setup.ElapsedMilliseconds} ms incl. fence rebuilds)");
+            // The smelter: GS_STRESS_NO_SMELTER=1 turns it off (a baseline run); otherwise it is built (both editions sell Build the Smelter, so buying everything built it already; the add is a guard).
+            bool noSmelter = System.Environment.GetEnvironmentVariable("GS_STRESS_NO_SMELTER") == "1";
+            if (noSmelter) tag += "_nosmelter";
+            if (noSmelter) s.Stats.AddModifier(new StatModifier(StatId.SmelterBuilt, StatOp.Add, -1000, s));
+            else if (s.Stats.GetInt(StatId.SmelterBuilt) < 1) s.Stats.AddModifier(new StatModifier(StatId.SmelterBuilt, StatOp.Add, 1, s));
+            log.AppendLine($"smelter: {(noSmelter ? "off (baseline)" : "built")}, stoker {s.Stats.GetInt(StatId.SmelterStoker) >= 1}, bellows speed x{s.Stats.Get(StatId.SmeltSpeed):0.00}, crucibles {s.Stats.GetInt(StatId.SmelterCrucibles)}");
             // A long night so overtime never clears the graves during the run.
             s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 100000, s));
 
@@ -129,6 +138,8 @@ namespace GraveyardShift.Tests
             log.AppendLine();
             yield return Breakdown(player.Camera, log);
             log.AppendLine();
+            if (Smelter.Active != null)
+                log.AppendLine($"smelter at the end: built {Smelter.Active.Built}, hand-fed {s_fed} rounds of 2 ore + 1 branch, hearth ore {Smelter.Active.Core.Ore}, fuel {Smelter.Active.Core.Fuel}, smelting {Smelter.Active.Core.Smelting}, ingots lying about {IngotsLoose()}");
             log.AppendLine($"after the run: loose loot {LootPickup.Loose.Count}, power earned this night {s.Wallet.Get(Resource.Power):0}");
             log.AppendLine("Editor Play mode on this PC, not WebGL: read it as relative cost (what dominates), not the browser's frame rate.");
 
@@ -139,6 +150,32 @@ namespace GraveyardShift.Tests
             QualitySettings.renderPipeline = pipelineBefore;
             Assert.Greater(Grave.All.Count, 12, "late game has more than the starting yard's graves");
         }
+
+        static int s_fed;
+
+        /// <summary>
+        /// Keeps the smelter busy the way a player would: while it has room, set ore and a branch on the hearth
+        /// (the demo has no Stoker; in the full run the haulers feed it too, on top of this).
+        /// </summary>
+        static void FeedSmelter()
+        {
+#if UNITY_EDITOR
+            var sm = Smelter.Active;
+            if (sm == null || !sm.Built || sm.Core.Ore >= 6) return;
+            var ore = UnityEditor.AssetDatabase.LoadAssetAtPath<LootDef>("Assets/_Game/Data/Loot/Loot_IronOre.asset");
+            var branch = UnityEditor.AssetDatabase.LoadAssetAtPath<LootDef>("Assets/_Game/Data/Loot/Loot_DeadBranch.asset");
+            for (int k = 0; k < 2; k++)
+            {
+                var at = sm.HearthCentre + new Vector3(k * 0.3f - 0.15f, 0f, 0f);
+                LootPickup.Spawn(new LootItem(ore), at + Vector3.up * 0.5f, at);
+            }
+            var b = sm.HearthCentre + new Vector3(0f, 0f, 0.3f);
+            LootPickup.Spawn(new LootItem(branch), b + Vector3.up * 0.5f, b);
+            s_fed++;
+#endif
+        }
+
+        static int IngotsLoose() => LootPickup.Loose.Count(p => p != null && p.Item.Def != null && p.Item.Def.name == "Loot_IronIngot");
 
         static IEnumerator Measure(string name, int frames, StringBuilder log, Camera cam)
         {
@@ -160,6 +197,7 @@ namespace GraveyardShift.Tests
             var sw = Stopwatch.StartNew();
             for (int i = 0; i < frames; i++)
             {
+                if (i % 45 == 0) FeedSmelter();
                 sw.Restart();
                 yield return null;
                 wall.Add(sw.Elapsed.TotalMilliseconds);

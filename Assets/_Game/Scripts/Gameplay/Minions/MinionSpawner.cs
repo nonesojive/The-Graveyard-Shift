@@ -45,8 +45,7 @@ namespace GraveyardShift.Gameplay.Minions
         {
             var center = portal != null ? portal.position : transform.position;
             float a = rng.Range(0f, Mathf.PI * 2f);
-            var guess = center + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * spawnRadius;
-            if (!NavMesh.SamplePosition(guess, out var hit, 4f, NavMesh.AllAreas))
+            if (!SpawnPoint(center, a, out var hit))
             {
                 Debug.LogWarning("[MinionSpawner] No NavMesh near portal; is the surface baked?", this);
                 return;
@@ -64,6 +63,35 @@ namespace GraveyardShift.Gameplay.Minions
             brain.name = MinionJobs.Title(role);
             brain.Init(role, portal, stats);
             _active.Add(brain);
+        }
+
+        NavMeshPath _path; // made on first use: Unity objects can't be built in a MonoBehaviour's field initialisers
+
+        /// <summary>
+        /// A spot on the circle round the portal, snapped to the NavMesh, that can walk to the deposit point. The
+        /// nearest NavMesh to some angles is a cut-off pocket (behind the dais, between the furnace and the north
+        /// wall), where a minion would stand all night; those angles are skipped, trying the circle 30 deg at a time.
+        /// </summary>
+        bool SpawnPoint(Vector3 center, float angle, out NavMeshHit hit)
+        {
+            bool haveTarget = NavMesh.SamplePosition(center, out var target, 4f, NavMesh.AllAreas);
+            bool any = false;
+            NavMeshHit first = default;
+            for (int i = 0; i < 12; i++)
+            {
+                float a = angle + i * (Mathf.PI / 6f);
+                var guess = center + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * spawnRadius;
+                if (!NavMesh.SamplePosition(guess, out hit, 4f, NavMesh.AllAreas)) continue;
+                if (!any) { first = hit; any = true; }
+                if (!haveTarget) return true;
+                _path ??= new NavMeshPath();
+                if (NavMesh.CalculatePath(hit.position, target.position, NavMesh.AllAreas, _path)
+                    && _path.status == NavMeshPathStatus.PathComplete)
+                    return true;
+            }
+            hit = first;
+            if (any) Debug.LogWarning("[MinionSpawner] No spawn point round the portal reaches it; using a cut-off one.", this);
+            return any;
         }
 
         MinionBrain BuildGreybox(MinionRole role, Vector3 position)

@@ -688,7 +688,11 @@ namespace GraveyardShift.EditorTools
         /// keeps the cell's glow as it was; Color.black turns it off; a colour makes it glow that colour.
         /// The shared palette is append-only and every other model still uses it unchanged.
         /// </summary>
-        public static Material PaletteVariant(string name, params (int cell, Color colour, Color? glow)[] edits)
+        public static Material PaletteVariant(string name, params (int cell, Color colour, Color? glow)[] edits) =>
+            PaletteVariantAt($"{Dir}/M_Toon_Palette_{name}.mat", name, edits);
+
+        /// <summary><see cref="PaletteVariant"/> with the material saved at <paramref name="matPath"/> (textures still in Art/Atmosphere).</summary>
+        public static Material PaletteVariantAt(string matPath, string name, params (int cell, Color colour, Color? glow)[] edits)
         {
             Directory.CreateDirectory(Dir);
             var shared = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/M_Toon_Palette.mat");
@@ -696,7 +700,6 @@ namespace GraveyardShift.EditorTools
                 e => e.colour, edits);
             var glowTex = Recolour(shared.GetTexture("_EmissionMap") as Texture2D, $"{Dir}/T_Palette_{name}_Glow.png",
                 e => e.glow, edits);
-            var matPath = $"{Dir}/M_Toon_Palette_{name}.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(matPath);
             if (m == null)
             {

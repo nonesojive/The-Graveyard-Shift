@@ -63,6 +63,16 @@ MonoBehaviour:
     value: 0
   - stat: 57
     value: 0
+  - stat: 58
+    value: 0
+  - stat: 59
+    value: 0
+  - stat: 60
+    value: 1
+  - stat: 61
+    value: 1
+  - stat: 62
+    value: 0
   - stat: 45
     value: 0
   - stat: 48
@@ -136,6 +146,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: da696f689aa7a054e980722426de290b, type: 2}
   - {fileID: 11400000, guid: 76d9c0e05ddc03749857ca28d2ff5d6d, type: 2}
   - {fileID: 11400000, guid: f866abe4332d0a442b0c1ba563dad245, type: 2}
+  - {fileID: 11400000, guid: 8e4c47f10b17bd4458cf51dfcbac0f59, type: 2}
+  - {fileID: 11400000, guid: 97edc9f83b358754b89d72bc5fce5e8a, type: 2}
+  - {fileID: 11400000, guid: 8852aad769acccf4296daaabcd868c1b, type: 2}
+  - {fileID: 11400000, guid: 4c84725ecee263d47931acf9785f3708, type: 2}
+  - {fileID: 11400000, guid: 51167e5e6a2e05043a1a6c6b2730242e, type: 2}
+  - {fileID: 11400000, guid: a5f5d37861cae6848b81f10ea7ca7c39, type: 2}
   - {fileID: 11400000, guid: 05eb2eba8e171d34b831ddbf53526ad1, type: 2}
   - {fileID: 11400000, guid: 469192e660418de42bfbab968abb0995, type: 2}
   - {fileID: 11400000, guid: e104d4a06aadbfd40894c361c50e8fe3, type: 2}
@@ -279,7 +295,7 @@ MonoBehaviour:
   plotCell: {x: 3.3, y: 4}
   portalClearRadius: 5
   spawnClearRadius: 3
-  startYardPlotCap: 30
+  startYardPlotCap: 29
   demoMaxDepth: 4
   demoDistricts:
   - {fileID: 11400000, guid: d4f5ab8eabcfbdb4b82a1170d3d0697d, type: 2}
