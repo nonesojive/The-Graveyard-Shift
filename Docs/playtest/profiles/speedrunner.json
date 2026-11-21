@@ -1,0 +1,29 @@
+{
+  "id": "speedrunner",
+  "name": "The Speedrunner",
+  "persona": "Fastest route to the win. High skill, no idle time, skips what does not pay, clocks off as soon as it stops earning.",
+  "goals": "Win in the least game time.",
+  "surveyFocus": "The shortest route. Does any skip or ordering break pacing? Which nodes are mandatory, which are traps? How much of the run is overtime dead time?",
+  "edition": "full",
+  "untilWin": true,
+  "wallClockCapMinutes": 90,
+  "bot": {
+    "skill": 1.0,
+    "wasteSeconds": 0,
+    "targetPolicy": "valuable",
+    "carryPolicy": "tripEarly",
+    "overtimePolicy": "leaveAtTimer",
+    "shopPolicy": "branchPriority",
+    "branchPriority": [
+      "portal",
+      "minions",
+      "night",
+      "tools",
+      "graveyard",
+      "smelter",
+      "districts"
+    ],
+    "exploreRate": 0.0,
+    "seed": 6620
+  }
+}

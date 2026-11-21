@@ -1,0 +1,30 @@
+{
+  "id": "casual_couch",
+  "name": "Casual Couch",
+  "persona": "Twenty minutes after work, tired, wants something relaxing. Does not plan: pokes at whatever is nearest, wanders off, buys whatever is cheap or whatever looks fun. Quits if it is not fun right away.",
+  "goals": "Have a pleasant twenty minutes and see the cute-grim joke. No spreadsheets.",
+  "surveyFocus": "Is it fun right away without thinking? Does the first night teach itself? Did the casual player feel progress without a plan?",
+  "edition": "demo",
+  "nights": 8,
+  "wallClockCapMinutes": 25,
+  "gameMinutesTarget": "15-25",
+  "bot": {
+    "skill": 0.35,
+    "wasteSeconds": 14,
+    "targetPolicy": "nearest",
+    "carryPolicy": "depositWhenFull",
+    "overtimePolicy": "leaveAtTimer",
+    "shopPolicy": "random",
+    "branchPriority": [
+      "minions",
+      "night",
+      "portal",
+      "tools",
+      "graveyard",
+      "districts",
+      "smelter"
+    ],
+    "exploreRate": 0.3,
+    "seed": 2201
+  }
+}

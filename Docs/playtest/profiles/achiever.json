@@ -1,0 +1,29 @@
+{
+  "id": "achiever",
+  "name": "The Achiever",
+  "persona": "Wants the win and every upgrade. Keeps a mental checklist of what is left on the tree and cannot stand an unfinished branch. Plays well, wastes little, shops with a plan.",
+  "goals": "Reach the Necromancer's army (the win) and own as much of the tree as possible on the way.",
+  "surveyFocus": "Is the goal (lifetime Power to the win) clear from the first night, reachable, and worth chasing? Is it obvious what earns Power, Metal and Wood? Is there a dominant strategy that makes the other branches pointless?",
+  "edition": "full",
+  "untilWin": true,
+  "wallClockCapMinutes": 90,
+  "bot": {
+    "skill": 0.8,
+    "wasteSeconds": 4,
+    "targetPolicy": "valuable",
+    "carryPolicy": "depositWhenFull",
+    "overtimePolicy": "haulThenLeave",
+    "shopPolicy": "branchPriority",
+    "branchPriority": [
+      "minions",
+      "portal",
+      "night",
+      "tools",
+      "graveyard",
+      "districts",
+      "smelter"
+    ],
+    "exploreRate": 0.2,
+    "seed": 1034
+  }
+}

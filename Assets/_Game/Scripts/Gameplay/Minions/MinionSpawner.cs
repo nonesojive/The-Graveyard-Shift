@@ -25,6 +25,10 @@ namespace GraveyardShift.Gameplay.Minions
 
         public IReadOnlyList<MinionBrain> Active => _active;
 
+        readonly List<Vector3> _spawnPoints = new();
+        /// <summary>Where tonight's minions were put down, in spawn order (they walk off; tests compare nightfalls by these).</summary>
+        public IReadOnlyList<Vector3> SpawnPoints => _spawnPoints;
+
         public void Respawn(RngStream rng)
         {
             DespawnAll();
@@ -34,11 +38,30 @@ namespace GraveyardShift.Gameplay.Minions
                 for (int i = 0, n = s.Stats.GetInt(MinionJobs.CountStat(role)); i < n; i++) Spawn(role, rng, s.Stats);
         }
 
+        /// <summary>
+        /// Staged nightfall (Task 4): the same spawns in the same order (so the same draws from the Minions stream),
+        /// <paramref name="perFrame"/> a frame. Runs after the night's NavMesh is ready.
+        /// </summary>
+        public System.Collections.IEnumerator RespawnOverFrames(RngStream rng, int perFrame)
+        {
+            DespawnAll();
+            var s = GameSession.Current;
+            if (s == null) yield break;
+            int made = 0;
+            foreach (var role in MinionJobs.All)
+                for (int i = 0, n = s.Stats.GetInt(MinionJobs.CountStat(role)); i < n; i++)
+                {
+                    Spawn(role, rng, s.Stats);
+                    if (++made % Mathf.Max(1, perFrame) == 0) yield return null;
+                }
+        }
+
         public void DespawnAll()
         {
             foreach (var m in _active)
                 if (m != null) Destroy(m.gameObject);
             _active.Clear();
+            _spawnPoints.Clear();
         }
 
         void Spawn(MinionRole role, RngStream rng, StatSheet stats)
@@ -63,6 +86,7 @@ namespace GraveyardShift.Gameplay.Minions
             brain.name = MinionJobs.Title(role);
             brain.Init(role, portal, stats);
             _active.Add(brain);
+            _spawnPoints.Add(hit.position);
         }
 
         NavMeshPath _path; // made on first use: Unity objects can't be built in a MonoBehaviour's field initialisers

@@ -1,0 +1,70 @@
+Persona sim: The Speedrunner (speedrunner), full game, seeds 1-10
+Policies: shop branchPriority (order portal > minions > night > tools > graveyard > smelter > districts), clock-off leaveAtTimer, skill 1, waste 0 s/min
+Length: until the win (at most 300 nights); minutes on SimPacing's clock (timer + overtime + 45 s a day)
+DOES NOT MAP CLEANLY onto the sim (these change outcomes):
+  - targetPolicy valuable: the sim always digs nearest first (and fells trees once it owns an axe)
+  - carryPolicy tripEarly: the sim always hauls when full
+Notes (time only):
+  - skill 1 and wasteSeconds 0 are folded into the sim's worker efficiency (70% at skill 0.8, no waste); aim, slips, misses and pauses are not modelled
+
+Medians
+  win: 122.9 min (10/10 seeds)
+  whole tree owned: not reached (0/10)
+  minutes played: 122.9; nodes owned at the end: 158; lifetime Power: 37,250
+  busiest day after night 3: 6 nodes (max 7); longest dry stretch: 0 nights (max 1)
+
+Per seed
+  seed  1:  55 nights,  122.1 min, owned 158 of 179, lifetime Power    38,546  win 122.1 min  all owned -  busiest day 5  longest dry 0
+  seed  2:  51 nights,  115.3 min, owned 158 of 179, lifetime Power    36,790  win 115.3 min  all owned -  busiest day 7  longest dry 0
+  seed  3:  56 nights,  123.6 min, owned 159 of 179, lifetime Power    37,486  win 123.6 min  all owned -  busiest day 5  longest dry 1
+  seed  4:  57 nights,  126.1 min, owned 158 of 179, lifetime Power    36,463  win 126.1 min  all owned -  busiest day 6  longest dry 1
+  seed  5:  55 nights,  126.2 min, owned 161 of 179, lifetime Power    37,397  win 126.2 min  all owned -  busiest day 6  longest dry 0
+  seed  6:  55 nights,  124.6 min, owned 158 of 179, lifetime Power    36,309  win 124.6 min  all owned -  busiest day 5  longest dry 0
+  seed  7:  52 nights,  118.4 min, owned 158 of 179, lifetime Power    36,089  win 118.4 min  all owned -  busiest day 6  longest dry 0
+  seed  8:  54 nights,  121.9 min, owned 157 of 179, lifetime Power    37,102  win 121.9 min  all owned -  busiest day 6  longest dry 0
+  seed  9:  59 nights,  131.9 min, owned 158 of 179, lifetime Power    37,646  win 131.9 min  all owned -  busiest day 6  longest dry 1
+  seed 10:  49 nights,  109.6 min, owned 156 of 179, lifetime Power    37,489  win 109.6 min  all owned -  busiest day 6  longest dry 0
+
+Seed 1, the first ten days (bought the day after each night)
+  night  1 (46s +0s overtime, dug 4, earned +4 Power  +3 Wood): Slow Dawn I (3 Power)
+  night  2 (61s +3s overtime, dug 5, earned +5 Power  +5 Wood): Skeleton Intern I (5 Power), More Plots I (5 Wood)
+  night  3 (61s +4s overtime, dug 8, earned +8 Power  +13 Wood): Deeper Records I (14 Wood)
+  night  4 (61s +12s overtime, dug 8, earned +21 Power  +2 Metal  +1 Wood): Bone Appetit I (26 Power), Garden Spade (2 Metal)
+  night  5 (61s +0s overtime, dug 10, earned +39 Power  +4 Metal  +6 Wood): Necromancer's Grasp (13 Power), Portal Hunger I (15 Power), Brisk Interns I (10 Power), Open Deadwood Thicket (8 Wood)
+  night  6 (61s +4s overtime, dug 9, earned +37 Power  +7 Metal  +4 Wood): Portal Pull I (18 Power), Keen Interns I (12 Power), Bigger Sack I (5 Metal), Hatchet (6 Metal)
+  night  7 (61s +0s overtime, dug 10, earned +40 Power  +6 Metal  +8 Wood): Bone Appetit II (30 Power), Skeleton Digger I (14 Power), Open The Open Quarry (10 Wood)
+  night  8 (61s +2s overtime, dug 10, earned +36 Power  +3 Metal  +15 Wood): Zombie Hauler I (16 Power), Skeleton Logger I (20 Power), Old Pick (9 Metal), More Plots II (17 Wood)
+  night  9 (61s +21s overtime, dug 12, earned +36 Power  +2 Metal  +21 Wood): Skeleton Miner I (23 Power), Build the Smelter (22 Wood)
+  night 10 (61s +23s overtime, dug 12, earned +36 Power  +4 Metal  +21 Wood): Skeleton Intern II (34 Power), Banked Coals (21 Wood)
+
+Seed 1, the shopper's reasons (first 30 decisions)
+  day 1: stop: nothing affordable
+  day 1: Upgrade_LongerNight: branch night is #3 in my order; cheapest there (3 Power)
+  day 1: stop: nothing affordable
+  day 2: Upgrade_SkeletonIntern: branch minions is #2 in my order; cheapest there (5 Power)
+  day 2: Upgrade_MorePlots: branch graveyard is #5 in my order; cheapest there (5 Wood)
+  day 2: stop: nothing affordable
+  day 3: Upgrade_NewGraveTypes: branch graveyard is #5 in my order; cheapest there (14 Wood)
+  day 3: stop: nothing affordable
+  day 4: Upgrade_BoneAppetit: branch portal is #1 in my order; cheapest there (26 Power)
+  day 4: Upgrade_DiggingTool: branch tools is #4 in my order; cheapest there (2 Metal)
+  day 4: stop: nothing affordable
+  day 5: Upgrade_NecroGrasp: branch portal is #1 in my order; cheapest there (13 Power)
+  day 5: Upgrade_PortalHunger: branch portal is #1 in my order; cheapest there (15 Power)
+  day 5: Upgrade_BriskInterns: branch minions is #2 in my order; cheapest there (10 Power)
+  day 5: Upgrade_District_DeadwoodThicket: branch districts is #7 in my order; cheapest there (8 Wood)
+  day 5: stop: nothing affordable
+  day 6: Upgrade_PortalPull: branch portal is #1 in my order; cheapest there (18 Power)
+  day 6: Upgrade_KeenInterns: branch minions is #2 in my order; cheapest there (12 Power)
+  day 6: Upgrade_BiggerSack: branch tools is #4 in my order; cheapest there (5 Metal)
+  day 6: Upgrade_Axe: branch tools is #4 in my order; cheapest there (6 Metal)
+  day 6: stop: nothing affordable
+  day 7: Upgrade_BoneAppetit_2: branch portal is #1 in my order; cheapest there (30 Power)
+  day 7: Upgrade_SkeletonDigger: branch minions is #2 in my order; cheapest there (14 Power)
+  day 7: Upgrade_District_OpenQuarry: branch districts is #7 in my order; cheapest there (10 Wood)
+  day 7: stop: nothing affordable
+  day 8: Upgrade_ZombieHauler: branch minions is #2 in my order; cheapest there (16 Power)
+  day 8: Upgrade_SkeletonLogger: branch minions is #2 in my order; cheapest there (20 Power)
+  day 8: Upgrade_Pickaxe: branch tools is #4 in my order; cheapest there (9 Metal)
+  day 8: Upgrade_MorePlots_2: branch graveyard is #5 in my order; cheapest there (17 Wood)
+  day 8: stop: nothing affordable

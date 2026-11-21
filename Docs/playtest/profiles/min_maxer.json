@@ -1,0 +1,29 @@
+{
+  "id": "min_maxer",
+  "name": "The Min-Maxer",
+  "persona": "Value per Power. Computes returns, saves for the node with the best payback and hunts for exploits: dominant chains, underpriced nodes, dead nodes.",
+  "goals": "Win by the most efficient route and find the exploit.",
+  "surveyFocus": "Dominant strategies, broken or underpriced prices, dead or useless nodes, anything that scales out of control or never pays back.",
+  "edition": "full",
+  "untilWin": true,
+  "wallClockCapMinutes": 90,
+  "bot": {
+    "skill": 0.9,
+    "wasteSeconds": 2,
+    "targetPolicy": "valuable",
+    "carryPolicy": "depositWhenFull",
+    "overtimePolicy": "haulThenLeave",
+    "shopPolicy": "saveForBig",
+    "branchPriority": [
+      "portal",
+      "night",
+      "minions",
+      "tools",
+      "smelter",
+      "graveyard",
+      "districts"
+    ],
+    "exploreRate": 0.1,
+    "seed": 5519
+  }
+}

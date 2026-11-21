@@ -129,26 +129,101 @@ namespace GraveyardShift.EditorTools
                 description = "Every bone in its place, and a place for every bone. The skulls on the walls are decor. Please stop.",
                 graves = new[] { ("Plain", 3f), ("FamilyPlot", 4f) }, ground = mGround, build = OssuaryGarden },
             // ── Forest
-            new Spec { id = "DeadwoodThicket", display = "Deadwood Thicket", kind = DistrictKind.Forest, ring = 1, seed = 808, nodes = 16,
+            new Spec { id = "DeadwoodThicket", display = "Deadwood Thicket", kind = DistrictKind.Forest, ring = 1, seed = 808, nodes = 9,
                 description = "The trees died years ago. Nobody has had the heart to tell them. They grow back every night out of spite.",
                 nodeWeights = new[] { ("DeadSapling", 3f), ("DeadTreeMedium", 2f), ("DeadTree", 1f) }, ground = mForest, build = DeadwoodThicket },
-            new Spec { id = "HollowGrove", display = "The Hollow Grove", kind = DistrictKind.Forest, ring = 1, seed = 909, nodes = 12,
+            new Spec { id = "HollowGrove", display = "The Hollow Grove", kind = DistrictKind.Forest, ring = 1, seed = 909, nodes = 7,
                 description = "Something lived in the hollow. It moved out. Probably. Don't knock.",
                 nodeWeights = new[] { ("DeadSapling", 1f), ("DeadTreeMedium", 2f), ("DeadTree", 2f), ("AutumnPine", 1f) }, ground = mForest, build = HollowGrove },
-            new Spec { id = "LanternOrchard", display = "The Lantern Orchard", kind = DistrictKind.Forest, ring = 2, fx = 2, seed = 1010, nodes = 20,
+            new Spec { id = "LanternOrchard", display = "The Lantern Orchard", kind = DistrictKind.Forest, ring = 2, fx = 2, seed = 1010, nodes = 18,
                 description = "Gnarled trees under strings of lanterns. Nobody planted the lanterns either.",
                 nodeWeights = new[] { ("DeadTreeMedium", 1f), ("DeadTree", 2f), ("AutumnPine", 3f) }, ground = mForest, build = LanternOrchard },
             // ── Mine
             new Spec { id = "OpenQuarry", display = "The Open Quarry", kind = DistrictKind.Mine, ring = 1, seed = 1111, nodes = 8,
                 description = "Dig down. Not for bodies this time. The iron grows back overnight; geology is not our department.",
                 nodeWeights = new[] { ("IronVein", 3f), ("RichIronVein", 1f) }, ground = mMine, build = OpenQuarry },
-            new Spec { id = "OldMineEntrance", display = "The Old Mine", kind = DistrictKind.Mine, ring = 1, seed = 1212, nodes = 10,
+            new Spec { id = "OldMineEntrance", display = "The Old Mine", kind = DistrictKind.Mine, ring = 1, seed = 1212, nodes = 8,
                 description = "Closed after the miners dug into a cemetery from below. They work for us now.",
                 nodeWeights = new[] { ("IronVein", 2f), ("RichIronVein", 1f) }, ground = mMine, build = OldMineEntrance },
-            new Spec { id = "CollapsedVault", display = "The Collapsed Vault", kind = DistrictKind.Mine, ring = 2, seed = 1313, nodes = 12,
+            new Spec { id = "CollapsedVault", display = "The Collapsed Vault", kind = DistrictKind.Mine, ring = 2, seed = 1313, nodes = 8,
                 description = "The dead kept their savings in the walls. The walls disagreed. Rich veins, loose ceiling.",
                 nodeWeights = new[] { ("IronVein", 1f), ("RichIronVein", 2f) }, ground = mMine, build = CollapsedVault },
         };
+
+        // ───────────────────────────── Honest node counts ─────────────────────────────
+
+        /// <summary>Seeds the fit is checked on (each is a fresh night's dart throw).</summary>
+        public const int FitSeeds = 500;
+
+        /// <summary>
+        /// Post-playtest fix (2026-11-21; the playtest's spawner warnings: Deadwood Thicket got 9-11 of 16, Hollow Grove
+        /// 7-8 of 12, ...): every forest's and mine's <c>nodeCount</c> becomes the largest count that the runtime
+        /// spawner (<see cref="ResourceNodeSpawner.Plan"/>, the same darts, the scene's decor clearance) lands in full
+        /// on every one of <see cref="FitSeeds"/> seeds, capped at the spec's number. The spec numbers are set to these
+        /// fits too, so a kit rebuild agrees; this guards a dressing change. Run by <see cref="BuildAll"/> and by the
+        /// scene build. Returns one line per district.
+        /// </summary>
+        public static List<string> FitNodeCounts()
+        {
+            var lines = new List<string>();
+            var shortfalls = new List<string>();
+            var blockers = new List<Bounds>();
+            foreach (var spec in Specs())
+            {
+                if (spec.kind == DistrictKind.Graves) continue;
+                var def = AssetDatabase.LoadAssetAtPath<DistrictDef>($"{DistrictDataDir}/District_{spec.id}.asset");
+                if (def == null || def.prefab == null) { lines.Add($"  {spec.id}: no def/prefab"); continue; }
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(def.prefab);
+                try
+                {
+                    go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                    var district = go.GetComponent<District>();
+                    ResourceNodeSpawner.DressingBlockers(district.dressing, GraveyardGenerator.DefaultDecorClearance, blockers);
+                    int fit = FitAll(district, spec.nodes, blockers);
+                    if (fit < spec.nodes)
+                    {
+                        // What a night lands at the spec's count, for the warning.
+                        var got = new List<int>();
+                        for (ulong seed = 1; seed <= 100; seed++)
+                            got.Add(ResourceNodeSpawner.Plan(district, spec.nodes, new Core.Rng.RngStream(seed * 104729UL), blockers, null).Count);
+                        got.Sort();
+                        shortfalls.Add($"  {spec.id}: spec {spec.nodes}, only {fit} land on every seed (asking {spec.nodes} lands {got[0]}-{got[got.Count - 1]}, median {got[got.Count / 2]})");
+                    }
+                    if (def.nodeCount != fit)
+                    {
+                        lines.Add($"  {spec.id}: nodeCount {def.nodeCount} -> {fit} (spec {spec.nodes})");
+                        def.nodeCount = fit;
+                        EditorUtility.SetDirty(def);
+                    }
+                    else lines.Add($"  {spec.id}: nodeCount {fit} (spec {spec.nodes}) fits");
+                }
+                finally { Object.DestroyImmediate(go); }
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("[DistrictKit] node counts:\n" + string.Join("\n", lines));
+            // The dressing (or a node's radius) no longer leaves room for the spec: the count was lowered to what fits.
+            // Widen the node areas or move dressing, or lower the spec on purpose (and rerun the balance).
+            if (shortfalls.Count > 0)
+                Debug.LogWarning($"[DistrictKit] {shortfalls.Count} district(s) fit fewer nodes than their spec; nodeCount lowered:\n" + string.Join("\n", shortfalls));
+            lines.AddRange(shortfalls);
+            return lines;
+        }
+
+        /// <summary>Batch: -executeMethod GraveyardShift.EditorTools.DistrictKit.BatchFitNodeCounts -quit.</summary>
+        public static void BatchFitNodeCounts() => FitNodeCounts();
+
+        /// <summary>The largest n &lt;= want that lands in full on every seed 1..FitSeeds.</summary>
+        public static int FitAll(District district, int want, IReadOnlyList<Bounds> blockers)
+        {
+            int n = want;
+            for (ulong seed = 1; seed <= FitSeeds && n > 0; seed++)
+            {
+                // The spare darts scale with the count, so a smaller count is checked again from the first seed.
+                int got = ResourceNodeSpawner.Plan(district, n, new Core.Rng.RngStream(seed * 7919UL), blockers, null).Count;
+                if (got < n) { n = got; seed = 0; }
+            }
+            return n;
+        }
 
         // ───────────────────────────── Build ─────────────────────────────
 
@@ -167,6 +242,7 @@ namespace GraveyardShift.EditorTools
             foreach (var spec in Specs())
                 built.Add(BuildDistrict(spec, nodes));
             AssetDatabase.SaveAssets();
+            FitNodeCounts();
             Debug.Log("[DistrictKit] Built " + built.Count + " districts:\n" + string.Join("\n", built));
         }
 

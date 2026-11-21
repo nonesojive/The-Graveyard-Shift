@@ -57,33 +57,94 @@ namespace GraveyardShift.Gameplay
             s.Play(Mode.Vanish, delay);
         }
 
+        // The 60 fps floor (Task 4): nightfall and overtime start ~180 of these at once (every grave and node). Each
+        // used to make two primitives (CreatePrimitive builds a collider, then it was destroyed) and destroy them after;
+        // the disc-and-beam pairs are pooled now, and made from the cached cylinder mesh with no collider at all.
+        static readonly System.Collections.Generic.Stack<Transform> s_pool = new();
+        static Mesh s_cylinder;
+        static Transform s_poolRoot;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            s_pool.Clear();
+            s_poolRoot = null;
+            s_block = null;
+        }
+
         void Setup(Material magic)
         {
             _grave = GetComponent<Grave>();
             _scale = transform.localScale;
             // The effect lives beside the grave (not under it) so scaling the grave doesn't scale the magic.
-            var fx = new GameObject("SummonFx").transform;
+            var fx = TakeFx(magic);
             fx.SetParent(transform.parent, false);
             fx.position = transform.position;
-            _disc = Shape(PrimitiveType.Cylinder, fx, magic, "RuneDisc");
-            _beam = Shape(PrimitiveType.Cylinder, fx, magic, "Beam");
+            fx.rotation = Quaternion.identity;
+            _disc = fx.GetChild(0);
+            _beam = fx.GetChild(1);
             _discR = _disc.GetComponent<Renderer>();
             _beamR = _beam.GetComponent<Renderer>();
             if (magic != null && magic.HasProperty(BaseColorId)) _color = magic.GetColor(BaseColorId);
             fx.gameObject.SetActive(false);
         }
 
-        static Transform Shape(PrimitiveType type, Transform parent, Material mat, string name)
+        /// <summary>A disc-and-beam pair: from the pool (play mode), else new.</summary>
+        static Transform TakeFx(Material magic)
         {
-            var go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            Kill(go.GetComponent<Collider>());
+            while (Application.isPlaying && s_pool.Count > 0)
+            {
+                var pooled = s_pool.Pop();
+                if (pooled == null) continue; // went with its scene
+                for (int i = 0; i < 2; i++)
+                {
+                    var child = pooled.GetChild(i);
+                    child.GetComponent<Renderer>().sharedMaterial = magic;
+                    child.localScale = Vector3.zero;
+                    child.localPosition = Vector3.zero;
+                    child.localRotation = Quaternion.identity;
+                }
+                return pooled;
+            }
+            var fx = new GameObject("SummonFx").transform;
+            Shape(fx, magic, "RuneDisc");
+            Shape(fx, magic, "Beam");
+            return fx;
+        }
+
+        /// <summary>Done with a pair: back to the pool (hidden, its old colour cleared), or destroyed outside play mode.</summary>
+        static void ReturnFx(Transform fx)
+        {
+            if (fx == null) return;
+            if (!Application.isPlaying) { Kill(fx.gameObject); return; }
+            if (s_poolRoot == null)
+            {
+                var root = new GameObject("SummonFxPool");
+                Object.DontDestroyOnLoad(root);
+                s_poolRoot = root.transform;
+            }
+            fx.gameObject.SetActive(false);
+            fx.SetParent(s_poolRoot, false);
+            for (int i = 0; i < fx.childCount; i++) fx.GetChild(i).GetComponent<Renderer>().SetPropertyBlock(null);
+            s_pool.Push(fx);
+        }
+
+        static void Shape(Transform parent, Material mat, string name)
+        {
+            if (s_cylinder == null)
+            {
+                // The built-in cylinder, the same mesh CreatePrimitive uses, taken once.
+                var probe = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                s_cylinder = probe.GetComponent<MeshFilter>().sharedMesh;
+                Kill(probe);
+            }
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.GetComponent<MeshFilter>().sharedMesh = s_cylinder;
             go.transform.SetParent(parent, false);
-            var r = go.GetComponent<Renderer>();
+            var r = go.GetComponent<MeshRenderer>();
             r.sharedMaterial = mat;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             go.transform.localScale = Vector3.zero;
-            return go.transform;
         }
 
         void Play(Mode mode, float delay)
@@ -154,7 +215,7 @@ namespace GraveyardShift.Gameplay
 
         void Finish()
         {
-            if (_disc != null) Destroy(_disc.parent.gameObject);
+            if (_disc != null) ReturnFx(_disc.parent);
             _disc = _beam = null;
             if (_mode == Mode.Appear)
             {
@@ -171,7 +232,11 @@ namespace GraveyardShift.Gameplay
 
         void OnDestroy()
         {
-            if (_disc != null) Kill(_disc.parent.gameObject);
+            if (_disc == null) return;
+            // Fix round 1 (M-3): while the scene unloads, never re-parent into the DontDestroyOnLoad pool (the pair
+            // would outlive its scene); it goes with the scene instead.
+            if (gameObject.scene.isLoaded) ReturnFx(_disc.parent);
+            else Kill(_disc.parent.gameObject);
         }
 
         void SetAlpha(Renderer r, float a)

@@ -12,6 +12,10 @@ namespace GraveyardShift.Gameplay
         public int MinionsLastNight;   // to welcome new hires
         public int TreesFelled;        // tonight
         public ResourceSet Holding;    // what you hold after the shift
+        /// <summary>The night's seed (run seed plus night), for the Tip of the Night's own stream.</summary>
+        public ulong TipSeed;
+        /// <summary>Edition, what is reachable but unused, and last night's tip (post-playtest pass, 2026-11-21).</summary>
+        public TipState Tips;
     }
 
     public struct NewsletterSection
@@ -26,13 +30,15 @@ namespace GraveyardShift.Gameplay
         public string Masthead;
         public string Edition;
         public readonly List<NewsletterSection> Sections = new();
+        /// <summary>Index into <see cref="NewsletterTips.All"/> of tonight's Tip of the Night.</summary>
+        public int TipIndex;
     }
 
     /// <summary>
     /// "The Daily Grind", Necromancer Industries' internal newsletter, handed to you by the mailman at the
     /// bottom of the crypt stairs after every shift. The shift report plus tongue-in-cheek messages from the
     /// Necromancer and HR about the free trial you signed up for at some point. Things that happened tonight
-    /// (items dropped on the stairs, a new skeleton hire, felled trees, an empty night) get their own
+    /// (3+ items the player carried down the stairs, a new skeleton hire, felled trees, an empty night) get their own
     /// messages first; otherwise the copy is picked from pools with the night's Events stream, so a seed
     /// always prints the same paper.
     /// </summary>
@@ -52,12 +58,20 @@ namespace GraveyardShift.Gameplay
                 $"Items delivered to the portal: {r.ItemsDeposited}\n" +
                 $"Earned: {r.Earned.ToGainString()}\n" +
                 (r.ItemsLost > 0 ? $"Dropped on the stairs: {r.ItemsLost}\n" : "") +
+                // Two ledger rows (fix round 1: as one, the long figure squeezed the label into four lines on the paper).
+                (r.ItemsLeft > 0 ? $"Left in the yard at dawn: {r.ItemsLeft}\n" : "") +
+                (r.ItemsLeft > 0 && !r.LeftValue.IsZero ? $"Worth about: {Worth(r.LeftValue)}\n" : "") +
+                // The Night Watchman's Ledger (overtime redesign, 2026-11-21): kept for tomorrow night, not lost.
+                (r.ItemsKept > 0 ? $"Kept by the Ledger: {r.ItemsKept}\n" : "") +
                 $"In your pockets: {NumberFormat.Short(c.Holding.power)} Power, {NumberFormat.Short(c.Holding.metal)} Metal, {NumberFormat.Short(c.Holding.wood)} Wood"));
 
             issue.Sections.Add(new NewsletterSection("Your Free Trial", Pick(TrialStatus, rng)));
             issue.Sections.Add(new NewsletterSection("A Word From The Necromancer", NecromancerMessage(c, rng)));
             if (rng.Chance(0.6)) issue.Sections.Add(new NewsletterSection("HR Corner", Pick(HrNotices, rng)));
             issue.Sections.Add(new NewsletterSection("Employee Of The Night", EmployeeOfTheNight(c, rng)));
+            // Its own stream (the night's seed), so the tip never shifts the other picks and a seed prints the same one.
+            issue.TipIndex = NewsletterTips.Pick(r.Night, c.TipSeed, c.Tips);
+            issue.Sections.Add(new NewsletterSection("Tip Of The Night", NewsletterTips.All[issue.TipIndex].Text));
             issue.Sections.Add(new NewsletterSection("The Small Print", Pick(SmallPrint, rng)));
             return issue;
         }
@@ -77,8 +91,9 @@ namespace GraveyardShift.Gameplay
             if (r.ItemsDeposited == 0)
                 return "I noticed you delivered nothing tonight. I am not angry. I am simply reviewing your contract. " +
                        "Out loud. In the dark.";
+            // The player's own stack only (post-playtest fix, 2026-11-21): minions' loads are "left in the yard".
             if (r.ItemsLost >= 3)
-                return $"{r.ItemsLost} items left on the stairs. The stairs are not a filing system. " +
+                return $"You carried {r.ItemsLost} items down the stairs and dropped them there. The stairs are not a filing system. " +
                        "Those remains belonged to someone, and now, legally, they belonged to me.";
             if (c.TreesFelled > 0)
                 return "Facilities would like to remind staff that the trees were already dead. " +
@@ -92,6 +107,18 @@ namespace GraveyardShift.Gameplay
                 return "A skeleton! For outstanding commitment to the role (it cannot leave). " +
                        "Your own nomination has been filed under 'eventually'.";
             return Pick(EmployeeYou, rng);
+        }
+
+        /// <summary>"12 Power, 3 Wood": what it would have paid, skipping zeroes; empty when worth nothing.</summary>
+        public static string Worth(in ResourceSet v)
+        {
+            var parts = new List<string>(3);
+            for (int i = 0; i < ResourceSet.Count; i++)
+            {
+                var res = (Resource)i;
+                if (v[res] > 0) parts.Add($"{NumberFormat.Short(v[res])} {res}");
+            }
+            return string.Join(", ", parts);
         }
 
         static string Pick(string[] pool, RngStream rng) => pool[rng.Range(0, pool.Length)];

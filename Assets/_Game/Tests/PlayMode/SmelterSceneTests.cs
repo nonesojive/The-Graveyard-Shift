@@ -64,7 +64,9 @@ namespace GraveyardShift.Tests
             var s = GameSession.Current;
             s.Stats.AddModifier(new StatModifier(StatId.SmelterBuilt, StatOp.Add, 1, s));
             s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
-            Object.FindFirstObjectByType<NightController>().BeginNight();
+            var nightfall = Object.FindFirstObjectByType<NightController>();
+            nightfall.BeginNight();
+            yield return nightfall.UntilNightReady(); // nightfall is spread over frames (Task 4)
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
             var hearth = Smelter.Active.HearthCentre;
             player.Teleport(new Vector3(hearth.x - 5f, 0.1f, hearth.z - 5f), Quaternion.identity);
@@ -461,7 +463,9 @@ namespace GraveyardShift.Tests
             s.Stats.AddModifier(new StatModifier(StatId.SmelterBuilt, StatOp.Add, 1, s));
             s.Stats.AddModifier(new StatModifier(StatId.MinionHaulers, StatOp.Add, 1, s));
             s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
-            Object.FindFirstObjectByType<NightController>().BeginNight();
+            var nightfall = Object.FindFirstObjectByType<NightController>();
+            nightfall.BeginNight();
+            yield return nightfall.UntilNightReady(); // nightfall is spread over frames (Task 4)
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
             var hearth = Smelter.Active.HearthCentre;
             player.Teleport(new Vector3(hearth.x - 12f, 0.1f, hearth.z - 12f), Quaternion.identity);
@@ -528,7 +532,11 @@ namespace GraveyardShift.Tests
             Assert.IsTrue(body.enabled && body.gameObject.activeInHierarchy, "the furnace collider is active before Running begins");
             Assert.Greater(body.bounds.size.x, 1f, "at full size before Running begins");
 
-            Object.FindFirstObjectByType<NightController>().BeginNight();
+            var nightfall = Object.FindFirstObjectByType<NightController>();
+
+            nightfall.BeginNight();
+
+            yield return nightfall.UntilNightReady(); // nightfall is spread over frames (Task 4)
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
             var hearth = smelter.HearthCentre;
             player.Teleport(new Vector3(hearth.x - 5f, 0.1f, hearth.z - 5f), Quaternion.identity);
@@ -613,7 +621,9 @@ namespace GraveyardShift.Tests
             s.Stats.AddModifier(new StatModifier(StatId.SmelterStoker, StatOp.Add, 1, s));
             s.Stats.AddModifier(new StatModifier(StatId.MinionHaulers, StatOp.Add, 1, s));
             s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
-            Object.FindFirstObjectByType<NightController>().BeginNight();
+            var nightfall = Object.FindFirstObjectByType<NightController>();
+            nightfall.BeginNight();
+            yield return nightfall.UntilNightReady(); // nightfall is spread over frames (Task 4)
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
             var hearth = Smelter.Active.HearthCentre;
             player.Teleport(new Vector3(hearth.x - 12f, 0.1f, hearth.z - 12f), Quaternion.identity);
@@ -649,7 +659,9 @@ namespace GraveyardShift.Tests
             s.Stats.AddModifier(new StatModifier(StatId.SmelterBuilt, StatOp.Add, 1, s));
             s.Stats.AddModifier(new StatModifier(StatId.MinionHaulers, StatOp.Add, 24, s));
             s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
-            Object.FindFirstObjectByType<NightController>().BeginNight();
+            var nightfall = Object.FindFirstObjectByType<NightController>();
+            nightfall.BeginNight();
+            yield return nightfall.UntilNightReady(); // nightfall is spread over frames (Task 4)
             yield return null;
             Assert.AreEqual(NightPhase.Running, s.Clock.Phase);
 
@@ -664,6 +676,195 @@ namespace GraveyardShift.Tests
                 Assert.AreEqual(UnityEngine.AI.NavMeshPathStatus.PathComplete, path.status,
                     $"{b.name} spawned at {b.transform.position}, cut off from the yard");
             }
+        }
+
+        /// <summary>
+        /// Post-playtest fix (2026-11-21): grave mounds were on the minion NavMesh (a summon scaled every grave to zero
+        /// before the bake, and the low mound box was walkable). The night's bake now runs before the summons and each
+        /// grave's colliders bake Not Walkable: no NavMesh over a grave's pit, and diggers still dig graves from beside
+        /// them.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator GravesAreOffTheMinionNavMesh_AndDiggersStillDigThem()
+        {
+            yield return LoadScene();
+            var s = GameSession.Current;
+            s.Stats.AddModifier(new StatModifier(StatId.MinionDiggers, StatOp.Add, 3, s));
+            s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
+            int opened = 0;
+            void OnOpened(Grave _) => opened++;
+            Grave.Opened += OnOpened;
+            try
+            {
+                var nightfall = Object.FindFirstObjectByType<NightController>();
+                nightfall.BeginNight();
+                yield return nightfall.UntilNightReady(); // nightfall is spread over frames (Task 4)
+                float end = Time.time + 2.5f;
+                while (Time.time < end) yield return null; // the summon wave
+                Assert.Greater(Grave.All.Count, 0);
+                foreach (var g in Grave.All)
+                {
+                    // The pit's middle and both ends: no walkable NavMesh within 0.35 m.
+                    var len = g.transform.forward * (g.PitSize.y * 0.35f);
+                    foreach (var p in new[] { g.transform.position, g.transform.position + len, g.transform.position - len })
+                        Assert.IsFalse(UnityEngine.AI.NavMesh.SamplePosition(p, out var hit, 0.35f, UnityEngine.AI.NavMesh.AllAreas),
+                            $"the NavMesh covers {g.name} at {p} (hit {hit.position})");
+                }
+
+                // Diggers stand beside the graves and dig them out.
+                var brains = Object.FindObjectsByType<GraveyardShift.Gameplay.Minions.MinionBrain>(FindObjectsSortMode.None);
+                Assert.GreaterOrEqual(brains.Length, 3, "the diggers rose");
+                float giveUp = Time.time + 60f;
+                while (opened < 2 && Time.time < giveUp) yield return null;
+                Assert.GreaterOrEqual(opened, 2, "the diggers dug graves out");
+            }
+            finally { Grave.Opened -= OnOpened; }
+        }
+
+        /// <summary>
+        /// Fix round 1 (2026-11-21): with every upgrade bought (all districts open, every plot, all minions), every
+        /// grave and every breakable (yard trees, crosses, district trees and ore) has a NavMesh point within the
+        /// minions' reach of it (MinionBrain.ReachOf, flat), and a complete path to that point from the portal's base.
+        /// The graves and nodes are obstacles in the bake now, so this is what keeps them workable.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EveryGraveAndNodeIsReachableFromThePortal()
+        {
+            var edition = Edition.Current;
+            Edition.Current = EditionKind.Full; // the whole map (before the scene loads: GameSession picks its cap in Awake)
+            try
+            {
+                yield return ReachableFromThePortal();
+            }
+            finally { Edition.Current = edition; }
+        }
+
+        static IEnumerator ReachableFromThePortal()
+        {
+            yield return LoadScene();
+            var s = GameSession.Current;
+            LateGameSetup.BuyEverything(s);
+            LateGameSetup.LongNight(s);
+            yield return null;
+            var nightfall = Object.FindFirstObjectByType<NightController>();
+            nightfall.BeginNight();
+            yield return nightfall.UntilNightReady(); // nightfall is spread over frames (Task 4)
+            // The summon wave: wait until every grave and node has arrived (each joins its registry when it has).
+            int allGraves = Object.FindObjectsByType<Grave>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Length;
+            for (float giveUp = Time.realtimeSinceStartup + 20f; Time.realtimeSinceStartup < giveUp;)
+            {
+                yield return null;
+                if (Grave.All.Count >= allGraves) break;
+            }
+            for (int i = 0; i < 10; i++) yield return null;
+            Assert.AreEqual(allGraves, Grave.All.Count, "every grave arrived");
+            var brain = Object.FindFirstObjectByType<GraveyardShift.Gameplay.Minions.MinionBrain>();
+            Assert.IsNotNull(brain, "the minions rose");
+            float digReach = brain.DigReach;
+            Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(Portal.Active.BaseCentre, out var from, 3f, UnityEngine.AI.NavMesh.AllAreas), "NavMesh at the portal");
+
+            var path = new UnityEngine.AI.NavMeshPath();
+            var failures = new System.Collections.Generic.List<string>();
+            int checkedTargets = 0;
+            void Check(IWorkTarget t, Vector3 at, string name)
+            {
+                checkedTargets++;
+                float reach = GraveyardShift.Gameplay.Minions.MinionBrain.ReachOf(t, digReach);
+                // The nearest NavMesh within reach (a little vertical room: mounds and the dais sit above the lawn).
+                if (!UnityEngine.AI.NavMesh.SamplePosition(at, out var hit, reach + 0.5f, UnityEngine.AI.NavMesh.AllAreas))
+                { failures.Add($"{name} at {at}: no NavMesh near"); return; }
+                var d = hit.position - at;
+                d.y = 0f;
+                if (d.magnitude > reach) { failures.Add($"{name} at {at}: nearest NavMesh {d.magnitude:0.00} m, reach {reach:0.00}"); return; }
+                UnityEngine.AI.NavMesh.CalculatePath(from.position, hit.position, UnityEngine.AI.NavMesh.AllAreas, path);
+                if (path.status != UnityEngine.AI.NavMeshPathStatus.PathComplete) failures.Add($"{name} at {at}: no path from the portal ({path.status})");
+            }
+            int graves = 0;
+            foreach (var g in Grave.All) { Check(g, g.transform.position, g.name); graves++; }
+            int nodes = 0;
+            foreach (var b in WorkRegistry.Breakables)
+                if (b != null && b.IsWorkable) { Check(b, b.transform.position, b.name); nodes++; }
+            var map = Object.FindFirstObjectByType<GraveyardShift.Gameplay.Districts.DistrictMap>();
+            Assert.Greater(graves, 60, $"graves across the open districts ({map.UnlockedCount} of {map.Count} open, {s.Stats.GetInt(StatId.PlotCount)} PlotCount)");
+            Assert.Greater(nodes, 40, "trees, crosses and ore");
+            Assert.IsEmpty(failures, $"{failures.Count} of {checkedTargets} targets out of the minions' reach:\n" + string.Join("\n", failures));
+        }
+
+        /// <summary>
+        /// Fix round 1 (2026-11-21): refused ore lying on a full hearth is released at dawn like any loose loot, so the
+        /// newsletter counts it as left in the yard, even with Banked Coals (which keeps only what is inside the smelter).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator RefusedOreOnAFullHearthIsLeftInTheYard()
+        {
+            yield return BuiltNight();
+            var s = GameSession.Current;
+            s.Stats.AddModifier(new StatModifier(StatId.SmelterKeep, StatOp.Add, 1, s)); // Banked Coals
+            var core = Smelter.Active.Core;
+            var ore = Loot("Loot_IronOre");
+            for (int i = 0; i < SmelterCoreMax; i++) SetOnHearth(ore, new Vector3((i % 4 - 1.5f) * 0.3f, 0f, (i / 4 - 0.5f) * 0.4f));
+            for (float t = 0f; t < 3f && core.Ore < SmelterCoreMax; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(SmelterCoreMax, core.Ore, "the hearth is full");
+            var ninth = SetOnHearth(ore, Vector3.zero);
+            for (float t = 0f; t < 0.5f; t += Time.deltaTime) yield return null;
+            Assert.IsTrue(Smelter.Active.Holds(ninth), "the ninth ore is refused and lies on the hearth");
+
+            var night = Object.FindFirstObjectByType<NightController>();
+            night.EndNight();
+            var r = night.LastReport;
+            var value = LootValue.Evaluate(new LootItem(ore), s.Stats);
+            Assert.AreEqual(1, r.ItemsLeft, "the refused ore is left in the yard");
+            Assert.AreEqual(value.metal, r.LeftValue.metal, 1e-6);
+            Assert.IsFalse(ContainsLoose(ninth), "and dawn cleared it");
+            Assert.AreEqual(SmelterCoreMax, core.Ore, "Banked Coals kept what was inside");
+        }
+
+        /// <summary>
+        /// Fix round 1 (2026-11-21): E on refused ore lying on a full hearth picks it up when it fits (the E-refusal
+        /// change briefly checked "the hearth's" first and tossed instead, so the ore could never come back off).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator PlayerPicksRefusedOreOffAFullHearth()
+        {
+            yield return BuiltNight();
+            var core = Smelter.Active.Core;
+            var ore = Loot("Loot_IronOre");
+            for (int i = 0; i < SmelterCoreMax; i++) SetOnHearth(ore, new Vector3((i % 4 - 1.5f) * 0.3f, 0f, (i / 4 - 0.5f) * 0.4f));
+            for (float t = 0f; t < 3f && core.Ore < SmelterCoreMax; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(SmelterCoreMax, core.Ore, "the hearth is full");
+            var ninth = SetOnHearth(ore, Vector3.zero);
+            for (float t = 0f; t < 0.5f; t += Time.deltaTime) yield return null;
+            Assert.IsTrue(Smelter.Active.Holds(ninth), "the ninth ore is refused and lies on the hearth");
+
+            // Stand in front of the hearth, away from the furnace, and look down at the ore.
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
+            var carry = player.GetComponentInChildren<CarryStack>();
+            var hud = Object.FindFirstObjectByType<GraveyardShift.UI.GreyboxHud>();
+            var hearth = Smelter.Active.HearthCentre;
+            var away = hearth - Smelter.Active.transform.Find("Furnace").position;
+            away.y = 0f;
+            away.Normalize();
+            var stand = hearth + away * 2.2f;
+            player.Teleport(new Vector3(stand.x, hearth.y + 0.1f, stand.z), Quaternion.LookRotation(-away));
+            yield return null;
+            var cam = verbs.GetComponentInChildren<Camera>();
+            var target = ninth.transform.position + Vector3.up * 0.15f;
+            var flat = target - cam.transform.position;
+            float drop = -flat.y;
+            flat.y = 0f;
+            var pitch = typeof(FirstPersonMotor).GetField("_pitch", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Assert.IsNotNull(pitch, "FirstPersonMotor._pitch was renamed: update this test");
+            pitch.SetValue(player, Mathf.Atan2(drop, flat.magnitude) * Mathf.Rad2Deg);
+            yield return null;
+            yield return null;
+            Assert.AreSame(ninth, verbs.LookedAtLoot, "the crosshair is on the refused ore");
+            Assert.AreEqual(0, carry.Count);
+            Assert.IsFalse(verbs.WouldRefuse(ninth));
+            StringAssert.Contains("E pick up", hud.LootHint());
+            Assert.IsTrue(verbs.Interact(), "E picks it up");
+            Assert.AreEqual(1, carry.Count);
+            Assert.AreSame(ninth, carry.Top, "the refused ore is in your arms, not tossed");
         }
 
         static string HaulerReport(LootPickup piece)

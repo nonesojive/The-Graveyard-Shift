@@ -1,0 +1,30 @@
+{
+  "id": "newcomer",
+  "name": "Cautious Newcomer",
+  "persona": "Rarely plays games, reads every prompt and tooltip, moves slowly and carefully, hesitates before every purchase and does not know incremental conventions.",
+  "goals": "Understand what to do and why, without being told by anyone. Get through the demo without feeling stupid.",
+  "surveyFocus": "What was unclear? Where were they lost: the stairs, the counter, the mailman and paper, the tree, carrying, the portal base? Did every prompt say enough?",
+  "edition": "demo",
+  "nights": 7,
+  "wallClockCapMinutes": 30,
+  "gameMinutesTarget": "15-25",
+  "bot": {
+    "skill": 0.25,
+    "wasteSeconds": 22,
+    "targetPolicy": "nearest",
+    "carryPolicy": "depositWhenFull",
+    "overtimePolicy": "leaveAtTimer",
+    "shopPolicy": "cheapest",
+    "branchPriority": [
+      "minions",
+      "night",
+      "tools",
+      "portal",
+      "graveyard",
+      "districts",
+      "smelter"
+    ],
+    "exploreRate": 0.15,
+    "seed": 3317
+  }
+}

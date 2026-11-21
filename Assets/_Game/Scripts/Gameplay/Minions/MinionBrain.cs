@@ -11,11 +11,17 @@ namespace GraveyardShift.Gameplay.Minions
     /// ones that carry. What a minion works on and whether it carries comes from <see cref="MinionJobs"/>:
     /// interns do everything (graves, trees, ore, hauling), diggers / loggers / miners only their own job and
     /// leave the loot lying, zombies only haul. Claims stop minions dogpiling one target.
+    /// <para><b>Off duty</b> (overtime redesign, 2026-11-21): minions keep working for MinionOvertime seconds after the
+    /// timer (<see cref="NightClock.MinionsOnDuty"/>; base 10 s, Overtime Pay adds). When that grace ends, work stops at
+    /// once (a dig or chop is dropped and its claim released), auto-collect goes off, and a carrier with anything on its
+    /// head still walks it to the portal and sets it down (nothing is stranded on a head). Then it walks back toward the
+    /// portal, stands there (<see cref="IsOffDuty"/>) until the player clocks off, and <see cref="WentOffDuty"/> fires
+    /// once (the playtest bot logs it).</para>
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent), typeof(CarryStack))]
     public sealed class MinionBrain : MonoBehaviour
     {
-        enum State { FindWork, MoveToTarget, Work, MoveToLoot, MoveToPortal, MoveToSmelter, Idle }
+        enum State { FindWork, MoveToTarget, Work, MoveToLoot, MoveToPortal, MoveToSmelter, Idle, OffDuty }
 
         [SerializeField] MinionRole role;
         [Tooltip("How close (flat) to a grave's pivot, or to the edge of a tree or rock, to work it.")]
@@ -33,6 +39,16 @@ namespace GraveyardShift.Gameplay.Minions
         LootPickup _loot;
         float _idleTimer, _holdTimer, _stuckTimer;
         bool _portalOnly; // the hearth already had its share of this load
+        bool _clockedOut; // the grace is over: finish the set-down, then off duty
+        /// <summary>How far from the deposit point an off-duty minion stands (off the dais, round the portal).</summary>
+        const float OffDutyRadius = 4.5f;
+
+        /// <summary>A minion went off duty after the grace (its stack is set down; it walks to its spot by the portal).</summary>
+        public static event System.Action<MinionBrain> WentOffDuty;
+        /// <summary>The grace is over: no more work or fetching (it may still be finishing a set-down).</summary>
+        public bool ClockedOut => _clockedOut;
+        /// <summary>Off duty: its stack is set down and it is walking to, or standing at, its spot by the portal.</summary>
+        public bool IsOffDuty => _state == State.OffDuty;
         readonly Dictionary<object, float> _ignore = new();
         readonly List<object> _expired = new();
 
@@ -63,6 +79,7 @@ namespace GraveyardShift.Gameplay.Minions
             _carry.SetFixedCapacity(Mathf.Max(1, MinionJobs.Capacity(role, stats)));
             _carry.AutoCollect = Carries;
             _agent.speed = stats.Get(MinionJobs.MoveStat(role));
+            _clockedOut = false;
             _state = State.FindWork;
         }
 
@@ -73,6 +90,12 @@ namespace GraveyardShift.Gameplay.Minions
             if (s == null || !IsWorkPhase(s.Clock.Phase) || !_agent.isOnNavMesh || _holdTimer > 0f)
             {
                 if (_agent.isOnNavMesh) _agent.isStopped = true;
+                return;
+            }
+            if (!_clockedOut && !s.Clock.MinionsOnDuty(s.Stats.Get(StatId.MinionOvertime))) ClockOut();
+            if (_state == State.OffDuty)
+            {
+                TickOffDuty();
                 return;
             }
             _agent.isStopped = false;
@@ -95,10 +118,57 @@ namespace GraveyardShift.Gameplay.Minions
         // Overtime: no graves or nodes left, but the carriers still ferry loose loot to the portal.
         static bool IsWorkPhase(NightPhase p) => p == NightPhase.Running || p == NightPhase.Overtime;
 
+        /// <summary>The grace is over: drop any work at once; a carrier still sets down what it holds.</summary>
+        void ClockOut()
+        {
+            _clockedOut = true;
+            _carry.AutoCollect = false; // walking past loot on the way in must not load it again
+            bool delivering = _carry.Count > 0 && (_state == State.MoveToPortal || _state == State.MoveToSmelter);
+            if (delivering) return; // already on its way to set the stack down: let it finish
+            ReleaseClaims();
+            if (_agent.isOnNavMesh) _agent.ResetPath();
+            _state = State.FindWork; // FindWork walks a held stack in first, else goes off duty
+        }
+
+        void GoOffDuty()
+        {
+            ReleaseClaims();
+            _state = State.OffDuty;
+            var centre = _portal != null ? _portal.position : transform.position;
+            var away = transform.position - centre;
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.01f) away = Vector3.back;
+            var spot = centre + away.normalized * OffDutyRadius;
+            if (_agent.isOnNavMesh && NavMesh.SamplePosition(spot, out var hit, 3f, NavMesh.AllAreas))
+            {
+                _agent.isStopped = false;
+                _agent.SetDestination(hit.position);
+            }
+            WentOffDuty?.Invoke(this);
+        }
+
+        void TickOffDuty()
+        {
+            if (_agent.pathPending) return;
+            if (!_agent.hasPath) { _agent.isStopped = true; return; }
+            _agent.isStopped = false;
+            if (_agent.remainingDistance <= Mathf.Max(0.4f, _agent.stoppingDistance))
+            {
+                _agent.ResetPath();
+                _agent.isStopped = true;
+            }
+        }
+
         void FindWork()
         {
             ReleaseClaims();
             ForgetOldIgnores();
+            if (_clockedOut)
+            {
+                if (_carry.Count > 0) GoToPortal(); // in overtime the smelter takes nothing, so this is the portal
+                else GoOffDuty();
+                return;
+            }
             if (_carry.Count == 0) _portalOnly = false;
 
             if (Carries && _carry.IsFull) { GoToPortal(); return; }
@@ -206,11 +276,14 @@ namespace GraveyardShift.Gameplay.Minions
             return false;
         }
 
+        readonly List<(Smelting.SmeltRole role, int charges)> _planBuffer = new();
+
         /// <summary>Stops for the carried items (in stack order), budgeted against the hearth as it is now.</summary>
         DeliveryStop[] PlanLoad(Smelting.Smelter sm)
         {
             var items = _carry.Carried;
-            var load = new List<(Smelting.SmeltRole role, int charges)>(items.Count);
+            var load = _planBuffer; // reused (Task 4: no garbage per delivery); Plan copies what it needs
+            load.Clear();
             for (int i = 0; i < items.Count; i++)
             {
                 var role = Smelting.SmelterIntake.Classify(items[i].Item.Def, out int charges);
@@ -277,7 +350,13 @@ namespace GraveyardShift.Gameplay.Minions
             foreach (var k in _expired) _ignore.Remove(k);
         }
 
-        float ReachOf(IWorkTarget t) => t is Breakable b ? digReach * 0.6f + b.Radius : digReach;
+        float ReachOf(IWorkTarget t) => ReachOf(t, digReach);
+
+        /// <summary>How close (flat, from the target's pivot) a minion must stand to work it.</summary>
+        public static float ReachOf(IWorkTarget t, float digReach) => t is Breakable b ? digReach * 0.6f + b.Radius : digReach;
+
+        /// <summary>This minion's reach to a grave (tests check every target has NavMesh within it).</summary>
+        public float DigReach => digReach;
 
         IWorkTarget NearestFreeTarget()
         {
@@ -353,5 +432,8 @@ namespace GraveyardShift.Gameplay.Minions
         }
 
         void OnDisable() => ReleaseClaims();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => WentOffDuty = null;
     }
 }

@@ -47,6 +47,51 @@ namespace GraveyardShift.Tests
             Assert.IsFalse(t.Active);
         }
 
+        // Post-playtest fix (2026-11-21): the overshoot carries into the next stroke, so the blow count over a hold
+        // doesn't depend on the frame rate (it used to drop the overshoot: slower strokes at low fps and high swing).
+        [TestCase(1.8f)]
+        [TestCase(2.16f)]
+        [TestCase(6f)]
+        public void Same_blows_at_any_frame_rate(float rate)
+        {
+            int expected = (int)(10f * rate - StrokeTimer.Impact) + 1; // blows at (k + Impact) / rate inside 10 s
+            foreach (float fps in new[] { 15f, 30f, 60f, 144f })
+                Assert.AreEqual(expected, Blows(new StrokeTimer(), 10f, rate, 1f / fps), 1, $"{fps} fps at {rate}/s");
+        }
+
+        [Test]
+        public void Overshoot_past_the_impact_point_still_lands_the_next_blow()
+        {
+            var t = new StrokeTimer();
+            Assert.IsFalse(t.Tick(0.5f, true, 1f));  // 0.5, winding up
+            Assert.IsTrue(t.Tick(0.3f, true, 1f));   // 0.8, blow 1
+            Assert.IsTrue(t.Tick(0.85f, true, 1f));  // 1.65: wraps to 0.65, past the next impact: blow 2
+            Assert.AreEqual(0.65f, t.Phase, 1e-4f);
+            Assert.IsFalse(t.Tick(0.3f, true, 1f));  // 0.95
+            Assert.IsFalse(t.Tick(0.2f, true, 1f));  // wraps to 0.15
+            Assert.AreEqual(0.15f, t.Phase, 1e-4f);
+        }
+
+        [Test]
+        public void A_frame_longer_than_a_stroke_lands_one_blow_and_owes_the_rest()
+        {
+            // 0.33 s frames (Unity's max delta) at 9 strokes a second, three strokes a frame: one blow a frame.
+            var t = new StrokeTimer();
+            int blows = 0;
+            for (int i = 0; i < 3; i++) if (t.Tick(0.33f, true, 9f)) blows++;
+            Assert.AreEqual(3, blows);
+            // One hitch, then normal frames: the owed strokes are paid one a frame, never in a burst.
+            var u = new StrokeTimer();
+            Assert.IsTrue(u.Tick(0.33f, true, 9f));
+            int next = 0;
+            for (int i = 0; i < 4; i++) if (u.Tick(1f / 60f, true, 9f)) next++;
+            Assert.AreEqual(2, next); // the owed two strokes (capped at MaxOwedStrokes) land on the next frames
+            // Letting go drops the debt.
+            u.Cancel();
+            Assert.IsFalse(u.Active);
+            Assert.IsFalse(u.Tick(1f / 60f, false, 9f));
+        }
+
         [Test]
         public void Stroke_pose_lifts_then_bites_then_returns()
         {

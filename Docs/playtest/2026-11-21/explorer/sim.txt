@@ -1,0 +1,58 @@
+Persona sim: The Explorer (explorer), browser demo, seeds 1-10
+Policies: shop cheapest (order districts > graveyard > night > minions > tools > portal > smelter), clock-off leaveAtTimer, skill 0.5, waste 10 s/min
+Length: 9 nights, cut at 25 min (gameMinutesTarget 15-25); minutes on SimPacing's clock (timer + overtime + 45 s a day)
+Maps cleanly onto the sim (shop, clock-off and edition as the bot plays them).
+Notes (time only):
+  - skill 0.5 and wasteSeconds 10 are folded into the sim's worker efficiency (70% at skill 0.8, no waste); aim, slips, misses and pauses are not modelled
+  - exploreRate 0.9: wandering is not modelled (it only costs time)
+
+Medians
+  demo end (every demo node owned): not reached (0/10)
+  minutes played: 15.9; nodes owned at the end: 13; lifetime Power: 74
+  busiest day after night 3: 2 nodes (max 3); longest dry stretch: 1 nights (max 1)
+
+Per seed
+  seed  1:   9 nights,   15.9 min, owned  11 of 28, lifetime Power        61  win -  all owned -  busiest day 2  longest dry 1
+  seed  2:   9 nights,   16.1 min, owned  12 of 28, lifetime Power        63  win -  all owned -  busiest day 3  longest dry 1
+  seed  3:   9 nights,   15.9 min, owned  13 of 28, lifetime Power        72  win -  all owned -  busiest day 2  longest dry 0
+  seed  4:   9 nights,   15.8 min, owned  12 of 28, lifetime Power        76  win -  all owned -  busiest day 2  longest dry 1
+  seed  5:   9 nights,   16.3 min, owned  13 of 28, lifetime Power        82  win -  all owned -  busiest day 2  longest dry 1
+  seed  6:   9 nights,   15.8 min, owned  12 of 28, lifetime Power        67  win -  all owned -  busiest day 2  longest dry 1
+  seed  7:   9 nights,   16.0 min, owned  13 of 28, lifetime Power        82  win -  all owned -  busiest day 2  longest dry 0
+  seed  8:   9 nights,   15.9 min, owned  14 of 28, lifetime Power        87  win -  all owned -  busiest day 2  longest dry 0
+  seed  9:   9 nights,   15.9 min, owned  12 of 28, lifetime Power        61  win -  all owned -  busiest day 3  longest dry 1
+  seed 10:   9 nights,   16.3 min, owned  14 of 28, lifetime Power        97  win -  all owned -  busiest day 3  longest dry 0
+
+Seed 1, the first ten days (bought the day after each night)
+  night  1 (46s +2s overtime, dug 3, earned +3 Power  +3 Wood): Slow Dawn I (3 Power)
+  night  2 (61s +1s overtime, dug 4, earned +4 Power  +3 Wood): More Plots I (5 Wood)
+  night  3 (61s +1s overtime, dug 4, earned +4 Power  +6 Wood): Skeleton Intern I (5 Power)
+  night  4 (61s +3s overtime, dug 7, earned +9 Power  +3 Wood): Open Deadwood Thicket (8 Wood), Brisk Interns I (10 Power)
+  night  5 (61s +3s overtime, dug 7, earned +7 Power  +3 Wood): nothing
+  night  6 (61s +2s overtime, dug 7, earned +7 Power  +2 Metal  +3 Wood): Garden Spade (2 Metal), Keen Interns I (12 Power)
+  night  7 (61s +0s overtime, dug 7, earned +11 Power  +9 Wood): Open The Open Quarry (10 Wood), Skeleton Digger I (14 Power)
+  night  8 (61s +0s overtime, dug 10, earned +8 Power  +8 Wood): Open Overflow Rows (12 Wood)
+  night  9 (61s +5s overtime, dug 13, earned +8 Power  +4 Wood): Zombie Hauler I (16 Power)
+
+Seed 1, the shopper's reasons (first 30 decisions)
+  day 1: stop: nothing affordable
+  day 1: Upgrade_LongerNight: cheapest buyable (3 Power)
+  day 1: stop: nothing affordable
+  day 2: Upgrade_MorePlots: cheapest buyable (5 Wood)
+  day 2: stop: nothing affordable
+  day 3: Upgrade_SkeletonIntern: cheapest buyable (5 Power)
+  day 3: stop: nothing affordable
+  day 4: Upgrade_District_DeadwoodThicket: cheapest buyable (8 Wood)
+  day 4: Upgrade_BriskInterns: cheapest buyable (10 Power)
+  day 4: stop: nothing affordable
+  day 5: stop: nothing affordable
+  day 6: Upgrade_DiggingTool: cheapest buyable (2 Metal)
+  day 6: Upgrade_KeenInterns: cheapest buyable (12 Power)
+  day 6: stop: nothing affordable
+  day 7: Upgrade_District_OpenQuarry: cheapest buyable (10 Wood)
+  day 7: Upgrade_SkeletonDigger: cheapest buyable (14 Power)
+  day 7: stop: nothing affordable
+  day 8: Upgrade_District_OverflowRows: cheapest buyable (12 Wood)
+  day 8: stop: nothing affordable
+  day 9: Upgrade_ZombieHauler: cheapest buyable (16 Power)
+  day 9: stop: nothing affordable

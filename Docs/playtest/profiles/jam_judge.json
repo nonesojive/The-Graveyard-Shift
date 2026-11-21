@@ -1,0 +1,30 @@
+{
+  "id": "jam_judge",
+  "name": "The Jam Judge",
+  "persona": "A Game Off judge with dozens of entries to play. Gives each about fifteen minutes, scores Fun, Innovation, Theme and Presentation, and remembers whichever moment stands out.",
+  "goals": "Decide quickly: is it fun, original, on theme (\"Shift\"), and polished enough to rank?",
+  "surveyFocus": "Scores against the Game Off criteria and the theme \"Shift\": how clearly does the game use shift (the night shift, the shift between night and day, shifting your role from digger to boss)? What would the judge say in one sentence?",
+  "edition": "demo",
+  "nights": 6,
+  "wallClockCapMinutes": 25,
+  "gameMinutesTarget": "15",
+  "bot": {
+    "skill": 0.6,
+    "wasteSeconds": 6,
+    "targetPolicy": "valuable",
+    "carryPolicy": "depositWhenFull",
+    "overtimePolicy": "haulThenLeave",
+    "shopPolicy": "helpersFirst",
+    "branchPriority": [
+      "minions",
+      "portal",
+      "night",
+      "tools",
+      "graveyard",
+      "districts",
+      "smelter"
+    ],
+    "exploreRate": 0.35,
+    "seed": 11175
+  }
+}

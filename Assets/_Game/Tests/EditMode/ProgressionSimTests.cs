@@ -78,9 +78,21 @@ namespace GraveyardShift.Tests
             var zombie = Sim(config, 3, 1);
             Own(zombie, config, "Upgrade_SkeletonDigger", "Upgrade_SkeletonDigger_2", "Upgrade_SkeletonDigger_3", "Upgrade_ZombieHauler");
             zombie.Run();
-            Assert.Greater(none.Results[0].LootLost, 0, "diggers' loot with nobody to haul it is lost");
-            Assert.Less(zombie.Results[0].LootLost, none.Results[0].LootLost, "a zombie brings some of it in");
-            Assert.Greater(zombie.Results[0].Earned.power, none.Results[0].Earned.power, "and it is paid");
+            // Overtime redesign (2026-11-21): with no zombie, the player fetches the diggers' loot in overtime (it used to
+            // be lost outright), so that night runs into overtime; a zombie brings it in sooner and loses no more.
+            Assert.Greater(none.Results[0].OvertimeSeconds, 0f, "with nobody else to haul, the player fetches the diggers' loot in overtime");
+            Assert.LessOrEqual(zombie.Results[0].LootLost, none.Results[0].LootLost, "a zombie loses no more of it");
+            Assert.GreaterOrEqual(zombie.Results[0].Earned.power, none.Results[0].Earned.power, "and earns no less");
+            // Strict (fix round 1): a zombie hauls while the timer runs, so with the player waiting for every haul the
+            // last loot lands sooner than when the player alone fetches it all after the timer.
+            var noneWait = Sim(config, 3, 1, waitForAll: true);
+            Own(noneWait, config, "Upgrade_SkeletonDigger", "Upgrade_SkeletonDigger_2", "Upgrade_SkeletonDigger_3");
+            noneWait.Run();
+            var zombieWait = Sim(config, 3, 1, waitForAll: true);
+            Own(zombieWait, config, "Upgrade_SkeletonDigger", "Upgrade_SkeletonDigger_2", "Upgrade_SkeletonDigger_3", "Upgrade_ZombieHauler");
+            zombieWait.Run();
+            Assert.Less(zombieWait.Results[0].OvertimeSeconds, noneWait.Results[0].OvertimeSeconds,
+                $"a zombie shortens the overtime haul ({zombieWait.Results[0].OvertimeSeconds:0.0} s against {noneWait.Results[0].OvertimeSeconds:0.0} s)");
 
             var full = Sim(config, 1, 60);
             full.Run();

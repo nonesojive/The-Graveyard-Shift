@@ -1,0 +1,70 @@
+Persona sim: The Incremental Veteran (incremental_veteran), full game, seeds 1-10
+Policies: shop cheapest (order minions > portal > night > tools > graveyard > districts > smelter), clock-off haulThenLeave, skill 0.75, waste 3 s/min
+Length: until the win (at most 300 nights); minutes on SimPacing's clock (timer + overtime + 45 s a day)
+DOES NOT MAP CLEANLY onto the sim (these change outcomes):
+  - targetPolicy valuable: the sim always digs nearest first (and fells trees once it owns an axe)
+Notes (time only):
+  - skill 0.75 and wasteSeconds 3 are folded into the sim's worker efficiency (70% at skill 0.8, no waste); aim, slips, misses and pauses are not modelled
+  - exploreRate 0.25: wandering is not modelled (it only costs time)
+
+Medians
+  win: 167.0 min (10/10 seeds)
+  whole tree owned: not reached (0/10)
+  minutes played: 167.0; nodes owned at the end: 169; lifetime Power: 37,087
+  busiest day after night 3: 5 nodes (max 6); longest dry stretch: 1 nights (max 1)
+
+Per seed
+  seed  1:  66 nights,  170.3 min, owned 169 of 179, lifetime Power    36,987  win 170.3 min  all owned -  busiest day 5  longest dry 1
+  seed  2:  63 nights,  162.7 min, owned 169 of 179, lifetime Power    36,586  win 162.7 min  all owned -  busiest day 5  longest dry 1
+  seed  3:  64 nights,  164.6 min, owned 169 of 179, lifetime Power    37,247  win 164.6 min  all owned -  busiest day 5  longest dry 1
+  seed  4:  67 nights,  172.0 min, owned 170 of 179, lifetime Power    37,150  win 172.0 min  all owned -  busiest day 4  longest dry 1
+  seed  5:  68 nights,  172.5 min, owned 171 of 179, lifetime Power    36,346  win 172.5 min  all owned -  busiest day 5  longest dry 1
+  seed  6:  68 nights,  174.9 min, owned 171 of 179, lifetime Power    37,571  win 174.9 min  all owned -  busiest day 5  longest dry 0
+  seed  7:  63 nights,  161.1 min, owned 168 of 179, lifetime Power    37,149  win 161.1 min  all owned -  busiest day 6  longest dry 1
+  seed  8:  65 nights,  162.8 min, owned 167 of 179, lifetime Power    36,093  win 162.8 min  all owned -  busiest day 5  longest dry 0
+  seed  9:  68 nights,  169.3 min, owned 168 of 179, lifetime Power    37,629  win 169.3 min  all owned -  busiest day 5  longest dry 1
+  seed 10:  64 nights,  160.5 min, owned 169 of 179, lifetime Power    37,025  win 160.5 min  all owned -  busiest day 5  longest dry 1
+
+Seed 1, the first ten days (bought the day after each night)
+  night  1 (46s +0s overtime, dug 3, earned +3 Power  +3 Wood): Slow Dawn I (3 Power)
+  night  2 (61s +1s overtime, dug 5, earned +5 Power  +4 Wood): More Plots I (5 Wood), Skeleton Intern I (5 Power)
+  night  3 (61s +2s overtime, dug 8, earned +8 Power  +12 Wood): Open Deadwood Thicket (8 Wood)
+  night  4 (61s +0s overtime, dug 8, earned +9 Power  +4 Wood): Brisk Interns I (10 Power), Open The Open Quarry (10 Wood)
+  night  5 (61s +3s overtime, dug 9, earned +9 Power  +4 Wood): Keen Interns I (12 Power)
+  night  6 (61s +0s overtime, dug 8, earned +8 Power  +2 Metal  +4 Wood): Garden Spade (2 Metal)
+  night  7 (61s +1s overtime, dug 9, earned +13 Power  +10 Wood): Open Overflow Rows (12 Wood), Skeleton Digger I (14 Power)
+  night  8 (61s +8s overtime, dug 13, earned +10 Power  +9 Wood): Deeper Records I (14 Wood), Zombie Hauler I (16 Power)
+  night  9 (61s +13s overtime, dug 13, earned +20 Power  +2 Metal  +5 Wood): Skeleton Logger I (20 Power)
+  night 10 (61s +17s overtime, dug 13, earned +25 Power  +2 Metal  +16 Wood): Open The Potter's Field (15 Wood), Skeleton Miner I (23 Power)
+
+Seed 1, the shopper's reasons (first 30 decisions)
+  day 1: stop: nothing affordable
+  day 1: Upgrade_LongerNight: cheapest buyable (3 Power)
+  day 1: stop: nothing affordable
+  day 2: Upgrade_MorePlots: cheapest buyable (5 Wood)
+  day 2: Upgrade_SkeletonIntern: cheapest buyable (5 Power)
+  day 2: stop: nothing affordable
+  day 3: Upgrade_District_DeadwoodThicket: cheapest buyable (8 Wood)
+  day 3: stop: nothing affordable
+  day 4: Upgrade_BriskInterns: cheapest buyable (10 Power)
+  day 4: Upgrade_District_OpenQuarry: cheapest buyable (10 Wood)
+  day 4: stop: nothing affordable
+  day 5: Upgrade_KeenInterns: cheapest buyable (12 Power)
+  day 5: stop: nothing affordable
+  day 6: Upgrade_DiggingTool: cheapest buyable (2 Metal)
+  day 6: stop: nothing affordable
+  day 7: Upgrade_District_OverflowRows: cheapest buyable (12 Wood)
+  day 7: Upgrade_SkeletonDigger: cheapest buyable (14 Power)
+  day 7: stop: nothing affordable
+  day 8: Upgrade_NewGraveTypes: cheapest buyable (14 Wood)
+  day 8: Upgrade_ZombieHauler: cheapest buyable (16 Power)
+  day 8: stop: nothing affordable
+  day 9: Upgrade_SkeletonLogger: cheapest buyable (20 Power)
+  day 9: stop: nothing affordable
+  day 10: Upgrade_District_PottersField: cheapest buyable (15 Wood)
+  day 10: Upgrade_SkeletonMiner: cheapest buyable (23 Power)
+  day 10: stop: nothing affordable
+  day 11: Upgrade_BiggerSack: cheapest buyable (5 Metal)
+  day 11: Upgrade_MorePlots_2: cheapest buyable (17 Wood)
+  day 11: stop: nothing affordable
+  day 12: Upgrade_Axe: cheapest buyable (6 Metal)

@@ -91,6 +91,44 @@ namespace GraveyardShift.Tests
         /// district": its plots would show turned earth while it is still locked, and nothing would change on unlock.
         /// So the map must stay within the limit (13 today); raising it needs more globals in Toon.shader.
         /// </summary>
+        /// <summary>
+        /// Post-playtest fix (2026-11-21; the playtest logged ResourceNodeSpawner shortfalls, Deadwood Thicket 9-11 of
+        /// 16): every forest and mine in the built scene lands its whole nodeCount, on the nights of 40 run seeds, with
+        /// the scene's own decor clearance and the runtime spawner's darts. Fails if dressing grows over node ground
+        /// without the kit lowering the count (DistrictKit.FitNodeCounts).
+        /// </summary>
+        [Test]
+        public void EveryForestAndMine_SpawnsItsWholeNodeCount()
+        {
+            EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single);
+            var gen = UnityEngine.Object.FindFirstObjectByType<GraveyardGenerator>();
+            var map = gen.GetComponent<DistrictMap>();
+            var blockers = new System.Collections.Generic.List<Bounds>();
+            int checkedDistricts = 0;
+            try
+            {
+                foreach (var placement in map.Placements)
+                {
+                    var district = placement.instance;
+                    if (district == null || district.def == null || district.def.kind == DistrictKind.Graves) continue;
+                    var def = district.def;
+                    Assert.Greater(def.nodeCount, 0, def.name);
+                    district.gameObject.SetActive(true); // locked districts are dormant; their colliders count when open
+                    ResourceNodeSpawner.DressingBlockers(district.dressing, gen.DecorClearance, blockers);
+                    for (ulong seed = 1; seed <= 40; seed++)
+                        for (int night = 1; night <= 3; night++)
+                        {
+                            var rng = new Core.Rng.RunRng(seed).ForNight(night).Map;
+                            int got = ResourceNodeSpawner.Plan(district, def.nodeCount, rng, blockers, null).Count;
+                            Assert.AreEqual(def.nodeCount, got, $"{def.name}: seed {seed} night {night} lands {got} of {def.nodeCount}");
+                        }
+                    checkedDistricts++;
+                }
+            }
+            finally { EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single); } // drop the edit-mode activation
+            Assert.GreaterOrEqual(checkedDistricts, 6, "the forests and mines");
+        }
+
         [Test]
         public void TheMapFitsTheGroundShadersDistrictLimit()
         {

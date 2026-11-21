@@ -1,0 +1,70 @@
+Persona sim: The Night-Shift Grinder (night_shift_grinder), full game, seeds 1-10
+Policies: shop handsFirst (order tools > night > portal > graveyard > districts > smelter > minions), clock-off haulThenLeave, skill 0.9, waste 3 s/min
+Length: 14 nights; minutes on SimPacing's clock (timer + overtime + 45 s a day)
+DOES NOT MAP CLEANLY onto the sim (these change outcomes):
+  - carryPolicy greedy: the sim always hauls when full
+Notes (time only):
+  - skill 0.9 and wasteSeconds 3 are folded into the sim's worker efficiency (70% at skill 0.8, no waste); aim, slips, misses and pauses are not modelled
+  - exploreRate 0.15: wandering is not modelled (it only costs time)
+
+Medians
+  win: not reached (0/10)
+  whole tree owned: not reached (0/10)
+  minutes played: 27.7; nodes owned at the end: 30; lifetime Power: 392
+  busiest day after night 3: 4 nodes (max 5); longest dry stretch: 0 nights (max 1)
+
+Per seed
+  seed  1:  14 nights,   27.3 min, owned  27 of 179, lifetime Power       320  win -  all owned -  busiest day 3  longest dry 0
+  seed  2:  14 nights,   27.7 min, owned  30 of 179, lifetime Power       363  win -  all owned -  busiest day 4  longest dry 0
+  seed  3:  14 nights,   27.3 min, owned  28 of 179, lifetime Power       266  win -  all owned -  busiest day 3  longest dry 0
+  seed  4:  14 nights,   26.5 min, owned  30 of 179, lifetime Power       347  win -  all owned -  busiest day 3  longest dry 1
+  seed  5:  14 nights,   27.7 min, owned  31 of 179, lifetime Power       395  win -  all owned -  busiest day 5  longest dry 0
+  seed  6:  14 nights,   27.7 min, owned  28 of 179, lifetime Power       390  win -  all owned -  busiest day 4  longest dry 1
+  seed  7:  14 nights,   28.1 min, owned  31 of 179, lifetime Power       514  win -  all owned -  busiest day 3  longest dry 0
+  seed  8:  14 nights,   27.8 min, owned  33 of 179, lifetime Power       552  win -  all owned -  busiest day 4  longest dry 0
+  seed  9:  14 nights,   27.7 min, owned  30 of 179, lifetime Power       452  win -  all owned -  busiest day 4  longest dry 0
+  seed 10:  14 nights,   27.0 min, owned  33 of 179, lifetime Power       535  win -  all owned -  busiest day 5  longest dry 0
+
+Seed 1, the first ten days (bought the day after each night)
+  night  1 (46s +0s overtime, dug 3, earned +3 Power  +3 Wood): Slow Dawn I (3 Power)
+  night  2 (61s +0s overtime, dug 5, earned +5 Power  +4 Wood): More Plots I (5 Wood), Skeleton Intern I (5 Power)
+  night  3 (61s +0s overtime, dug 8, earned +8 Power  +12 Wood): Deeper Records I (14 Wood)
+  night  4 (61s +9s overtime, dug 8, earned +16 Power  +2 Metal  +1 Wood): Garden Spade (2 Metal), Brisk Interns I (10 Power), Keen Interns I (12 Power)
+  night  5 (61s +6s overtime, dug 10, earned +18 Power  +4 Metal  +7 Wood): Open Deadwood Thicket (8 Wood), Skeleton Digger I (14 Power)
+  night  6 (61s +0s overtime, dug 10, earned +8 Power  +1 Metal  +6 Wood): Bigger Sack I (5 Metal)
+  night  7 (61s +10s overtime, dug 10, earned +17 Power  +6 Metal  +9 Wood): Hatchet (6 Metal), Bone Appetit I (26 Power), Open The Open Quarry (10 Wood)
+  night  8 (61s +23s overtime, dug 10, earned +24 Power  +3 Metal  +19 Wood): Necromancer's Grasp (13 Power), Portal Hunger I (15 Power), More Plots II (17 Wood)
+  night  9 (61s +2s overtime, dug 12, earned +16 Power  +2 Metal  +11 Wood): Open Overflow Rows (12 Wood), Zombie Hauler I (16 Power)
+  night 10 (61s +29s overtime, dug 15, earned +39 Power  +4 Metal  +12 Wood): Old Pick (9 Metal), Slow Dawn II (40 Power), Open The Potter's Field (15 Wood)
+
+Seed 1, the shopper's reasons (first 30 decisions)
+  day 1: stop: nothing affordable
+  day 1: Upgrade_LongerNight: hands-on upgrade first (night, 3 Power)
+  day 1: stop: nothing affordable
+  day 2: Upgrade_MorePlots: nothing hands-on buyable; graveyard (5 Wood)
+  day 2: Upgrade_SkeletonIntern: only helpers left to buy (5 Power)
+  day 2: stop: nothing affordable
+  day 3: Upgrade_NewGraveTypes: nothing hands-on buyable; graveyard (14 Wood)
+  day 3: stop: nothing affordable
+  day 4: Upgrade_DiggingTool: hands-on upgrade first (tools, 2 Metal)
+  day 4: Upgrade_BriskInterns: only helpers left to buy (10 Power)
+  day 4: Upgrade_KeenInterns: only helpers left to buy (12 Power)
+  day 4: stop: nothing affordable
+  day 5: Upgrade_District_DeadwoodThicket: nothing hands-on buyable; districts (8 Wood)
+  day 5: Upgrade_SkeletonDigger: only helpers left to buy (14 Power)
+  day 5: stop: nothing affordable
+  day 6: Upgrade_BiggerSack: hands-on upgrade first (tools, 5 Metal)
+  day 6: stop: nothing affordable
+  day 7: Upgrade_Axe: hands-on upgrade first (tools, 6 Metal)
+  day 7: Upgrade_BoneAppetit: hands-on upgrade first (portal, 26 Power)
+  day 7: Upgrade_District_OpenQuarry: nothing hands-on buyable; districts (10 Wood)
+  day 7: stop: nothing affordable
+  day 8: Upgrade_NecroGrasp: hands-on upgrade first (portal, 13 Power)
+  day 8: Upgrade_PortalHunger: hands-on upgrade first (portal, 15 Power)
+  day 8: Upgrade_MorePlots_2: nothing hands-on buyable; graveyard (17 Wood)
+  day 8: stop: nothing affordable
+  day 9: Upgrade_District_OverflowRows: nothing hands-on buyable; districts (12 Wood)
+  day 9: Upgrade_ZombieHauler: only helpers left to buy (16 Power)
+  day 9: stop: nothing affordable
+  day 10: Upgrade_Pickaxe: hands-on upgrade first (tools, 9 Metal)
+  day 10: Upgrade_LongerNight_2: hands-on upgrade first (night, 40 Power)

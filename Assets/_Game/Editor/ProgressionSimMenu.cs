@@ -126,7 +126,7 @@ namespace GraveyardShift.EditorTools
                     for (int i = 0; i < SummaryMinutes.Length; i++)
                         if (minutes <= SummaryMinutes[i]) at[i] = (r.LifetimePower, r.Owned);
                     sb.AppendLine($"  night {r.Night,3}  dug {r.GravesDug,3}  crosses {r.CrossesBroken,2}  bought {r.Bought.Count,2}  night {r.NightSeconds,5:0}s +{r.OvertimeSeconds,3:0}s overtime  t {minutes,6:0.0} min  lifetime Power {r.LifetimePower,12:N0}  owned {r.Owned,3}  earned {r.Earned.ToGainString()}" +
-                                  $"  trees {r.TreesFelled} (+{r.WoodFromTrees:0} Wood)  ore {r.OreMined} (+{r.MetalFromOre:0} Metal, {r.IngotsSmelted} ingots)  lost {r.LootLost} ({r.PowerLost:0} Power)");
+                                  $"  trees {r.TreesFelled} (+{r.WoodFromTrees:0} Wood)  ore {r.OreMined} (+{r.MetalFromOre:0} Metal, {r.IngotsSmelted} ingots)  lost {r.LootLost} ({r.PowerLost:0} Power)" + (r.LootKept > 0 ? $"  kept {r.LootKept} ({r.PowerKept:0} Power)" : ""));
                     if (verbose) sb.AppendLine($"    exact earned {r.Earned.power:0.#} {r.Earned.metal:0.#} {r.Earned.wood:0.#} t {minutes:0.00}");
                     if (verbose && r.Bought.Count > 0) sb.AppendLine($"    bought {string.Join(", ", r.Bought)}");
                     if (verbose && r.BoughtIds.Count > 0) sb.AppendLine($"    ids {string.Join(" ", r.BoughtIds)}");
@@ -185,6 +185,146 @@ namespace GraveyardShift.EditorTools
         }
 
         static double Median(System.Collections.Generic.List<double> values) => SimPacing.Median(values);
+
+        // ───────────────────────────── persona sims (playtest bots, Task 3) ─────────────────────────────
+
+        [System.Serializable]
+        sealed class PersonaProfile
+        {
+            public string id, name, edition, gameMinutesTarget;
+            public int nights;
+            public bool untilWin;
+            public PersonaKnobs bot = new();
+        }
+
+        [System.Serializable]
+        sealed class PersonaKnobs
+        {
+            public float skill = 0.7f, wasteSeconds, exploreRate;
+            public string targetPolicy = "nearest", carryPolicy = "depositWhenFull", overtimePolicy = "leaveAtTimer", shopPolicy = "cheapest";
+            public string[] branchPriority = new string[0];
+            public int seed = 1;
+        }
+
+        /// <summary>
+        /// Batch: <c>-executeMethod GraveyardShift.EditorTools.ProgressionSimMenu.BatchPersonaSims [-simSeeds 10] -quit</c>.
+        /// For every profile in Docs/playtest/profiles (ids starting with _ are skipped), runs the sim with the persona's
+        /// edition, shop policy (PersonaShop), clock-off policy and efficiency (PersonaSim) over seeds 1..N, for the
+        /// profile's nights (or until the win, at most 300 nights) cut at its gameMinutesTarget, and writes
+        /// Docs/playtest/2026-11-21/&lt;id&gt;/sim.txt: what the sim can't model, medians, and seed 1's first ten days.
+        /// </summary>
+        public static void BatchPersonaSims()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            int i0 = System.Array.IndexOf(args, "-simSeeds");
+            int seeds = i0 >= 0 && i0 + 1 < args.Length ? int.Parse(args[i0 + 1]) : 10;
+            var config = AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/_Game/Data/GameConfig.asset");
+            var written = new System.Collections.Generic.List<string>();
+            foreach (var path in Directory.GetFiles("Docs/playtest/profiles", "*.json").OrderBy(p => p))
+            {
+                var p = JsonUtility.FromJson<PersonaProfile>(File.ReadAllText(path));
+                if (string.IsNullOrEmpty(p.id)) p.id = Path.GetFileNameWithoutExtension(path);
+                if (p.id.StartsWith("_")) continue;
+                var dir = Path.Combine("Docs/playtest/2026-11-21", p.id);
+                Directory.CreateDirectory(dir);
+                File.WriteAllText(Path.Combine(dir, "sim.txt"), PersonaReport(p, config, seeds));
+                written.Add(p.id);
+            }
+            Debug.Log($"[ProgressionSim] persona sims written for {written.Count} profiles: {string.Join(", ", written)}");
+        }
+
+        static string PersonaReport(PersonaProfile p, GameConfig config, int seeds)
+        {
+            bool demo = !string.Equals(p.edition, "full", System.StringComparison.OrdinalIgnoreCase);
+            int nights = p.nights > 0 ? p.nights : 300;
+            float minutesCap = 0f;
+            if (!string.IsNullOrWhiteSpace(p.gameMinutesTarget))
+                float.TryParse(p.gameMinutesTarget.Split('-').Last().Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out minutesCap);
+            var b = p.bot ?? new PersonaKnobs();
+            var sb = new StringBuilder();
+            sb.AppendLine($"Persona sim: {p.name} ({p.id}), {(demo ? "browser demo" : "full game")}, seeds 1-{seeds}");
+            sb.AppendLine($"Policies: shop {b.shopPolicy} (order {string.Join(" > ", b.branchPriority ?? new string[0])}), clock-off {b.overtimePolicy}, skill {b.skill}, waste {b.wasteSeconds} s/min");
+            sb.AppendLine($"Length: {(p.untilWin ? "until the win (at most 300 nights)" : $"{nights} nights")}{(minutesCap > 0 ? $", cut at {minutesCap:0} min (gameMinutesTarget {p.gameMinutesTarget})" : "")}; minutes on SimPacing's clock (timer + overtime + 45 s a day)");
+            PersonaSim.Mapping(b.targetPolicy, b.carryPolicy, b.shopPolicy, b.exploreRate, b.overtimePolicy, b.skill, b.wasteSeconds, out var flags, out var notes);
+            if (flags.Count == 0) sb.AppendLine("Maps cleanly onto the sim (shop, clock-off and edition as the bot plays them).");
+            else
+            {
+                sb.AppendLine("DOES NOT MAP CLEANLY onto the sim (these change outcomes):");
+                foreach (var l in flags) sb.AppendLine("  - " + l);
+            }
+            sb.AppendLine("Notes (time only):");
+            foreach (var l in notes) sb.AppendLine("  - " + l);
+            sb.AppendLine();
+
+            var win = new System.Collections.Generic.List<double>();
+            var end = new System.Collections.Generic.List<double>();
+            var busiest = new System.Collections.Generic.List<double>();
+            var dry = new System.Collections.Generic.List<double>();
+            var owned = new System.Collections.Generic.List<double>();
+            var played = new System.Collections.Generic.List<double>();
+            var power = new System.Collections.Generic.List<double>();
+            var perSeed = new StringBuilder();
+            System.Collections.Generic.List<string> reasons1 = null;
+            ProgressionSim sim1 = null;
+            for (int seed = 1; seed <= seeds; seed++)
+            {
+                var settings = PersonaSim.Settings(demo, nights, (ulong)seed, b.overtimePolicy, b.skill, b.wasteSeconds);
+                var reasons = new System.Collections.Generic.List<string>();
+                settings.shopPicker = PersonaSim.Picker(new PersonaShop(b.shopPolicy, b.branchPriority, b.seed + seed), config, reasons);
+                var sim = new ProgressionSim(config, settings);
+                sim.Run();
+                // Cut at the persona's minutes (the night that crosses it is the last played).
+                double minutes = 0;
+                int keep = sim.Results.Count;
+                for (int n = 0; n < sim.Results.Count; n++)
+                {
+                    minutes += SimPacing.NightMinutes(sim.Results[n]);
+                    if (minutesCap > 0 && minutes >= minutesCap) { keep = n + 1; break; }
+                }
+                var pace = SimPacing.Analyze(sim, config, demo);
+                if (p.untilWin && pace.WinNight > 0) keep = System.Math.Min(keep, pace.WinNight);
+                if (keep < sim.Results.Count) sim.Results.RemoveRange(keep, sim.Results.Count - keep);
+                pace = SimPacing.Analyze(sim, config, demo);
+                double total = sim.Results.Sum(r => SimPacing.NightMinutes(r));
+                var last = sim.Results.Count > 0 ? sim.Results[sim.Results.Count - 1] : default;
+                if (pace.WinNight > 0) win.Add(pace.WinMinute);
+                if (pace.EndNight > 0) end.Add(pace.EndMinute);
+                busiest.Add(pace.BusiestDay);
+                dry.Add(pace.LongestDry);
+                owned.Add(last.Owned);
+                played.Add(total);
+                power.Add(last.LifetimePower);
+                perSeed.AppendLine($"  seed {seed,2}: {sim.Results.Count,3} nights, {total,6:0.0} min, owned {last.Owned,3} of {pace.Sellable}, lifetime Power {last.LifetimePower,9:N0}" +
+                                   $"  win {(pace.WinNight > 0 ? $"{pace.WinMinute:0.0} min" : "-")}  all owned {(pace.EndNight > 0 ? $"{pace.EndMinute:0.0} min" : "-")}  busiest day {pace.BusiestDay}  longest dry {pace.LongestDry}");
+                int randomStops = reasons.Count(x => x.Contains(": stop: random: stopped"));
+                if (b.shopPolicy == "random") perSeed.AppendLine($"           random-stop days (the shopper chose to stop): {randomStops}");
+                if (seed == 1) { reasons1 = reasons; sim1 = sim; }
+            }
+            string M(System.Collections.Generic.List<double> l, string fmt) => l.Count > 0 ? Median(l).ToString(fmt) : "-";
+            sb.AppendLine("Medians");
+            sb.AppendLine($"  {(demo ? "demo end (every demo node owned)" : "win")}: {(demo ? (end.Count > 0 ? $"{Median(end):0.0} min ({end.Count}/{seeds} seeds)" : $"not reached (0/{seeds})") : (win.Count > 0 ? $"{Median(win):0.0} min ({win.Count}/{seeds} seeds)" : $"not reached (0/{seeds})"))}");
+            if (!demo) sb.AppendLine($"  whole tree owned: {(end.Count > 0 ? $"{Median(end):0.0} min ({end.Count}/{seeds})" : $"not reached (0/{seeds})")}");
+            sb.AppendLine($"  minutes played: {M(played, "0.0")}; nodes owned at the end: {M(owned, "0")}; lifetime Power: {M(power, "N0")}");
+            sb.AppendLine($"  busiest day after night 3: {M(busiest, "0")} nodes (max {(busiest.Count > 0 ? busiest.Max() : 0):0}); longest dry stretch: {M(dry, "0")} nights (max {(dry.Count > 0 ? dry.Max() : 0):0})");
+            sb.AppendLine();
+            sb.AppendLine("Per seed");
+            sb.Append(perSeed);
+            sb.AppendLine();
+            sb.AppendLine("Seed 1, the first ten days (bought the day after each night)");
+            if (sim1 != null)
+                foreach (var r in sim1.Results.Take(10))
+                {
+                    bool randomStop = reasons1 != null && reasons1.Any(x => x.StartsWith($"day {r.Night}: stop: random: stopped"));
+                    sb.AppendLine($"  night {r.Night,2} ({r.NightSeconds:0}s +{r.OvertimeSeconds:0}s overtime, dug {r.GravesDug}, earned {r.Earned.ToGainString()}): {(r.Bought.Count > 0 ? string.Join(", ", r.Bought) : "nothing")}{(randomStop ? "  [random stop]" : "")}");
+                }
+            if (reasons1 != null && reasons1.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("Seed 1, the shopper's reasons (first 30 decisions)");
+                foreach (var r in reasons1.Take(30)) sb.AppendLine("  " + r);
+            }
+            return sb.ToString();
+        }
 
         public static string Run(int seeds)
         {

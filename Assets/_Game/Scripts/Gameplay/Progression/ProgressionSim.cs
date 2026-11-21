@@ -48,13 +48,20 @@ namespace GraveyardShift.Gameplay.Progression
     /// <para><b>Hauling and overtime</b> (final fix wave): loot is paid only when it reaches the portal. The player's
     /// and interns' stacks land when they are set down (halfway through the haul trip); at the timer each walks what
     /// it still holds in. Zombies (<see cref="HaulLoose"/>) take the specialists' loot in the order it was freed, as
-    /// much as fits on their heads, out and back at ZombieMoveSpeed, during the night and on into overtime. The night
-    /// lasts until the player walks down (<see cref="ClockOff"/>: their own stack in, then while loot still lands at
-    /// half the night's pace or better), capped at <see cref="Settings.overtimeCapSeconds"/>
+    /// much as fits on their heads, out and back at ZombieMoveSpeed, during the night and on into overtime, but only
+    /// for the minions' grace (overtime redesign, 2026-11-21: <c>MinionOvertime</c>, base 10 s, Overtime Pay I-V add
+    /// up to 130 s): no zombie sets out after it, one already out finishes its trip. Interns carry only their own
+    /// stacks, which they start walking in before the timer, so the grace never cuts them off here. From the timer on
+    /// the player hauls that loot too, once their own stack is in (one more hauler in <see cref="HaulLoose"/>, at
+    /// MoveSpeed with their own capacity, until the cap), so after the grace only the player hauls.
+    /// The night lasts until the player walks down (<see cref="ClockOff"/>: their own stack in, then while loot still
+    /// lands at half the night's pace or better), capped at <see cref="Settings.overtimeCapSeconds"/>
     /// (<see cref="DefaultOvertimeCap"/>, real seconds); <see cref="NightResult.OvertimeSeconds"/> reports it, and
-    /// <see cref="SimPacing"/> adds it to the night's minutes. Anything still lying at the cap, too far to fetch in
-    /// time, or freed with no zombie at all is lost (<see cref="NightResult.LootLost"/>, <see cref="NightResult.PowerLost"/>),
-    /// like loot left lying when the player walks down.</para>
+    /// <see cref="SimPacing"/> adds it to the night's minutes. Anything that has not landed by then is lost
+    /// (<see cref="NightResult.LootLost"/>, <see cref="NightResult.PowerLost"/>), like loot left lying when the player
+    /// walks down; with the Night Watchman's Ledger (<c>LootPersists</c>) what still lies on the ground (nobody had
+    /// picked it up) is kept instead (<see cref="NightResult.LootKept"/>) and is loose loot from the start of the next
+    /// night, at the same distance; what a carrier holds is still lost.</para>
     ///
     /// <para><b>Smelter</b> (once Build the Smelter is owned): ore and wood-only loot (Dead Branches, Splintered
     /// Crosses...) reach the hearth only when someone carries them there, during Running:</para>
@@ -72,8 +79,9 @@ namespace GraveyardShift.Gameplay.Progression
     /// timer; ore and fuel that never went in are paid raw at the portal beside it (ore at its own value, wood its
     /// Wood), and the hearth's contents are lost at clock-off (kept with Banked Coals, <see cref="SmelterCore.EndNight"/>).</para>
     ///
-    /// <para><b>Known gaps:</b> no overtime smelting and no overtime work; the player and interns never pick up
-    /// what specialists leave lying (pessimistic early on, when diggers come before zombies); zombies take loot in
+    /// <para><b>Known gaps:</b> no overtime smelting and no overtime work; interns never pick up what specialists leave
+    /// lying, and the player only fetches it from the timer on (never while the timer runs), on round trips from the
+    /// portal that count as "not their own" for the clock-off rule; zombies take loot in
     /// freed order, not nearest first, and a load's trip is set by its furthest piece; nobody carries another
     /// worker's ore to the hearth except Stoker zombies; the walk out to a target is a flat <c>walkBetweenGraves</c>,
     /// only the haul trip pays for distance, and distances are straight lines to a district's middle; the player's
@@ -98,6 +106,13 @@ namespace GraveyardShift.Gameplay.Progression
             public float overtimeCapSeconds;  // real seconds of overtime the player waits for the last haul, at most
             public float clockOffWindowSeconds; // the player looks this far ahead (real seconds) when deciding to walk down
             public float clockOffPace;          // ...and walks down when fewer pieces will land in it than this share of the night's pace
+#if UNITY_EDITOR || GS_PLAYTEST
+            /// <summary>
+            /// Persona sim mode (playtest bots, 2026-11-21; ProgressionSimMenu.BatchPersonaSims): a different shopper. Null
+            /// (the default) keeps the greedy shopper every balance test and record uses. Editor and GS_PLAYTEST only.
+            /// </summary>
+            public ShopPicker shopPicker;
+#endif
 
             public static Settings Default => new()
             {
@@ -115,6 +130,15 @@ namespace GraveyardShift.Gameplay.Progression
         /// at 2.6 m/s: 57 s of work time, 81 s real at 70%) that leaves near the timer land, but not a backlog of them.
         /// </summary>
         public const float DefaultOvertimeCap = 75f;
+
+        /// <summary>
+        /// Persona sim mode (playtest bots): picks the next node to buy from this sim's tree and wallet, or null to stop
+        /// for the day. <paramref name="daysWithoutPurchase"/>: days in a row that ended with nothing bought.
+        /// </summary>
+#if UNITY_EDITOR || GS_PLAYTEST
+        public delegate UpgradeDef ShopPicker(ProgressionSim sim, int daysWithoutPurchase);
+        int _dryDays;
+#endif
 
         /// <summary>
         /// When the sim's player walks down in overtime (playtest fixes 2026-11-20, fix round 1; before it the player
@@ -150,12 +174,16 @@ namespace GraveyardShift.Gameplay.Progression
             public float OvertimeSeconds; // real seconds after the timer until the last loot that is hauled lands (capped)
             public int LootLost;         // pieces freed but never hauled in time (still lying at the cap, or no hauler)
             public double PowerLost;     // the Power those pieces would have paid
+            public int LootKept;         // pieces the Night Watchman's Ledger kept lying for the next night (not lost)
+            public double PowerKept;     // the Power those pieces will pay once hauled
         }
 
         readonly GameConfig _config;
         readonly Settings _settings;
         readonly bool[] _yardTreeFelled;
         readonly SmelterCore _smelter = new();
+        // Loot the Ledger kept lying at clock-off: tomorrow night it is loose loot again from the start.
+        readonly List<Loose> _carried = new();
 
         public StatSheet Stats { get; }
 
@@ -199,7 +227,7 @@ namespace GraveyardShift.Gameplay.Progression
                     WoodFromTrees = _night.wood, MetalFromOre = _night.metal, IngotsSmelted = _night.ingots,
                     TreesFelled = _night.trees, OreMined = _night.ore,
                     OvertimeSeconds = _night.overtime, LootLost = _night.lost, PowerLost = _night.powerLost,
-                    CrossesBroken = _night.crosses,
+                    CrossesBroken = _night.crosses, LootKept = _night.kept, PowerKept = _night.powerKept,
                 };
                 r.BoughtIds = new List<string>();
                 r.Bought = Shop(r.BoughtIds);
@@ -255,15 +283,20 @@ namespace GraveyardShift.Gameplay.Progression
             public Source source;
         }
 
-        struct NightTally { public double wood, metal, powerLost; public int ingots, trees, ore, lost, crosses; public float overtime; }
+        struct NightTally { public double wood, metal, powerLost, powerKept; public int ingots, trees, ore, lost, crosses, kept; public float overtime; }
         NightTally _night;
-        // This night's timer and overtime limit, in work time (the sim's clock: real seconds x efficiency).
-        float _timer, _deadline;
+        // This night's timer and overtime limit, in work time (the sim's clock: real seconds x efficiency); minions stop
+        // starting anything new at _minionStop (the timer + MinionOvertime: the overtime redesign, 2026-11-21).
+        float _timer, _deadline, _minionStop;
         float _lastLanding; // work time the last hauled loot reached the portal or hearth
         readonly List<Arrival> _oreIn = new(), _fuelIn = new();
         readonly List<Loose> _loose = new();
-        // Loot that lands after the timer: paid only if the player is still up there (ClockOff).
-        readonly List<(float time, LootDef def, Source source, bool mine)> _late = new();
+        // Loot that lands after the timer: paid only if the player is still up there (ClockOff). pickup: when it left
+        // the ground (float.MinValue for a stack already carried): if the player leaves before that, it is still lying.
+        readonly List<(float time, LootDef def, Source source, bool mine, float pickup, float distance)> _late = new();
+        // Specialists' loot no hauler took (HaulLoose): it still lies there at clock-off (lost, or kept with the Ledger).
+        readonly List<Loose> _leftover = new();
+        bool Ledger => Stats.GetInt(StatId.LootPersists) >= 1;
         int _onTime; // pieces that landed before the timer (the night's pace for ClockOff)
 
         bool SmelterOn => Stats.GetInt(StatId.SmelterBuilt) >= 1 && _config.smelterIngot != null;
@@ -273,12 +306,17 @@ namespace GraveyardShift.Gameplay.Progression
             float night = Stats.Get(StatId.NightLength) * _settings.efficiency;
             _timer = night;
             _deadline = night + Math.Max(0f, _settings.overtimeCapSeconds) * _settings.efficiency;
+            _minionStop = Math.Min(_deadline, night + Math.Max(0f, Stats.Get(StatId.MinionOvertime)) * _settings.efficiency);
             _lastLanding = 0f;
             _oreIn.Clear();
             _fuelIn.Clear();
             _loose.Clear();
             _late.Clear();
+            _leftover.Clear();
             _onTime = 0;
+            // What the Ledger kept last night lies where it was, loose from the start of tonight.
+            _loose.AddRange(_carried);
+            _carried.Clear();
 
             // The night's graves, typed like GraveyardGenerator does: the yard's (nearest the portal first, at most
             // startYardPlotCap), then every open district's open plots (further out).
@@ -401,7 +439,7 @@ namespace GraveyardShift.Gameplay.Progression
             // The player and interns walk what they still hold to the portal (in overtime if it lands after the timer).
             foreach (var w in workers)
                 if (w.carrier && w.count > 0) Deposit(w);
-            HaulLoose();
+            HaulLoose(workers[0]);
             float leave = ClockOff();
             if (SmelterOn) Smelt();
             float overtime = Math.Min(Math.Max(0f, leave - _timer), _deadline - _timer);
@@ -501,7 +539,7 @@ namespace GraveyardShift.Gameplay.Progression
             if (w.carrier)
             {
                 float arrive = w.time + w.stackDistance / w.moveSpeed;
-                foreach (var (def, source) in w.held) Land(def, source, arrive, true, w.player);
+                foreach (var (def, source) in w.held) Land(def, source, arrive, true, w.player, float.MinValue, w.stackDistance);
                 w.held.Clear();
                 w.time += 2f * w.stackDistance / w.moveSpeed;
             }
@@ -527,10 +565,10 @@ namespace GraveyardShift.Gameplay.Progression
         /// overtime cap it is lost, like loot left lying when the player walks down. Ore and fuel go on the hearth
         /// while it accepts (Running, smelter built, and the carrier sets loot down there); otherwise they are paid raw.
         /// </summary>
-        void Land(LootDef def, Source source, float arrive, bool toHearth, bool mine = false)
+        void Land(LootDef def, Source source, float arrive, bool toHearth, bool mine = false, float pickup = float.MinValue, float distance = 0f)
         {
-            if (arrive > _deadline) { Lose(def); return; }
-            if (arrive > _timer) { _late.Add((arrive, def, source, mine)); return; } // paid if the player waits (ClockOff)
+            // After the timer (or past the cap): paid only if the player is still up there; ClockOff decides.
+            if (arrive > _timer) { _late.Add((arrive, def, source, mine, pickup, distance)); return; }
             _onTime++;
             if (arrive > _lastLanding) _lastLanding = arrive;
             if (toHearth && SmelterOn && arrive <= _timer && SmelterIntake.Classify(def, out _) != SmeltRole.None)
@@ -551,19 +589,29 @@ namespace GraveyardShift.Gameplay.Progression
             float pace = _onTime / Math.Max(0.01f, _timer); // pieces per work second while the timer ran
             float need = Math.Max(0f, _settings.clockOffPace) * pace * window;
             float leave = _timer;
-            foreach (var l in _late) if (l.mine && l.time > leave) leave = l.time;
+            foreach (var l in _late) if (l.mine && l.time > leave && l.time <= _deadline) leave = l.time;
             int i = 0;
             for (; i < _late.Count && _late[i].time <= leave; i++) Pay(_late[i].def, _late[i].source);
-            while (i < _late.Count)
+            while (i < _late.Count && _late[i].time <= _deadline)
             {
                 int coming = 0;
-                for (int j = i; j < _late.Count && _late[j].time <= leave + window; j++) coming++;
+                for (int j = i; j < _late.Count && _late[j].time <= leave + window && _late[j].time <= _deadline; j++) coming++;
                 if (window <= 0f ? false : (coming == 0 || coming < need)) break;
                 leave = _late[i].time;
                 for (; i < _late.Count && _late[i].time <= leave; i++) Pay(_late[i].def, _late[i].source);
             }
-            for (; i < _late.Count; i++) Lose(_late[i].def);
+            // The rest never lands while the player is up there. With the Ledger, what still lay on the ground when they
+            // walked down (nobody had picked it up yet) is kept for tomorrow; what was in a carrier's arms is lost.
+            for (; i < _late.Count; i++)
+            {
+                var l = _late[i];
+                if (l.pickup > leave) Strand(l.def, l.source, l.distance);
+                else Lose(l.def);
+            }
             _late.Clear();
+            // Specialists' loot nobody fetched lies where it fell.
+            foreach (var l in _leftover) Strand(l.def, l.source, l.distance);
+            _leftover.Clear();
             if (leave > _lastLanding) _lastLanding = leave;
             return leave;
         }
@@ -572,6 +620,15 @@ namespace GraveyardShift.Gameplay.Progression
         {
             _night.lost++;
             _night.powerLost += LootValue.Evaluate(new LootItem(def), Stats).power;
+        }
+
+        /// <summary>Loot still lying at clock-off: lost, or with the Ledger kept for tomorrow night.</summary>
+        void Strand(LootDef def, Source source, float distance)
+        {
+            if (!Ledger) { Lose(def); return; }
+            _night.kept++;
+            _night.powerKept += LootValue.Evaluate(new LootItem(def), Stats).power;
+            _carried.Add(new Loose { time = 0f, distance = distance, def = def, source = source });
         }
 
         void ToHearth(LootDef def, float workTime, Source source)
@@ -583,58 +640,99 @@ namespace GraveyardShift.Gameplay.Progression
         }
 
         /// <summary>
-        /// Loot the specialists left lying. Only zombies bring it in (DeliveryRules: everything to the portal; with
-        /// Stoker, ore and fuel to the hearth while it accepts). Each zombie takes the pieces in the order they were
-        /// freed: it waits at the portal for the next one, takes as much as fits on its head and walks out and back
-        /// (twice the furthest distance) at ZombieMoveSpeed, during the night and on into overtime. A piece whose round
-        /// trip cannot land by the overtime cap is skipped and lost, and with no zombies it is all lost (the player and
-        /// interns only carry their own stacks in this model).
+        /// Loot the specialists left lying, and what the Ledger kept from last night. Zombies bring it in (DeliveryRules:
+        /// everything to the portal; with Stoker, ore and fuel to the hearth while it accepts) from when they wake until
+        /// the minions' grace ends (<see cref="_minionStop"/>, the overtime redesign 2026-11-21): no zombie sets out after
+        /// it, one already out finishes its trip. From the timer on the player joins in once their own stack is in
+        /// (<c>player.time</c>), at MoveSpeed with their own capacity, until the overtime cap. Whoever is free first
+        /// takes the pieces in the order they were freed, as much as fits, and walks out and back (twice the furthest
+        /// distance). A piece no hauler can bring back before the cap stays lying (<see cref="_leftover"/>: lost at
+        /// clock-off, or kept with the Ledger). What the player brings in after the timer is paid only if the clock-off
+        /// rule keeps them up there (it is not "their own" stack for <see cref="ClockOff"/>).
         /// </summary>
-        void HaulLoose()
+        void HaulLoose(Worker player)
         {
-            int zombies = Stats.GetInt(StatId.MinionHaulers);
+            int zombies = Math.Max(0, Stats.GetInt(StatId.MinionHaulers));
             bool stoker = Stats.GetInt(StatId.SmelterStoker) >= 1;
-            float speed = Stats.Get(StatId.ZombieMoveSpeed);
-            if (zombies <= 0 || speed <= 0f)
+            float zombieSpeed = Stats.Get(StatId.ZombieMoveSpeed);
+            if (zombieSpeed <= 0f) zombies = 0;
+            bool playerHauls = player != null && player.moveSpeed > 0f;
+            int haulers = zombies + (playerHauls ? 1 : 0);
+            if (haulers == 0 || _loose.Count == 0)
             {
-                foreach (var l in _loose) Lose(l.def);
+                _leftover.AddRange(_loose);
                 _loose.Clear();
                 return;
             }
             _loose.Sort((a, b) => a.time.CompareTo(b.time));
-            int capacity = Math.Max(1, Stats.GetInt(StatId.MinionCarryCapacity));
-            var free = new float[zombies];
-            for (int i = 0; i < zombies; i++) free[i] = _settings.minionWakeSeconds;
+            var free = new float[haulers];
+            var stop = new float[haulers];
+            var speed = new float[haulers];
+            var capacity = new int[haulers];
+            for (int i = 0; i < zombies; i++)
+            {
+                free[i] = _settings.minionWakeSeconds;
+                stop[i] = _minionStop;
+                speed[i] = zombieSpeed;
+                capacity[i] = Math.Max(1, Stats.GetInt(StatId.MinionCarryCapacity));
+            }
+            if (playerHauls)
+            {
+                int p = zombies;
+                free[p] = Math.Max(player.time, _timer); // while the timer runs the player works their own targets
+                stop[p] = _deadline;
+                speed[p] = player.moveSpeed;
+                capacity[p] = Math.Max(1, player.capacity);
+            }
             var load = new List<Loose>();
+            var done = new bool[haulers];
             int next = 0;
             while (next < _loose.Count)
             {
-                int z = 0;
-                for (int i = 1; i < zombies; i++) if (free[i] < free[z]) z = i;
-                float start = Math.Max(free[z], _loose[next].time);
-                if (start >= _deadline) break;
+                // The hauler who can set out first (a hauler past its stop is done).
+                int h = -1;
+                float bestStart = float.MaxValue;
+                for (int i = 0; i < haulers; i++)
+                {
+                    if (done[i]) continue;
+                    float s = Math.Max(free[i], _loose[next].time);
+                    if (s >= stop[i]) { done[i] = true; continue; }
+                    if (s < bestStart) { bestStart = s; h = i; }
+                }
+                if (h < 0) break;
+                float start = bestStart;
                 int used = 0, count = 0;
                 float far = 0f;
                 load.Clear();
                 while (next < _loose.Count && _loose[next].time <= start)
                 {
                     var l = _loose[next];
-                    // Too far to bring back before the cap from here: nobody fetches it.
-                    if (start + 2f * l.distance / speed > _deadline) { Lose(l.def); next++; continue; }
+                    // Too far for this hauler to bring back before the cap: it goes with what it has; with nothing yet,
+                    // it stops if a faster hauler could still make it (the player outwalks a zombie), else it is left lying.
+                    if (start + 2f * l.distance / speed[h] > _deadline)
+                    {
+                        if (load.Count > 0) break;
+                        bool someone = false;
+                        for (int i = 0; i < haulers && !someone; i++)
+                            if (i != h && !done[i] && Math.Max(free[i], l.time) + 2f * l.distance / speed[i] <= _deadline) someone = true;
+                        if (someone) { done[h] = true; break; }
+                        _leftover.Add(l); next++; continue;
+                    }
                     int slots = new LootItem(l.def).Slots;
-                    if (!CarryRules.CanFit(used, count, capacity, slots)) break;
+                    if (!CarryRules.CanFit(used, count, capacity[h], slots)) break;
                     used += slots; count++;
                     far = Math.Max(far, l.distance);
                     load.Add(l);
                     next++;
-                    if (CarryRules.IsFull(used, count, capacity)) break;
+                    if (CarryRules.IsFull(used, count, capacity[h])) break;
                 }
                 if (load.Count == 0) continue;
-                float arrive = start + 2f * far / speed;
-                free[z] = arrive;
-                foreach (var l in load) Land(l.def, l.source, arrive, stoker);
+                float arrive = start + 2f * far / speed[h];
+                free[h] = arrive;
+                bool zombie = h < zombies;
+                foreach (var l in load) Land(l.def, l.source, arrive, zombie && stoker, false, start + far / speed[h], l.distance);
             }
-            for (; next < _loose.Count; next++) Lose(_loose[next].def);
+            for (; next < _loose.Count; next++) _leftover.Add(_loose[next]); // nobody set out for it: it still lies there
             _loose.Clear();
         }
 
@@ -715,6 +813,9 @@ namespace GraveyardShift.Gameplay.Progression
         List<string> Shop(List<string> ids)
         {
             var bought = new List<string>();
+#if UNITY_EDITOR || GS_PLAYTEST
+            if (_settings.shopPicker != null) return ShopAsPersona(ids, bought);
+#endif
             for (int guard = 0; guard < 50; guard++)
             {
                 UpgradeDef best = null;
@@ -734,6 +835,25 @@ namespace GraveyardShift.Gameplay.Progression
             }
             return bought;
         }
+
+#if UNITY_EDITOR || GS_PLAYTEST
+        // Persona sim mode: the picker chooses; a refused or missing pick ends the day's shopping.
+        List<string> ShopAsPersona(List<string> ids, List<string> bought)
+        {
+            for (int guard = 0; guard < 50; guard++)
+            {
+                var pick = _settings.shopPicker(this, _dryDays);
+                if (pick == null || Upgrades.Check(pick) != PurchaseCheck.Ok) break;
+                int level = Upgrades.LevelOf(pick) + 1;
+                double cost = Upgrades.NextCost(pick);
+                if (!Upgrades.TryPurchase(pick)) break;
+                bought.Add($"{pick.NameForLevel(level)} ({cost} {pick.costResource})");
+                ids?.Add(pick.name);
+            }
+            _dryDays = bought.Count > 0 ? 0 : _dryDays + 1;
+            return bought;
+        }
+#endif
 
         int OwnedNodes()
         {

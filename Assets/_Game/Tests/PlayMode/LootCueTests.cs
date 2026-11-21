@@ -56,7 +56,9 @@ namespace GraveyardShift.Tests
             var s = GameSession.Current;
             if (smelter) s.Stats.AddModifier(new StatModifier(StatId.SmelterBuilt, StatOp.Add, 1, s));
             s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
-            Object.FindFirstObjectByType<NightController>().BeginNight();
+            var nightfall = Object.FindFirstObjectByType<NightController>();
+            nightfall.BeginNight();
+            yield return nightfall.UntilNightReady(); // nightfall is spread over frames (Task 4)
             Player.Teleport(Lawn, Quaternion.identity);
             yield return null;
             Assert.AreEqual(NightPhase.Running, s.Clock.Phase);
@@ -217,6 +219,113 @@ namespace GraveyardShift.Tests
             yield return null;
             Assert.AreEqual(LootCue.Level.On, target.Cue);
         }
+
+        /// <summary>
+        /// Post-playtest fix (2026-11-21): E aimed at loot that doesn't fit refuses, with a HUD line, instead of tossing
+        /// the top of your stack; aimed at nothing, E still tosses.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EOnLootThatDoesNotFitRefuses_EOnNothingTosses()
+        {
+            yield return Night();
+            var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
+            var cam = verbs.GetComponentInChildren<Camera>();
+            var carry = Player.GetComponentInChildren<CarryStack>();
+            var hud = Object.FindFirstObjectByType<UI.GreyboxHud>();
+            Assert.IsNotNull(hud);
+            // A fresh corpse alone fills the stack (an empty stack takes one item however big).
+            var corpse = LootPickup.SpawnBuried(new LootItem(Loot("Loot_FreshCorpse")), Player.transform.position, Quaternion.identity);
+            corpse.Unbury();
+            Assert.IsTrue(carry.TryAdd(corpse));
+            var bone = Drop(Loot("Loot_Bones"), cam.transform.position + cam.transform.forward * 2f - Vector3.up * 0.15f);
+            yield return Settle(bone);
+            Assert.AreSame(bone, verbs.LookedAtLoot, "the crosshair is on the bone");
+            Assert.IsFalse(carry.CanFit(bone));
+            StringAssert.Contains(PlayerVerbs.TooFullLine, hud.LootHint());
+
+            Assert.IsFalse(verbs.Interact(), "E refuses");
+            Assert.AreEqual(1, carry.Count, "the corpse stays in your arms");
+            Assert.IsTrue(bone.IsCollectable, "and the bone where it lies");
+            Assert.AreEqual(0, LootPickup.FlyingCount, "nothing was tossed");
+
+            // Look away at nothing: the line lingers a moment, and E tosses.
+            Player.Teleport(Player.transform.position, Quaternion.Euler(0f, 180f, 0f));
+            yield return null;
+            yield return null;
+            Assert.IsNull(verbs.LookedAtLoot);
+            Assert.AreEqual(PlayerVerbs.TooFullLine, hud.LootHint(), "the refusal stays on screen briefly");
+            Assert.IsTrue(verbs.Interact(), "E on nothing tosses");
+            Assert.AreEqual(0, carry.Count);
+            Assert.AreEqual(1, LootPickup.FlyingCount, "the corpse is in the air");
+        }
+
+        /// <summary>
+        /// Post-playtest fix (2026-11-21; a bone lay through a cross at a pit edge): a crowded drop is nudged on a fixed
+        /// spiral so every piece lands at least 0.3 m from every other, never over a grave's pit, never on the portal's
+        /// base, and never further off the NavMesh than where it was thrown. The same drop lands the same way twice.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CrowdedDropLandsClearOfOtherLoot()
+        {
+            yield return Night();
+            var bones = Loot("Loot_Bones");
+            // Beside a yard grave, so some spiral spots would be over its pit.
+            yield return Wait(2.5f); // the summon wave (a grave joins Grave.All when its summon ends)
+            Grave grave = null;
+            foreach (var g in Grave.All) if (g != null && (grave == null || g.transform.position.z < grave.transform.position.z)) grave = g;
+            Assert.IsNotNull(grave, "a yard grave");
+            var at = grave.transform.position - grave.transform.right * (grave.PitSize.x * 0.5f + 0.35f); // the dug pile is on +X
+            at.y = grave.transform.position.y + 0.05f;
+
+            Vector3[] DropAll(out LootPickup[] items)
+            {
+                items = new LootPickup[12];
+                for (int i = 0; i < items.Length; i++) items[i] = Drop(bones, at);
+                var spots = new Vector3[items.Length];
+                for (int i = 0; i < items.Length; i++) spots[i] = items[i].LandingPoint;
+                return spots;
+            }
+            var first = DropAll(out var pile);
+            yield return Settle(pile);
+            for (int i = 0; i < pile.Length; i++)
+            {
+                var p = pile[i].transform.position;
+                Assert.IsTrue(pile[i].IsCollectable, $"piece {i} rests");
+                Assert.IsFalse(Portal.Active.IsOnBase(p), $"piece {i} is not on the base");
+                foreach (var g in Grave.All) Assert.IsFalse(g.PitContains(p, 0.1f), $"piece {i} at {p} is over the pit of {g.name}");
+                for (int k = 0; k < i; k++)
+                {
+                    var d = p - pile[k].transform.position;
+                    d.y = 0f;
+                    Assert.GreaterOrEqual(d.magnitude, LootLanding.Clearance - 1e-3f, $"pieces {k} and {i} overlap");
+                }
+            }
+            float navAt = UnityEngine.AI.NavMesh.SamplePosition(at, out var hit0, 2f, UnityEngine.AI.NavMesh.AllAreas) ? Flat(hit0.position - at) : float.PositiveInfinity;
+            foreach (var p in pile)
+                if (navAt < float.PositiveInfinity)
+                {
+                    Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(p.transform.position, out var hit, 2f, UnityEngine.AI.NavMesh.AllAreas));
+                    Assert.LessOrEqual(Flat(hit.position - p.transform.position), Mathf.Max(0.1f, navAt) + 1e-3f, "not pushed off the NavMesh");
+                }
+
+            // Deterministic: clear it and drop again, the same spots.
+            LootPickup.ReleaseAllLoose();
+            var second = DropAll(out var again);
+            for (int i = 0; i < first.Length; i++) Assert.AreEqual(0f, (first[i] - second[i]).magnitude, 1e-4f, $"piece {i}");
+            yield return Settle(again);
+
+            // Aimed just off the portal's base: the nudge never pushes anything onto it.
+            LootPickup.ReleaseAllLoose();
+            var portal = Portal.Active;
+            float r = GameSession.Current.Stats.Get(StatId.PortalRadius);
+            var edge = portal.transform.position + new Vector3(0f, 0f, -(r + 0.2f));
+            var near = new LootPickup[8];
+            for (int i = 0; i < near.Length; i++) near[i] = LootPickup.Spawn(new LootItem(bones), edge + Vector3.up * 0.5f, edge);
+            foreach (var p in near) Assert.IsFalse(portal.IsOnBase(p.LandingPoint), $"nudged onto the base at {p.LandingPoint}");
+            yield return Settle(near);
+        }
+
+        static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
 
         /// <summary>A fresh ingot's heat (HotIngot, a property block) and the cue (shared materials) don't fight.</summary>
         [UnityTest]

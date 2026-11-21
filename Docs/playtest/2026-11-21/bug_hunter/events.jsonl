@@ -1,0 +1,794 @@
+{"t":0,"night":0,"phase":"Day","type":"runStart","profile":"bug_hunter","edition":"Demo","timeScale":4,"seed":9953,"skill":0.4,"target":"mixed","carry":"greedy","overtime":"stayToCap","shop":"random","lookDegPerPixel":[0.25,-0.25],"nodesInEdition":28}
+{"t":0,"night":0,"phase":"Day","type":"shot","file":"shots/n00_t0000_day.png","label":"day"}
+{"t":2.27,"night":0,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"random","randomStop":false}
+{"t":2.27,"night":0,"phase":"Day","type":"shopVisit","bought":0,"owned":0,"wallet":{"power":0,"metal":0,"wood":0},"affordableLeft":0,"visible":5}
+{"t":2.67,"night":0,"phase":"Day","type":"shot","file":"shots/n00_t0002_tree.png","label":"tree"}
+{"t":2.73,"night":0,"phase":"Day","type":"walkUp"}
+{"t":6.8,"night":1,"phase":"Running","type":"nightStart","timer":46,"graves":0,"breakables":17,"minions":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"owned":0,"wallet":{"power":0,"metal":0,"wood":0},"carryCapacity":3,"tools":{"digger":false,"axe":false,"pick":false,"grasp":0}}
+{"t":6.8,"night":1,"phase":"Running","type":"shot","file":"shots/n01_t0006_night_start.png","label":"night_start"}
+{"t":7,"night":1,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":8.8,"night":1,"phase":"Running","type":"target","kind":"Breakable","label":"Dead Sapling","at":[7,0,-18.3],"distance":15.44,"value":4}
+{"t":12.53,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.069}
+{"t":12.87,"night":1,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":13.47,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.139}
+{"t":14.07,"night":1,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":14.8,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.208}
+{"t":15.4,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.278}
+{"t":15.53,"night":1,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":16.33,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.347}
+{"t":16.93,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.417}
+{"t":17.53,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.486}
+{"t":18.13,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.556}
+{"t":18.73,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.625}
+{"t":19.33,"night":1,"phase":"Running","type":"idle","seconds":2.578}
+{"t":22.33,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.694}
+{"t":22.93,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.764}
+{"t":23.53,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.833}
+{"t":24.13,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.903}
+{"t":24.73,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.972}
+{"t":25,"night":1,"phase":"Running","type":"shot","file":"shots/n01_t0025_play.png","label":"play"}
+{"t":25.33,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":1}
+{"t":25.33,"night":1,"phase":"Running","type":"broke","what":"tree","label":"Dead Sapling","byPlayer":true}
+{"t":26.13,"night":1,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":1,"slots":1,"capacity":3}
+{"t":26.4,"night":1,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":2,"slots":2,"capacity":3}
+{"t":27.33,"night":1,"phase":"Running","type":"target","kind":"Breakable","label":"Dead Sapling","at":[-6.5,0,-18.4],"distance":13.303,"value":4}
+{"t":37.2,"night":1,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":8}
+{"t":39.27,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.069}
+{"t":39.87,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.139}
+{"t":40.47,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.208}
+{"t":41.07,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.278}
+{"t":41.33,"night":1,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":42.07,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.347}
+{"t":42.67,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.417}
+{"t":43.27,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.486}
+{"t":43.87,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.556}
+{"t":44.47,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.625}
+{"t":44.53,"night":1,"phase":"Running","type":"idle","seconds":3.36}
+{"t":48.4,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.694}
+{"t":49,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.764}
+{"t":49.6,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.833}
+{"t":50,"night":1,"phase":"Running","type":"shot","file":"shots/n01_t0050_play.png","label":"play"}
+{"t":50.2,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.903}
+{"t":50.4,"night":1,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":51.07,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.972}
+{"t":51.2,"night":1,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":52,"night":1,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":1}
+{"t":52,"night":1,"phase":"Running","type":"broke","what":"tree","label":"Dead Sapling","byPlayer":true}
+{"t":52.87,"night":1,"phase":"Overtime","type":"overtime","lying":2,"onTheWay":2,"carrying":2}
+{"t":52.87,"night":1,"phase":"Overtime","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":3,"slots":3,"capacity":3}
+{"t":52.87,"night":1,"phase":"Overtime","type":"depositTrip","reason":"overtime: haul what I hold","policy":"greedy","carrying":3,"slots":3,"distance":35.111}
+{"t":60.47,"night":1,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":2,"at":"portal"}
+{"t":60.8,"night":1,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":1,"at":"portal"}
+{"t":61.13,"night":1,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":0,"at":"portal"}
+{"t":62.27,"night":1,"phase":"Overtime","type":"shot","file":"shots/n01_t0062_first_deposit.png","label":"first_deposit"}
+{"t":62.27,"night":1,"phase":"Overtime","type":"idle","seconds":2.364}
+{"t":63.47,"night":1,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":63.8,"night":1,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":64.13,"night":1,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":65.33,"night":1,"phase":"Overtime","type":"target","kind":"Loot","label":"Dead Branch","at":[-7.16,0.2,-17.46],"distance":32.271,"value":2}
+{"t":67.27,"night":1,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":1,"graves":0}
+{"t":72.4,"night":1,"phase":"Overtime","type":"interact","result":"none","ok":false,"item":"Dead Branch","carrying":0,"slots":0,"capacity":3}
+{"t":73.27,"night":1,"phase":"Overtime","type":"target","kind":"Loot","label":"Dead Branch","at":[-7.16,0.2,-17.46],"distance":1.218,"value":2}
+{"t":73.33,"night":1,"phase":"Overtime","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":1,"slots":1,"capacity":3}
+{"t":73.33,"night":1,"phase":"Overtime","type":"depositTrip","reason":"overtime: haul what I hold","policy":"greedy","carrying":1,"slots":1,"distance":33.494}
+{"t":77.33,"night":1,"phase":"Overtime","type":"shot","file":"shots/n01_t0077_play.png","label":"play"}
+{"t":80.93,"night":1,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":0,"at":"portal"}
+{"t":83.93,"night":1,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":97.27,"night":1,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":102.33,"night":1,"phase":"Overtime","type":"shot","file":"shots/n01_t0102_play.png","label":"play"}
+{"t":127.27,"night":1,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":127.33,"night":1,"phase":"Overtime","type":"shot","file":"shots/n01_t0127_play.png","label":"play"}
+{"t":128.07,"night":1,"phase":"Overtime","type":"clockOff","reason":"stayed to the overtime cap","policy":"stayToCap","carrying":0,"lying":0,"onTheWay":0,"overtimeSeconds":75.2,"landedLast15s":0,"runningPace":0}
+{"t":134.67,"night":1,"phase":"Report","type":"nightEnd","partial":false,"dug":0,"crosses":0,"trees":2,"ore":0,"pickedUp":4,"playerDeposited":4,"reportGraves":0,"reportDeposited":4,"reportLost":0,"earned":{"power":0,"metal":0,"wood":8},"overtimeSeconds":81.8,"lostOnStairs":0}
+{"t":135.53,"night":1,"phase":"Report","type":"shot","file":"shots/n01_t0135_mailman.png","label":"mailman"}
+{"t":137,"night":1,"phase":"Report","type":"takeReport","ok":true,"issue":6}
+{"t":140,"night":1,"phase":"Report","type":"shot","file":"shots/n01_t0140_paper.png","label":"paper"}
+{"t":140,"night":1,"phase":"Day","type":"closeReport","phase":"Day"}
+{"t":143.47,"night":1,"phase":"Day","type":"purchase","id":"Upgrade_MorePlots","name":"More Plots I","cost":5,"resource":"Wood","branch":"graveyard","stateBefore":"Affordable","ok":true,"policy":"random","reason":"random pick (5 Wood)","wallet":{"power":0,"metal":0,"wood":3}}
+{"t":143.47,"night":1,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"random","randomStop":false}
+{"t":143.47,"night":1,"phase":"Day","type":"shopVisit","bought":1,"owned":1,"wallet":{"power":0,"metal":0,"wood":3},"affordableLeft":0,"visible":12}
+{"t":143.87,"night":1,"phase":"Day","type":"shot","file":"shots/n01_t0143_tree.png","label":"tree"}
+{"t":143.93,"night":1,"phase":"Day","type":"firstPurchase","nodes":1}
+{"t":143.93,"night":1,"phase":"Day","type":"idle","seconds":3.655}
+{"t":147.6,"night":1,"phase":"Day","type":"walkUp"}
+{"t":151.47,"night":2,"phase":"Running","type":"nightStart","timer":46,"graves":0,"breakables":17,"minions":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"owned":1,"wallet":{"power":0,"metal":0,"wood":3},"carryCapacity":3,"tools":{"digger":false,"axe":false,"pick":false,"grasp":0}}
+{"t":151.47,"night":2,"phase":"Running","type":"shot","file":"shots/n02_t0151_night_start.png","label":"night_start"}
+{"t":152.47,"night":2,"phase":"Running","type":"idle","seconds":4.133}
+{"t":157.27,"night":2,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":10}
+{"t":157.8,"night":2,"phase":"Running","type":"target","kind":"Breakable","label":"Dead Tree","at":[-13,0,-18],"distance":18.712,"value":6}
+{"t":162.4,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.046}
+{"t":162.73,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":163.47,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.093}
+{"t":164.07,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.139}
+{"t":164.2,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":165.07,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.185}
+{"t":165.67,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.231}
+{"t":166.27,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.278}
+{"t":166.47,"night":2,"phase":"Running","type":"shot","file":"shots/n02_t0166_play.png","label":"play"}
+{"t":166.87,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.324}
+{"t":167.47,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.37}
+{"t":168.07,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.417}
+{"t":168.6,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":169.27,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.463}
+{"t":169.87,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.509}
+{"t":170.2,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":170.93,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.556}
+{"t":171.53,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.602}
+{"t":171.6,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":172.2,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":173,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.648}
+{"t":173.33,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":173.93,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.694}
+{"t":174.53,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.741}
+{"t":175.13,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.787}
+{"t":175.73,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.833}
+{"t":175.93,"night":2,"phase":"Running","type":"idle","seconds":4.787}
+{"t":181.13,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.88}
+{"t":181.73,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.926}
+{"t":182.33,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.972}
+{"t":182.93,"night":2,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":1}
+{"t":182.93,"night":2,"phase":"Running","type":"broke","what":"tree","label":"Dead Tree","byPlayer":true}
+{"t":183.73,"night":2,"phase":"Running","type":"fumble"}
+{"t":184.6,"night":2,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":1,"slots":1,"capacity":3}
+{"t":184.87,"night":2,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":2,"slots":2,"capacity":3}
+{"t":185.4,"night":2,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":3,"slots":3,"capacity":3}
+{"t":185.4,"night":2,"phase":"Running","type":"idle","seconds":3.385}
+{"t":187.27,"night":2,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":10}
+{"t":188.8,"night":2,"phase":"Running","type":"depositTrip","reason":"stack full","policy":"greedy","carrying":3,"slots":3,"distance":37.078}
+{"t":191.47,"night":2,"phase":"Running","type":"shot","file":"shots/n02_t0191_play.png","label":"play"}
+{"t":196.8,"night":2,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":2,"at":"portal"}
+{"t":197.13,"night":2,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":1,"at":"portal"}
+{"t":197.47,"night":2,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":0,"at":"portal"}
+{"t":197.53,"night":2,"phase":"Overtime","type":"overtime","lying":0,"onTheWay":2,"carrying":0}
+{"t":199.8,"night":2,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":200.13,"night":2,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":200.47,"night":2,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":216.47,"night":2,"phase":"Overtime","type":"shot","file":"shots/n02_t0216_play.png","label":"play"}
+{"t":217.27,"night":2,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":241.47,"night":2,"phase":"Overtime","type":"shot","file":"shots/n02_t0241_play.png","label":"play"}
+{"t":247.27,"night":2,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":266.47,"night":2,"phase":"Overtime","type":"shot","file":"shots/n02_t0266_play.png","label":"play"}
+{"t":272.6,"night":2,"phase":"Overtime","type":"clockOff","reason":"stayed to the overtime cap","policy":"stayToCap","carrying":0,"lying":0,"onTheWay":0,"overtimeSeconds":75.067,"landedLast15s":0,"runningPace":0}
+{"t":277.27,"night":2,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":279.2,"night":2,"phase":"Report","type":"nightEnd","partial":false,"dug":0,"crosses":0,"trees":1,"ore":0,"pickedUp":3,"playerDeposited":3,"reportGraves":0,"reportDeposited":3,"reportLost":0,"earned":{"power":0,"metal":0,"wood":6},"overtimeSeconds":81.667,"lostOnStairs":0}
+{"t":280,"night":2,"phase":"Report","type":"shot","file":"shots/n02_t0280_mailman.png","label":"mailman"}
+{"t":281.6,"night":2,"phase":"Report","type":"takeReport","ok":true,"issue":6}
+{"t":284.6,"night":2,"phase":"Report","type":"shot","file":"shots/n02_t0284_paper.png","label":"paper"}
+{"t":284.6,"night":2,"phase":"Day","type":"closeReport","phase":"Day"}
+{"t":288.53,"night":2,"phase":"Day","type":"purchase","id":"Upgrade_District_DeadwoodThicket","name":"Open Deadwood Thicket","cost":8,"resource":"Wood","branch":"districts","stateBefore":"Affordable","ok":true,"policy":"random","reason":"random pick (8 Wood)","wallet":{"power":0,"metal":0,"wood":1}}
+{"t":288.53,"night":2,"phase":"Day","type":"districtOpened","district":"District_DeadwoodThicket","node":"Upgrade_District_DeadwoodThicket"}
+{"t":288.53,"night":2,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"random","randomStop":false}
+{"t":288.53,"night":2,"phase":"Day","type":"shopVisit","bought":1,"owned":2,"wallet":{"power":0,"metal":0,"wood":1},"affordableLeft":0,"visible":13}
+{"t":288.93,"night":2,"phase":"Day","type":"shot","file":"shots/n02_t0288_tree.png","label":"tree"}
+{"t":289,"night":2,"phase":"Day","type":"idle","seconds":5.77}
+{"t":294.8,"night":2,"phase":"Day","type":"walkUp"}
+{"t":298.53,"night":3,"phase":"Running","type":"nightStart","timer":46,"graves":0,"breakables":16,"minions":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"owned":2,"wallet":{"power":0,"metal":0,"wood":1},"carryCapacity":3,"tools":{"digger":false,"axe":false,"pick":false,"grasp":0}}
+{"t":298.53,"night":3,"phase":"Running","type":"shot","file":"shots/n03_t0298_night_start.png","label":"night_start"}
+{"t":299.73,"night":3,"phase":"Running","type":"shot","file":"shots/n03_t0299_district_District_DeadwoodThicket.png","label":"district_District_DeadwoodThicket"}
+{"t":299.73,"night":3,"phase":"Running","type":"idle","seconds":2.94}
+{"t":302.73,"night":3,"phase":"Running","type":"explore","to":[73.5,0,41.83],"distance":87.014}
+{"t":307.27,"night":3,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":10}
+{"t":314.33,"night":3,"phase":"Running","type":"exploreEnd","result":"Unreachable","at":[43.64,0.08,19]}
+{"t":314.33,"night":3,"phase":"Running","type":"idle","seconds":4.741}
+{"t":314.73,"night":3,"phase":"Running","type":"shot","file":"shots/n03_t0314_play.png","label":"play"}
+{"t":320.33,"night":3,"phase":"Running","type":"target","kind":"Breakable","label":"Dead Sapling","at":[36.56,0,6.75],"distance":14.192,"value":4}
+{"t":323.73,"night":3,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.069}
+{"t":324.33,"night":3,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.139}
+{"t":324.53,"night":3,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":325.13,"night":3,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.208}
+{"t":325.73,"night":3,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.278}
+{"t":326.33,"night":3,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.347}
+{"t":326.93,"night":3,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.417}
+{"t":327.27,"night":3,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":328,"night":3,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.486}
+{"t":328.33,"night":3,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":329,"night":3,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":329.73,"night":3,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.556}
+{"t":330.33,"night":3,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.625}
+{"t":330.73,"night":3,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":331.33,"night":3,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.694}
+{"t":331.93,"night":3,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.764}
+{"t":332.53,"night":3,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.833}
+{"t":333.13,"night":3,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.903}
+{"t":333.73,"night":3,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.972}
+{"t":334.07,"night":3,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":334.93,"night":3,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":1}
+{"t":334.93,"night":3,"phase":"Running","type":"broke","what":"tree","label":"Dead Sapling","byPlayer":true}
+{"t":335.8,"night":3,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":1,"slots":1,"capacity":3}
+{"t":336.07,"night":3,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":2,"slots":2,"capacity":3}
+{"t":336.07,"night":3,"phase":"Running","type":"idle","seconds":5.146}
+{"t":337.27,"night":3,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":10}
+{"t":339.73,"night":3,"phase":"Running","type":"shot","file":"shots/n03_t0339_play.png","label":"play"}
+{"t":342.13,"night":3,"phase":"Running","type":"target","kind":"Breakable","label":"Dead Tree","at":[33.03,0,15.08],"distance":8.708,"value":6}
+{"t":344.27,"night":3,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.046}
+{"t":344.53,"night":3,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":344.6,"night":3,"phase":"Overtime","type":"overtime","lying":0,"onTheWay":2,"carrying":2}
+{"t":344.6,"night":3,"phase":"Overtime","type":"depositTrip","reason":"overtime: haul what I hold","policy":"greedy","carrying":2,"slots":2,"distance":33.415}
+{"t":352,"night":3,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":1,"at":"portal"}
+{"t":352.33,"night":3,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":0,"at":"portal"}
+{"t":355,"night":3,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":355.33,"night":3,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":364.73,"night":3,"phase":"Overtime","type":"shot","file":"shots/n03_t0364_play.png","label":"play"}
+{"t":367.27,"night":3,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":389.73,"night":3,"phase":"Overtime","type":"shot","file":"shots/n03_t0389_play.png","label":"play"}
+{"t":397.27,"night":3,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":414.73,"night":3,"phase":"Overtime","type":"shot","file":"shots/n03_t0414_play.png","label":"play"}
+{"t":420.47,"night":3,"phase":"Overtime","type":"clockOff","reason":"stayed to the overtime cap","policy":"stayToCap","carrying":0,"lying":0,"onTheWay":0,"overtimeSeconds":75.867,"landedLast15s":0,"runningPace":0}
+{"t":427.2,"night":3,"phase":"Report","type":"nightEnd","partial":false,"dug":0,"crosses":0,"trees":1,"ore":0,"pickedUp":2,"playerDeposited":2,"reportGraves":0,"reportDeposited":2,"reportLost":0,"earned":{"power":0,"metal":0,"wood":4},"overtimeSeconds":82.6,"lostOnStairs":0}
+{"t":428,"night":3,"phase":"Report","type":"shot","file":"shots/n03_t0428_mailman.png","label":"mailman"}
+{"t":429.27,"night":3,"phase":"Report","type":"takeReport","ok":true,"issue":6}
+{"t":432.27,"night":3,"phase":"Report","type":"shot","file":"shots/n03_t0432_paper.png","label":"paper"}
+{"t":432.27,"night":3,"phase":"Day","type":"closeReport","phase":"Day"}
+{"t":434.87,"night":3,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"random","randomStop":false}
+{"t":434.87,"night":3,"phase":"Day","type":"shopVisit","bought":0,"owned":2,"wallet":{"power":0,"metal":0,"wood":5},"affordableLeft":0,"visible":13}
+{"t":435.27,"night":3,"phase":"Day","type":"shot","file":"shots/n03_t0435_tree.png","label":"tree"}
+{"t":435.33,"night":3,"phase":"Day","type":"idle","seconds":4.411}
+{"t":439.8,"night":3,"phase":"Day","type":"walkUp"}
+{"t":443.47,"night":4,"phase":"Running","type":"nightStart","timer":46,"graves":0,"breakables":16,"minions":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"owned":2,"wallet":{"power":0,"metal":0,"wood":5},"carryCapacity":3,"tools":{"digger":false,"axe":false,"pick":false,"grasp":0}}
+{"t":443.47,"night":4,"phase":"Running","type":"shot","file":"shots/n04_t0443_night_start.png","label":"night_start"}
+{"t":444.27,"night":4,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":444.47,"night":4,"phase":"Running","type":"idle","seconds":2.692}
+{"t":447.93,"night":4,"phase":"Running","type":"target","kind":"Breakable","label":"Dead Tree","at":[13,0,-6],"distance":13.041,"value":6}
+{"t":451,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.046}
+{"t":451.6,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.093}
+{"t":452.2,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.139}
+{"t":452.8,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.185}
+{"t":453.4,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.231}
+{"t":453.67,"night":4,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":454.47,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.278}
+{"t":455.07,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.324}
+{"t":455.67,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.37}
+{"t":456.27,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.417}
+{"t":456.87,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.463}
+{"t":457.47,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.509}
+{"t":458.07,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.556}
+{"t":458.47,"night":4,"phase":"Running","type":"shot","file":"shots/n04_t0458_play.png","label":"play"}
+{"t":458.67,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.602}
+{"t":459.27,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.648}
+{"t":459.87,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.694}
+{"t":460.47,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.741}
+{"t":461.07,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.787}
+{"t":461.67,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.833}
+{"t":462.27,"night":4,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":463.13,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.88}
+{"t":463.73,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.926}
+{"t":464.33,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.972}
+{"t":464.93,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":1}
+{"t":464.93,"night":4,"phase":"Running","type":"broke","what":"tree","label":"Dead Tree","byPlayer":true}
+{"t":465.67,"night":4,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":1,"slots":1,"capacity":3}
+{"t":465.8,"night":4,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":2,"slots":2,"capacity":3}
+{"t":466.27,"night":4,"phase":"Running","type":"fumble"}
+{"t":466.93,"night":4,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":3,"slots":3,"capacity":3}
+{"t":466.93,"night":4,"phase":"Running","type":"idle","seconds":2.05}
+{"t":469,"night":4,"phase":"Running","type":"depositTrip","reason":"stack full","policy":"greedy","carrying":3,"slots":3,"distance":26.335}
+{"t":474.27,"night":4,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":10}
+{"t":475.07,"night":4,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":2,"at":"portal"}
+{"t":475.4,"night":4,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":1,"at":"portal"}
+{"t":475.73,"night":4,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":0,"at":"portal"}
+{"t":476.87,"night":4,"phase":"Running","type":"idle","seconds":2.564}
+{"t":478.07,"night":4,"phase":"Running","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":478.4,"night":4,"phase":"Running","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":478.73,"night":4,"phase":"Running","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":480.2,"night":4,"phase":"Running","type":"target","kind":"Breakable","label":"Dead Tree","at":[-13.2,0,6],"distance":16.503,"value":6}
+{"t":483.47,"night":4,"phase":"Running","type":"shot","file":"shots/n04_t0483_play.png","label":"play"}
+{"t":484.13,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.046}
+{"t":484.73,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.093}
+{"t":485.33,"night":4,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":486.13,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.139}
+{"t":486.73,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.185}
+{"t":487.2,"night":4,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":487.93,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.231}
+{"t":488.53,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.278}
+{"t":489.13,"night":4,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.324}
+{"t":489.53,"night":4,"phase":"Overtime","type":"overtime","lying":0,"onTheWay":0,"carrying":0}
+{"t":489.73,"night":4,"phase":"Overtime","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.37}
+{"t":490.33,"night":4,"phase":"Overtime","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.417}
+{"t":490.87,"night":4,"phase":"Overtime","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":491.6,"night":4,"phase":"Overtime","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.463}
+{"t":492.2,"night":4,"phase":"Overtime","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.509}
+{"t":492.8,"night":4,"phase":"Overtime","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.556}
+{"t":493.4,"night":4,"phase":"Overtime","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.602}
+{"t":494,"night":4,"phase":"Overtime","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.648}
+{"t":494.6,"night":4,"phase":"Overtime","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.694}
+{"t":495.2,"night":4,"phase":"Overtime","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.741}
+{"t":495.73,"night":4,"phase":"Overtime","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":496.6,"night":4,"phase":"Overtime","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.787}
+{"t":497.2,"night":4,"phase":"Overtime","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.833}
+{"t":497.27,"night":4,"phase":"Overtime","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":497.93,"night":4,"phase":"Overtime","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":498.67,"night":4,"phase":"Overtime","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.88}
+{"t":499.27,"night":4,"phase":"Overtime","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.926}
+{"t":499.87,"night":4,"phase":"Overtime","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.972}
+{"t":500.27,"night":4,"phase":"Overtime","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":500.8,"night":4,"phase":"Overtime","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":501.47,"night":4,"phase":"Overtime","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":1}
+{"t":501.47,"night":4,"phase":"Overtime","type":"broke","what":"tree","label":"Dead Tree","byPlayer":true}
+{"t":502.2,"night":4,"phase":"Overtime","type":"fumble"}
+{"t":503.13,"night":4,"phase":"Overtime","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":1,"slots":1,"capacity":3}
+{"t":503.2,"night":4,"phase":"Overtime","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":2,"slots":2,"capacity":3}
+{"t":503.6,"night":4,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"miss":true,"item":"Dead Branch","carrying":1}
+{"t":503.87,"night":4,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"miss":true,"item":"Dead Branch","carrying":0}
+{"t":503.93,"night":4,"phase":"Overtime","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":1,"slots":1,"capacity":3}
+{"t":503.93,"night":4,"phase":"Overtime","type":"depositTrip","reason":"overtime: haul what I hold","policy":"greedy","carrying":1,"slots":1,"distance":15.852}
+{"t":504.27,"night":4,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":1,"graves":0}
+{"t":507.07,"night":4,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":0,"at":"portal"}
+{"t":508.2,"night":4,"phase":"Overtime","type":"idle","seconds":2.132}
+{"t":508.47,"night":4,"phase":"Overtime","type":"shot","file":"shots/n04_t0508_play.png","label":"play"}
+{"t":510.07,"night":4,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":511.07,"night":4,"phase":"Overtime","type":"target","kind":"Loot","label":"Dead Branch","at":[-13.26,0.05,9.43],"distance":12.724,"value":2}
+{"t":513.67,"night":4,"phase":"Overtime","type":"interact","result":"none","ok":false,"item":"Dead Branch","carrying":0,"slots":0,"capacity":3}
+{"t":513.67,"night":4,"phase":"Overtime","type":"idle","seconds":5.561}
+{"t":519.87,"night":4,"phase":"Overtime","type":"target","kind":"Loot","label":"Dead Branch","at":[-13.28,0.05,9.43],"distance":1.346,"value":2}
+{"t":520.27,"night":4,"phase":"Overtime","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":1,"slots":1,"capacity":3}
+{"t":520.27,"night":4,"phase":"Overtime","type":"idle","seconds":2.068}
+{"t":523.67,"night":4,"phase":"Overtime","type":"target","kind":"Loot","label":"Dead Branch","at":[-13.28,0.05,9.43],"distance":1.346,"value":2}
+{"t":523.93,"night":4,"phase":"Overtime","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":2,"slots":2,"capacity":3}
+{"t":523.93,"night":4,"phase":"Overtime","type":"depositTrip","reason":"overtime: haul what I hold","policy":"greedy","carrying":2,"slots":2,"distance":13.7}
+{"t":526.8,"night":4,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":1,"at":"portal"}
+{"t":527.13,"night":4,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":0,"at":"portal"}
+{"t":529.8,"night":4,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":530.13,"night":4,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":533.47,"night":4,"phase":"Overtime","type":"shot","file":"shots/n04_t0533_play.png","label":"play"}
+{"t":534.27,"night":4,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":558.47,"night":4,"phase":"Overtime","type":"shot","file":"shots/n04_t0558_play.png","label":"play"}
+{"t":564.27,"night":4,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":565.27,"night":4,"phase":"Overtime","type":"clockOff","reason":"stayed to the overtime cap","policy":"stayToCap","carrying":0,"lying":0,"onTheWay":0,"overtimeSeconds":75.733,"landedLast15s":0,"runningPace":0.065}
+{"t":572.07,"night":4,"phase":"Report","type":"nightEnd","partial":false,"dug":0,"crosses":0,"trees":2,"ore":0,"pickedUp":8,"playerDeposited":6,"reportGraves":0,"reportDeposited":6,"reportLost":0,"earned":{"power":0,"metal":0,"wood":12},"overtimeSeconds":82.533,"lostOnStairs":0}
+{"t":572.87,"night":4,"phase":"Report","type":"shot","file":"shots/n04_t0572_mailman.png","label":"mailman"}
+{"t":574.6,"night":4,"phase":"Report","type":"takeReport","ok":true,"issue":5}
+{"t":577.6,"night":4,"phase":"Report","type":"shot","file":"shots/n04_t0577_paper.png","label":"paper"}
+{"t":577.6,"night":4,"phase":"Day","type":"closeReport","phase":"Day"}
+{"t":581.93,"night":4,"phase":"Day","type":"purchase","id":"Upgrade_District_PottersField","name":"Open The Potter's Field","cost":15,"resource":"Wood","branch":"districts","stateBefore":"Affordable","ok":true,"policy":"random","reason":"random pick (15 Wood)","wallet":{"power":0,"metal":0,"wood":2}}
+{"t":581.93,"night":4,"phase":"Day","type":"districtOpened","district":"District_PottersField","node":"Upgrade_District_PottersField"}
+{"t":581.93,"night":4,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"random","randomStop":false}
+{"t":581.93,"night":4,"phase":"Day","type":"shopVisit","bought":1,"owned":3,"wallet":{"power":0,"metal":0,"wood":2},"affordableLeft":0,"visible":15}
+{"t":582.33,"night":4,"phase":"Day","type":"shot","file":"shots/n04_t0582_tree.png","label":"tree"}
+{"t":582.4,"night":4,"phase":"Day","type":"idle","seconds":3.014}
+{"t":585.47,"night":4,"phase":"Day","type":"walkUp"}
+{"t":589.47,"night":5,"phase":"Running","type":"nightStart","timer":46,"graves":0,"breakables":17,"minions":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"owned":3,"wallet":{"power":0,"metal":0,"wood":2},"carryCapacity":3,"tools":{"digger":false,"axe":false,"pick":false,"grasp":0}}
+{"t":589.47,"night":5,"phase":"Running","type":"shot","file":"shots/n05_t0589_night_start.png","label":"night_start"}
+{"t":590.67,"night":5,"phase":"Running","type":"shot","file":"shots/n05_t0590_district_District_PottersField.png","label":"district_District_PottersField"}
+{"t":590.67,"night":5,"phase":"Running","type":"idle","seconds":4.99}
+{"t":594.27,"night":5,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":13}
+{"t":596.73,"night":5,"phase":"Running","type":"target","kind":"Breakable","label":"Dead Sapling","at":[13.2,0,4.5],"distance":16.018,"value":4}
+{"t":600.53,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.069}
+{"t":601.13,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.139}
+{"t":601.2,"night":5,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":602.07,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.208}
+{"t":602.67,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.278}
+{"t":603.27,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.347}
+{"t":603.87,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.417}
+{"t":604.47,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.486}
+{"t":605.07,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.556}
+{"t":605.67,"night":5,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":605.67,"night":5,"phase":"Running","type":"shot","file":"shots/n05_t0605_play.png","label":"play"}
+{"t":606.53,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.625}
+{"t":607.13,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.694}
+{"t":607.73,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.764}
+{"t":608.33,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.833}
+{"t":608.93,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.903}
+{"t":609.53,"night":5,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":610.27,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.972}
+{"t":610.53,"night":5,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":611.33,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":1}
+{"t":611.33,"night":5,"phase":"Running","type":"broke","what":"tree","label":"Dead Sapling","byPlayer":true}
+{"t":612.33,"night":5,"phase":"Running","type":"interact","result":"none","ok":false,"miss":true,"item":"Dead Branch","carrying":0}
+{"t":612.47,"night":5,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":1,"slots":1,"capacity":3}
+{"t":613,"night":5,"phase":"Running","type":"fumble"}
+{"t":613.6,"night":5,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":2,"slots":2,"capacity":3}
+{"t":613.6,"night":5,"phase":"Running","type":"idle","seconds":4.419}
+{"t":618.87,"night":5,"phase":"Running","type":"target","kind":"Breakable","label":"Dead Sapling","at":[25.71,0,5.36],"distance":12.398,"value":4}
+{"t":623.07,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.069}
+{"t":623.67,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.139}
+{"t":624.27,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.208}
+{"t":624.27,"night":5,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":13}
+{"t":624.87,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.278}
+{"t":625.47,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.347}
+{"t":626.07,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.417}
+{"t":626.67,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.486}
+{"t":627.27,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.556}
+{"t":627.73,"night":5,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":628.53,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.625}
+{"t":628.73,"night":5,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":629.4,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.694}
+{"t":630,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.764}
+{"t":630.13,"night":5,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":630.67,"night":5,"phase":"Running","type":"shot","file":"shots/n05_t0630_play.png","label":"play"}
+{"t":630.73,"night":5,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":631.47,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.833}
+{"t":632.07,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.903}
+{"t":632.67,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.972}
+{"t":633.27,"night":5,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":634.13,"night":5,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":1}
+{"t":634.13,"night":5,"phase":"Running","type":"broke","what":"tree","label":"Dead Sapling","byPlayer":true}
+{"t":635,"night":5,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":3,"slots":3,"capacity":3}
+{"t":635,"night":5,"phase":"Running","type":"idle","seconds":5.095}
+{"t":635.53,"night":5,"phase":"Overtime","type":"overtime","lying":1,"onTheWay":3,"carrying":3}
+{"t":640.13,"night":5,"phase":"Overtime","type":"depositTrip","reason":"stack full","policy":"greedy","carrying":3,"slots":3,"distance":27.164}
+{"t":645.67,"night":5,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":2,"at":"portal"}
+{"t":646,"night":5,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":1,"at":"portal"}
+{"t":646.33,"night":5,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":0,"at":"portal"}
+{"t":647.47,"night":5,"phase":"Overtime","type":"idle","seconds":4.272}
+{"t":648.67,"night":5,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":649,"night":5,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":649.33,"night":5,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":652.8,"night":5,"phase":"Overtime","type":"target","kind":"Loot","label":"Dead Branch","at":[26.46,0.2,5.85],"distance":26.263,"value":2}
+{"t":654.27,"night":5,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":1,"graves":0}
+{"t":655.67,"night":5,"phase":"Overtime","type":"shot","file":"shots/n05_t0655_play.png","label":"play"}
+{"t":658.87,"night":5,"phase":"Overtime","type":"interact","result":"none","ok":false,"miss":true,"item":"Dead Branch","carrying":0}
+{"t":659.67,"night":5,"phase":"Overtime","type":"target","kind":"Loot","label":"Dead Branch","at":[26.46,0.2,5.85],"distance":1.423,"value":2}
+{"t":659.73,"night":5,"phase":"Overtime","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":1,"slots":1,"capacity":3}
+{"t":659.73,"night":5,"phase":"Overtime","type":"depositTrip","reason":"overtime: haul what I hold","policy":"greedy","carrying":1,"slots":1,"distance":27.102}
+{"t":665.53,"night":5,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":0,"at":"portal"}
+{"t":668.53,"night":5,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":680.67,"night":5,"phase":"Overtime","type":"shot","file":"shots/n05_t0680_play.png","label":"play"}
+{"t":684.27,"night":5,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":705.67,"night":5,"phase":"Overtime","type":"shot","file":"shots/n05_t0705_play.png","label":"play"}
+{"t":710.67,"night":5,"phase":"Overtime","type":"clockOff","reason":"stayed to the overtime cap","policy":"stayToCap","carrying":0,"lying":0,"onTheWay":0,"overtimeSeconds":75.133,"landedLast15s":0,"runningPace":0}
+{"t":714.27,"night":5,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":717.53,"night":5,"phase":"Report","type":"nightEnd","partial":false,"dug":0,"crosses":0,"trees":2,"ore":0,"pickedUp":4,"playerDeposited":4,"reportGraves":0,"reportDeposited":4,"reportLost":0,"earned":{"power":0,"metal":0,"wood":8},"overtimeSeconds":82,"lostOnStairs":0}
+{"t":718.33,"night":5,"phase":"Report","type":"shot","file":"shots/n05_t0718_mailman.png","label":"mailman"}
+{"t":719.93,"night":5,"phase":"Report","type":"takeReport","ok":true,"issue":6}
+{"t":722.93,"night":5,"phase":"Report","type":"shot","file":"shots/n05_t0722_paper.png","label":"paper"}
+{"t":722.93,"night":5,"phase":"Day","type":"closeReport","phase":"Day"}
+{"t":727.47,"night":5,"phase":"Day","type":"purchase","id":"Upgrade_District_OpenQuarry","name":"Open The Open Quarry","cost":10,"resource":"Wood","branch":"districts","stateBefore":"Affordable","ok":true,"policy":"random","reason":"random pick (10 Wood)","wallet":{"power":0,"metal":0,"wood":0}}
+{"t":727.47,"night":5,"phase":"Day","type":"districtOpened","district":"District_OpenQuarry","node":"Upgrade_District_OpenQuarry"}
+{"t":727.47,"night":5,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"random","randomStop":false}
+{"t":727.47,"night":5,"phase":"Day","type":"shopVisit","bought":1,"owned":4,"wallet":{"power":0,"metal":0,"wood":0},"affordableLeft":0,"visible":16}
+{"t":727.87,"night":5,"phase":"Day","type":"shot","file":"shots/n05_t0727_tree.png","label":"tree"}
+{"t":727.93,"night":5,"phase":"Day","type":"idle","seconds":5.058}
+{"t":733,"night":5,"phase":"Day","type":"walkUp"}
+{"t":736.73,"night":6,"phase":"Running","type":"nightStart","timer":46,"graves":0,"breakables":16,"minions":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"owned":4,"wallet":{"power":0,"metal":0,"wood":0},"carryCapacity":3,"tools":{"digger":false,"axe":false,"pick":false,"grasp":0}}
+{"t":736.73,"night":6,"phase":"Running","type":"shot","file":"shots/n06_t0736_night_start.png","label":"night_start"}
+{"t":737.93,"night":6,"phase":"Running","type":"shot","file":"shots/n06_t0737_district_District_OpenQuarry.png","label":"district_District_OpenQuarry"}
+{"t":737.93,"night":6,"phase":"Running","type":"idle","seconds":4.777}
+{"t":743.2,"night":6,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[0,0,6],"distance":10.599,"value":2.537}
+{"t":744.27,"night":6,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":13}
+{"t":745.33,"night":6,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":746.13,"night":6,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.222}
+{"t":746.73,"night":6,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.444}
+{"t":747.33,"night":6,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.667}
+{"t":747.93,"night":6,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.889}
+{"t":748.53,"night":6,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":1}
+{"t":748.53,"night":6,"phase":"Running","type":"broke","what":"cross","label":"Wooden Cross","byPlayer":true}
+{"t":749.67,"night":6,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Splintered Cross","carrying":1,"slots":1,"capacity":3}
+{"t":750,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.139}
+{"t":750.6,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.278}
+{"t":751.2,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.417}
+{"t":751.8,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.556}
+{"t":752.4,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.694}
+{"t":752.8,"night":6,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":752.93,"night":6,"phase":"Running","type":"shot","file":"shots/n06_t0752_play.png","label":"play"}
+{"t":753.67,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.833}
+{"t":753.73,"night":6,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":754.53,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.972}
+{"t":755.13,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":1}
+{"t":755.13,"night":6,"phase":"Running","type":"dug","grave":"Shallow Grave","at":[0,0,6],"byPlayer":true}
+{"t":755.13,"night":6,"phase":"Running","type":"shot","file":"shots/n06_t0755_dug.png","label":"dug"}
+{"t":756.2,"night":6,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Bone","carrying":2,"slots":2,"capacity":3}
+{"t":756.2,"night":6,"phase":"Running","type":"idle","seconds":4.864}
+{"t":762.07,"night":6,"phase":"Running","type":"target","kind":"Breakable","label":"Dead Sapling","at":[26.97,0,12.85],"distance":27.614,"value":4}
+{"t":768.4,"night":6,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.069}
+{"t":769,"night":6,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.139}
+{"t":769.6,"night":6,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.208}
+{"t":770.2,"night":6,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.278}
+{"t":770.8,"night":6,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.347}
+{"t":771.4,"night":6,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.417}
+{"t":772,"night":6,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.486}
+{"t":772.33,"night":6,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":773.13,"night":6,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.556}
+{"t":773.73,"night":6,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.625}
+{"t":774.27,"night":6,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":12}
+{"t":774.33,"night":6,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.694}
+{"t":774.93,"night":6,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.764}
+{"t":775.53,"night":6,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.833}
+{"t":776.13,"night":6,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.903}
+{"t":776.6,"night":6,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":777.33,"night":6,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.972}
+{"t":777.93,"night":6,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":1}
+{"t":777.93,"night":6,"phase":"Running","type":"broke","what":"tree","label":"Dead Sapling","byPlayer":true}
+{"t":777.93,"night":6,"phase":"Running","type":"shot","file":"shots/n06_t0777_play.png","label":"play"}
+{"t":778.73,"night":6,"phase":"Running","type":"fumble"}
+{"t":779.4,"night":6,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":3,"slots":3,"capacity":3}
+{"t":779.4,"night":6,"phase":"Running","type":"idle","seconds":3.093}
+{"t":782.53,"night":6,"phase":"Running","type":"depositTrip","reason":"stack full","policy":"greedy","carrying":3,"slots":3,"distance":26.232}
+{"t":782.8,"night":6,"phase":"Overtime","type":"overtime","lying":1,"onTheWay":3,"carrying":3}
+{"t":788.13,"night":6,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":2,"at":"portal"}
+{"t":788.47,"night":6,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Bone","carrying":1,"at":"portal"}
+{"t":788.8,"night":6,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Splintered Cross","carrying":0,"at":"portal"}
+{"t":790.8,"night":6,"phase":"Overtime","type":"target","kind":"Loot","label":"Dead Branch","at":[26.73,0.2,13.71],"distance":25.033,"value":2}
+{"t":791.13,"night":6,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":791.47,"night":6,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":1,"metal":0,"wood":0}}
+{"t":791.8,"night":6,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":796.6,"night":6,"phase":"Overtime","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":1,"slots":1,"capacity":3}
+{"t":796.6,"night":6,"phase":"Overtime","type":"depositTrip","reason":"overtime: haul what I hold","policy":"greedy","carrying":1,"slots":1,"distance":25.626}
+{"t":802.47,"night":6,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":0,"at":"portal"}
+{"t":802.93,"night":6,"phase":"Overtime","type":"shot","file":"shots/n06_t0802_play.png","label":"play"}
+{"t":804.27,"night":6,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":805.47,"night":6,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":827.93,"night":6,"phase":"Overtime","type":"shot","file":"shots/n06_t0827_play.png","label":"play"}
+{"t":834.27,"night":6,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":852.93,"night":6,"phase":"Overtime","type":"shot","file":"shots/n06_t0852_play.png","label":"play"}
+{"t":858.6,"night":6,"phase":"Overtime","type":"clockOff","reason":"stayed to the overtime cap","policy":"stayToCap","carrying":0,"lying":0,"onTheWay":0,"overtimeSeconds":75.8,"landedLast15s":0,"runningPace":0}
+{"t":864.27,"night":6,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":865.33,"night":6,"phase":"Report","type":"nightEnd","partial":false,"dug":1,"crosses":1,"trees":1,"ore":0,"pickedUp":4,"playerDeposited":4,"reportGraves":1,"reportDeposited":4,"reportLost":0,"earned":{"power":1,"metal":0,"wood":5},"overtimeSeconds":82.533,"lostOnStairs":0}
+{"t":866.13,"night":6,"phase":"Report","type":"shot","file":"shots/n06_t0866_mailman.png","label":"mailman"}
+{"t":867.93,"night":6,"phase":"Report","type":"takeReport","ok":true,"issue":5}
+{"t":870.93,"night":6,"phase":"Report","type":"shot","file":"shots/n06_t0870_paper.png","label":"paper"}
+{"t":870.93,"night":6,"phase":"Day","type":"closeReport","phase":"Day"}
+{"t":873.8,"night":6,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"random","randomStop":false}
+{"t":873.8,"night":6,"phase":"Day","type":"shopVisit","bought":0,"owned":4,"wallet":{"power":1,"metal":0,"wood":5},"affordableLeft":0,"visible":16}
+{"t":874.2,"night":6,"phase":"Day","type":"shot","file":"shots/n06_t0874_tree.png","label":"tree"}
+{"t":874.27,"night":6,"phase":"Day","type":"idle","seconds":3.13}
+{"t":877.4,"night":6,"phase":"Day","type":"walkUp"}
+{"t":881.33,"night":7,"phase":"Running","type":"nightStart","timer":46,"graves":0,"breakables":16,"minions":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"owned":4,"wallet":{"power":1,"metal":0,"wood":5},"carryCapacity":3,"tools":{"digger":false,"axe":false,"pick":false,"grasp":0}}
+{"t":881.33,"night":7,"phase":"Running","type":"shot","file":"shots/n07_t0881_night_start.png","label":"night_start"}
+{"t":882.33,"night":7,"phase":"Running","type":"idle","seconds":3.132}
+{"t":885.47,"night":7,"phase":"Running","type":"explore","to":[0,0,0],"distance":4.477}
+{"t":886.47,"night":7,"phase":"Running","type":"exploreEnd","result":"Arrived","at":[0,0.08,-0.73]}
+{"t":888,"night":7,"phase":"Running","type":"shot","file":"shots/n07_t0888_explore.png","label":"explore"}
+{"t":888,"night":7,"phase":"Running","type":"idle","seconds":5.209}
+{"t":893.93,"night":7,"phase":"Running","type":"target","kind":"Breakable","label":"Dead Tree","at":[12.6,0,-17.6],"distance":21.103,"value":6}
+{"t":894.27,"night":7,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":13}
+{"t":898.73,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.046}
+{"t":899.33,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.093}
+{"t":899.93,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.139}
+{"t":900.53,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.185}
+{"t":901.13,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.231}
+{"t":901.73,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.278}
+{"t":901.93,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":902.53,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":903,"night":7,"phase":"Running","type":"shot","file":"shots/n07_t0903_play.png","label":"play"}
+{"t":903.13,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.324}
+{"t":903.67,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":904.27,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.37}
+{"t":904.87,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.417}
+{"t":905.47,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.463}
+{"t":905.73,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":906.33,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":907.13,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":907.8,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.509}
+{"t":907.93,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":908.8,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.556}
+{"t":909.4,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.602}
+{"t":910,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.648}
+{"t":910.6,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.694}
+{"t":911.13,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":912,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.741}
+{"t":912.6,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.787}
+{"t":912.73,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":913.13,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Dead Tree","tool":"Hands"}
+{"t":913.73,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.833}
+{"t":914.33,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.88}
+{"t":914.93,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.926}
+{"t":915.53,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":0.972}
+{"t":916.13,"night":7,"phase":"Running","type":"blow","target":"Dead Tree","kind":"Wood","tool":"Hands","progress":1}
+{"t":916.13,"night":7,"phase":"Running","type":"broke","what":"tree","label":"Dead Tree","byPlayer":true}
+{"t":916.87,"night":7,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":1,"slots":1,"capacity":3}
+{"t":917,"night":7,"phase":"Running","type":"fumble"}
+{"t":917.47,"night":7,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":2,"slots":2,"capacity":3}
+{"t":917.73,"night":7,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":3,"slots":3,"capacity":3}
+{"t":917.73,"night":7,"phase":"Running","type":"idle","seconds":2.829}
+{"t":920.6,"night":7,"phase":"Running","type":"depositTrip","reason":"stack full","policy":"greedy","carrying":3,"slots":3,"distance":35.336}
+{"t":924.27,"night":7,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":13}
+{"t":927.4,"night":7,"phase":"Overtime","type":"overtime","lying":0,"onTheWay":3,"carrying":3}
+{"t":928,"night":7,"phase":"Overtime","type":"shot","file":"shots/n07_t0928_play.png","label":"play"}
+{"t":928.2,"night":7,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":2,"at":"portal"}
+{"t":928.53,"night":7,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":1,"at":"portal"}
+{"t":928.87,"night":7,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":0,"at":"portal"}
+{"t":931.2,"night":7,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":931.53,"night":7,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":931.87,"night":7,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":953,"night":7,"phase":"Overtime","type":"shot","file":"shots/n07_t0953_play.png","label":"play"}
+{"t":954.27,"night":7,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":978,"night":7,"phase":"Overtime","type":"shot","file":"shots/n07_t0978_play.png","label":"play"}
+{"t":984.27,"night":7,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":1003,"night":7,"phase":"Overtime","type":"clockOff","reason":"stayed to the overtime cap","policy":"stayToCap","carrying":0,"lying":0,"onTheWay":0,"overtimeSeconds":75.6,"landedLast15s":0,"runningPace":0}
+{"t":1003,"night":7,"phase":"Overtime","type":"shot","file":"shots/n07_t1003_play.png","label":"play"}
+{"t":1009.6,"night":7,"phase":"Report","type":"nightEnd","partial":false,"dug":0,"crosses":0,"trees":1,"ore":0,"pickedUp":3,"playerDeposited":3,"reportGraves":0,"reportDeposited":3,"reportLost":0,"earned":{"power":0,"metal":0,"wood":6},"overtimeSeconds":82.2,"lostOnStairs":0}
+{"t":1010.4,"night":7,"phase":"Report","type":"shot","file":"shots/n07_t1010_mailman.png","label":"mailman"}
+{"t":1011.73,"night":7,"phase":"Report","type":"takeReport","ok":true,"issue":6}
+{"t":1014.73,"night":7,"phase":"Report","type":"shot","file":"shots/n07_t1014_paper.png","label":"paper"}
+{"t":1014.73,"night":7,"phase":"Day","type":"closeReport","phase":"Day"}
+{"t":1017.8,"night":7,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"random","randomStop":false}
+{"t":1017.8,"night":7,"phase":"Day","type":"shopVisit","bought":0,"owned":4,"wallet":{"power":1,"metal":0,"wood":11},"affordableLeft":0,"visible":16}
+{"t":1018.2,"night":7,"phase":"Day","type":"shot","file":"shots/n07_t1018_tree.png","label":"tree"}
+{"t":1018.27,"night":7,"phase":"Day","type":"idle","seconds":2.859}
+{"t":1021.13,"night":7,"phase":"Day","type":"walkUp"}
+{"t":1025.13,"night":8,"phase":"Running","type":"nightStart","timer":46,"graves":0,"breakables":15,"minions":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"owned":4,"wallet":{"power":1,"metal":0,"wood":11},"carryCapacity":3,"tools":{"digger":false,"axe":false,"pick":false,"grasp":0}}
+{"t":1025.13,"night":8,"phase":"Running","type":"shot","file":"shots/n08_t1025_night_start.png","label":"night_start"}
+{"t":1025.27,"night":8,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":1026.13,"night":8,"phase":"Running","type":"idle","seconds":5.9}
+{"t":1032.93,"night":8,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[6.6,0,6],"distance":12.37,"value":2.537}
+{"t":1036,"night":8,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.222}
+{"t":1037.53,"night":8,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.444}
+{"t":1038.07,"night":8,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":1038.87,"night":8,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.667}
+{"t":1039,"night":8,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":1039.6,"night":8,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.889}
+{"t":1040.13,"night":8,"phase":"Running","type":"shot","file":"shots/n08_t1040_play.png","label":"play"}
+{"t":1040.2,"night":8,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":1}
+{"t":1040.2,"night":8,"phase":"Running","type":"broke","what":"cross","label":"Wooden Cross","byPlayer":true}
+{"t":1041.4,"night":8,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Splintered Cross","carrying":1,"slots":1,"capacity":3}
+{"t":1041.6,"night":8,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":1042.47,"night":8,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.139}
+{"t":1043.07,"night":8,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.278}
+{"t":1043.4,"night":8,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":1044.07,"night":8,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.417}
+{"t":1044.67,"night":8,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":1045.53,"night":8,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.556}
+{"t":1046.13,"night":8,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.694}
+{"t":1046.73,"night":8,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.833}
+{"t":1047.33,"night":8,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.972}
+{"t":1047.93,"night":8,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":1}
+{"t":1047.93,"night":8,"phase":"Running","type":"dug","grave":"Shallow Grave","at":[6.6,0,6],"byPlayer":true}
+{"t":1047.93,"night":8,"phase":"Running","type":"shot","file":"shots/n08_t1047_dug.png","label":"dug"}
+{"t":1049,"night":8,"phase":"Running","type":"fumble"}
+{"t":1049.93,"night":8,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Bone","carrying":2,"slots":2,"capacity":3}
+{"t":1049.93,"night":8,"phase":"Running","type":"idle","seconds":5.76}
+{"t":1055.27,"night":8,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":12}
+{"t":1056.33,"night":8,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[6.6,0,10],"distance":4.003,"value":2.537}
+{"t":1057.4,"night":8,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.222}
+{"t":1058,"night":8,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.444}
+{"t":1058.6,"night":8,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.667}
+{"t":1059.2,"night":8,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.889}
+{"t":1059.8,"night":8,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":1}
+{"t":1059.8,"night":8,"phase":"Running","type":"broke","what":"cross","label":"Wooden Cross","byPlayer":true}
+{"t":1060.93,"night":8,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Splintered Cross","carrying":3,"slots":3,"capacity":3}
+{"t":1061.07,"night":8,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":1061.93,"night":8,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.139}
+{"t":1062.53,"night":8,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.278}
+{"t":1063.13,"night":8,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.417}
+{"t":1063.27,"night":8,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":1063.93,"night":8,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.556}
+{"t":1064.53,"night":8,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.694}
+{"t":1065.13,"night":8,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.833}
+{"t":1065.13,"night":8,"phase":"Running","type":"shot","file":"shots/n08_t1065_play.png","label":"play"}
+{"t":1065.73,"night":8,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":1066.4,"night":8,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.972}
+{"t":1067,"night":8,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":1}
+{"t":1067,"night":8,"phase":"Running","type":"dug","grave":"Shallow Grave","at":[6.6,0,10],"byPlayer":true}
+{"t":1068,"night":8,"phase":"Running","type":"idle","seconds":3.296}
+{"t":1071.2,"night":8,"phase":"Overtime","type":"overtime","lying":1,"onTheWay":3,"carrying":3}
+{"t":1071.33,"night":8,"phase":"Overtime","type":"depositTrip","reason":"stack full","policy":"greedy","carrying":3,"slots":3,"distance":9.852}
+{"t":1073,"night":8,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Splintered Cross","carrying":2,"at":"portal"}
+{"t":1073.33,"night":8,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Bone","carrying":1,"at":"portal"}
+{"t":1073.67,"night":8,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Splintered Cross","carrying":0,"at":"portal"}
+{"t":1074.8,"night":8,"phase":"Overtime","type":"idle","seconds":5.611}
+{"t":1076,"night":8,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":1076.33,"night":8,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":1,"metal":0,"wood":0}}
+{"t":1076.67,"night":8,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":1081.6,"night":8,"phase":"Overtime","type":"target","kind":"Loot","label":"Partial Skeleton","at":[6.74,0.05,9.43],"distance":7.424,"value":3}
+{"t":1083.2,"night":8,"phase":"Overtime","type":"interact","result":"picked","ok":true,"item":"Partial Skeleton","carrying":1,"slots":2,"capacity":3}
+{"t":1083.2,"night":8,"phase":"Overtime","type":"depositTrip","reason":"overtime: haul what I hold","policy":"greedy","carrying":1,"slots":2,"distance":8.541}
+{"t":1084.93,"night":8,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Partial Skeleton","carrying":0,"at":"portal"}
+{"t":1085.27,"night":8,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":1087.93,"night":8,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":3,"metal":0,"wood":0}}
+{"t":1090.13,"night":8,"phase":"Overtime","type":"shot","file":"shots/n08_t1090_play.png","label":"play"}
+{"t":1115.13,"night":8,"phase":"Overtime","type":"shot","file":"shots/n08_t1115_play.png","label":"play"}
+{"t":1115.27,"night":8,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":1140.13,"night":8,"phase":"Overtime","type":"shot","file":"shots/n08_t1140_play.png","label":"play"}
+{"t":1145.27,"night":8,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":1147.13,"night":8,"phase":"Overtime","type":"clockOff","reason":"stayed to the overtime cap","policy":"stayToCap","carrying":0,"lying":0,"onTheWay":0,"overtimeSeconds":75.933,"landedLast15s":0,"runningPace":0}
+{"t":1153.87,"night":8,"phase":"Report","type":"nightEnd","partial":false,"dug":2,"crosses":2,"trees":0,"ore":0,"pickedUp":4,"playerDeposited":4,"reportGraves":2,"reportDeposited":4,"reportLost":0,"earned":{"power":4,"metal":0,"wood":2},"overtimeSeconds":82.667,"lostOnStairs":0}
+{"t":1154.73,"night":8,"phase":"Report","type":"shot","file":"shots/n08_t1154_mailman.png","label":"mailman"}
+{"t":1156.2,"night":8,"phase":"Report","type":"takeReport","ok":true,"issue":6}
+{"t":1159.2,"night":8,"phase":"Report","type":"shot","file":"shots/n08_t1159_paper.png","label":"paper"}
+{"t":1159.2,"night":8,"phase":"Day","type":"closeReport","phase":"Day"}
+{"t":1163.07,"night":8,"phase":"Day","type":"purchase","id":"Upgrade_LongerNight","name":"Slow Dawn I","cost":3,"resource":"Power","branch":"night","stateBefore":"Affordable","ok":true,"policy":"random","reason":"random pick (3 Power)","wallet":{"power":2,"metal":0,"wood":13}}
+{"t":1164.2,"night":8,"phase":"Day","type":"purchase","id":"Upgrade_District_OverflowRows","name":"Open Overflow Rows","cost":12,"resource":"Wood","branch":"districts","stateBefore":"Affordable","ok":true,"policy":"random","reason":"random pick (12 Wood)","wallet":{"power":2,"metal":0,"wood":1}}
+{"t":1164.2,"night":8,"phase":"Day","type":"districtOpened","district":"District_OverflowRows","node":"Upgrade_District_OverflowRows"}
+{"t":1164.2,"night":8,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"random","randomStop":false}
+{"t":1164.2,"night":8,"phase":"Day","type":"shopVisit","bought":2,"owned":6,"wallet":{"power":2,"metal":0,"wood":1},"affordableLeft":0,"visible":20}
+{"t":1164.6,"night":8,"phase":"Day","type":"shot","file":"shots/n08_t1164_tree.png","label":"tree"}
+{"t":1164.67,"night":8,"phase":"Day","type":"idle","seconds":2.818}
+{"t":1167.53,"night":8,"phase":"Day","type":"walkUp"}
+{"t":1171.27,"night":9,"phase":"Running","type":"nightStart","timer":61,"graves":0,"breakables":18,"minions":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"owned":6,"wallet":{"power":2,"metal":0,"wood":1},"carryCapacity":3,"tools":{"digger":false,"axe":false,"pick":false,"grasp":0}}
+{"t":1171.27,"night":9,"phase":"Running","type":"shot","file":"shots/n09_t1171_night_start.png","label":"night_start"}
+{"t":1172.47,"night":9,"phase":"Running","type":"shot","file":"shots/n09_t1172_district_District_OverflowRows.png","label":"district_District_OverflowRows"}
+{"t":1172.47,"night":9,"phase":"Running","type":"idle","seconds":5.801}
+{"t":1175.27,"night":9,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":16}
+{"t":1179.07,"night":9,"phase":"Running","type":"target","kind":"Breakable","label":"Dead Sapling","at":[24.4,0,13.25],"distance":30.168,"value":4}
+{"t":1186.27,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.069}
+{"t":1186.87,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.139}
+{"t":1187.47,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.208}
+{"t":1187.47,"night":9,"phase":"Running","type":"shot","file":"shots/n09_t1187_play.png","label":"play"}
+{"t":1188.07,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.278}
+{"t":1188.67,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.347}
+{"t":1189.13,"night":9,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":1190,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.417}
+{"t":1190.6,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.486}
+{"t":1191.2,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.556}
+{"t":1191.8,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.625}
+{"t":1192.4,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.694}
+{"t":1193,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.764}
+{"t":1193.6,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.833}
+{"t":1194.2,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.903}
+{"t":1194.8,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.972}
+{"t":1195.4,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":1}
+{"t":1195.4,"night":9,"phase":"Running","type":"broke","what":"tree","label":"Dead Sapling","byPlayer":true}
+{"t":1196.2,"night":9,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":1,"slots":1,"capacity":3}
+{"t":1196.47,"night":9,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":2,"slots":2,"capacity":3}
+{"t":1196.47,"night":9,"phase":"Running","type":"idle","seconds":5.263}
+{"t":1202.47,"night":9,"phase":"Running","type":"target","kind":"Breakable","label":"Dead Sapling","at":[33.24,0,13.45],"distance":9.293,"value":4}
+{"t":1204.73,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.069}
+{"t":1205,"night":9,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":1205.27,"night":9,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":16}
+{"t":1205.67,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.139}
+{"t":1206.27,"night":9,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":1207,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.208}
+{"t":1207.6,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.278}
+{"t":1208,"night":9,"phase":"Running","type":"idle","seconds":2.191}
+{"t":1210.8,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.347}
+{"t":1210.93,"night":9,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":1211.67,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.417}
+{"t":1212.27,"night":9,"phase":"Running","type":"idle","seconds":3.915}
+{"t":1212.47,"night":9,"phase":"Running","type":"shot","file":"shots/n09_t1212_play.png","label":"play"}
+{"t":1216.6,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.486}
+{"t":1217.2,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.556}
+{"t":1217.8,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.625}
+{"t":1218.4,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.694}
+{"t":1219,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.764}
+{"t":1219.07,"night":9,"phase":"Running","type":"swing","slip":true,"target":"Dead Sapling","tool":"Hands"}
+{"t":1219.8,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.833}
+{"t":1220.4,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.903}
+{"t":1221,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.972}
+{"t":1221.6,"night":9,"phase":"Running","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":1}
+{"t":1221.6,"night":9,"phase":"Running","type":"broke","what":"tree","label":"Dead Sapling","byPlayer":true}
+{"t":1222.4,"night":9,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":3,"slots":3,"capacity":3}
+{"t":1222.4,"night":9,"phase":"Running","type":"depositTrip","reason":"stack full","policy":"greedy","carrying":3,"slots":3,"distance":32.306}
+{"t":1229.6,"night":9,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":2,"at":"portal"}
+{"t":1229.93,"night":9,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":1,"at":"portal"}
+{"t":1230.27,"night":9,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":0,"at":"portal"}
+{"t":1231.4,"night":9,"phase":"Running","type":"idle","seconds":2.551}
+{"t":1232.33,"night":9,"phase":"Overtime","type":"overtime","lying":1,"onTheWay":0,"carrying":0}
+{"t":1232.6,"night":9,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":1232.93,"night":9,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":1233.27,"night":9,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":1234.93,"night":9,"phase":"Overtime","type":"target","kind":"Breakable","label":"Dead Sapling","at":[-13.2,0,-5],"distance":24.936,"value":4}
+{"t":1235.27,"night":9,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":1,"graves":0}
+{"t":1237.47,"night":9,"phase":"Overtime","type":"shot","file":"shots/n09_t1237_play.png","label":"play"}
+{"t":1240.53,"night":9,"phase":"Overtime","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.069}
+{"t":1241.13,"night":9,"phase":"Overtime","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.139}
+{"t":1241.73,"night":9,"phase":"Overtime","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.208}
+{"t":1242.33,"night":9,"phase":"Overtime","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.278}
+{"t":1242.93,"night":9,"phase":"Overtime","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.347}
+{"t":1243.53,"night":9,"phase":"Overtime","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.417}
+{"t":1244.13,"night":9,"phase":"Overtime","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.486}
+{"t":1244.73,"night":9,"phase":"Overtime","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.556}
+{"t":1245.33,"night":9,"phase":"Overtime","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.625}
+{"t":1245.93,"night":9,"phase":"Overtime","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.694}
+{"t":1246.53,"night":9,"phase":"Overtime","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.764}
+{"t":1247.13,"night":9,"phase":"Overtime","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.833}
+{"t":1247.73,"night":9,"phase":"Overtime","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.903}
+{"t":1248.33,"night":9,"phase":"Overtime","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":0.972}
+{"t":1248.93,"night":9,"phase":"Overtime","type":"blow","target":"Dead Sapling","kind":"Wood","tool":"Hands","progress":1}
+{"t":1248.93,"night":9,"phase":"Overtime","type":"broke","what":"tree","label":"Dead Sapling","byPlayer":true}
+{"t":1249.73,"night":9,"phase":"Overtime","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":1,"slots":1,"capacity":3}
+{"t":1249.93,"night":9,"phase":"Overtime","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":2,"slots":2,"capacity":3}
+{"t":1249.93,"night":9,"phase":"Overtime","type":"idle","seconds":2.471}
+{"t":1253.2,"night":9,"phase":"Overtime","type":"target","kind":"Loot","label":"Dead Branch","at":[33.01,0.2,14.32],"distance":49.19,"value":2}
+{"t":1262.47,"night":9,"phase":"Overtime","type":"shot","file":"shots/n09_t1262_play.png","label":"play"}
+{"t":1264,"night":9,"phase":"Overtime","type":"interact","result":"picked","ok":true,"item":"Dead Branch","carrying":3,"slots":3,"capacity":3}
+{"t":1264,"night":9,"phase":"Overtime","type":"depositTrip","reason":"overtime: haul what I hold","policy":"greedy","carrying":3,"slots":3,"distance":31.87}
+{"t":1265.27,"night":9,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":1271.2,"night":9,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":2,"at":"portal"}
+{"t":1271.53,"night":9,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":1,"at":"portal"}
+{"t":1271.87,"night":9,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Dead Branch","carrying":0,"at":"portal"}
+{"t":1274.2,"night":9,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":1274.53,"night":9,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":1274.87,"night":9,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":2}}
+{"t":1287.47,"night":9,"phase":"Overtime","type":"shot","file":"shots/n09_t1287_play.png","label":"play"}
+{"t":1295.27,"night":9,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":1308,"night":9,"phase":"Overtime","type":"clockOff","reason":"stayed to the overtime cap","policy":"stayToCap","carrying":0,"lying":0,"onTheWay":0,"overtimeSeconds":75.667,"landedLast15s":0,"runningPace":0}
+{"t":1312.47,"night":9,"phase":"Overtime","type":"shot","file":"shots/n09_t1312_play.png","label":"play"}
+{"t":1314.73,"night":9,"phase":"Report","type":"nightEnd","partial":false,"dug":0,"crosses":0,"trees":3,"ore":0,"pickedUp":6,"playerDeposited":6,"reportGraves":0,"reportDeposited":6,"reportLost":0,"earned":{"power":0,"metal":0,"wood":12},"overtimeSeconds":82.4,"lostOnStairs":0}
+{"t":1315.53,"night":9,"phase":"Report","type":"shot","file":"shots/n09_t1315_mailman.png","label":"mailman"}
+{"t":1317,"night":9,"phase":"Report","type":"takeReport","ok":true,"issue":5}
+{"t":1320,"night":9,"phase":"Report","type":"shot","file":"shots/n09_t1320_paper.png","label":"paper"}
+{"t":1320,"night":9,"phase":"Day","type":"closeReport","phase":"Day"}
+{"t":1322.8,"night":9,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"random","randomStop":false}
+{"t":1322.8,"night":9,"phase":"Day","type":"shopVisit","bought":0,"owned":6,"wallet":{"power":2,"metal":0,"wood":13},"affordableLeft":0,"visible":20}
+{"t":1323.2,"night":9,"phase":"Day","type":"shot","file":"shots/n09_t1323_tree.png","label":"tree"}
+{"t":1323.27,"night":9,"phase":"Day","type":"idle","seconds":5.025}
+{"t":1328.33,"night":9,"phase":"Day","type":"runEnd","reason":"night limit 9","capped":false,"nightsCompleted":9,"wallSeconds":24.136}

@@ -1,0 +1,139 @@
+using System;
+using System.Collections.Generic;
+using GraveyardShift.Core.Rng;
+
+namespace GraveyardShift.Gameplay
+{
+    /// <summary>
+    /// A feature a tip is about. "Fresh" (see <see cref="TipState.Fresh"/>) means the player can reach it (its node is in the
+    /// edition and its prerequisites are owned) and has not used it yet.
+    /// </summary>
+    [Flags]
+    public enum TipFeature
+    {
+        None = 0,
+        Grasp = 1 << 0,
+        Districts = 1 << 1,
+        Smelter = 1 << 2,
+        DiggingTool = 1 << 3,
+        Axe = 1 << 4,
+        Pick = 1 << 5,
+        OvertimePay = 1 << 6,
+        Ledger = 1 << 7,
+    }
+
+    /// <summary>
+    /// What the "Tip of the Night" picker needs to know, plain data so it is testable (post-playtest pass, 2026-11-21).
+    /// <see cref="TipStateBuilder.From"/> builds it from the live session.
+    /// </summary>
+    public struct TipState
+    {
+        /// <summary>The Windows full game. The demo never gets a tip about the smelter, Overtime Pay or the Ledger.</summary>
+        public bool FullGame;
+        /// <summary>Features the player can reach and has not used yet.</summary>
+        public TipFeature Fresh;
+        /// <summary>Index into <see cref="NewsletterTips.All"/> of the previous night's tip, so it is not repeated; -1 for none.</summary>
+        public int LastTip;
+    }
+
+    public sealed class NewsletterTip
+    {
+        public readonly string Text;
+        /// <summary>The feature it is about; None for the general and basic tips.</summary>
+        public readonly TipFeature Feature;
+        /// <summary>In the pool for the early nights (1-3).</summary>
+        public readonly bool Basic;
+        /// <summary>About content the browser demo cannot reach.</summary>
+        public readonly bool FullOnly;
+        public NewsletterTip(string text, TipFeature feature = TipFeature.None, bool basic = false, bool fullOnly = false)
+        {
+            Text = text; Feature = feature; Basic = basic; FullOnly = fullOnly;
+        }
+    }
+
+    /// <summary>
+    /// "Tip of the Night": a short piece of real guidance in the paper's memo voice. Nights 1-3 draw from the basics only.
+    /// Later nights prefer a tip about something the player can reach but has not used (the Grasp, a district, a tool, the
+    /// smelter, Overtime Pay, the Ledger) and fall back to the general tips. Never the same tip two nights running. The pick is
+    /// from a stream seeded by the night's seed (run seed plus night), so a seed prints the same tip; no UnityEngine.Random.
+    /// Copy is checked against the code: keys (F, E, 1-4), costs and rules are as of 2026-11-21.
+    /// </summary>
+    public static class NewsletterTips
+    {
+        /// <summary>The last night of the basics-only stretch.</summary>
+        public const int EarlyNights = 3;
+
+        public static readonly IReadOnlyList<NewsletterTip> All = new NewsletterTip[]
+        {
+            // ── Basics (nights 1-3).
+            new("Remains pay Power. Grave goods pay Metal, and sometimes Wood; crosses and dead branches pay Wood. Spend each where the tree asks for it.", basic: true),
+            new("Loot pays only once it rests on the portal's glowing base. Face the base and press E while aiming at nothing to toss the top of your stack onto it.", basic: true),
+            new("If E answers \"Too full\", that item will not fit in your arms. Set your stack on the portal base first, then come back for it.", basic: true),
+            new("Your shift ends when you walk back down the crypt stairs, not when the timer does. Anything still in your arms at that point is lost, so set it on the base first.", basic: true),
+            new("Every shallow grave wears a wooden cross. Aim at the cross rather than the grave and punch it out for a Splintered Cross (1 Wood); the grave can still be dug.", basic: true),
+            new("The Necromancer's counter (E, in the workshop) opens the upgrade tree. A thick border means you can afford the node, and the nodes just past it show as question marks.", basic: true),
+            new("Digging a grave out leaves its loot lying in the pit. Aim at it and press E to pick it up.", basic: true),
+            new("Dead trees in the yard can be felled bare-handed for Dead Branches (2 Wood each). They stay down for the rest of the run.", basic: true),
+            new("Slow Dawn nodes add seconds to the night, and the first one is cheap. A longer night is more Power.", basic: true),
+            new("Your arms hold a limited number of slots, and a corpse takes more room than a bone. An empty stack can always take one item, however big.", basic: true),
+
+            // ── General.
+            new("When the timer ends, your minions keep working for a grace period (10 seconds to start), set down what they carry, then stand off duty by the portal. After that, only you haul."),
+            new("In overtime the HUD counts what is left to haul, lying or on the way. Once it says \"Nothing left to haul\", return to the crypt and clock off."),
+            new("Keys 1 to 4 (or the mouse wheel) switch between hands, digging tool, axe and pick, once you own them. Each tool works only its own job; hands do everything, slowly."),
+
+            // ── About what is reachable and not yet used.
+            new("Staff who learn the Necromancer's Grasp may hold F to draw loose loot into their arms from a distance. It hangs off Bone Appetit I on the tree.", TipFeature.Grasp),
+            new("Each district beyond the fence has its own Open node on the tree. Opening one brings its graves, trees or ore from the next night.", TipFeature.Districts),
+            new("Bare hands dig slowly. The Garden Spade (Metal, on the Tools branch) is the first Digging Tool and doubles your digging power.", TipFeature.DiggingTool),
+            new("A Hatchet chops trees and crosses faster than bare hands. It hangs off the Garden Spade; press 3 to hold it.", TipFeature.Axe),
+            new("An Old Pick mines ore faster than bare hands, and ore pays Metal. It hangs off the Garden Spade; press 4 to hold it.", TipFeature.Pick),
+            new("Build the Smelter (Wood, after the Old Pick) and feed its hearth ore and wood: each ingot pays 3 Metal where raw ore pays 1. The hearth holds 8 of each.", TipFeature.Smelter, fullOnly: true),
+            new("Overtime Pay nodes, off Zombie Hauler I, lengthen the minions' grace after the timer. The first adds 10 seconds.", TipFeature.OvertimePay, fullOnly: true),
+            new("The Night Watchman's Ledger keeps the loose loot lying in the yard when you clock off for the next night. Anything carried or in the air is lost as before.", TipFeature.Ledger, fullOnly: true),
+        };
+
+        /// <summary>The longest tip, for the paper's fit test.</summary>
+        public static NewsletterTip Longest
+        {
+            get
+            {
+                var best = All[0];
+                foreach (var t in All) if (t.Text.Length > best.Text.Length) best = t;
+                return best;
+            }
+        }
+
+        /// <summary>
+        /// Picks the tip for <paramref name="night"/> (index into <see cref="All"/>). <paramref name="seed"/> is the night's seed
+        /// (the run seed already folded with the night), so the pick is the same every time for a run and night.
+        /// </summary>
+        public static int Pick(int night, ulong seed, in TipState state)
+        {
+            var rng = new RngStream(seed ^ RunRng.Fnv1a64("tip"));
+            var pool = new List<int>(All.Count);
+            if (night > EarlyNights)
+            {
+                for (int i = 0; i < All.Count; i++)
+                {
+                    var t = All[i];
+                    if (i != state.LastTip && Allowed(t, state) && t.Feature != TipFeature.None && (state.Fresh & t.Feature) != 0) pool.Add(i);
+                }
+            }
+            if (pool.Count == 0)
+            {
+                bool early = night <= EarlyNights;
+                for (int i = 0; i < All.Count; i++)
+                {
+                    var t = All[i];
+                    if (i == state.LastTip || !Allowed(t, state) || t.Feature != TipFeature.None) continue;
+                    if (early && !t.Basic) continue;
+                    pool.Add(i);
+                }
+            }
+            return pool[rng.Range(0, pool.Count)];
+        }
+
+        static bool Allowed(NewsletterTip t, in TipState s) => s.FullGame || !t.FullOnly;
+    }
+}

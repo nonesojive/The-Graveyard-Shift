@@ -32,7 +32,7 @@ namespace GraveyardShift.UI
         static readonly Color PenBlue = new(0.16f, 0.24f, 0.55f);
         static readonly Color Dim = new(0.02f, 0.02f, 0.04f, 0.62f);
 
-        static readonly HashSet<string> RightColumn = new() { "HR Corner", "Employee Of The Night", "The Small Print" };
+        static readonly HashSet<string> RightColumn = new() { "HR Corner", "Employee Of The Night", "Tip Of The Night", "The Small Print" };
 
         UIDocument _doc;
         Action _fileItAway;
@@ -132,6 +132,7 @@ namespace GraveyardShift.UI
                     var col = RightColumn.Contains(section.Heading) ? right : left;
                     if (section.Heading == "Shift Summary") Ledger(col, section);
                     else if (section.Heading == "HR Corner") HrForm(col, section);
+                    else if (section.Heading == "Tip Of The Night") TipBox(col, section);
                     else if (section.Heading == "The Small Print") Section(col, section, 11, true);
                     else Section(col, section, 14, false);
                 }
@@ -296,6 +297,24 @@ namespace GraveyardShift.UI
             line.style.flexGrow = 1; line.style.height = 1; line.style.marginLeft = 6; line.style.marginBottom = 4;
             line.style.backgroundColor = Rule;
             sign.Add(line);
+        }
+
+        /// <summary>"Tip of the Night" (post-playtest pass, 2026-11-21): a ruled note with a pen-blue heading, the tip in italics.</summary>
+        static void TipBox(VisualElement col, NewsletterSection s)
+        {
+            var box = new VisualElement { name = "TipBox", pickingMode = PickingMode.Ignore };
+            box.style.marginTop = 12;
+            Border(box, 1f, PenBlue);
+            box.style.backgroundColor = new Color(PenBlue.r, PenBlue.g, PenBlue.b, 0.06f);
+            box.style.paddingLeft = 8; box.style.paddingRight = 8; box.style.paddingTop = 4; box.style.paddingBottom = 7;
+            col.Add(box);
+            var h = new Label(SmallCaps(s.Heading)) { enableRichText = true, pickingMode = PickingMode.Ignore };
+            h.style.fontSize = 14; h.style.color = PenBlue; h.style.unityFontStyleAndWeight = FontStyle.Bold; h.style.letterSpacing = 1f;
+            h.style.paddingLeft = 0; h.style.marginLeft = 0;
+            box.Add(h);
+            var body = Body(s.Body, 13, Ink);
+            body.style.unityFontStyleAndWeight = FontStyle.Italic;
+            box.Add(body);
         }
 
         static void Tick(VisualElement row, string label, bool ticked)

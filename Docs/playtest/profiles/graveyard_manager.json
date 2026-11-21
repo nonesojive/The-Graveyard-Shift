@@ -1,0 +1,29 @@
+{
+  "id": "graveyard_manager",
+  "name": "The Graveyard Manager",
+  "persona": "Plays to build a machine: rushes every helper, then watches skeletons dig and zombies haul. Cares about the crew more than their own shovel.",
+  "goals": "Build the biggest automated crew and let it run the graveyard.",
+  "surveyFocus": "Are the minions readable and competent? Idle or stuck minions, hauling gaps, pathing. Is automation a reward or a chore? Where does the machine break?",
+  "edition": "full",
+  "untilWin": true,
+  "wallClockCapMinutes": 90,
+  "bot": {
+    "skill": 0.55,
+    "wasteSeconds": 10,
+    "targetPolicy": "mixed",
+    "carryPolicy": "depositWhenFull",
+    "overtimePolicy": "leaveAtTimer",
+    "shopPolicy": "helpersFirst",
+    "branchPriority": [
+      "minions",
+      "portal",
+      "graveyard",
+      "night",
+      "districts",
+      "smelter",
+      "tools"
+    ],
+    "exploreRate": 0.4,
+    "seed": 13397
+  }
+}

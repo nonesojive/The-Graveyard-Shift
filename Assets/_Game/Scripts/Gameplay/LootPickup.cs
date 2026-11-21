@@ -11,7 +11,7 @@ namespace GraveyardShift.Gameplay
     /// </summary>
     public sealed class LootPickup : MonoBehaviour
     {
-        enum PickupState { Flying, Resting, Carried, Pooled, Buried, Offered }
+        enum PickupState { Flying, Resting, Carried, Pooled, Buried, Offered, Kept }
 
         const float FlightTime = 0.45f;
         const float ArcHeight = 1.4f;
@@ -19,12 +19,24 @@ namespace GraveyardShift.Gameplay
         static readonly List<LootPickup> s_loose = new();
         static readonly List<LootPickup> s_flying = new();
         static readonly List<LootPickup> s_buried = new();
+        static readonly List<LootPickup> s_kept = new();
         static readonly Stack<LootPickup> s_pool = new();
         static Transform s_poolRoot;
 
         public static IReadOnlyList<LootPickup> Loose => s_loose;
         /// <summary>Loot in the air (popped from a grave, tossed, or an ingot leaving the smelter).</summary>
         public static int FlyingCount => s_flying.Count;
+        /// <summary>The loot in the air (read only).</summary>
+        public static IReadOnlyList<LootPickup> Flying => s_flying;
+        /// <summary>
+        /// Loot the Night Watchman's Ledger kept at clock-off (overtime redesign, 2026-11-21): hidden through the Day, out
+        /// of <see cref="Loose"/> and the pool, until <see cref="RestoreKept"/> puts it back where it lay next night.
+        /// </summary>
+        public static IReadOnlyList<LootPickup> Kept => s_kept;
+        /// <summary>Kept by the Ledger and waiting for the next night.</summary>
+        public bool IsKept => _state == PickupState.Kept;
+        /// <summary>Where it lands (or landed): the end of its flight.</summary>
+        public Vector3 LandingPoint => _to;
 
         public LootItem Item { get; private set; }
         public object ClaimedBy { get; set; }
@@ -101,12 +113,14 @@ namespace GraveyardShift.Gameplay
                 s_loose.Remove(p);
                 s_flying.Remove(p);
                 s_buried.Remove(p);
+                s_kept.Remove(p);
                 return;
             }
             if (p._state == PickupState.Pooled) return;
             s_loose.Remove(p);
             s_flying.Remove(p);
             s_buried.Remove(p);
+            s_kept.Remove(p);
             p._state = PickupState.Pooled;
             p.ClaimedBy = null;
             p.SetCue(LootCue.Level.Off); // a reused pickup starts without it
@@ -120,12 +134,102 @@ namespace GraveyardShift.Gameplay
             s_pool.Push(p);
         }
 
-        /// <summary>Clears every pickup in the world: resting on the ground and still flying out of a grave.</summary>
+        /// <summary>
+        /// Clears every pickup in the world: resting on the ground and still flying out of a grave. Loot the Ledger
+        /// kept (<see cref="Kept"/>) is not in the world while it waits, so it stays.
+        /// </summary>
         public static void ReleaseAllLoose()
         {
             for (int i = s_loose.Count - 1; i >= 0; i--) Release(s_loose[i]);
             for (int i = s_flying.Count - 1; i >= 0; i--) Release(s_flying[i]);
             for (int i = s_buried.Count - 1; i >= 0; i--) Release(s_buried[i]);
+        }
+
+
+        /// <summary>
+        /// Clock-off with the Night Watchman's Ledger: this resting loose loot stays where it lies for the next night.
+        /// It leaves <see cref="Loose"/> (nobody fetches it, the HUD and the glints skip it, the dawn clear-up passes it
+        /// by) and is hidden through the Day; it never goes back to the pool. False if it isn't resting loose loot.
+        /// </summary>
+        public bool Keep()
+        {
+            if (_state != PickupState.Resting) return false;
+            s_loose.Remove(this);
+            _state = PickupState.Kept;
+            ClaimedBy = null;
+            SetCue(LootCue.Level.Off);
+            if (_trail != null) { _trail.emitting = false; _trail.Clear(); }
+            _keptStill = _still; // lying still (no bob) comes back the same
+            s_kept.Add(this);
+            gameObject.SetActive(false);
+            return true;
+        }
+
+        bool _keptStill;
+
+        /// <summary>
+        /// Night falls: kept loot is back where it lay, resting and loose again. <paramref name="moveIfBlocked"/> says
+        /// where one has to go instead (a new grave or node covers its spot; see LootLanding.Resettle), or returns the
+        /// spot unchanged. Returns how many came back (one destroyed with a scene is just forgotten).
+        /// </summary>
+        /// <summary>
+        /// Staged nightfall (Task 4): moves a kept item to where it will come back, while it is still hidden (the same
+        /// move <see cref="RestoreKept"/> makes: flat, keeping its height). Call <see cref="FinishRestoreKept"/> after the last.
+        /// </summary>
+        public static void MoveKept(LootPickup p, Vector3 to)
+        {
+            if (p == null) return;
+            var at = p.transform.position;
+            if ((to - at).sqrMagnitude > 1e-6f) p.transform.position = new Vector3(to.x, at.y, to.z);
+            p._to = p.transform.position;
+        }
+
+        /// <summary>Staged nightfall: every kept item back, resting and loose, where <see cref="MoveKept"/> put it.</summary>
+        public static int FinishRestoreKept()
+        {
+            int n = 0;
+            for (int i = 0; i < s_kept.Count; i++)
+            {
+                var p = s_kept[i];
+                if (p == null) continue;
+                p.gameObject.SetActive(true);
+                p._state = PickupState.Resting;
+                p._still = p._keptStill;
+                s_loose.Add(p);
+                n++;
+            }
+            for (int i = 0; i < s_kept.Count; i++) if (s_kept[i] != null) s_kept[i].RefreshCue();
+            s_kept.Clear();
+            return n;
+        }
+
+        public static int RestoreKept(System.Func<LootPickup, Vector3> moveIfBlocked = null)
+        {
+            int n = 0;
+            for (int i = 0; i < s_kept.Count; i++)
+            {
+                var p = s_kept[i];
+                if (p == null) continue;
+                p.gameObject.SetActive(true);
+                p._state = PickupState.Resting;
+                p._still = p._keptStill;
+                s_loose.Add(p);
+                n++;
+            }
+            // Moved once all are back, so each one keeps clear of the others too.
+            if (moveIfBlocked != null)
+                for (int i = 0; i < s_kept.Count; i++)
+                {
+                    var p = s_kept[i];
+                    if (p == null) continue;
+                    var to = moveIfBlocked(p);
+                    var at = p.transform.position;
+                    if ((to - at).sqrMagnitude > 1e-6f) p.transform.position = new Vector3(to.x, at.y, to.z);
+                    p._to = p.transform.position;
+                }
+            for (int i = 0; i < s_kept.Count; i++) if (s_kept[i] != null) s_kept[i].RefreshCue();
+            s_kept.Clear();
+            return n;
         }
 
         /// <summary>
@@ -139,7 +243,7 @@ namespace GraveyardShift.Gameplay
             transform.SetParent(null, true);
             transform.localScale = Vector3.one;
             _from = start;
-            _to = to;
+            _to = LootLanding.Nudge(to, this); // keep clear of other loot (post-playtest fix, 2026-11-21)
             _t = 0f;
             _arc = arc;
             _flightTime = Mathf.Max(0.05f, time);
@@ -189,7 +293,8 @@ namespace GraveyardShift.Gameplay
             _flightTime = FlightTime;
             if (_trail != null) { _trail.emitting = false; _trail.Clear(); }
             _from = from;
-            _to = to;
+            // A real landing (not buried in place) keeps clear of other loot (post-playtest fix, 2026-11-21).
+            _to = from == to ? to : LootLanding.Nudge(to, this);
             _t = 0f;
             _bobPhase = (from.x + to.z) * 3.7f;
             _still = false;
@@ -345,6 +450,7 @@ namespace GraveyardShift.Gameplay
             s_loose.Clear();
             s_flying.Clear();
             s_buried.Clear();
+            s_kept.Clear();
             s_pool.Clear();
             s_poolRoot = null;
             s_trailMaterial = null;

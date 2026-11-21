@@ -23,6 +23,8 @@ namespace GraveyardShift.UI
         [SerializeField] UpgradeTreeView tree;
         [Tooltip("The Daily Grind as a sheet of paper (UI Toolkit). Without one the old IMGUI report is drawn.")]
         [SerializeField] ReportPaper paper;
+        [Tooltip("The overtime prompt, top-centre (UI Toolkit). Without one the IMGUI overtime lines are drawn.")]
+        [SerializeField] OvertimePrompt prompt;
 
         bool _paused;
         bool _paperShown;
@@ -89,6 +91,19 @@ namespace GraveyardShift.UI
                     _paperShown = false;
                 }
             }
+            // The overtime prompt (2026-11-21): from the timer's end until the player clocks off (the night ends at the
+            // stair foot, so it is gone in the workshop); the haul line rides under it.
+            if (prompt != null)
+            {
+                bool overtime = phase == NightPhase.Overtime;
+                bool show = overtime && !_paused; // not over the Esc settings panel (fix round 1)
+                prompt.Show(show, show ? OvertimeLine() : null);
+            }
+            // The night HUD draws with GUI.* only; GUILayout (settings, the fallback shop and report) is never on screen
+            // then. Without GUILayout, IMGUI skips its Layout event and the layout groups it builds every frame: with
+            // it on, the HUD made ~3 KB of garbage a frame in the Windows bench (Task 4, the 60 fps floor), ~1.9 KB with it
+            // off; the rest is IMGUI's own (the bench's HUD-off window allocates nothing).
+            useGUILayout = _paused || (phase != NightPhase.Running && phase != NightPhase.Overtime && phase != NightPhase.Generate);
             InputGate.Blocked = _paused || _shopOpen || (night != null && night.ReportOpen);
             // Browsers (and the editor's Game view after losing focus) only grant pointer lock on a click,
             // so re-request it on any mouse button.
@@ -167,6 +182,7 @@ namespace GraveyardShift.UI
                     if (_shopOpen) { if (tree == null) DrawShop(s, w, h); }
                     else DrawDay(s, w, h);
                     break;
+                case NightPhase.Generate: // nightfall, spread over a few frames (the clock waits): the night HUD already
                 case NightPhase.Running:
                 case NightPhase.Overtime: DrawRunning(s, w, h); break;
                 case NightPhase.Report: DrawReport(s, w, h); break;
@@ -189,16 +205,87 @@ namespace GraveyardShift.UI
             GUI.Label(new Rect(16, h - 30, 600, 24), "WASD move · Shift sprint · Space jump · E trade · Esc settings", _label);
         }
 
+        /// <summary>How long the "too full" line stays up after E was refused, once the crosshair is off the loot.</summary>
+        const float RefusedLineSeconds = 1.5f;
+
+        /// <summary>
+        /// The hint under the crosshair for loot (null = none): "Old Key — E pick up", or with no room for it
+        /// "Old Key — Too full — set your stack on the portal base" (post-playtest fix, 2026-11-21: E refuses, it no
+        /// longer tosses your top item). After a refused E the line stays a moment even when the crosshair moves off.
+        /// </summary>
+        string _lootHint;
+        object _lootHintDef;
+        bool _lootHintRefuse;
+
+        public string LootHint()
+        {
+            if (verbs == null) return null;
+            var item = verbs.LookedAtLoot;
+            if (item != null)
+            {
+                bool refuse = verbs.WouldRefuse(item);
+                var def = item.Item.Def;
+                if (_lootHint == null || !ReferenceEquals(def, _lootHintDef) || refuse != _lootHintRefuse)
+                {
+                    _lootHintDef = def;
+                    _lootHintRefuse = refuse;
+                    string name = def != null ? def.displayName : "loot";
+                    _lootHint = name + (refuse ? "  — " + PlayerVerbs.TooFullLine : "  — E pick up");
+                }
+                return _lootHint;
+            }
+            return Time.time - verbs.LastRefusedAt < RefusedLineSeconds ? PlayerVerbs.TooFullLine : null;
+        }
+
+        // The 60 fps floor (Task 4): OnGUI runs twice a frame, so every HUD line is rebuilt only when what it shows
+        // changes; in steady play the night HUD builds no strings. Keys are the values each line is made of.
+        string _titleLine, _purseLine, _carryLine, _slotsLine, _targetLine, _smelterLine;
+        long _titleKey = long.MinValue, _carryKey = long.MinValue, _slotsKey = long.MinValue;
+        double _purseP = double.NaN, _purseM = double.NaN, _purseW = double.NaN;
+        object _targetRef;
+        int _targetKey = int.MinValue, _smelterKey = int.MinValue;
+
+        string TitleLine(GameSession s, bool overtime)
+        {
+            int secs = overtime ? -1 : (int)System.Math.Ceiling(Mathf.Max(0f, s.Clock.Remaining));
+            long key = ((long)s.Clock.NightIndex << 32) | (uint)secs;
+            if (_titleLine == null || key != _titleKey)
+            {
+                _titleKey = key;
+                _titleLine = overtime ? $"Night {s.Clock.NightIndex}   OVERTIME" : $"Night {s.Clock.NightIndex}   {NumberFormat.Clock(s.Clock.Remaining)}";
+            }
+            return _titleLine;
+        }
+
+        string PurseLine(GameSession s)
+        {
+            double p = s.Wallet.Get(Resource.Power), m = s.Wallet.Get(Resource.Metal), wd = s.Wallet.Get(Resource.Wood);
+            if (_purseLine == null || p != _purseP || m != _purseM || wd != _purseW)
+            {
+                _purseP = p; _purseM = m; _purseW = wd;
+                _purseLine = Purse(s);
+            }
+            return _purseLine;
+        }
+
+        string CarryLine()
+        {
+            long key = ((long)playerCarry.UsedSlots << 32) | ((long)playerCarry.Capacity << 1) | (playerCarry.IsFull ? 1L : 0L);
+            if (_carryLine == null || key != _carryKey)
+            {
+                _carryKey = key;
+                _carryLine = $"Carrying  {playerCarry.UsedSlots} / {playerCarry.Capacity}" + (playerCarry.IsFull ? "   FULL — set it on the portal base!" : "");
+            }
+            return _carryLine;
+        }
+
         void DrawRunning(GameSession s, float w, float h)
         {
             bool overtime = s.Clock.Phase == NightPhase.Overtime;
-            GUI.Label(new Rect(16, 12, 500, 40), overtime
-                ? $"Night {s.Clock.NightIndex}   OVERTIME"
-                : $"Night {s.Clock.NightIndex}   {NumberFormat.Clock(s.Clock.Remaining)}", _big);
-            GUI.Label(new Rect(16, 50, 600, 30), Purse(s), _label);
+            GUI.Label(new Rect(16, 12, 500, 40), TitleLine(s, overtime), _big);
+            GUI.Label(new Rect(16, 50, 600, 30), PurseLine(s), _label);
             if (playerCarry != null)
-                GUI.Label(new Rect(16, 76, 500, 30), $"Carrying  {playerCarry.UsedSlots} / {playerCarry.Capacity}" +
-                                                     (playerCarry.IsFull ? "   FULL — set it on the portal base!" : ""), _label);
+                GUI.Label(new Rect(16, 76, 500, 30), CarryLine(), _label);
 
             // Crosshair
             GUI.Label(new Rect(w * 0.5f - 6, h * 0.5f - 14, 20, 30), "+", _big);
@@ -209,19 +296,25 @@ namespace GraveyardShift.UI
                 var bar = new Rect(w * 0.5f - 100, h * 0.5f + 24, 200, 14);
                 GUI.Box(bar, GUIContent.none);
                 GUI.Box(new Rect(bar.x, bar.y, bar.width * target.Progress, bar.height), GUIContent.none, _box);
-                string verb = target.Kind == WorkKind.Grave ? "dig" : "break it";
                 var proper = ToolRules.ToolFor(target.Kind);
-                string hint = verbs.WrongTool
-                    ? "needs bare hands (1)" + (verbs.Has(proper) ? $" or your {SlotName(s, proper)}" : "")
-                    : $"hold LMB to {verb}";
-                GUI.Label(new Rect(bar.x - 60, bar.y + 16, 420, 24), $"{target.Label}  — {hint}", _label);
+                bool wrong = verbs.WrongTool, has = verbs.Has(proper);
+                int key = (wrong ? 1 : 0) | (has ? 2 : 0) | ((int)proper << 2) | (s.Stats.GetInt(ToolTierStat(proper)) << 8);
+                if (_targetLine == null || !ReferenceEquals(_targetRef, target) || key != _targetKey)
+                {
+                    _targetRef = target;
+                    _targetKey = key;
+                    string verb = target.Kind == WorkKind.Grave ? "dig" : "break it";
+                    string hint = wrong
+                        ? "needs bare hands (1)" + (has ? $" or your {SlotName(s, proper)}" : "")
+                        : $"hold LMB to {verb}";
+                    _targetLine = $"{target.Label}  — {hint}";
+                }
+                GUI.Label(new Rect(bar.x - 60, bar.y + 16, 420, 24), _targetLine, _label);
             }
-            else if (verbs != null && verbs.LookedAtLoot != null)
+            else
             {
-                var item = verbs.LookedAtLoot;
-                string name = item.Item.Def != null ? item.Item.Def.displayName : "loot";
-                string fit = playerCarry != null && !playerCarry.CanFit(item) ? "  — no room (E tosses your top one)" : "  — E pick up";
-                GUI.Label(new Rect(w * 0.5f - 160, h * 0.5f + 24, 420, 24), name + fit, _label);
+                var line = LootHint();
+                if (line != null) GUI.Label(new Rect(w * 0.5f - 160, h * 0.5f + 24, 420, 24), line, _label);
             }
             if (verbs != null && verbs.IsPulling)
                 GUI.Label(new Rect(w * 0.5f - 90, h * 0.5f - 50, 220, 24), "<color=#7CFF9A>Necromancer's Grasp</color>", _label);
@@ -234,13 +327,22 @@ namespace GraveyardShift.UI
                 var d = playerCarry.transform.position - smelter.HearthCentre;
                 d.y = 0f;
                 if (d.sqrMagnitude <= SmelterHudRange * SmelterHudRange)
-                    GUI.Label(new Rect(w * 0.5f - 230, h * 0.5f + 70, 460, 24), smelter.Status(), _label);
+                {
+                    // Status() reads the hearth, the phase and Banked Coals: rebuilt when any of them moves.
+                    var c = smelter.Core;
+                    int key = smelter.Built ? 1 + (c.Ore << 1) + (c.Fuel << 8) + (c.Smelting << 16) + ((int)s.Clock.Phase << 22) + ((c.OreRoom == 0 ? 1 : 0) << 26)
+                                              + ((s.Stats.GetInt(Core.Stats.StatId.SmelterKeep) >= 1 ? 1 : 0) << 27) : 0;
+                    if (_smelterLine == null || key != _smelterKey) { _smelterKey = key; _smelterLine = smelter.Status(); }
+                    GUI.Label(new Rect(w * 0.5f - 230, h * 0.5f + 70, 460, 24), _smelterLine, _label);
+                }
             }
 
-            if (overtime)
+            // The built scene draws the overtime prompt and its haul line in UI Toolkit (OvertimePrompt); this is the
+            // fallback for a scene without one.
+            if (overtime && prompt == null)
             {
-                GUI.Label(new Rect(16, 102, 520, 50), "The graves have closed. Haul what's left to the portal,\nthen head back down the crypt stairs to clock off.", _label);
-                GUI.Label(new Rect(16, 150, 520, 26), OvertimeLine(), _label);
+                GUI.Label(new Rect(w * 0.5f - 260, 14, 520, 30), $"<b>{OvertimePrompt.Text}</b>", _label);
+                GUI.Label(new Rect(w * 0.5f - 260, 44, 520, 26), OvertimeLine(), _label);
             }
 
             if (_paused) return;
@@ -379,16 +481,35 @@ namespace GraveyardShift.UI
         void DrawSlots(GameSession s, float w, float h)
         {
             if (verbs == null) return;
-            var sb = new System.Text.StringBuilder();
+            long key = (long)verbs.Equipped;
             for (int i = 0; i < 4; i++)
             {
                 var tool = (Equip)i;
-                if (!verbs.Has(tool)) continue;
-                string name = SlotName(s, tool);
-                sb.Append(verbs.Equipped == tool ? $"<b>[{i + 1}] {name}</b>    " : $"<color=#9a9a9a>[{i + 1}] {name}</color>    ");
+                if (verbs.Has(tool)) key |= (1L + s.Stats.GetInt(ToolTierStat(tool))) << (4 + i * 8);
             }
-            GUI.Label(new Rect(w * 0.5f - 220, h - 64, 440, 26), sb.ToString(), _label);
+            if (_slotsLine == null || key != _slotsKey)
+            {
+                _slotsKey = key;
+                var sb = new System.Text.StringBuilder();
+                for (int i = 0; i < 4; i++)
+                {
+                    var tool = (Equip)i;
+                    if (!verbs.Has(tool)) continue;
+                    string name = SlotName(s, tool);
+                    sb.Append(verbs.Equipped == tool ? $"<b>[{i + 1}] {name}</b>    " : $"<color=#9a9a9a>[{i + 1}] {name}</color>    ");
+                }
+                _slotsLine = sb.ToString();
+            }
+            GUI.Label(new Rect(w * 0.5f - 220, h - 64, 440, 26), _slotsLine, _label);
         }
+
+        /// <summary>The tier stat a slot's name is read from (Hands has none: ToolTier stands in, harmlessly).</summary>
+        static Core.Stats.StatId ToolTierStat(Equip tool) => tool switch
+        {
+            Equip.Axe => Core.Stats.StatId.AxeTier,
+            Equip.Pick => Core.Stats.StatId.PickTier,
+            _ => Core.Stats.StatId.ToolTier,
+        };
 
         static string SlotName(GameSession s, Equip tool) => tool switch
         {

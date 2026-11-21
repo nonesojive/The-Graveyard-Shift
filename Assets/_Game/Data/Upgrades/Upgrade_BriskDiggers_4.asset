@@ -24,7 +24,7 @@ MonoBehaviour:
   prerequisites:
   - upgrade: {fileID: 11400000, guid: f4e8ec65e5042eb4c973399cfc82088e, type: 2}
     minLevel: 1
-  treePosition: {x: -685, y: -1040}
+  treePosition: {x: -805, y: -1040}
   modifiersPerLevel:
   - stat: 44
     op: 1

@@ -59,10 +59,15 @@ namespace GraveyardShift.Gameplay.Progression
         {
             var sw = Stopwatch.StartNew();
             night.BeginNight();
-            r.BeginNightMs = sw.ElapsedMilliseconds;
-            for (int i = 0; i < 120; i++) yield return null;
+            yield return night.UntilNightReady(); // nightfall is spread over frames (Task 4)
+            r.BeginNightMs = sw.ElapsedMilliseconds; // to the night being ready, over several frames
+            // Frames and game time both: the stress test steps 1/30 s a frame (120 frames = 4 s), a player runs at
+            // hundreds of fps, where 120 frames ended before the summon wave (graves aren't diggable until it is done).
+            float t0 = Time.time;
+            for (int i = 0; i < 120 || Time.time - t0 < 4f; i++) yield return null;
             BreakHalf(r);
-            for (int i = 0; i < 60; i++) yield return null;
+            t0 = Time.time;
+            for (int i = 0; i < 60 || Time.time - t0 < 2f; i++) yield return null;
         }
 
         /// <summary>Every other grave dug out, every other breakable broken.</summary>

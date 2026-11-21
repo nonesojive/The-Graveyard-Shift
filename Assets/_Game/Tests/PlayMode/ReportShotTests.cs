@@ -34,6 +34,8 @@ namespace GraveyardShift.Tests
             var cam = player.GetComponentInChildren<Camera>();
 
             night.BeginNight();
+
+            yield return night.UntilNightReady(); // nightfall is spread over frames (Task 4)
             yield return null;
             night.EndNight();
             var mailman = Object.FindFirstObjectByType<Mailman>();
@@ -66,6 +68,48 @@ namespace GraveyardShift.Tests
                 File.WriteAllBytes(Path.Combine(dir, $"report_long_{size.x}x{size.y}.png"), shot.Composite(cam).EncodeToPNG());
             }
             Debug.Log($"[ClockOffTests] report shots in {dir}");
+        }
+
+        /// <summary>
+        /// Review shots for the Tip of the Night (post-playtest pass, 2026-11-21; writes Review/tips/): a later night's real
+        /// paper (no HR Corner, so the tip is on screen) with a fresh-Grasp tip at 1920x1080 and 1280x720, and the long issue
+        /// (longest tip) at both. Run with -testFilter ReportShotTests.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureTipShots()
+        {
+            yield return ClockOffTests.LoadScene();
+            string dir = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Review", "tips");
+            Directory.CreateDirectory(dir);
+            var paper = Object.FindFirstObjectByType<ReportPaper>();
+            var cam = Object.FindFirstObjectByType<FirstPersonMotor>().GetComponentInChildren<Camera>();
+            var ctx = new NewsletterContext
+            {
+                Report = new Gameplay.NightReport(5, new Core.Economy.ResourceSet(42, 3, 2), 6, 9, 0),
+                Minions = 2, MinionsLastNight = 2, Holding = new Core.Economy.ResourceSet(57, 4, 6),
+                TipSeed = 12345, Tips = new TipState { FullGame = true, Fresh = TipFeature.Grasp | TipFeature.Smelter, LastTip = -1 },
+            };
+            NewsletterIssue issue = null;
+            for (ulong seed = 1; seed < 200; seed++)
+            {
+                ctx.TipSeed = seed;
+                issue = NewsletterWriter.Write(ctx, new Core.Rng.RunRng(seed).ForNight(5).Events);
+                if (!issue.Sections.Exists(x => x.Heading == "HR Corner")) break;
+            }
+            foreach (var size in new[] { new Vector2Int(1920, 1080), new Vector2Int(1280, 720) })
+            {
+                using var shot = new ClockOffTests.PaperShot(paper, size.x, size.y);
+                yield return shot.Show(issue, null);
+                ClockOffTests.CheckFits(paper, size);
+                File.WriteAllBytes(Path.Combine(dir, $"tip_night5_{size.x}x{size.y}.png"), shot.Composite(cam).EncodeToPNG());
+            }
+            foreach (var size in new[] { new Vector2Int(1920, 1080), new Vector2Int(1280, 720) })
+            {
+                using var shot = new ClockOffTests.PaperShot(paper, size.x, size.y);
+                yield return shot.Show(ClockOffTests.LongIssue(out var extras), extras);
+                File.WriteAllBytes(Path.Combine(dir, $"tip_longest_{size.x}x{size.y}.png"), shot.Composite(cam).EncodeToPNG());
+            }
+            Debug.Log($"[ReportShotTests] tip shots in {dir}");
         }
 
         /// <summary>

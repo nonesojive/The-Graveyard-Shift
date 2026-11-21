@@ -1,0 +1,30 @@
+{
+  "id": "bug_hunter",
+  "name": "The Bug Hunter",
+  "persona": "Breaks things on purpose: odd orders, tossing loot everywhere, walking into fences and the kerb, swinging at air, carrying loot onto the stairs, shopping at random.",
+  "goals": "Crash it, softlock it, get stuck, find wrong behaviour.",
+  "surveyFocus": "Crashes, softlocks, stuck spots, loot that vanishes or duplicates, wrong prices, anything that behaves unlike the docs. Separate bot navigation failures from real game blocks.",
+  "edition": "demo",
+  "nights": 9,
+  "wallClockCapMinutes": 35,
+  "gameMinutesTarget": "15-25",
+  "bot": {
+    "skill": 0.4,
+    "wasteSeconds": 8,
+    "targetPolicy": "mixed",
+    "carryPolicy": "greedy",
+    "overtimePolicy": "stayToCap",
+    "shopPolicy": "random",
+    "branchPriority": [
+      "smelter",
+      "districts",
+      "tools",
+      "graveyard",
+      "night",
+      "portal",
+      "minions"
+    ],
+    "exploreRate": 0.8,
+    "seed": 9953
+  }
+}

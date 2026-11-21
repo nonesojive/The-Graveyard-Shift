@@ -44,6 +44,8 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(NightPhase.Day, s.Clock.Phase);
 
             night.BeginNight();
+
+            yield return night.UntilNightReady(); // nightfall is spread over frames (Task 4)
             yield return null;
             night.EndNight();
             Assert.AreEqual(NightPhase.Report, s.Clock.Phase);
@@ -132,6 +134,8 @@ namespace GraveyardShift.Tests
             Assert.IsNotNull(paper, "the scene has the paper report");
 
             night.BeginNight();
+
+            yield return night.UntilNightReady(); // nightfall is spread over frames (Task 4)
             yield return null;
             night.EndNight();
             var mailman = Object.FindFirstObjectByType<Mailman>();
@@ -198,6 +202,8 @@ namespace GraveyardShift.Tests
             Assert.IsNotNull(carry, "the player's stack");
 
             night.BeginNight();
+
+            yield return night.UntilNightReady(); // nightfall is spread over frames (Task 4)
             yield return null;
             s.Clock.Tick(s.Clock.Remaining + 1f);
             yield return null;
@@ -234,6 +240,86 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase, "the line changes no rule");
         }
 
+        /// <summary>
+        /// Post-playtest fix (2026-11-21): "Dropped on the stairs" is the player's own stack only (it used to add every
+        /// minion's head), and "Left in the yard at dawn" counts loose loot off the base plus minion loads that never
+        /// land, valued with LootValue. Loot on the base is paid, so it is in neither; the wallet reconciles.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Report_SplitsDroppedOnTheStairsFromLeftInTheYard()
+        {
+            var reset = typeof(LootPickup).GetMethod("ResetStatics", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            Assert.IsNotNull(reset, "LootPickup.ResetStatics was renamed or removed");
+            reset.Invoke(null, null);
+            yield return LoadScene();
+            var s = GameSession.Current;
+            var night = Object.FindFirstObjectByType<NightController>();
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var carry = player.GetComponentInChildren<CarryStack>();
+            Assert.AreSame(carry, night.PlayerStack, "the report counts the player's own stack");
+
+#if UNITY_EDITOR
+            var bones = UnityEditor.AssetDatabase.LoadAssetAtPath<Data.LootDef>("Assets/_Game/Data/Loot/Loot_Bones.asset");
+            var branch = UnityEditor.AssetDatabase.LoadAssetAtPath<Data.LootDef>("Assets/_Game/Data/Loot/Loot_DeadBranch.asset");
+#else
+            Data.LootDef bones = null, branch = null;
+            Assert.Ignore("needs the editor's AssetDatabase");
+#endif
+            Assert.IsNotNull(bones);
+            Assert.IsNotNull(branch);
+            night.BeginNight();
+            yield return night.UntilNightReady(); // nightfall is spread over frames (Task 4)
+            yield return null;
+            LootPickup.ReleaseAllLoose();
+            var lawn = GameObject.Find("StairTop").transform.position + new Vector3(-5f, 0f, 3f);
+            LootPickup Lie(Data.LootDef def, Vector3 at)
+            {
+                var p = LootPickup.SpawnBuried(new Gameplay.Progression.LootItem(def), at, Quaternion.identity);
+                p.Unbury();
+                return p;
+            }
+
+            // The player carries two bones down; a stand-in minion carries a bone and a branch; two lie on the lawn;
+            // one is on the portal's base (paid, so in neither count).
+            Assert.IsTrue(carry.TryAdd(Lie(bones, player.transform.position)));
+            Assert.IsTrue(carry.TryAdd(Lie(bones, player.transform.position)));
+            var minion = new GameObject("StandInMinion").AddComponent<CarryStack>();
+            minion.SetFixedCapacity(4);
+            minion.AutoCollect = false;
+            minion.transform.position = lawn + new Vector3(0f, 0f, 6f);
+            Assert.IsTrue(minion.TryAdd(Lie(bones, minion.transform.position)));
+            Assert.IsTrue(minion.TryAdd(Lie(branch, minion.transform.position)));
+            Lie(bones, lawn);
+            Lie(branch, lawn + Vector3.right);
+            Lie(bones, Portal.Active.BaseCentre);
+            // A branch still in the air when the player clocks off never lands (fix round 1): left in the yard too.
+            var flying = LootPickup.Spawn(new Gameplay.Progression.LootItem(branch), lawn + new Vector3(4f, 1.5f, 0f), lawn + new Vector3(5f, 0f, 0f));
+            Assert.AreEqual(1, LootPickup.FlyingCount, "the branch is in the air");
+
+            var before = s.Wallet.Current;
+            var stats = s.Stats;
+            var expected = Gameplay.Progression.LootValue.Evaluate(new Gameplay.Progression.LootItem(bones), stats);
+            var branchValue = Gameplay.Progression.LootValue.Evaluate(new Gameplay.Progression.LootItem(branch), stats);
+            var leftValue = expected + expected + branchValue + branchValue + branchValue;
+
+            night.EndNight();
+            var r = night.LastReport;
+            Assert.AreEqual(2, r.ItemsLost, "dropped on the stairs: the player's two bones, not the minion's load");
+            Assert.AreEqual(5, r.ItemsLeft, "left in the yard: two on the lawn, the minion's two and the branch in the air");
+            Assert.IsFalse(flying.gameObject.activeSelf, "the branch in the air was cleared (pooled)");
+            Assert.AreEqual(leftValue.power, r.LeftValue.power, 1e-6);
+            Assert.AreEqual(leftValue.metal, r.LeftValue.metal, 1e-6);
+            Assert.AreEqual(leftValue.wood, r.LeftValue.wood, 1e-6);
+            Assert.AreEqual(before.power + expected.power, s.Wallet.Current.power, 1e-6, "the bone on the base was paid");
+            Assert.AreEqual(0, LootPickup.Loose.Count, "and the yard is cleared");
+            var summary = night.LastIssue.Sections.Find(x => x.Heading == "Shift Summary").Body;
+            StringAssert.Contains("Dropped on the stairs: 2", summary);
+            StringAssert.Contains("Left in the yard at dawn: 5\n", summary);
+            StringAssert.Contains("Worth about: ", summary);
+            Assert.IsTrue(night.LastIssue.Sections.Exists(x => x.Heading == "Tip Of The Night"), "the real paper carries a tip");
+            Object.Destroy(minion.gameObject);
+        }
+
         internal static readonly Vector2Int[] Sizes ={ new(1280, 720), new(1920, 1080), new(2560, 1440) };
 
         internal static void CheckFits(ReportPaper paper, Vector2Int size)
@@ -259,6 +345,16 @@ namespace GraveyardShift.Tests
                                title.MeasureTextSize(title.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x * 0.5f;
             Assert.Greater(sb.xMin, titleRight, $"{size}: the stamp ({sb.xMin:F0}) covers the end of the title ({titleRight:F0})");
 
+            // The Tip of the Night's box (when the issue has one) sits wholly inside the scrolling body, sideways.
+            var tipBox = paper.Sheet.Q("TipBox");
+            if (tipBox != null)
+            {
+                var tb = tipBox.worldBound;
+                var view = scroll.contentViewport.worldBound;
+                Assert.Greater(tb.height, 20f, $"{size}: the tip box is laid out");
+                Assert.IsTrue(tb.xMin >= view.xMin - 1f && tb.xMax <= view.xMax + 1f, $"{size}: the tip box {tb} is inside the page body {view}");
+            }
+
             // Every label on the page and on the stamp (the stamp hangs off the sheet's parent).
             paper.Sheet.parent.Query<Label>().ForEach(l =>
             {
@@ -283,7 +379,8 @@ namespace GraveyardShift.Tests
         {
             var ctx = new NewsletterContext
             {
-                Report = new NightReport(3, new ResourceSet(42, 3, 2), 6, 9, 0),
+                // Both loss lines in the ledger, the value with all three resources (post-playtest fix, 2026-11-21).
+                Report = new NightReport(3, new ResourceSet(42, 3, 2), 6, 9, 4, 12, new ResourceSet(1250, 35, 18)),
                 Minions = 1, MinionsLastNight = 1, Holding = new ResourceSet(57, 4, 6),
             };
             NewsletterIssue issue = null;
@@ -292,6 +389,10 @@ namespace GraveyardShift.Tests
                 issue = NewsletterWriter.Write(ctx, new RunRng(seed).ForNight(3).Events);
                 if (issue.Sections.Exists(x => x.Heading == "HR Corner")) break;
             }
+            // The longest tip too (post-playtest pass, 2026-11-21): the fit test covers it at every size.
+            int tip = issue.Sections.FindIndex(x => x.Heading == "Tip Of The Night");
+            Assert.GreaterOrEqual(tip, 0, "every paper carries a tip");
+            issue.Sections[tip] = new NewsletterSection("Tip Of The Night", NewsletterTips.Longest.Text);
             extras = new List<NewsletterSection>
             {
                 new("End Of The Demo", "You've bought everything the Necromancer sells in the browser. The full graveyard (all thirteen " +

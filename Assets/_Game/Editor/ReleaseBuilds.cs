@@ -212,6 +212,41 @@ namespace GraveyardShift.EditorTools
         public static void BuildWindowsFull() =>
             Build(BuildTarget.StandaloneWindows64, "Builds/Windows_Full/TheGraveyardShift.exe", BuildTargetGroup.Standalone);
 
+        /// <summary>
+        /// The Windows bench (Task 4, spec Part D: the 60 fps floor in the late full game on this PC): the full game
+        /// exactly (PC quality, not a Development build) plus GS_BENCH, which compiles in Gameplay/Dev/WindowsBench. It
+        /// runs by itself: the late game through LateGameSetup, the stress test's three views and an overtime transition,
+        /// then writes bench_windows.txt next to the exe and quits (-nobench plays it like the full game). Frame Timing
+        /// Stats are switched on for this build only (FrameTimingManager's CPU and GPU times); the define and the setting
+        /// are put back afterwards, so the shipping build has neither. Batch:
+        /// -executeMethod GraveyardShift.EditorTools.ReleaseBuilds.BuildWindowsBench -quit. Output Builds/Windows_Bench.
+        /// Run: Builds/Windows_Bench/TheGraveyardShift.exe (about a minute; it closes itself).
+        /// </summary>
+        [MenuItem("Graveyard Shift/Release/Build Windows Bench", priority = 213)]
+        public static void BuildWindowsBench()
+        {
+            var target = UnityEditor.Build.NamedBuildTarget.Standalone;
+            string before = PlayerSettings.GetScriptingDefineSymbols(target);
+            bool timingBefore = PlayerSettings.enableFrameTimingStats;
+            bool ok = false;
+            try
+            {
+                var defines = before.Split(';').Select(d => d.Trim()).Where(d => d.Length > 0).ToList();
+                if (!defines.Contains(BenchDefine)) defines.Add(BenchDefine);
+                PlayerSettings.SetScriptingDefineSymbols(target, string.Join(";", defines));
+                PlayerSettings.enableFrameTimingStats = true;
+                ok = BuildOnly(BuildTarget.StandaloneWindows64, "Builds/Windows_Bench/TheGraveyardShift.exe", BuildTargetGroup.Standalone);
+            }
+            finally
+            {
+                PlayerSettings.SetScriptingDefineSymbols(target, before);
+                PlayerSettings.enableFrameTimingStats = timingBefore;
+                AssetDatabase.SaveAssets();
+                Debug.Log($"[Release] scripting defines for Standalone restored: \"{before}\", frame timing stats {timingBefore}");
+            }
+            if (Application.isBatchMode && !ok) EditorApplication.Exit(1);
+        }
+
         static void Build(BuildTarget target, string path, BuildTargetGroup group)
         {
             if (!BuildOnly(target, path, group) && Application.isBatchMode) EditorApplication.Exit(1);

@@ -1,0 +1,29 @@
+{
+  "id": "incremental_veteran",
+  "name": "The Incremental Veteran",
+  "persona": "Has finished Cookie Clicker, Universal Paperclips and a dozen idle games. Judges the number curve, how often something new opens, and when automation takes over. Wants the one-more-upgrade itch and is bored by flat stretches.",
+  "goals": "Reach the end and judge the curve; note every flat stretch.",
+  "surveyFocus": "Is the growth curve satisfying? When did it start running itself, and was that good? Is the ending a payoff? Would they want a prestige or a second run?",
+  "edition": "full",
+  "untilWin": true,
+  "wallClockCapMinutes": 90,
+  "bot": {
+    "skill": 0.75,
+    "wasteSeconds": 3,
+    "targetPolicy": "valuable",
+    "carryPolicy": "depositWhenFull",
+    "overtimePolicy": "haulThenLeave",
+    "shopPolicy": "cheapest",
+    "branchPriority": [
+      "minions",
+      "portal",
+      "night",
+      "tools",
+      "graveyard",
+      "districts",
+      "smelter"
+    ],
+    "exploreRate": 0.25,
+    "seed": 12286
+  }
+}

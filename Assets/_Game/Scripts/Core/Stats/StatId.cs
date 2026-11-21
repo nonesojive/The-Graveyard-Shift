@@ -70,5 +70,9 @@ namespace GraveyardShift.Core.Stats
         SmeltSpeed = 60,       // multiplier on smelting speed (base 1; each Bellows adds 35%)
         SmelterCrucibles = 61, // smelts at once (base 1)
         SmelterStoker = 62,    // 1 = a carrier feeds the smelter
+
+        // Overtime (post-playtest redesign, 2026-11-21).
+        MinionOvertime = 63,   // seconds minions keep working after the night timer ends (base 10; Overtime Pay adds)
+        LootPersists = 64,     // 1 = Night Watchman's Ledger: loose loot resting in the yard at clock-off stays for the next night
     }
 }

@@ -1,0 +1,21 @@
+{
+  "id": "_smoke",
+  "name": "Smoke test",
+  "persona": "Not a persona: the bot's own check. A steady player who digs the nearest graves, hauls when full, buys the cheapest node and walks down when the timer runs out.",
+  "goals": "Two demo nights through the real stairs, mailman and report: dig at least 2 graves on night 1, deposit loot, buy something.",
+  "surveyFocus": "None (no survey).",
+  "edition": "demo",
+  "nights": 2,
+  "wallClockCapMinutes": 20,
+  "bot": {
+    "skill": 0.8,
+    "wasteSeconds": 0,
+    "targetPolicy": "nearest",
+    "carryPolicy": "depositWhenFull",
+    "overtimePolicy": "leaveAtTimer",
+    "shopPolicy": "cheapest",
+    "branchPriority": [],
+    "exploreRate": 0.0,
+    "seed": 1
+  }
+}

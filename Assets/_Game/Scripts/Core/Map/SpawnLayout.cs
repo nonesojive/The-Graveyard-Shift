@@ -82,8 +82,14 @@ namespace GraveyardShift.Core.Map
         /// radius + other radius from every placed node, inside its area by its own radius where the area allows,
         /// and not <paramref name="blocked"/> (x, z, radius). Nodes that never land are skipped.
         /// </summary>
+        /// <param name="spareDarts">
+        /// Extra darts thrown after misses (post-playtest fix, 2026-11-21): a node whose kind finds no room no longer
+        /// costs a slot while darts remain, so a crowded area fills close to what it holds on every seed instead of
+        /// anywhere from half to all of it. 0 = the old behaviour (one dart per node).
+        /// </param>
         public static List<SpawnPoint> Scatter(IReadOnlyList<AreaXZ> areas, int count, IReadOnlyList<float> weights,
-            IReadOnlyList<float> radii, RngStream rng, Func<float, float, float, bool> blocked = null, int attempts = 30)
+            IReadOnlyList<float> radii, RngStream rng, Func<float, float, float, bool> blocked = null, int attempts = 30,
+            int spareDarts = 0)
         {
             var result = new List<SpawnPoint>();
             if (areas == null || areas.Count == 0 || count <= 0 || weights == null || radii == null || rng == null) return result;
@@ -93,7 +99,8 @@ namespace GraveyardShift.Core.Map
             if (kinds.Count == 0) return result;
             float RadiusOf(int kind) => Math.Max(0f, radii[kind]);
 
-            for (int n = 0; n < count; n++)
+            int darts = count + Math.Max(0, spareDarts);
+            for (int n = 0; n < darts && result.Count < count; n++)
             {
                 int pick = WeightedPicker.PickIndex(kinds, k => weights[k], rng);
                 if (pick < 0) break; // nothing has weight

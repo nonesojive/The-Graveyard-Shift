@@ -1,0 +1,29 @@
+{
+  "id": "completionist",
+  "name": "The Completionist",
+  "persona": "Wants to see every grave type, every district, every helper and every node. Hates missing content; checks every corner and opens everything that can be opened.",
+  "goals": "Own every node and see every grave type, district, minion kind and the smelter. Nothing left hidden.",
+  "surveyFocus": "Did they see everything? What was hidden, a '?' on the tree for too long, or unreachable? Is there content that never showed up?",
+  "edition": "full",
+  "untilWin": true,
+  "wallClockCapMinutes": 90,
+  "bot": {
+    "skill": 0.7,
+    "wasteSeconds": 6,
+    "targetPolicy": "mixed",
+    "carryPolicy": "depositWhenFull",
+    "overtimePolicy": "haulThenLeave",
+    "shopPolicy": "branchPriority",
+    "branchPriority": [
+      "districts",
+      "graveyard",
+      "minions",
+      "tools",
+      "smelter",
+      "portal",
+      "night"
+    ],
+    "exploreRate": 0.6,
+    "seed": 4408
+  }
+}

@@ -1,0 +1,55 @@
+Persona sim: The Visual Critic (visual_critic), browser demo, seeds 1-10
+Policies: shop cheapest (order districts > graveyard > night > minions > portal > tools > smelter), clock-off leaveAtTimer, skill 0.45, waste 12 s/min
+Length: 8 nights, cut at 25 min (gameMinutesTarget 15-25); minutes on SimPacing's clock (timer + overtime + 45 s a day)
+Maps cleanly onto the sim (shop, clock-off and edition as the bot plays them).
+Notes (time only):
+  - skill 0.45 and wasteSeconds 12 are folded into the sim's worker efficiency (70% at skill 0.8, no waste); aim, slips, misses and pauses are not modelled
+  - exploreRate 0.8: wandering is not modelled (it only costs time)
+
+Medians
+  demo end (every demo node owned): not reached (0/10)
+  minutes played: 13.9; nodes owned at the end: 10; lifetime Power: 53
+  busiest day after night 3: 2 nodes (max 3); longest dry stretch: 1 nights (max 1)
+
+Per seed
+  seed  1:   8 nights,   13.9 min, owned  10 of 28, lifetime Power        49  win -  all owned -  busiest day 3  longest dry 1
+  seed  2:   8 nights,   13.9 min, owned  10 of 28, lifetime Power        53  win -  all owned -  busiest day 2  longest dry 1
+  seed  3:   8 nights,   14.2 min, owned  11 of 28, lifetime Power        55  win -  all owned -  busiest day 2  longest dry 1
+  seed  4:   8 nights,   14.0 min, owned   9 of 28, lifetime Power        46  win -  all owned -  busiest day 3  longest dry 1
+  seed  5:   8 nights,   13.9 min, owned  10 of 28, lifetime Power        53  win -  all owned -  busiest day 2  longest dry 1
+  seed  6:   8 nights,   13.9 min, owned   9 of 28, lifetime Power        53  win -  all owned -  busiest day 2  longest dry 1
+  seed  7:   8 nights,   14.1 min, owned  11 of 28, lifetime Power        50  win -  all owned -  busiest day 2  longest dry 1
+  seed  8:   8 nights,   13.9 min, owned  11 of 28, lifetime Power        58  win -  all owned -  busiest day 3  longest dry 1
+  seed  9:   8 nights,   13.9 min, owned  10 of 28, lifetime Power        46  win -  all owned -  busiest day 3  longest dry 1
+  seed 10:   8 nights,   14.0 min, owned  11 of 28, lifetime Power        67  win -  all owned -  busiest day 2  longest dry 1
+
+Seed 1, the first ten days (bought the day after each night)
+  night  1 (46s +0s overtime, dug 3, earned +3 Power  +2 Wood): Slow Dawn I (3 Power)
+  night  2 (61s +0s overtime, dug 3, earned +3 Power  +3 Wood): More Plots I (5 Wood)
+  night  3 (61s +0s overtime, dug 3, earned +3 Power  +3 Wood): Skeleton Intern I (5 Power)
+  night  4 (61s +0s overtime, dug 6, earned +5 Power  +3 Wood): nothing
+  night  5 (61s +0s overtime, dug 6, earned +5 Power  +3 Metal  +8 Wood): Garden Spade (2 Metal), Open Deadwood Thicket (8 Wood), Brisk Interns I (10 Power)
+  night  6 (61s +1s overtime, dug 8, earned +8 Power  +4 Wood): Open The Open Quarry (10 Wood)
+  night  7 (61s +1s overtime, dug 7, earned +11 Power  +9 Wood): Keen Interns I (12 Power)
+  night  8 (61s +1s overtime, dug 7, earned +11 Power  +9 Wood): Open Overflow Rows (12 Wood), Skeleton Digger I (14 Power)
+
+Seed 1, the shopper's reasons (first 30 decisions)
+  day 1: stop: nothing affordable
+  day 1: Upgrade_LongerNight: cheapest buyable (3 Power)
+  day 1: stop: nothing affordable
+  day 2: Upgrade_MorePlots: cheapest buyable (5 Wood)
+  day 2: stop: nothing affordable
+  day 3: Upgrade_SkeletonIntern: cheapest buyable (5 Power)
+  day 3: stop: nothing affordable
+  day 4: stop: nothing affordable
+  day 5: Upgrade_DiggingTool: cheapest buyable (2 Metal)
+  day 5: Upgrade_District_DeadwoodThicket: cheapest buyable (8 Wood)
+  day 5: Upgrade_BriskInterns: cheapest buyable (10 Power)
+  day 5: stop: nothing affordable
+  day 6: Upgrade_District_OpenQuarry: cheapest buyable (10 Wood)
+  day 6: stop: nothing affordable
+  day 7: Upgrade_KeenInterns: cheapest buyable (12 Power)
+  day 7: stop: nothing affordable
+  day 8: Upgrade_District_OverflowRows: cheapest buyable (12 Wood)
+  day 8: Upgrade_SkeletonDigger: cheapest buyable (14 Power)
+  day 8: stop: nothing affordable

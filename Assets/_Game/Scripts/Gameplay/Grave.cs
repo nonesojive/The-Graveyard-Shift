@@ -187,6 +187,54 @@ namespace GraveyardShift.Gameplay
         /// in, pops up out of the hole and lands on the ground where the grave was, so the closing pit doesn't swallow
         /// it. Loot still buried under the dirt of a half-dug grave goes with it, as before.
         /// </summary>
+        /// <summary>True if <paramref name="world"/> (flat) is over this grave's pit, grown by <paramref name="margin"/>.</summary>
+        public bool PitContains(Vector3 world, float margin)
+        {
+            var anchor = lootAnchor != null ? lootAnchor : transform;
+            var local = Quaternion.Inverse(transform.rotation) * (world - anchor.position);
+            return Mathf.Abs(local.x) <= pitSize.x * 0.5f + margin && Mathf.Abs(local.z) <= pitSize.y * 0.5f + margin;
+        }
+
+        /// <summary>
+        /// True if <paramref name="world"/> (flat) is on this grave's whole footprint: the pit with its stone rim and
+        /// headstone round it, and the dug-out pile's side (+X). Works while the grave is summoning in (scaled to zero):
+        /// it reads the pit's place from the unscaled offsets. Used to keep the Ledger's kept loot off new graves.
+        /// </summary>
+        public bool FootprintContains(Vector3 world, float margin = 0f)
+        {
+            var centre = transform.position;
+            if (lootAnchor != null)
+                centre = lootAnchor.parent == transform
+                    ? transform.position + transform.rotation * lootAnchor.localPosition
+                    : lootAnchor.position;
+            var local = Quaternion.Inverse(transform.rotation) * (world - centre);
+            float hx = pitSize.x * 0.5f + FootprintRim + margin, hz = pitSize.y * 0.5f + FootprintEnds + margin;
+            float maxX = hx + FootprintPile; // the dug pile lies on the +X side
+            return local.x >= -hx && local.x <= maxX && Mathf.Abs(local.z) <= hz;
+        }
+
+        // Whole footprints (CLAUDE.md Economy, standard sizes): the rim adds up to 0.4 m a side across the pit and
+        // 0.5 m at the ends (the headstone); the dug-out pile adds about 1.15 m on +X.
+        const float FootprintRim = 0.45f, FootprintEnds = 0.55f, FootprintPile = 1.15f;
+        public const float FootprintPileSide = FootprintPile;
+
+        /// <summary>
+        /// <see cref="FootprintContains"/>'s frame, for a caller that tests many points (LootLanding's nightfall batch):
+        /// the footprint's centre, the inverse rotation and the half extents before the margin (pit half + rim, + ends).
+        /// The same values, in the same order, as FootprintContains computes them.
+        /// </summary>
+        public void FootprintFrame(out Vector3 centre, out Quaternion inverse, out float halfX, out float halfZ)
+        {
+            centre = transform.position;
+            if (lootAnchor != null)
+                centre = lootAnchor.parent == transform
+                    ? transform.position + transform.rotation * lootAnchor.localPosition
+                    : lootAnchor.position;
+            inverse = Quaternion.Inverse(transform.rotation);
+            halfX = pitSize.x * 0.5f + FootprintRim;
+            halfZ = pitSize.y * 0.5f + FootprintEnds;
+        }
+
         public int PopLootOut()
         {
             var anchor = lootAnchor != null ? lootAnchor : transform;

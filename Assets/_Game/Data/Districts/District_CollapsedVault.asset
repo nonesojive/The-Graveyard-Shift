@@ -21,7 +21,7 @@ MonoBehaviour:
   prefab: {fileID: 3987322562196356132, guid: 75ba6b0011e68044eab186ec2d40745c, type: 3}
   plotCount: 0
   graveTypes: []
-  nodeCount: 12
+  nodeCount: 8
   nodes:
   - node: {fileID: 11400000, guid: d18d8a443c376e945a821cc9742ac445, type: 2}
     weight: 1

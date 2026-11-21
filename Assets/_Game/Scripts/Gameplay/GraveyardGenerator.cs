@@ -26,7 +26,10 @@ namespace GraveyardShift.Gameplay
         [SerializeField] Transform playerSpawn;
         [Tooltip("Static set dressing (crypt, trees, lanterns). No grave is placed within decorClearance of its colliders.")]
         [SerializeField] Transform decorRoot;
-        [SerializeField, Min(0f)] float decorClearance = 0.9f;
+        [SerializeField, Min(0f)] float decorClearance = DefaultDecorClearance;
+        /// <summary>The scene's decorClearance (DistrictKit.FitNodeCounts plans with it).</summary>
+        public const float DefaultDecorClearance = 0.9f;
+        public float DecorClearance => decorClearance;
         [Tooltip("Green emissive material for the summon / banish magic. No effect if empty.")]
         [SerializeField] Material summonMaterial;
         [Tooltip("Seconds of delay per metre from the portal, so graves arrive and leave in a wave.")]
@@ -45,6 +48,8 @@ namespace GraveyardShift.Gameplay
         readonly List<GraveTypeDef> _eligible = new();
         readonly List<Vector2> _cells = new();
         readonly ResourceNodeSpawner _nodes = new();
+        // Summons waiting for the night's NavMesh bake (see Generate).
+        readonly List<(GameObject go, float delay)> _summons = new();
         readonly List<Bounds> _districtBlockers = new();
         readonly List<Vector3> _districtGraves = new();
         readonly List<GraveTypeEntry> _districtTypes = new();
@@ -61,9 +66,71 @@ namespace GraveyardShift.Gameplay
 
         void Update() => _nodes.Tick(Time.time);
 
+        static readonly Unity.Profiling.ProfilerMarker s_clearMarker = new("GS.Generate.Clear"), s_bakeMarker = new("GS.Generate.Bake"), s_summonMarker = new("GS.Generate.Summons"), s_districtsMarker = new("GS.Generate.Districts");
+
+        /// <summary>The whole night's layout in one call (edit mode, review shots, tools): bakes synchronously.</summary>
         public void Generate(GameConfig config, StatSheet stats, RunRng nightRng)
         {
-            Clear();
+            var steps = GenerateSteps(config, stats, nightRng, staged: false);
+            while (steps.MoveNext()) { }
+        }
+
+        /// <summary>
+        /// Nightfall spread over frames (Task 4, the 60 fps floor: in one frame it cost ~47 ms in the late game). The same
+        /// work in the same order, so the same RNG draws and the same layout: the yard's graves in the first frame, then
+        /// one district a frame; what is spawned waits with its renderers off (its colliders on, so the bake sees it at
+        /// full size, and graves and nodes are not workable: graves disabled, nodes held). Then the NavMesh update starts
+        /// (its sources are collected at once; the build runs on worker threads, `UpdateNavMesh` on the existing data,
+        /// or a synchronous build the first time there is none) and every summon starts in that same frame, as before.
+        /// Ends when the bake is done. <see cref="NightController"/> runs it and only then restores kept loot, spawns
+        /// minions and starts the clock.
+        /// </summary>
+        public System.Collections.IEnumerator GenerateOverFrames(GameConfig config, StatSheet stats, RunRng nightRng) =>
+            GenerateSteps(config, stats, nightRng, staged: true);
+
+        readonly List<Renderer> _hidden = new();
+        readonly HashSet<Renderer> _hiddenSet = new();
+        readonly HashSet<Breakable> _hiddenBreakables = new();
+        readonly List<Breakable> _breakableScratch = new();
+        /// <summary>Staged nightfall: summons started per frame once the bake has its sources.</summary>
+        const int SummonsPerFrame = 40;
+        /// <summary>Staged nightfall: real seconds the async NavMesh update may take before the synchronous fallback.</summary>
+        public const float BakeDeadlineSeconds = 2f;
+        readonly List<Renderer> _rendererScratch = new();
+        readonly List<(Breakable node, float delay)> _nodeHolds = new();
+        int _hideFrom;
+
+        /// <summary>Staged nightfall: what was spawned since the last call stays unseen and unworkable until the summons.</summary>
+        void HideNew()
+        {
+            for (int i = _hideFrom; i < _summons.Count; i++)
+            {
+                var go = _summons[i].go;
+                if (go == null) continue;
+                go.GetComponentsInChildren(false, _rendererScratch);
+                foreach (var r in _rendererScratch)
+                    if (r.enabled) { r.enabled = false; _hidden.Add(r); _hiddenSet.Add(r); }
+                var g = go.GetComponent<Grave>();
+                if (g != null) g.enabled = false; // GraveSummon disables it too while it plays
+                // A grave's cross (its marker Breakable) too (fix round 1, I-1): hidden, it must not be workable or a
+                // HUD target. Nodes are already held (disabled), so only what is enabled now is switched, and back on
+                // when that object's summon starts.
+                go.GetComponentsInChildren(false, _breakableScratch);
+                foreach (var b in _breakableScratch)
+                    if (b.enabled) { b.enabled = false; _hiddenBreakables.Add(b); }
+            }
+            _hideFrom = _summons.Count;
+        }
+
+        System.Collections.IEnumerator GenerateSteps(GameConfig config, StatSheet stats, RunRng nightRng, bool staged)
+        {
+            StopRebake();
+            _hideFrom = 0;
+            _hidden.Clear();
+            _hiddenSet.Clear();
+            _hiddenBreakables.Clear();
+            _nodeHolds.Clear();
+            using (s_clearMarker.Auto()) Clear();
 
             // The starting yard is capped; more plots than that only pay off once districts open.
             int count = Mathf.Clamp(stats.GetInt(StatId.PlotCount), 0, config.startYardPlotCap);
@@ -91,19 +158,99 @@ namespace GraveyardShift.Gameplay
                     _spawned.Add(grave);
                     // In Play mode the Necromancer summons each grave in, in a wave out from the portal.
                     if (Application.isPlaying && summonMaterial != null)
-                        GraveSummon.Appear(grave, summonMaterial, WaveDelay(grave.transform.position));
+                        _summons.Add((grave.gameObject, WaveDelay(grave.transform.position)));
                 }
             }
+
+            if (staged) { HideNew(); yield return null; }
 
             // After the yard, so the yard's layout draws the same numbers from the Map stream as before districts.
             var map = districts != null ? districts : GetComponent<DistrictMap>();
             if (map != null)
-                foreach (var district in map.UnlockedDistricts)
-                    GenerateDistrict(district, config, nightRng, tier);
+            {
+                var open = new List<District>(map.UnlockedDistricts); // fixed for the night, read once
+                foreach (var district in open)
+                {
+                    using (s_districtsMarker.Auto()) GenerateDistrict(district, config, nightRng, tier);
+                    if (staged) { HideNew(); yield return null; }
+                }
+            }
 
             // Districts are children of this object, so the bake (CollectObjects.Children) includes them;
-            // locked ones are inactive and left out.
-            if (navSurface != null) navSurface.BuildNavMesh();
+            // locked ones are inactive and left out. Staged: the sources are collected here, this frame, at full size;
+            // the build itself runs on worker threads.
+            AsyncOperation bake = null;
+            using (s_bakeMarker.Auto())
+                if (navSurface != null)
+                {
+                    if (staged && navSurface.navMeshData != null) bake = navSurface.UpdateNavMesh(navSurface.navMeshData);
+                    else navSurface.BuildNavMesh();
+                }
+            // The summons start after the bake (post-playtest fix, 2026-11-21): a summon scales its object to zero, so
+            // a bake before it never saw the graves or nodes at all, and minions walked through mounds and trunks.
+            // Now each grave's footprint is an obstacle (its mound carries a Not Walkable NavMeshModifier) and the
+            // nodes' trunks and rocks are too. Same frame, so nothing shows at full size (staged: hidden until its summon).
+            if (!staged || bake == null)
+            {
+                using (s_summonMarker.Auto())
+                {
+                    foreach (var r in _hidden) if (r != null) r.enabled = true;
+                    _hidden.Clear();
+                    foreach (var b in _hiddenBreakables) if (b != null) b.enabled = true;
+                    _hiddenBreakables.Clear();
+                    foreach (var (go, delay) in _summons)
+                        if (go != null) GraveSummon.Appear(go, summonMaterial, delay);
+                    // Nodes stay unworkable until their summon is over (0.6 s after its delay), counted from now.
+                    foreach (var (node, delay) in _nodeHolds) _nodes.HoldUntil(node, Time.time + delay + 0.7f);
+                }
+            }
+            else
+            {
+                // Staged: the bake has its sources, so the summons can start over the next frames, SummonsPerFrame at a
+                // time, each object shown as its summon takes it (scale zero at once). The wave keeps its shape: each
+                // delay is shortened by the time its chunk waited, so every summon still starts WaveDelay after the bake.
+                float t0 = Time.time;
+                for (int from = 0; from < _summons.Count; from += SummonsPerFrame)
+                {
+                    yield return null;
+                    using (s_summonMarker.Auto())
+                    {
+                        float waited = Time.time - t0;
+                        for (int i = from; i < Mathf.Min(from + SummonsPerFrame, _summons.Count); i++)
+                        {
+                            var (go, delay) = _summons[i];
+                            if (go == null) continue;
+                            go.GetComponentsInChildren(true, _rendererScratch);
+                            foreach (var r in _rendererScratch) if (_hiddenSet.Contains(r)) r.enabled = true;
+                            go.GetComponentsInChildren(true, _breakableScratch);
+                            foreach (var b in _breakableScratch) if (_hiddenBreakables.Remove(b)) b.enabled = true;
+                            GraveSummon.Appear(go, summonMaterial, Mathf.Max(0f, delay - waited));
+                        }
+                    }
+                }
+                foreach (var (node, delay) in _nodeHolds) _nodes.HoldUntil(node, t0 + delay + 0.7f);
+                _hidden.Clear();
+                _hiddenSet.Clear();
+            }
+            _summons.Clear();
+            _nodeHolds.Clear();
+            _hideFrom = 0;
+            if (bake != null)
+            {
+                // Fix round 1 (I-4): a deadline in real time. An update that never finishes would hold the night in
+                // Generate for ever; past it, say so and build synchronously (one long frame, but the night goes on).
+                float deadline = Time.realtimeSinceStartup + BakeDeadlineSeconds;
+                while (!bake.isDone)
+                {
+                    if (Time.realtimeSinceStartup > deadline)
+                    {
+                        Debug.LogError($"[GraveyardGenerator] the night's NavMesh update took over {BakeDeadlineSeconds} s; building it synchronously instead", this);
+                        using (s_bakeMarker.Auto()) navSurface.BuildNavMesh();
+                        break;
+                    }
+                    yield return null;
+                }
+            }
         }
 
         /// <summary>One unlocked district's graves (def.plotCount in its grave areas) and nodes (def.nodeCount).</summary>
@@ -138,7 +285,7 @@ namespace GraveyardShift.Gameplay
                     _spawned.Add(grave);
                     _districtGraves.Add(pos);
                     if (Application.isPlaying && summonMaterial != null)
-                        GraveSummon.Appear(grave, summonMaterial, WaveDelay(pos));
+                        _summons.Add((grave.gameObject, WaveDelay(pos)));
                 }
             }
 
@@ -147,14 +294,17 @@ namespace GraveyardShift.Gameplay
             {
                 if (!Application.isPlaying || summonMaterial == null) continue;
                 float d = WaveDelay(node.transform.position);
-                GraveSummon.Appear(node.gameObject, summonMaterial, d);
-                _nodes.HoldUntil(node, Time.time + d + 0.7f); // the summon lasts 0.6 s after its delay
+                _summons.Add((node.gameObject, d));
+                // Unworkable from now; the release time is set when the summons start (the summon lasts 0.6 s after its delay).
+                _nodes.HoldUntil(node, float.PositiveInfinity);
+                _nodeHolds.Add((node, d));
             }
         }
 
         /// <summary>Removes the graves, the districts' nodes and any loot lying on the ground.</summary>
         public void Clear()
         {
+            StopRebake();
             DestroyGraves();
             _nodes.DestroyAll();
             LootPickup.ReleaseAllLoose();
@@ -190,13 +340,27 @@ namespace GraveyardShift.Gameplay
             if (Application.isPlaying && summonMaterial != null) last = Mathf.Max(last, _nodes.BanishAll(summonMaterial, WaveDelay));
             else _nodes.DestroyAll();
             if (navSurface == null) return;
-            if (isActiveAndEnabled && last > 0f) StartCoroutine(RebakeAfter(last + 0.7f));
+            if (isActiveAndEnabled && last > 0f) _rebake = StartCoroutine(RebakeAfter(last + 0.7f));
             else navSurface.BuildNavMesh();
+        }
+
+        Coroutine _rebake;
+        /// <summary>Bakes done by the overtime rebake (tests: a nightfall that cancels it must not leave a late one).</summary>
+        public int RebakeCount { get; private set; }
+
+        /// <summary>Cancels a pending overtime rebake (final fix wave, 2026-11-21: a nightfall within its delay would otherwise get a synchronous bake landing mid-stage, over graves still at scale zero). Never leaves the NavMesh stale where it matters: clock-off's Clear is followed by a Day with no agents, and every nightfall bakes its own after laying out the graves.</summary>
+        void StopRebake()
+        {
+            if (_rebake == null) return;
+            StopCoroutine(_rebake);
+            _rebake = null;
         }
 
         System.Collections.IEnumerator RebakeAfter(float seconds)
         {
             yield return new WaitForSeconds(seconds);
+            _rebake = null;
+            RebakeCount++;
             navSurface.BuildNavMesh();
         }
 
@@ -295,23 +459,8 @@ namespace GraveyardShift.Gameplay
             }
         }
 
-        /// <summary>
-        /// A district's dressing colliders as world-space boxes on the ground, grown by decorClearance. Kept in
-        /// world space (y flattened) so a district's own transform doesn't matter.
-        /// </summary>
-        void CollectBounds(Transform root, List<Bounds> into)
-        {
-            into.Clear();
-            if (root == null) return;
-            Physics.SyncTransforms(); // collider bounds are stale until the physics scene catches up
-            foreach (var col in root.GetComponentsInChildren<Collider>())
-            {
-                if (!col.enabled) continue;
-                var b = col.bounds;
-                into.Add(new Bounds(new Vector3(b.center.x, 0f, b.center.z),
-                    new Vector3(b.size.x + decorClearance * 2f, 1f, b.size.z + decorClearance * 2f)));
-            }
-        }
+        /// <summary>A district's dressing colliders as world-space boxes on the ground, grown by decorClearance.</summary>
+        void CollectBounds(Transform root, List<Bounds> into) => ResourceNodeSpawner.DressingBlockers(root, decorClearance, into);
 
         static bool InsideAny(List<Bounds> boxes, Vector3 world)
         {

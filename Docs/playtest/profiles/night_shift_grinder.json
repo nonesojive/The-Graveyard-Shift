@@ -1,0 +1,29 @@
+{
+  "id": "night_shift_grinder",
+  "name": "The Night-Shift Grinder",
+  "persona": "Loves the hands-on loop: the dig strokes, the wobbly stack, the walk to the portal, punching crosses. Hates when the game plays itself. Buys tools and speed for the hands and delays helpers. Plays the demo, then a few full-game nights (run as a full-edition run of fixed length).",
+  "goals": "Get as good at the hand work as possible and keep doing it; avoid automation.",
+  "surveyFocus": "Does the hand work feel good and stay good? Is the timed night tense or stressful? Does automation take away the fun part?",
+  "edition": "full",
+  "nights": 14,
+  "wallClockCapMinutes": 60,
+  "bot": {
+    "skill": 0.9,
+    "wasteSeconds": 3,
+    "targetPolicy": "nearest",
+    "carryPolicy": "greedy",
+    "overtimePolicy": "haulThenLeave",
+    "shopPolicy": "handsFirst",
+    "branchPriority": [
+      "tools",
+      "night",
+      "portal",
+      "graveyard",
+      "districts",
+      "smelter",
+      "minions"
+    ],
+    "exploreRate": 0.15,
+    "seed": 14508
+  }
+}

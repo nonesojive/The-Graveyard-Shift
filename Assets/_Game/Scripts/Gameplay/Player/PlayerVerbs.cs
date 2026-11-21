@@ -130,7 +130,7 @@ namespace GraveyardShift.Gameplay.Player
         public bool Swing(float dt, bool held)
         {
             var s = S;
-            bool canWork = s != null && s.Clock.IsNight && Target != null && Target.IsWorkable && ToolRules.CanWork(Equipped, Target.Kind);
+            bool canWork = s != null && s.Clock.IsWorkingNight && Target != null && Target.IsWorkable && ToolRules.CanWork(Equipped, Target.Kind);
             if (!_stroke.Active && canWork) _strokeTarget = Target;
             bool holding = held && canWork && ReferenceEquals(Target, _strokeTarget);
             float rate = BaseStrokeRate(Equipped) * (s != null ? SwingFor(Equipped, s.Stats) : 1f);
@@ -151,7 +151,7 @@ namespace GraveyardShift.Gameplay.Player
         public bool Work(float seconds)
         {
             var s = S;
-            if (s == null || !s.Clock.IsNight) return false;
+            if (s == null || !s.Clock.IsWorkingNight) return false;
             var target = Target = FindTarget(out _hitPoint);
             if (target == null || !target.IsWorkable || !ToolRules.CanWork(Equipped, target.Kind)) return false;
             target.ApplyWork(seconds, SpeedFor(Equipped, s.Stats) * SwingFor(Equipped, s.Stats));
@@ -190,23 +190,55 @@ namespace GraveyardShift.Gameplay.Player
         public bool PickUp()
         {
             var s = S;
-            if (s == null || !s.Clock.IsNight || _carry == null) return false;
+            if (s == null || !s.Clock.IsWorkingNight || _carry == null) return false;
             var p = LookedAtLoot = FindLoot();
             return p != null && _carry.TryAdd(p);
         }
 
+        /// <summary>The HUD line when E is aimed at loot that doesn't fit (post-playtest fix, 2026-11-21).</summary>
+        public const string TooFullLine = "Too full — set your stack on the portal base";
+
         /// <summary>
-        /// The one loot button (owner, 2026-11-18): picks up what the crosshair is on if there is something,
-        /// otherwise throws the top of your stack. True if either happened.
+        /// The last <see cref="Interact"/> was refused: aimed at loot that doesn't fit (Time.time of the press, or
+        /// -inf). The HUD keeps the "too full" line up for a moment after it.
+        /// </summary>
+        public float LastRefusedAt { get; private set; } = float.NegativeInfinity;
+
+        /// <summary>
+        /// The one loot button (owner, 2026-11-18), in this order (post-playtest fix, 2026-11-21): loot under the
+        /// crosshair that fits is picked up, wherever it lies (refused ore comes back off a full hearth); loot that
+        /// doesn't fit but already lies on the portal's base or an accepting hearth means "toss onto it", so E tosses;
+        /// any other loot that doesn't fit is refused (it used to toss your top item, so a full stack shed loot every
+        /// time you tried to take more). Aimed at no loot, E tosses the top of your stack. True if anything moved.
         /// </summary>
         public bool Interact()
         {
             var s = S;
-            if (s == null || !s.Clock.IsNight) return false;
+            if (s == null || !s.Clock.IsWorkingNight) return false;
             LookedAtLoot = FindLoot();
-            if (LookedAtLoot != null && _carry != null && _carry.CanFit(LookedAtLoot)) return PickUp();
+            if (LookedAtLoot != null && _carry != null)
+            {
+                // Fits: take it, wherever it lies (refused ore can come back off a full hearth).
+                if (_carry.CanFit(LookedAtLoot)) return PickUp();
+                // Doesn't fit but is already the portal's or the hearth's: E there means "toss onto it".
+                if (!IsClaimedSpot(LookedAtLoot))
+                {
+                    LastRefusedAt = Time.time;
+                    return false;
+                }
+            }
             return Toss();
         }
+
+        /// <summary>Resting on the portal's base or on an accepting hearth: tossing onto it is still a toss.</summary>
+        static bool IsClaimedSpot(LootPickup p)
+        {
+            if (Portal.Active != null && Portal.Active.IsOnBase(p.transform.position)) return true;
+            return Smelting.Smelter.Active != null && Smelting.Smelter.Active.Holds(p);
+        }
+
+        /// <summary>E would refuse this loot (it doesn't fit and isn't already the portal's or the hearth's).</summary>
+        public bool WouldRefuse(LootPickup p) => p != null && _carry != null && !_carry.CanFit(p) && !IsClaimedSpot(p);
 
         /// <summary>Throws the top of your stack a few metres ahead (onto the portal's base, say). True if it threw.</summary>
         public bool Toss()
@@ -229,7 +261,7 @@ namespace GraveyardShift.Gameplay.Player
         {
             var s = S;
             float range = s != null && s.Stats != null ? s.Stats.Get(StatId.PullRange) : 0f;
-            IsPulling = held && range > 0f && s.Clock.IsNight && _carry != null && cam != null;
+            IsPulling = held && range > 0f && s.Clock.IsWorkingNight && _carry != null && cam != null;
             if (!IsPulling)
             {
                 ReleasePulled();

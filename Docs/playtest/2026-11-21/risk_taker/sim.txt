@@ -1,0 +1,72 @@
+Persona sim: The Risk Taker (risk_taker), full game, seeds 1-10
+Policies: shop saveForBig (order tools > portal > night > minions > graveyard > districts > smelter), clock-off stayToCap, skill 0.65, waste 5 s/min
+Length: 40 nights; minutes on SimPacing's clock (timer + overtime + 45 s a day)
+DOES NOT MAP CLEANLY onto the sim (these change outcomes):
+  - targetPolicy valuable: the sim always digs nearest first (and fells trees once it owns an axe)
+  - carryPolicy greedy: the sim always hauls when full
+  - stayToCap: the sim waits for every haul to the cap but its player never walks down holding a stack; the bot does (and loses it)
+Notes (time only):
+  - skill 0.65 and wasteSeconds 5 are folded into the sim's worker efficiency (70% at skill 0.8, no waste); aim, slips, misses and pauses are not modelled
+  - exploreRate 0.2: wandering is not modelled (it only costs time)
+
+Medians
+  win: not reached (0/10)
+  whole tree owned: not reached (0/10)
+  minutes played: 119.3; nodes owned at the end: 146; lifetime Power: 25,635
+  busiest day after night 3: 9 nodes (max 11); longest dry stretch: 1 nights (max 1)
+
+Per seed
+  seed  1:  40 nights,  119.2 min, owned 138 of 179, lifetime Power    20,132  win -  all owned -  busiest day 11  longest dry 1
+  seed  2:  40 nights,  119.2 min, owned 147 of 179, lifetime Power    26,800  win -  all owned -  busiest day 10  longest dry 1
+  seed  3:  40 nights,  118.6 min, owned 149 of 179, lifetime Power    26,923  win -  all owned -  busiest day 10  longest dry 0
+  seed  4:  40 nights,  119.5 min, owned 142 of 179, lifetime Power    22,512  win -  all owned -  busiest day 9  longest dry 1
+  seed  5:  40 nights,  120.7 min, owned 150 of 179, lifetime Power    27,388  win -  all owned -  busiest day 9  longest dry 1
+  seed  6:  40 nights,  119.3 min, owned 144 of 179, lifetime Power    24,469  win -  all owned -  busiest day 9  longest dry 1
+  seed  7:  40 nights,  120.8 min, owned 149 of 179, lifetime Power    27,500  win -  all owned -  busiest day 8  longest dry 1
+  seed  8:  40 nights,  117.6 min, owned 137 of 179, lifetime Power    21,056  win -  all owned -  busiest day 8  longest dry 0
+  seed  9:  40 nights,  117.2 min, owned 137 of 179, lifetime Power    21,299  win -  all owned -  busiest day 9  longest dry 1
+  seed 10:  40 nights,  119.8 min, owned 151 of 179, lifetime Power    30,139  win -  all owned -  busiest day 8  longest dry 1
+
+Seed 1, the first ten days (bought the day after each night)
+  night  1 (46s +0s overtime, dug 3, earned +3 Power  +3 Wood): nothing
+  night  2 (46s +0s overtime, dug 3, earned +3 Power  +3 Wood): Skeleton Intern I (5 Power), More Plots I (5 Wood)
+  night  3 (46s +0s overtime, dug 5, earned +5 Power  +6 Wood): Slow Dawn I (3 Power)
+  night  4 (61s +26s overtime, dug 8, earned +12 Power  +2 Metal  +4 Wood): Garden Spade (2 Metal), Skeleton Digger I (14 Power)
+  night  5 (61s +8s overtime, dug 10, earned +5 Power  +7 Wood): Deeper Records I (14 Wood)
+  night  6 (61s +13s overtime, dug 10, earned +13 Power  +2 Metal  +6 Wood): Zombie Hauler I (16 Power), Open Deadwood Thicket (8 Wood)
+  night  7 (61s +3s overtime, dug 10, earned +30 Power  +6 Metal  +6 Wood): Hatchet (6 Metal), Skeleton Logger I (20 Power)
+  night  8 (61s +50s overtime, dug 10, earned +28 Power  +3 Metal  +30 Wood): Skeleton Miner I (23 Power), Open The Open Quarry (10 Wood), Open Overflow Rows (12 Wood)
+  night  9 (61s +75s overtime, dug 13, earned +20 Power  +7 Metal  +10 Wood): Old Pick (9 Metal), Skeleton Intern II (34 Power)
+  night 10 (61s +74s overtime, dug 13, earned +25 Power  +4 Metal  +15 Wood): Bone Appetit I (26 Power), Deeper Records II (33 Wood)
+
+Seed 1, the shopper's reasons (first 30 decisions)
+  day 1: stop: nothing affordable
+  day 1: stop: saving for Upgrade_DiggingTool (2 Metal, have 0)
+  day 2: Upgrade_SkeletonIntern: best value for its cost in view (score 0.48, 5 Power)
+  day 2: Upgrade_MorePlots: best value for its cost in view (score 0.098, 5 Wood)
+  day 2: stop: nothing affordable
+  day 3: Upgrade_LongerNight: best value for its cost in view (score 0.237, 3 Power)
+  day 3: stop: nothing affordable
+  day 4: Upgrade_DiggingTool: best value for its cost in view (score 0.6, 2 Metal)
+  day 4: Upgrade_SkeletonDigger: best value for its cost in view (score 0.275, 14 Power)
+  day 4: stop: saving for Upgrade_ZombieHauler (16 Power, have 1)
+  day 5: Upgrade_NewGraveTypes: best value for its cost in view (score 0.177, 14 Wood)
+  day 5: stop: nothing affordable
+  day 6: Upgrade_ZombieHauler: best value for its cost in view (score 0.261, 16 Power)
+  day 6: Upgrade_District_DeadwoodThicket: best value for its cost in view (score 0.128, 8 Wood)
+  day 6: stop: nothing affordable
+  day 7: Upgrade_Axe: best value for its cost in view (score 0.366, 6 Metal)
+  day 7: Upgrade_SkeletonLogger: best value for its cost in view (score 0.292, 20 Power)
+  day 7: stop: saving for Upgrade_SkeletonMiner (23 Power, have 13)
+  day 8: Upgrade_SkeletonMiner: best value for its cost in view (score 0.301, 23 Power)
+  day 8: Upgrade_District_OpenQuarry: best value for its cost in view (score 0.152, 10 Wood)
+  day 8: Upgrade_District_OverflowRows: best value for its cost in view (score 0.134, 12 Wood)
+  day 8: stop: saving for Upgrade_Pickaxe (9 Metal, have 5)
+  day 9: Upgrade_Pickaxe: best value for its cost in view (score 0.366, 9 Metal)
+  day 9: Upgrade_SkeletonIntern_2: best value for its cost in view (score 0.23, 34 Power)
+  day 9: stop: saving for Upgrade_DiggingTool_2 (12 Metal, have 3)
+  day 10: Upgrade_BoneAppetit: best value for its cost in view (score 0.207, 26 Power)
+  day 10: Upgrade_NewGraveTypes_2: best value for its cost in view (score 0.137, 33 Wood)
+  day 10: stop: saving for Upgrade_NecroGrasp (13 Power, have 3)
+  day 11: Upgrade_NecroGrasp: best value for its cost in view (score 2.95, 13 Power)
+  day 11: Upgrade_DiggingTool_2: best value for its cost in view (score 0.363, 12 Metal)

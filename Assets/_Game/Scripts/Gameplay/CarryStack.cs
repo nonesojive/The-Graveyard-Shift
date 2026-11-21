@@ -201,11 +201,14 @@ namespace GraveyardShift.Gameplay
             {
                 var p = loose[i];
                 if (p.ClaimedBy != null && !ReferenceEquals(p.ClaimedBy, this)) continue;
-                if (Portal.Active != null && Portal.Active.IsOnBase(p.transform.position)) continue; // delivered
+                // Distance first (Task 4: 23 minions x ~250 loose items a frame; the base and hearth checks cost more
+                // and only matter for loot in reach). Same rule as before: all four must hold.
+                var at = p.transform.position;
+                float dx = at.x - pos.x, dz = at.z - pos.z;
+                if (dx * dx + dz * dz > r2) continue;
+                if (Portal.Active != null && Portal.Active.IsOnBase(at)) continue; // delivered
                 if (Smelting.Smelter.Active != null && Smelting.Smelter.Active.Holds(p)) continue; // the hearth's (eaten or waiting for room)
-                var d = p.transform.position - pos;
-                d.y = 0f;
-                if (d.sqrMagnitude <= r2) TryAdd(p);
+                TryAdd(p);
             }
         }
 

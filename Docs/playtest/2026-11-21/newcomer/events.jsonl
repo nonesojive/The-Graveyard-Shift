@@ -1,0 +1,573 @@
+{"t":0,"night":0,"phase":"Day","type":"runStart","profile":"newcomer","edition":"Demo","timeScale":4,"seed":3317,"skill":0.25,"target":"nearest","carry":"depositWhenFull","overtime":"leaveAtTimer","shop":"cheapest","lookDegPerPixel":[0.25,-0.25],"nodesInEdition":28}
+{"t":0,"night":0,"phase":"Day","type":"shot","file":"shots/n00_t0000_day.png","label":"day"}
+{"t":2.67,"night":0,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"cheapest","randomStop":false}
+{"t":2.67,"night":0,"phase":"Day","type":"shopVisit","bought":0,"owned":0,"wallet":{"power":0,"metal":0,"wood":0},"affordableLeft":0,"visible":5}
+{"t":3.07,"night":0,"phase":"Day","type":"shot","file":"shots/n00_t0003_tree.png","label":"tree"}
+{"t":3.13,"night":0,"phase":"Day","type":"walkUp"}
+{"t":7.27,"night":1,"phase":"Running","type":"nightStart","timer":46,"graves":0,"breakables":17,"minions":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"owned":0,"wallet":{"power":0,"metal":0,"wood":0},"carryCapacity":3,"tools":{"digger":false,"axe":false,"pick":false,"grasp":0}}
+{"t":7.27,"night":1,"phase":"Running","type":"shot","file":"shots/n01_t0007_night_start.png","label":"night_start"}
+{"t":8.07,"night":1,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":8.27,"night":1,"phase":"Running","type":"idle","seconds":3.031}
+{"t":11.93,"night":1,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[0,0,6],"distance":10.563,"value":2.537}
+{"t":14.6,"night":1,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.222}
+{"t":15.2,"night":1,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.444}
+{"t":16.2,"night":1,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.667}
+{"t":16.8,"night":1,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.889}
+{"t":17.4,"night":1,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":1}
+{"t":17.4,"night":1,"phase":"Running","type":"broke","what":"cross","label":"Wooden Cross","byPlayer":true}
+{"t":18.53,"night":1,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Splintered Cross","carrying":1,"slots":1,"capacity":3}
+{"t":18.87,"night":1,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.139}
+{"t":19.47,"night":1,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.278}
+{"t":19.73,"night":1,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":20.4,"night":1,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.417}
+{"t":21,"night":1,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.556}
+{"t":21.33,"night":1,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":21.8,"night":1,"phase":"Running","type":"idle","seconds":4.962}
+{"t":25,"night":1,"phase":"Running","type":"shot","file":"shots/n01_t0025_play.png","label":"play"}
+{"t":27.4,"night":1,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.694}
+{"t":28,"night":1,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.833}
+{"t":28.6,"night":1,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.972}
+{"t":28.8,"night":1,"phase":"Running","type":"idle","seconds":2.567}
+{"t":31.93,"night":1,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":1}
+{"t":31.93,"night":1,"phase":"Running","type":"dug","grave":"Shallow Grave","at":[0,0,6],"byPlayer":true}
+{"t":31.93,"night":1,"phase":"Running","type":"shot","file":"shots/n01_t0031_dug.png","label":"dug"}
+{"t":33,"night":1,"phase":"Running","type":"fumble"}
+{"t":33.8,"night":1,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Bone","carrying":2,"slots":2,"capacity":3}
+{"t":35.13,"night":1,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[6.6,0,10],"distance":7.361,"value":2.537}
+{"t":37.07,"night":1,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.222}
+{"t":37.67,"night":1,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.444}
+{"t":38.13,"night":1,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":7}
+{"t":38.27,"night":1,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.667}
+{"t":38.87,"night":1,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.889}
+{"t":39.47,"night":1,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":1}
+{"t":39.47,"night":1,"phase":"Running","type":"broke","what":"cross","label":"Wooden Cross","byPlayer":true}
+{"t":40.67,"night":1,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Splintered Cross","carrying":3,"slots":3,"capacity":3}
+{"t":41,"night":1,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.139}
+{"t":41.6,"night":1,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.278}
+{"t":42.2,"night":1,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.417}
+{"t":42.47,"night":1,"phase":"Running","type":"idle","seconds":4.399}
+{"t":47.33,"night":1,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":47.8,"night":1,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":48.67,"night":1,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.556}
+{"t":49.27,"night":1,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.694}
+{"t":49.87,"night":1,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.833}
+{"t":50,"night":1,"phase":"Running","type":"shot","file":"shots/n01_t0050_play.png","label":"play"}
+{"t":50.47,"night":1,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.972}
+{"t":51.07,"night":1,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":1}
+{"t":51.07,"night":1,"phase":"Running","type":"dug","grave":"Shallow Grave","at":[6.6,0,10],"byPlayer":true}
+{"t":52.07,"night":1,"phase":"Running","type":"idle","seconds":3.449}
+{"t":53.33,"night":1,"phase":"Overtime","type":"overtime","lying":1,"onTheWay":3,"carrying":3}
+{"t":55.53,"night":1,"phase":"Overtime","type":"depositTrip","reason":"stack full","policy":"depositWhenFull","carrying":3,"slots":3,"distance":9.027}
+{"t":57.33,"night":1,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Splintered Cross","carrying":2,"at":"portal"}
+{"t":57.67,"night":1,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Bone","carrying":1,"at":"portal"}
+{"t":58,"night":1,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Splintered Cross","carrying":0,"at":"portal"}
+{"t":59.13,"night":1,"phase":"Overtime","type":"shot","file":"shots/n01_t0059_first_deposit.png","label":"first_deposit"}
+{"t":59.13,"night":1,"phase":"Overtime","type":"clockOff","reason":"timer's up, hands empty","policy":"leaveAtTimer","carrying":0,"lying":1,"onTheWay":0,"overtimeSeconds":5.8,"landedLast15s":0,"runningPace":0}
+{"t":60.33,"night":1,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":60.67,"night":1,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":1,"metal":0,"wood":0}}
+{"t":61,"night":1,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":65.87,"night":1,"phase":"Report","type":"nightEnd","partial":false,"dug":2,"crosses":2,"trees":0,"ore":0,"pickedUp":3,"playerDeposited":3,"reportGraves":2,"reportDeposited":3,"reportLost":0,"earned":{"power":1,"metal":0,"wood":2},"overtimeSeconds":12.533,"lostOnStairs":0}
+{"t":66.73,"night":1,"phase":"Report","type":"shot","file":"shots/n01_t0066_mailman.png","label":"mailman"}
+{"t":68.47,"night":1,"phase":"Report","type":"takeReport","ok":true,"issue":6}
+{"t":71.47,"night":1,"phase":"Report","type":"shot","file":"shots/n01_t0071_paper.png","label":"paper"}
+{"t":71.47,"night":1,"phase":"Day","type":"closeReport","phase":"Day"}
+{"t":74.33,"night":1,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"cheapest","randomStop":false}
+{"t":74.33,"night":1,"phase":"Day","type":"shopVisit","bought":0,"owned":0,"wallet":{"power":1,"metal":0,"wood":2},"affordableLeft":0,"visible":5}
+{"t":74.73,"night":1,"phase":"Day","type":"shot","file":"shots/n01_t0074_tree.png","label":"tree"}
+{"t":74.8,"night":1,"phase":"Day","type":"idle","seconds":5.432}
+{"t":80.27,"night":1,"phase":"Day","type":"walkUp"}
+{"t":83.93,"night":2,"phase":"Running","type":"nightStart","timer":46,"graves":0,"breakables":17,"minions":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"owned":0,"wallet":{"power":1,"metal":0,"wood":2},"carryCapacity":3,"tools":{"digger":false,"axe":false,"pick":false,"grasp":0}}
+{"t":83.93,"night":2,"phase":"Running","type":"shot","file":"shots/n02_t0083_night_start.png","label":"night_start"}
+{"t":84.13,"night":2,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":84.93,"night":2,"phase":"Running","type":"idle","seconds":4.899}
+{"t":90.8,"night":2,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[0,0,6],"distance":10.668,"value":2.537}
+{"t":93,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":93.87,"night":2,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.222}
+{"t":94.47,"night":2,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.444}
+{"t":95.07,"night":2,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.667}
+{"t":95.67,"night":2,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.889}
+{"t":96.27,"night":2,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":1}
+{"t":96.27,"night":2,"phase":"Running","type":"broke","what":"cross","label":"Wooden Cross","byPlayer":true}
+{"t":97.4,"night":2,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Splintered Cross","carrying":1,"slots":1,"capacity":3}
+{"t":97.6,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":98.33,"night":2,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.139}
+{"t":98.53,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":98.93,"night":2,"phase":"Running","type":"shot","file":"shots/n02_t0098_play.png","label":"play"}
+{"t":99.33,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":100.2,"night":2,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.278}
+{"t":100.8,"night":2,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.417}
+{"t":101.4,"night":2,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.556}
+{"t":102,"night":2,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.694}
+{"t":102.6,"night":2,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.833}
+{"t":103.2,"night":2,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.972}
+{"t":103.8,"night":2,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":1}
+{"t":103.8,"night":2,"phase":"Running","type":"dug","grave":"Shallow Grave","at":[0,0,6],"byPlayer":true}
+{"t":103.8,"night":2,"phase":"Running","type":"shot","file":"shots/n02_t0103_dug.png","label":"dug"}
+{"t":104.87,"night":2,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Bone","carrying":2,"slots":2,"capacity":3}
+{"t":104.87,"night":2,"phase":"Running","type":"idle","seconds":2.792}
+{"t":108.33,"night":2,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[6.6,0,10],"distance":7.59,"value":2.537}
+{"t":109.93,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":110.73,"night":2,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.222}
+{"t":111.33,"night":2,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.444}
+{"t":111.93,"night":2,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.667}
+{"t":112.53,"night":2,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.889}
+{"t":113.13,"night":2,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":1}
+{"t":113.13,"night":2,"phase":"Running","type":"broke","what":"cross","label":"Wooden Cross","byPlayer":true}
+{"t":114.13,"night":2,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":1,"graves":7}
+{"t":114.33,"night":2,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Splintered Cross","carrying":3,"slots":3,"capacity":3}
+{"t":114.67,"night":2,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.139}
+{"t":114.87,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":115.47,"night":2,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.278}
+{"t":116.07,"night":2,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.417}
+{"t":116.67,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":117.2,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":117.8,"night":2,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.556}
+{"t":118.4,"night":2,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.694}
+{"t":118.87,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":119.6,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":120.33,"night":2,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.833}
+{"t":120.93,"night":2,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.972}
+{"t":121.33,"night":2,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":122.07,"night":2,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":1}
+{"t":122.07,"night":2,"phase":"Running","type":"dug","grave":"Shallow Grave","at":[6.6,0,10],"byPlayer":true}
+{"t":123.07,"night":2,"phase":"Running","type":"idle","seconds":2.072}
+{"t":123.93,"night":2,"phase":"Running","type":"shot","file":"shots/n02_t0123_play.png","label":"play"}
+{"t":125.2,"night":2,"phase":"Running","type":"depositTrip","reason":"stack full","policy":"depositWhenFull","carrying":3,"slots":3,"distance":9.072}
+{"t":126.87,"night":2,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Splintered Cross","carrying":2,"at":"portal"}
+{"t":127.2,"night":2,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Bone","carrying":1,"at":"portal"}
+{"t":127.53,"night":2,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Splintered Cross","carrying":0,"at":"portal"}
+{"t":128.67,"night":2,"phase":"Running","type":"idle","seconds":4.394}
+{"t":129.87,"night":2,"phase":"Running","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":130,"night":2,"phase":"Overtime","type":"overtime","lying":1,"onTheWay":0,"carrying":0}
+{"t":130.2,"night":2,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":1,"metal":0,"wood":0}}
+{"t":130.53,"night":2,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":134.93,"night":2,"phase":"Overtime","type":"target","kind":"Loot","label":"Bone","at":[6.66,0.05,9.46],"distance":7.413,"value":1}
+{"t":136.6,"night":2,"phase":"Overtime","type":"interact","result":"picked","ok":true,"item":"Bone","carrying":1,"slots":1,"capacity":3}
+{"t":136.6,"night":2,"phase":"Overtime","type":"depositTrip","reason":"overtime: set my stack down before leaving","policy":"depositWhenFull","carrying":1,"slots":1,"distance":8.287}
+{"t":138.33,"night":2,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Bone","carrying":0,"at":"portal"}
+{"t":139.53,"night":2,"phase":"Overtime","type":"clockOff","reason":"timer's up, hands empty","policy":"leaveAtTimer","carrying":0,"lying":0,"onTheWay":0,"overtimeSeconds":9.533,"landedLast15s":3,"runningPace":0.022}
+{"t":141.33,"night":2,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":1,"metal":0,"wood":0}}
+{"t":144.13,"night":2,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":146.2,"night":2,"phase":"Report","type":"nightEnd","partial":false,"dug":2,"crosses":2,"trees":0,"ore":0,"pickedUp":4,"playerDeposited":4,"reportGraves":2,"reportDeposited":4,"reportLost":0,"earned":{"power":2,"metal":0,"wood":2},"overtimeSeconds":16.2,"lostOnStairs":0}
+{"t":147,"night":2,"phase":"Report","type":"shot","file":"shots/n02_t0147_mailman.png","label":"mailman"}
+{"t":148.87,"night":2,"phase":"Report","type":"takeReport","ok":true,"issue":6}
+{"t":151.87,"night":2,"phase":"Report","type":"shot","file":"shots/n02_t0151_paper.png","label":"paper"}
+{"t":151.87,"night":2,"phase":"Day","type":"closeReport","phase":"Day"}
+{"t":156.87,"night":2,"phase":"Day","type":"purchase","id":"Upgrade_LongerNight","name":"Slow Dawn I","cost":3,"resource":"Power","branch":"night","stateBefore":"Affordable","ok":true,"policy":"cheapest","reason":"cheapest buyable (3 Power)","wallet":{"power":0,"metal":0,"wood":4}}
+{"t":156.87,"night":2,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"cheapest","randomStop":false}
+{"t":156.87,"night":2,"phase":"Day","type":"shopVisit","bought":1,"owned":1,"wallet":{"power":0,"metal":0,"wood":4},"affordableLeft":0,"visible":6}
+{"t":157.27,"night":2,"phase":"Day","type":"shot","file":"shots/n02_t0157_tree.png","label":"tree"}
+{"t":157.33,"night":2,"phase":"Day","type":"firstPurchase","nodes":1}
+{"t":157.33,"night":2,"phase":"Day","type":"idle","seconds":3.896}
+{"t":161.27,"night":2,"phase":"Day","type":"walkUp"}
+{"t":165,"night":3,"phase":"Running","type":"nightStart","timer":61,"graves":0,"breakables":17,"minions":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"owned":1,"wallet":{"power":0,"metal":0,"wood":4},"carryCapacity":3,"tools":{"digger":false,"axe":false,"pick":false,"grasp":0}}
+{"t":165,"night":3,"phase":"Running","type":"shot","file":"shots/n03_t0165_night_start.png","label":"night_start"}
+{"t":166,"night":3,"phase":"Running","type":"idle","seconds":4.496}
+{"t":171.07,"night":3,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[0,0,6],"distance":10.558,"value":2.537}
+{"t":173.6,"night":3,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.222}
+{"t":174,"night":3,"phase":"Running","type":"idle","seconds":4.389}
+{"t":174.13,"night":3,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":8}
+{"t":179,"night":3,"phase":"Running","type":"idle","seconds":4.421}
+{"t":180,"night":3,"phase":"Running","type":"shot","file":"shots/n03_t0180_play.png","label":"play"}
+{"t":184.33,"night":3,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.444}
+{"t":184.93,"night":3,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.667}
+{"t":185.53,"night":3,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.889}
+{"t":186.13,"night":3,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":1}
+{"t":186.13,"night":3,"phase":"Running","type":"broke","what":"cross","label":"Wooden Cross","byPlayer":true}
+{"t":187.47,"night":3,"phase":"Running","type":"interact","result":"none","ok":false,"miss":true,"item":"Splintered Cross","carrying":0}
+{"t":187.73,"night":3,"phase":"Running","type":"interact","result":"none","ok":false,"miss":true,"item":"Splintered Cross","carrying":0}
+{"t":187.8,"night":3,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Splintered Cross","carrying":1,"slots":1,"capacity":3}
+{"t":188.13,"night":3,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.139}
+{"t":188.73,"night":3,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.278}
+{"t":189.33,"night":3,"phase":"Running","type":"idle","seconds":3.166}
+{"t":193.07,"night":3,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.417}
+{"t":193.67,"night":3,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.556}
+{"t":194.27,"night":3,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.694}
+{"t":194.87,"night":3,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.833}
+{"t":194.93,"night":3,"phase":"Running","type":"idle","seconds":2.807}
+{"t":198.33,"night":3,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.972}
+{"t":198.93,"night":3,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":1}
+{"t":198.93,"night":3,"phase":"Running","type":"dug","grave":"Shallow Grave","at":[0,0,6],"byPlayer":true}
+{"t":198.93,"night":3,"phase":"Running","type":"shot","file":"shots/n03_t0198_dug.png","label":"dug"}
+{"t":200,"night":3,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Bone","carrying":2,"slots":2,"capacity":3}
+{"t":200,"night":3,"phase":"Running","type":"idle","seconds":4.582}
+{"t":204.13,"night":3,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":7}
+{"t":205.53,"night":3,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[6.6,0,10],"distance":7.596,"value":2.537}
+{"t":207.4,"night":3,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.222}
+{"t":207.87,"night":3,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":208.53,"night":3,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.444}
+{"t":208.87,"night":3,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":209.67,"night":3,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.667}
+{"t":210.27,"night":3,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.889}
+{"t":210.47,"night":3,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":211.2,"night":3,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":1}
+{"t":211.2,"night":3,"phase":"Running","type":"broke","what":"cross","label":"Wooden Cross","byPlayer":true}
+{"t":212.4,"night":3,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Splintered Cross","carrying":3,"slots":3,"capacity":3}
+{"t":212.8,"night":3,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.139}
+{"t":213.4,"night":3,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.278}
+{"t":213.87,"night":3,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":213.93,"night":3,"phase":"Running","type":"shot","file":"shots/n03_t0213_play.png","label":"play"}
+{"t":214.67,"night":3,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.417}
+{"t":215.27,"night":3,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.556}
+{"t":215.87,"night":3,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.694}
+{"t":216.47,"night":3,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.833}
+{"t":217.07,"night":3,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.972}
+{"t":217.67,"night":3,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":1}
+{"t":217.67,"night":3,"phase":"Running","type":"dug","grave":"Shallow Grave","at":[6.6,0,10],"byPlayer":true}
+{"t":218.67,"night":3,"phase":"Running","type":"idle","seconds":3.197}
+{"t":221.87,"night":3,"phase":"Running","type":"depositTrip","reason":"stack full","policy":"depositWhenFull","carrying":3,"slots":3,"distance":8.996}
+{"t":223.73,"night":3,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Splintered Cross","carrying":2,"at":"portal"}
+{"t":224.07,"night":3,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Bone","carrying":1,"at":"portal"}
+{"t":224.4,"night":3,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Splintered Cross","carrying":0,"at":"portal"}
+{"t":225.6,"night":3,"phase":"Running","type":"idle","seconds":3.55}
+{"t":226.07,"night":3,"phase":"Overtime","type":"overtime","lying":1,"onTheWay":0,"carrying":0}
+{"t":226.73,"night":3,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":227.07,"night":3,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":1,"metal":0,"wood":0}}
+{"t":227.4,"night":3,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":230.73,"night":3,"phase":"Overtime","type":"target","kind":"Loot","label":"Bone","at":[6.66,0.05,9.46],"distance":7.453,"value":1}
+{"t":232.4,"night":3,"phase":"Overtime","type":"interact","result":"picked","ok":true,"item":"Bone","carrying":1,"slots":1,"capacity":3}
+{"t":232.4,"night":3,"phase":"Overtime","type":"depositTrip","reason":"overtime: set my stack down before leaving","policy":"depositWhenFull","carrying":1,"slots":1,"distance":8.541}
+{"t":234.13,"night":3,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":0}
+{"t":234.2,"night":3,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Bone","carrying":0,"at":"portal"}
+{"t":235.33,"night":3,"phase":"Overtime","type":"clockOff","reason":"timer's up, hands empty","policy":"leaveAtTimer","carrying":0,"lying":0,"onTheWay":0,"overtimeSeconds":9.267,"landedLast15s":3,"runningPace":0}
+{"t":237.2,"night":3,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":1,"metal":0,"wood":0}}
+{"t":238.93,"night":3,"phase":"Overtime","type":"shot","file":"shots/n03_t0238_play.png","label":"play"}
+{"t":242.07,"night":3,"phase":"Report","type":"nightEnd","partial":false,"dug":2,"crosses":2,"trees":0,"ore":0,"pickedUp":4,"playerDeposited":4,"reportGraves":2,"reportDeposited":4,"reportLost":0,"earned":{"power":2,"metal":0,"wood":2},"overtimeSeconds":16,"lostOnStairs":0}
+{"t":242.87,"night":3,"phase":"Report","type":"shot","file":"shots/n03_t0242_mailman.png","label":"mailman"}
+{"t":244,"night":3,"phase":"Report","type":"takeReport","ok":true,"issue":6}
+{"t":247,"night":3,"phase":"Report","type":"shot","file":"shots/n03_t0247_paper.png","label":"paper"}
+{"t":247,"night":3,"phase":"Day","type":"closeReport","phase":"Day"}
+{"t":252.13,"night":3,"phase":"Day","type":"purchase","id":"Upgrade_MorePlots","name":"More Plots I","cost":5,"resource":"Wood","branch":"graveyard","stateBefore":"Affordable","ok":true,"policy":"cheapest","reason":"cheapest buyable (5 Wood)","wallet":{"power":2,"metal":0,"wood":1}}
+{"t":252.13,"night":3,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"cheapest","randomStop":false}
+{"t":252.13,"night":3,"phase":"Day","type":"shopVisit","bought":1,"owned":2,"wallet":{"power":2,"metal":0,"wood":1},"affordableLeft":0,"visible":13}
+{"t":252.53,"night":3,"phase":"Day","type":"shot","file":"shots/n03_t0252_tree.png","label":"tree"}
+{"t":252.6,"night":3,"phase":"Day","type":"idle","seconds":3.725}
+{"t":256.33,"night":3,"phase":"Day","type":"walkUp"}
+{"t":260.07,"night":4,"phase":"Running","type":"nightStart","timer":61,"graves":0,"breakables":19,"minions":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"owned":2,"wallet":{"power":2,"metal":0,"wood":1},"carryCapacity":3,"tools":{"digger":false,"axe":false,"pick":false,"grasp":0}}
+{"t":260.07,"night":4,"phase":"Running","type":"shot","file":"shots/n04_t0260_night_start.png","label":"night_start"}
+{"t":261.07,"night":4,"phase":"Running","type":"idle","seconds":2.812}
+{"t":264.13,"night":4,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":10}
+{"t":265.87,"night":4,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[0,0,6],"distance":10.642,"value":2.537}
+{"t":268.53,"night":4,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.222}
+{"t":269.13,"night":4,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.444}
+{"t":269.73,"night":4,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.667}
+{"t":270.33,"night":4,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.889}
+{"t":270.93,"night":4,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":1}
+{"t":270.93,"night":4,"phase":"Running","type":"broke","what":"cross","label":"Wooden Cross","byPlayer":true}
+{"t":272.07,"night":4,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Splintered Cross","carrying":1,"slots":1,"capacity":3}
+{"t":272.4,"night":4,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.139}
+{"t":273,"night":4,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.278}
+{"t":273.6,"night":4,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.417}
+{"t":273.93,"night":4,"phase":"Running","type":"idle","seconds":5.731}
+{"t":275.07,"night":4,"phase":"Running","type":"shot","file":"shots/n04_t0275_play.png","label":"play"}
+{"t":280.2,"night":4,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.556}
+{"t":280.4,"night":4,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":281.07,"night":4,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.694}
+{"t":281.67,"night":4,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.833}
+{"t":282.27,"night":4,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.972}
+{"t":282.87,"night":4,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":1}
+{"t":282.87,"night":4,"phase":"Running","type":"dug","grave":"Shallow Grave","at":[0,0,6],"byPlayer":true}
+{"t":282.87,"night":4,"phase":"Running","type":"shot","file":"shots/n04_t0282_dug.png","label":"dug"}
+{"t":283.93,"night":4,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Bone","carrying":2,"slots":2,"capacity":3}
+{"t":283.93,"night":4,"phase":"Running","type":"idle","seconds":4.348}
+{"t":290.2,"night":4,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[6.6,0,6],"distance":6.135,"value":2.537}
+{"t":291.6,"night":4,"phase":"Running","type":"idle","seconds":4.301}
+{"t":294.13,"night":4,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":9}
+{"t":296.33,"night":4,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.222}
+{"t":296.93,"night":4,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.444}
+{"t":297.53,"night":4,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.667}
+{"t":297.6,"night":4,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":298.27,"night":4,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.889}
+{"t":298.87,"night":4,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":1}
+{"t":298.87,"night":4,"phase":"Running","type":"broke","what":"cross","label":"Wooden Cross","byPlayer":true}
+{"t":299.93,"night":4,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Splintered Cross","carrying":3,"slots":3,"capacity":3}
+{"t":300.07,"night":4,"phase":"Running","type":"shot","file":"shots/n04_t0300_play.png","label":"play"}
+{"t":300.33,"night":4,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.139}
+{"t":300.93,"night":4,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.278}
+{"t":301.53,"night":4,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.417}
+{"t":302.13,"night":4,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.556}
+{"t":302.27,"night":4,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":303.13,"night":4,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.694}
+{"t":303.73,"night":4,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.833}
+{"t":304.33,"night":4,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.972}
+{"t":304.93,"night":4,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":1}
+{"t":304.93,"night":4,"phase":"Running","type":"dug","grave":"Shallow Grave","at":[6.6,0,6],"byPlayer":true}
+{"t":306,"night":4,"phase":"Running","type":"idle","seconds":3.899}
+{"t":309.93,"night":4,"phase":"Running","type":"depositTrip","reason":"stack full","policy":"depositWhenFull","carrying":3,"slots":3,"distance":11.795}
+{"t":312.4,"night":4,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Splintered Cross","carrying":2,"at":"portal"}
+{"t":312.73,"night":4,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Bone","carrying":1,"at":"portal"}
+{"t":313.07,"night":4,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Splintered Cross","carrying":0,"at":"portal"}
+{"t":314.2,"night":4,"phase":"Running","type":"idle","seconds":4.454}
+{"t":315.4,"night":4,"phase":"Running","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":315.73,"night":4,"phase":"Running","type":"deposit","by":"player","count":1,"value":{"power":1,"metal":0,"wood":0}}
+{"t":316.07,"night":4,"phase":"Running","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":320.33,"night":4,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[6.6,0,10],"distance":6.996,"value":2.537}
+{"t":321.13,"night":4,"phase":"Overtime","type":"overtime","lying":2,"onTheWay":0,"carrying":0}
+{"t":321.13,"night":4,"phase":"Overtime","type":"clockOff","reason":"timer's up, hands empty","policy":"leaveAtTimer","carrying":0,"lying":2,"onTheWay":0,"overtimeSeconds":0,"landedLast15s":3,"runningPace":0.049}
+{"t":324.13,"night":4,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":2,"graves":0}
+{"t":325.07,"night":4,"phase":"Overtime","type":"shot","file":"shots/n04_t0325_play.png","label":"play"}
+{"t":327.53,"night":4,"phase":"Report","type":"nightEnd","partial":false,"dug":2,"crosses":2,"trees":0,"ore":0,"pickedUp":3,"playerDeposited":3,"reportGraves":2,"reportDeposited":3,"reportLost":0,"earned":{"power":1,"metal":0,"wood":2},"overtimeSeconds":6.4,"lostOnStairs":0}
+{"t":328.33,"night":4,"phase":"Report","type":"shot","file":"shots/n04_t0328_mailman.png","label":"mailman"}
+{"t":330.47,"night":4,"phase":"Report","type":"takeReport","ok":true,"issue":6}
+{"t":333.47,"night":4,"phase":"Report","type":"shot","file":"shots/n04_t0333_paper.png","label":"paper"}
+{"t":333.47,"night":4,"phase":"Day","type":"closeReport","phase":"Day"}
+{"t":336.6,"night":4,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"cheapest","randomStop":false}
+{"t":336.6,"night":4,"phase":"Day","type":"shopVisit","bought":0,"owned":2,"wallet":{"power":3,"metal":0,"wood":3},"affordableLeft":0,"visible":13}
+{"t":337,"night":4,"phase":"Day","type":"shot","file":"shots/n04_t0337_tree.png","label":"tree"}
+{"t":337.07,"night":4,"phase":"Day","type":"idle","seconds":4.699}
+{"t":341.8,"night":4,"phase":"Day","type":"walkUp"}
+{"t":345.53,"night":5,"phase":"Running","type":"nightStart","timer":61,"graves":0,"breakables":19,"minions":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"owned":2,"wallet":{"power":3,"metal":0,"wood":3},"carryCapacity":3,"tools":{"digger":false,"axe":false,"pick":false,"grasp":0}}
+{"t":345.53,"night":5,"phase":"Running","type":"shot","file":"shots/n05_t0345_night_start.png","label":"night_start"}
+{"t":346.53,"night":5,"phase":"Running","type":"idle","seconds":4.991}
+{"t":353,"night":5,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[0,0,6],"distance":10.509,"value":2.537}
+{"t":354.13,"night":5,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":10}
+{"t":355.53,"night":5,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.222}
+{"t":355.93,"night":5,"phase":"Running","type":"idle","seconds":2.275}
+{"t":359.07,"night":5,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.444}
+{"t":359.67,"night":5,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.667}
+{"t":360.27,"night":5,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.889}
+{"t":360.53,"night":5,"phase":"Running","type":"shot","file":"shots/n05_t0360_play.png","label":"play"}
+{"t":360.87,"night":5,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":1}
+{"t":360.87,"night":5,"phase":"Running","type":"broke","what":"cross","label":"Wooden Cross","byPlayer":true}
+{"t":362,"night":5,"phase":"Running","type":"fumble"}
+{"t":362.8,"night":5,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Splintered Cross","carrying":1,"slots":1,"capacity":3}
+{"t":363.13,"night":5,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.139}
+{"t":363.2,"night":5,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":363.53,"night":5,"phase":"Running","type":"idle","seconds":5.284}
+{"t":369.4,"night":5,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.278}
+{"t":369.87,"night":5,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":370.73,"night":5,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.417}
+{"t":371.33,"night":5,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.556}
+{"t":371.93,"night":5,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.694}
+{"t":372.53,"night":5,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.833}
+{"t":373.13,"night":5,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.972}
+{"t":373.73,"night":5,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":1}
+{"t":373.73,"night":5,"phase":"Running","type":"dug","grave":"Shallow Grave","at":[0,0,6],"byPlayer":true}
+{"t":373.73,"night":5,"phase":"Running","type":"shot","file":"shots/n05_t0373_dug.png","label":"dug"}
+{"t":374.8,"night":5,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Bone","carrying":2,"slots":2,"capacity":3}
+{"t":374.8,"night":5,"phase":"Running","type":"idle","seconds":4.203}
+{"t":379.07,"night":5,"phase":"Running","type":"explore","to":[-65.67,0,78.83],"distance":98.532}
+{"t":383.73,"night":5,"phase":"Running","type":"exploreEnd","result":"Unreachable","at":[-13.73,0.08,18.55]}
+{"t":383.73,"night":5,"phase":"Running","type":"idle","seconds":3.753}
+{"t":384.13,"night":5,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":9}
+{"t":388.4,"night":5,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[-9.9,0,14],"distance":6.005,"value":2.537}
+{"t":388.73,"night":5,"phase":"Running","type":"shot","file":"shots/n05_t0388_play.png","label":"play"}
+{"t":390.07,"night":5,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.222}
+{"t":390.67,"night":5,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.444}
+{"t":390.73,"night":5,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":391.47,"night":5,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.667}
+{"t":391.8,"night":5,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":392.47,"night":5,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.889}
+{"t":393.07,"night":5,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":1}
+{"t":393.07,"night":5,"phase":"Running","type":"broke","what":"cross","label":"Wooden Cross","byPlayer":true}
+{"t":393.8,"night":5,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Splintered Cross","carrying":3,"slots":3,"capacity":3}
+{"t":394.2,"night":5,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.139}
+{"t":394.67,"night":5,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":395.53,"night":5,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.278}
+{"t":396.13,"night":5,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":396.8,"night":5,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.417}
+{"t":397.4,"night":5,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.556}
+{"t":398,"night":5,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.694}
+{"t":398.6,"night":5,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.833}
+{"t":399.2,"night":5,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.972}
+{"t":399.6,"night":5,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":400.27,"night":5,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":400.87,"night":5,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":1}
+{"t":400.87,"night":5,"phase":"Running","type":"dug","grave":"Shallow Grave","at":[-9.9,0,14],"byPlayer":true}
+{"t":401.87,"night":5,"phase":"Running","type":"idle","seconds":3.438}
+{"t":405.33,"night":5,"phase":"Running","type":"depositTrip","reason":"stack full","policy":"depositWhenFull","carrying":3,"slots":3,"distance":11.425}
+{"t":406.6,"night":5,"phase":"Overtime","type":"overtime","lying":1,"onTheWay":3,"carrying":3}
+{"t":407.6,"night":5,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Splintered Cross","carrying":2,"at":"portal"}
+{"t":407.93,"night":5,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Bone","carrying":1,"at":"portal"}
+{"t":408.27,"night":5,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Splintered Cross","carrying":0,"at":"portal"}
+{"t":409.4,"night":5,"phase":"Overtime","type":"clockOff","reason":"timer's up, hands empty","policy":"leaveAtTimer","carrying":0,"lying":1,"onTheWay":0,"overtimeSeconds":2.8,"landedLast15s":0,"runningPace":0}
+{"t":410.6,"night":5,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":410.93,"night":5,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":1,"metal":0,"wood":0}}
+{"t":411.27,"night":5,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":413.73,"night":5,"phase":"Overtime","type":"shot","file":"shots/n05_t0413_play.png","label":"play"}
+{"t":414.13,"night":5,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":1,"graves":0}
+{"t":416.13,"night":5,"phase":"Report","type":"nightEnd","partial":false,"dug":2,"crosses":2,"trees":0,"ore":0,"pickedUp":3,"playerDeposited":3,"reportGraves":2,"reportDeposited":3,"reportLost":0,"earned":{"power":1,"metal":0,"wood":2},"overtimeSeconds":9.533,"lostOnStairs":0}
+{"t":416.93,"night":5,"phase":"Report","type":"shot","file":"shots/n05_t0416_mailman.png","label":"mailman"}
+{"t":419.33,"night":5,"phase":"Report","type":"takeReport","ok":true,"issue":5}
+{"t":422.33,"night":5,"phase":"Report","type":"shot","file":"shots/n05_t0422_paper.png","label":"paper"}
+{"t":422.33,"night":5,"phase":"Day","type":"closeReport","phase":"Day"}
+{"t":426.27,"night":5,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"cheapest","randomStop":false}
+{"t":426.27,"night":5,"phase":"Day","type":"shopVisit","bought":0,"owned":2,"wallet":{"power":4,"metal":0,"wood":5},"affordableLeft":0,"visible":13}
+{"t":426.67,"night":5,"phase":"Day","type":"shot","file":"shots/n05_t0426_tree.png","label":"tree"}
+{"t":426.73,"night":5,"phase":"Day","type":"idle","seconds":4.412}
+{"t":431.2,"night":5,"phase":"Day","type":"walkUp"}
+{"t":435.07,"night":6,"phase":"Running","type":"nightStart","timer":61,"graves":0,"breakables":19,"minions":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"owned":2,"wallet":{"power":4,"metal":0,"wood":5},"carryCapacity":3,"tools":{"digger":false,"axe":false,"pick":false,"grasp":0}}
+{"t":435.07,"night":6,"phase":"Running","type":"shot","file":"shots/n06_t0435_night_start.png","label":"night_start"}
+{"t":436.07,"night":6,"phase":"Running","type":"idle","seconds":5.815}
+{"t":443.6,"night":6,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[0,0,6],"distance":10.611,"value":2.537}
+{"t":444.13,"night":6,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":10}
+{"t":445.93,"night":6,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.222}
+{"t":446.27,"night":6,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":447,"night":6,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.444}
+{"t":447.6,"night":6,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.667}
+{"t":448.07,"night":6,"phase":"Running","type":"idle","seconds":2.834}
+{"t":450.07,"night":6,"phase":"Running","type":"shot","file":"shots/n06_t0450_play.png","label":"play"}
+{"t":451.8,"night":6,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.889}
+{"t":452.4,"night":6,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":1}
+{"t":452.4,"night":6,"phase":"Running","type":"broke","what":"cross","label":"Wooden Cross","byPlayer":true}
+{"t":453.6,"night":6,"phase":"Running","type":"fumble"}
+{"t":454.13,"night":6,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Splintered Cross","carrying":1,"slots":1,"capacity":3}
+{"t":454.47,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.139}
+{"t":455.07,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.278}
+{"t":455.67,"night":6,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":456.4,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.417}
+{"t":457,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.556}
+{"t":457.47,"night":6,"phase":"Running","type":"idle","seconds":4.626}
+{"t":462.67,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.694}
+{"t":463.27,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.833}
+{"t":463.4,"night":6,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":464.07,"night":6,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":464.93,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.972}
+{"t":465.53,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":1}
+{"t":465.53,"night":6,"phase":"Running","type":"dug","grave":"Shallow Grave","at":[0,0,6],"byPlayer":true}
+{"t":465.53,"night":6,"phase":"Running","type":"shot","file":"shots/n06_t0465_dug.png","label":"dug"}
+{"t":466.6,"night":6,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Bone","carrying":2,"slots":2,"capacity":3}
+{"t":466.6,"night":6,"phase":"Running","type":"idle","seconds":5.559}
+{"t":474.13,"night":6,"phase":"Running","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":9}
+{"t":474.2,"night":6,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[6.6,0,6],"distance":6.161,"value":2.537}
+{"t":475.73,"night":6,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.222}
+{"t":476.33,"night":6,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.444}
+{"t":476.87,"night":6,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":477.73,"night":6,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.667}
+{"t":478.33,"night":6,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.889}
+{"t":478.93,"night":6,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":1}
+{"t":478.93,"night":6,"phase":"Running","type":"broke","what":"cross","label":"Wooden Cross","byPlayer":true}
+{"t":480.27,"night":6,"phase":"Running","type":"interact","result":"tossed","ok":true,"miss":true,"item":"Splintered Cross","carrying":1}
+{"t":480.33,"night":6,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Splintered Cross","carrying":2,"slots":2,"capacity":3}
+{"t":480.53,"night":6,"phase":"Running","type":"shot","file":"shots/n06_t0480_play.png","label":"play"}
+{"t":480.67,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.139}
+{"t":481.27,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.278}
+{"t":481.6,"night":6,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":482.4,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.417}
+{"t":483,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.556}
+{"t":483.6,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.694}
+{"t":484,"night":6,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":484.87,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.833}
+{"t":485.33,"night":6,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":486,"night":6,"phase":"Running","type":"idle","seconds":4.66}
+{"t":491.2,"night":6,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":491.87,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.972}
+{"t":492.13,"night":6,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":492.8,"night":6,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":1}
+{"t":492.8,"night":6,"phase":"Running","type":"dug","grave":"Shallow Grave","at":[6.6,0,6],"byPlayer":true}
+{"t":494.47,"night":6,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Bone","carrying":3,"slots":3,"capacity":3}
+{"t":494.47,"night":6,"phase":"Running","type":"idle","seconds":3.241}
+{"t":496.13,"night":6,"phase":"Overtime","type":"overtime","lying":1,"onTheWay":3,"carrying":3}
+{"t":497.73,"night":6,"phase":"Overtime","type":"depositTrip","reason":"stack full","policy":"depositWhenFull","carrying":3,"slots":3,"distance":13.247}
+{"t":500.2,"night":6,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Bone","carrying":2,"at":"portal"}
+{"t":500.53,"night":6,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Splintered Cross","carrying":1,"at":"portal"}
+{"t":500.87,"night":6,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"item":"Splintered Cross","carrying":0,"at":"portal"}
+{"t":502,"night":6,"phase":"Overtime","type":"clockOff","reason":"timer's up, hands empty","policy":"leaveAtTimer","carrying":0,"lying":1,"onTheWay":0,"overtimeSeconds":5.867,"landedLast15s":0,"runningPace":0}
+{"t":503.2,"night":6,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":1,"metal":0,"wood":0}}
+{"t":503.53,"night":6,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":503.87,"night":6,"phase":"Overtime","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":504.13,"night":6,"phase":"Overtime","type":"minions","count":0,"working":0,"idle":0,"byRole":{"Intern":0,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":1,"graves":0}
+{"t":505.53,"night":6,"phase":"Overtime","type":"shot","file":"shots/n06_t0505_play.png","label":"play"}
+{"t":508.67,"night":6,"phase":"Report","type":"nightEnd","partial":false,"dug":2,"crosses":2,"trees":0,"ore":0,"pickedUp":4,"playerDeposited":3,"reportGraves":2,"reportDeposited":3,"reportLost":0,"earned":{"power":1,"metal":0,"wood":2},"overtimeSeconds":12.533,"lostOnStairs":0}
+{"t":509.47,"night":6,"phase":"Report","type":"shot","file":"shots/n06_t0509_mailman.png","label":"mailman"}
+{"t":511.87,"night":6,"phase":"Report","type":"takeReport","ok":true,"issue":5}
+{"t":514.87,"night":6,"phase":"Report","type":"shot","file":"shots/n06_t0514_paper.png","label":"paper"}
+{"t":514.87,"night":6,"phase":"Day","type":"closeReport","phase":"Day"}
+{"t":520,"night":6,"phase":"Day","type":"purchase","id":"Upgrade_SkeletonIntern","name":"Skeleton Intern I","cost":5,"resource":"Power","branch":"minions","stateBefore":"Affordable","ok":true,"policy":"cheapest","reason":"cheapest buyable (5 Power)","wallet":{"power":0,"metal":0,"wood":7}}
+{"t":520,"night":6,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"cheapest","randomStop":false}
+{"t":520,"night":6,"phase":"Day","type":"shopVisit","bought":1,"owned":3,"wallet":{"power":0,"metal":0,"wood":7},"affordableLeft":0,"visible":20}
+{"t":520.4,"night":6,"phase":"Day","type":"shot","file":"shots/n06_t0520_tree.png","label":"tree"}
+{"t":520.47,"night":6,"phase":"Day","type":"idle","seconds":5.946}
+{"t":526.47,"night":6,"phase":"Day","type":"walkUp"}
+{"t":530.2,"night":7,"phase":"Running","type":"nightStart","timer":61,"graves":0,"breakables":19,"minions":{"Intern":1,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"owned":3,"wallet":{"power":0,"metal":0,"wood":7},"carryCapacity":3,"tools":{"digger":false,"axe":false,"pick":false,"grasp":0}}
+{"t":530.2,"night":7,"phase":"Running","type":"shot","file":"shots/n07_t0530_night_start.png","label":"night_start"}
+{"t":531.2,"night":7,"phase":"Running","type":"idle","seconds":4.066}
+{"t":534.13,"night":7,"phase":"Running","type":"minions","count":1,"working":0,"idle":0,"byRole":{"Intern":1,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":0,"graves":10}
+{"t":536.67,"night":7,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[0,0,6],"distance":10.692,"value":2.537}
+{"t":539,"night":7,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.222}
+{"t":539.07,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":539.93,"night":7,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.444}
+{"t":540.07,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":540.93,"night":7,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.667}
+{"t":541.53,"night":7,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.889}
+{"t":542.07,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":542.67,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":543.27,"night":7,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":1}
+{"t":543.27,"night":7,"phase":"Running","type":"broke","what":"cross","label":"Wooden Cross","byPlayer":true}
+{"t":544.4,"night":7,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Splintered Cross","carrying":1,"slots":1,"capacity":3}
+{"t":544.73,"night":7,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.139}
+{"t":545.2,"night":7,"phase":"Running","type":"shot","file":"shots/n07_t0545_play.png","label":"play"}
+{"t":545.27,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":545.8,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":546.67,"night":7,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.278}
+{"t":547.27,"night":7,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.417}
+{"t":547.87,"night":7,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.556}
+{"t":548.47,"night":7,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.694}
+{"t":549.07,"night":7,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.833}
+{"t":549.67,"night":7,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.972}
+{"t":550.27,"night":7,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":1}
+{"t":550.27,"night":7,"phase":"Running","type":"dug","grave":"Shallow Grave","at":[0,0,6],"byPlayer":true}
+{"t":550.27,"night":7,"phase":"Running","type":"shot","file":"shots/n07_t0550_dug.png","label":"dug"}
+{"t":550.73,"night":7,"phase":"Running","type":"deposit","by":"Skeleton Intern","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":550.73,"night":7,"phase":"Running","type":"deposit","by":"Skeleton Intern","count":1,"value":{"power":0,"metal":2,"wood":0}}
+{"t":551.33,"night":7,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Bone","carrying":2,"slots":2,"capacity":3}
+{"t":551.33,"night":7,"phase":"Running","type":"idle","seconds":4.656}
+{"t":557.07,"night":7,"phase":"Running","type":"target","kind":"Grave","label":"Shallow Grave","at":[6.6,0,6],"distance":6.104,"value":2.537}
+{"t":558.53,"night":7,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.222}
+{"t":559.13,"night":7,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.444}
+{"t":559.73,"night":7,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.667}
+{"t":560.2,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Wooden Cross","tool":"Hands"}
+{"t":561.07,"night":7,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":0.889}
+{"t":561.67,"night":7,"phase":"Running","type":"blow","target":"Wooden Cross","kind":"Wood","tool":"Hands","progress":1}
+{"t":561.67,"night":7,"phase":"Running","type":"broke","what":"cross","label":"Wooden Cross","byPlayer":true}
+{"t":562.73,"night":7,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Splintered Cross","carrying":3,"slots":3,"capacity":3}
+{"t":563.07,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":563.73,"night":7,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.139}
+{"t":564.13,"night":7,"phase":"Running","type":"minions","count":1,"working":1,"idle":0,"byRole":{"Intern":1,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":2,"graves":7}
+{"t":564.33,"night":7,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.278}
+{"t":564.93,"night":7,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.417}
+{"t":565.53,"night":7,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.556}
+{"t":565.87,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":566.67,"night":7,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.694}
+{"t":567.27,"night":7,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.833}
+{"t":567.53,"night":7,"phase":"Running","type":"swing","slip":true,"target":"Shallow Grave","tool":"Hands"}
+{"t":568.4,"night":7,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":0.972}
+{"t":569,"night":7,"phase":"Running","type":"blow","target":"Shallow Grave","kind":"Grave","tool":"Hands","progress":1}
+{"t":569,"night":7,"phase":"Running","type":"dug","grave":"Shallow Grave","at":[6.6,0,6],"byPlayer":true}
+{"t":570,"night":7,"phase":"Running","type":"idle","seconds":2.073}
+{"t":570.2,"night":7,"phase":"Running","type":"shot","file":"shots/n07_t0570_play.png","label":"play"}
+{"t":572.13,"night":7,"phase":"Running","type":"depositTrip","reason":"stack full","policy":"depositWhenFull","carrying":3,"slots":3,"distance":11.891}
+{"t":574.8,"night":7,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Splintered Cross","carrying":2,"at":"portal"}
+{"t":575.13,"night":7,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Bone","carrying":1,"at":"portal"}
+{"t":575.47,"night":7,"phase":"Running","type":"interact","result":"tossed","ok":true,"item":"Splintered Cross","carrying":0,"at":"portal"}
+{"t":576.6,"night":7,"phase":"Running","type":"idle","seconds":5.539}
+{"t":577.8,"night":7,"phase":"Running","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":578.13,"night":7,"phase":"Running","type":"deposit","by":"player","count":1,"value":{"power":1,"metal":0,"wood":0}}
+{"t":578.33,"night":7,"phase":"Running","type":"deposit","by":"Skeleton Intern","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":578.33,"night":7,"phase":"Running","type":"deposit","by":"Skeleton Intern","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":578.47,"night":7,"phase":"Running","type":"deposit","by":"player","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":583.2,"night":7,"phase":"Running","type":"target","kind":"Loot","label":"Bone","at":[6.6,-0.65,9.7],"distance":7.357,"value":1}
+{"t":585.07,"night":7,"phase":"Running","type":"fumble"}
+{"t":585.8,"night":7,"phase":"Running","type":"interact","result":"picked","ok":true,"item":"Bone","carrying":1,"slots":1,"capacity":3}
+{"t":585.8,"night":7,"phase":"Running","type":"idle","seconds":5.912}
+{"t":591.27,"night":7,"phase":"Overtime","type":"overtime","lying":4,"onTheWay":1,"carrying":1}
+{"t":592.73,"night":7,"phase":"Overtime","type":"deposit","by":"Skeleton Intern","count":1,"value":{"power":0,"metal":0,"wood":1}}
+{"t":592.73,"night":7,"phase":"Overtime","type":"deposit","by":"Skeleton Intern","count":1,"value":{"power":1,"metal":0,"wood":0}}
+{"t":593.13,"night":7,"phase":"Overtime","type":"target","kind":"Loot","label":"Bone","at":[9.79,0.05,9.47],"distance":4.198,"value":1}
+{"t":594.13,"night":7,"phase":"Overtime","type":"minions","count":1,"working":0,"idle":0,"byRole":{"Intern":1,"Digger":0,"Hauler":0,"Logger":0,"Miner":0},"looseLoot":4,"graves":0}
+{"t":594.4,"night":7,"phase":"Overtime","type":"interact","result":"tossed","ok":true,"miss":true,"item":"Bone","carrying":0}
+{"t":594.4,"night":7,"phase":"Overtime","type":"clockOff","reason":"timer's up, hands empty","policy":"leaveAtTimer","carrying":0,"lying":4,"onTheWay":1,"overtimeSeconds":3.133,"landedLast15s":2,"runningPace":0.115}
+{"t":595.2,"night":7,"phase":"Overtime","type":"shot","file":"shots/n07_t0595_play.png","label":"play"}
+{"t":600.27,"night":7,"phase":"Report","type":"nightEnd","partial":false,"dug":2,"crosses":2,"trees":0,"ore":0,"pickedUp":4,"playerDeposited":3,"reportGraves":6,"reportDeposited":9,"reportLost":0,"earned":{"power":2,"metal":2,"wood":6},"overtimeSeconds":9,"lostOnStairs":0}
+{"t":601.07,"night":7,"phase":"Report","type":"shot","file":"shots/n07_t0601_mailman.png","label":"mailman"}
+{"t":603.27,"night":7,"phase":"Report","type":"takeReport","ok":true,"issue":6}
+{"t":606.27,"night":7,"phase":"Report","type":"shot","file":"shots/n07_t0606_paper.png","label":"paper"}
+{"t":606.27,"night":7,"phase":"Day","type":"closeReport","phase":"Day"}
+{"t":610.67,"night":7,"phase":"Day","type":"purchase","id":"Upgrade_DiggingTool","name":"Garden Spade","cost":2,"resource":"Metal","branch":"tools","stateBefore":"Affordable","ok":true,"policy":"cheapest","reason":"cheapest buyable (2 Metal)","wallet":{"power":2,"metal":0,"wood":13}}
+{"t":612.07,"night":7,"phase":"Day","type":"purchase","id":"Upgrade_District_DeadwoodThicket","name":"Open Deadwood Thicket","cost":8,"resource":"Wood","branch":"districts","stateBefore":"Affordable","ok":true,"policy":"cheapest","reason":"cheapest buyable (8 Wood)","wallet":{"power":2,"metal":0,"wood":5}}
+{"t":612.07,"night":7,"phase":"Day","type":"districtOpened","district":"District_DeadwoodThicket","node":"Upgrade_District_DeadwoodThicket"}
+{"t":612.07,"night":7,"phase":"Day","type":"shopStop","reason":"nothing affordable","policy":"cheapest","randomStop":false}
+{"t":612.07,"night":7,"phase":"Day","type":"shopVisit","bought":2,"owned":5,"wallet":{"power":2,"metal":0,"wood":5},"affordableLeft":0,"visible":25}
+{"t":612.47,"night":7,"phase":"Day","type":"shot","file":"shots/n07_t0612_tree.png","label":"tree"}
+{"t":612.53,"night":7,"phase":"Day","type":"idle","seconds":2.621}
+{"t":615.2,"night":7,"phase":"Day","type":"runEnd","reason":"night limit 7","capped":false,"nightsCompleted":7,"wallSeconds":13.18}

@@ -1,0 +1,30 @@
+{
+  "id": "visual_critic",
+  "name": "The Visual Critic",
+  "persona": "An art director. Looks at every frame: the sky, fog, ground, grass, props, outlines, lighting, the crypt, the workshop and the portal. Plays slowly to look.",
+  "goals": "Judge whether it looks like one finished game, and list every visual glitch with where it was seen.",
+  "surveyFocus": "Every visual glitch with place and time: pits, ground seams, z-fighting, black patches, floating props, popping fog, clipped loot, UI overlap.",
+  "edition": "demo",
+  "nights": 8,
+  "wallClockCapMinutes": 35,
+  "gameMinutesTarget": "15-25",
+  "bot": {
+    "skill": 0.45,
+    "wasteSeconds": 12,
+    "targetPolicy": "nearest",
+    "carryPolicy": "depositWhenFull",
+    "overtimePolicy": "leaveAtTimer",
+    "shopPolicy": "cheapest",
+    "branchPriority": [
+      "districts",
+      "graveyard",
+      "night",
+      "minions",
+      "portal",
+      "tools",
+      "smelter"
+    ],
+    "exploreRate": 0.8,
+    "seed": 10064
+  }
+}

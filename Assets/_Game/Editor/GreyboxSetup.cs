@@ -179,15 +179,27 @@ namespace GraveyardShift.EditorTools
                 (StatId.ZombieMoveSpeed, StatOp.PercentAdd, 0.1f));
             var zombieBack = Chain("StrongBacks", "Strong Backs", "+1 zombie carry slot.", UpgradeBranch.Minions, Resource.Power, new double[] { 42, 54, 310, 620 }, null,
                 (StatId.MinionCarryCapacity, StatOp.Add, 1));
+            // Overtime (owner's redesign, 2026-11-21): minions work 10 s past the timer (MinionOvertime), then go off duty.
+            // Overtime Pay I-V add +10, +15, +20, +30, +45 s; it hangs off Zombie Hauler I, so the browser demo (depth 2)
+            // sells none of it (Intern I -> Zombie Hauler I -> Overtime Pay I is depth 3).
+            var overtimePay = Chain("OvertimePay", "Overtime Pay", "Minions keep working longer after the night timer ends.",
+                UpgradeBranch.Minions, Resource.Power, OvertimePayCosts, null, (StatId.MinionOvertime, StatOp.Add, 10f));
+            for (int k = 0; k < overtimePay.Length; k++)
+            {
+                float secs = OvertimePaySeconds[k];
+                overtimePay[k].modifiersPerLevel[0].valuePerLevel = secs;
+                overtimePay[k].description = $"Minions keep working {secs:0} s longer after the night timer ends.";
+                EditorUtility.SetDirty(overtimePay[k]);
+            }
             var loggers = Chain("SkeletonLogger", "Skeleton Logger", "A skeleton that only chops trees. It leaves the wood for the zombies.",
                 UpgradeBranch.Minions, Resource.Power, new double[] { 20, 260, 280, 800, 1600 }, null, (StatId.MinionLoggers, StatOp.Add, 1));
-            var loggerWalk = Chain("BriskLoggers", "Brisk Loggers", "+10% logger walking speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 74, 130, 350, 980 }, null,
+            var loggerWalk = Chain("BriskLoggers", "Brisk Loggers", "+10% logger walking speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 74, 160, 350, 980 }, null,
                 (StatId.LoggerMoveSpeed, StatOp.PercentAdd, 0.1f));
             var loggerSwing = Chain("KeenLoggers", "Keen Loggers", "+20% logger swing speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 96, 180, 370, 1100 }, null,
                 (StatId.LoggerChopSpeed, StatOp.PercentAdd, 0.2f));
             var miners = Chain("SkeletonMiner", "Skeleton Miner", "A skeleton that only mines ore. It leaves the ore for the zombies.",
                 UpgradeBranch.Minions, Resource.Power, new double[] { 23, 270, 290, 880, 2000 }, null, (StatId.MinionMiners, StatOp.Add, 1));
-            var minerWalk = Chain("BriskMiners", "Brisk Miners", "+10% miner walking speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 79, 140, 390, 1300 }, null,
+            var minerWalk = Chain("BriskMiners", "Brisk Miners", "+10% miner walking speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 79, 175, 390, 1300 }, null,
                 (StatId.MinerMoveSpeed, StatOp.PercentAdd, 0.1f));
             var minerSwing = Chain("KeenMiners", "Keen Miners", "+20% miner swing speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 100, 180, 410, 1500 }, null,
                 (StatId.MinerSwingSpeed, StatOp.PercentAdd, 0.2f));
@@ -204,10 +216,15 @@ namespace GraveyardShift.EditorTools
                 (StatId.PullRange, StatOp.Add, 4f), (StatId.PullStrength, StatOp.Add, 3f));
             var reach = Chain("LongGrasp", "Long Grasp", "+1.5 m Grasp range.", UpgradeBranch.Portal, Resource.Power, new double[] { 110, 190, 540 }, null,
                 (StatId.PullRange, StatOp.Add, 1.5f));
-            var firm = Chain("FirmGrasp", "Firm Grasp", "Loot flies to you 40% faster.", UpgradeBranch.Portal, Resource.Power, new double[] { 84, 150, 560 }, null,
+            var firm = Chain("FirmGrasp", "Firm Grasp", "Loot flies to you 40% faster.", UpgradeBranch.Portal, Resource.Power, new double[] { 84, 170, 560 }, null,
                 (StatId.PullStrength, StatOp.Add, 1.2f));
             var night = Chain("LongerNight", "Slow Dawn", "+15 s night length.", UpgradeBranch.Night, Resource.Power, new double[] { 3, 40, 210, 300 }, null,
                 (StatId.NightLength, StatOp.Add, 15));
+            // The Night Watchman's Ledger (owner's redesign, 2026-11-21): loose loot is no longer cleared at clock-off; it
+            // lies where it was next night. Full game only, a late Power sink at the end of the Night branch.
+            var ledger = Chain("NightWatchmansLedger", "Night Watchman's Ledger",
+                "Loose loot left lying in the yard at clock-off is still there next night (not what's carried, in the air or in a grave).",
+                UpgradeBranch.Night, Resource.Power, new[] { LedgerCost }, null, (StatId.LootPersists, StatOp.Add, 1f));
 
             // Balance targets (owner, 2026-11-11): something to buy after night 1 (Slow Dawn, 3 Power), and a
             // helper (Skeleton Intern, 5 Power) or the first tool (Garden Spade, 2 Metal) by the end of night 2,
@@ -224,6 +241,8 @@ namespace GraveyardShift.EditorTools
                 Requires(a[0], (count[0], 1));
                 Requires(b[0], (count[0], 1));
             }
+            Requires(overtimePay[0], (zombies[0], 1));
+            Requires(ledger[0], (night[night.Length - 1], 1)); // after Slow Dawn IV
             Requires(axeTool[0], (tool[0], 1));
             Requires(pickTool[0], (tool[0], 1));
             Requires(buildSmelter[0], (pickTool[0], 1));
@@ -253,7 +272,8 @@ namespace GraveyardShift.EditorTools
             Column(interns, 0f, -170f);
             Column(internWalk, -100f, -275f);
             Column(internSwing, 100f, -275f);
-            float[] groupX = { -570f, -190f, 190f, 570f };
+            // Spread wider (overtime redesign, 2026-11-21) to fit Overtime Pay between the diggers and the zombies.
+            float[] groupX = { -690f, -230f, 230f, 690f };
             var groups = new[] { (diggers, diggerWalk, diggerSwing), (zombies, zombieWalk, zombieBack),
                 (loggers, loggerWalk, loggerSwing), (miners, minerWalk, minerSwing) };
             for (int gi = 0; gi < groups.Length; gi++)
@@ -262,9 +282,12 @@ namespace GraveyardShift.EditorTools
                 Column(groups[gi].Item2, groupX[gi] - 115f, -620f - ChainStep);
                 Column(groups[gi].Item3, groupX[gi] + 115f, -620f - ChainStep);
             }
+            // Overtime Pay runs up between the diggers' swing chain and the zombies' walk chain, off Zombie Hauler I.
+            Column(overtimePay, (groupX[0] + 115f + groupX[1] - 115f) * 0.5f, -620f - ChainStep);
             PlaceChain(boneApp, 72f, 170f);  PlaceChain(pull, 94f, 275f);  PlaceChain(hunger, 116f, 275f);
             PlaceChain(grasp, 48f, 380f);    PlaceChain(reach, 40f, 485f);  PlaceChain(firm, 56f, 485f);
             PlaceChain(night, 144f, 170f);
+            Place(ledger[0], 144f, 170f + ChainStep * night.Length); // one step past Slow Dawn IV
             PlaceChain(plots, 216f, 170f);   PlaceChain(tier, 238f, 275f);
             PlaceChain(tool, 288f, 170f);    PlaceChain(shovel, 288f, 170f + ChainStep * 3f);
             PlaceChain(sack, 310f, 275f);    PlaceChain(boots, 332f, 380f);
@@ -317,6 +340,9 @@ namespace GraveyardShift.EditorTools
                 Base(StatId.SmeltSpeed, 1f),
                 Base(StatId.SmelterCrucibles, 1f),
                 Base(StatId.SmelterStoker, 0f),
+                // Overtime (2026-11-21): minions work 10 s past the timer; loose loot is cleared at clock-off.
+                Base(StatId.MinionOvertime, MinionOvertimeSeconds),
+                Base(StatId.LootPersists, 0f),
                 // Minions (2026-11-18). The intern is a bit slower than the specialists at everything.
                 Base(StatId.MinionInterns, 0f),
                 Base(StatId.InternWorkSpeed, 0.35f),
@@ -338,8 +364,8 @@ namespace GraveyardShift.EditorTools
             var all = new System.Collections.Generic.List<UpgradeDef>();
             var chains = new[] { plots, tier, tool, sack, shovel, boots, axeTool, pickTool, edge, temper,
                 buildSmelter, bankedCoals, bellows, secondCrucible, stoker,
-                interns, internWalk, internSwing, diggers, diggerWalk, diggerSwing, zombies, zombieWalk, zombieBack,
-                loggers, loggerWalk, loggerSwing, miners, minerWalk, minerSwing, boneApp, pull, hunger, grasp, reach, firm, night };
+                interns, internWalk, internSwing, diggers, diggerWalk, diggerSwing, zombies, zombieWalk, zombieBack, overtimePay,
+                loggers, loggerWalk, loggerSwing, miners, minerWalk, minerSwing, boneApp, pull, hunger, grasp, reach, firm, night, ledger };
             foreach (var chain in chains) all.AddRange(chain);
             // Skeleton haulers became zombies (2026-11-18): their old node assets go.
             foreach (var guid in AssetDatabase.FindAssets("Upgrade_SkeletonHauler t:UpgradeDef", new[] { $"{DataRoot}/Upgrades" }))
@@ -646,6 +672,14 @@ namespace GraveyardShift.EditorTools
         public const float NightSeconds = 46f;
         /// <summary>The browser demo sells nodes up to this many steps from the seal (owner, 2026-11-20; it was 4).</summary>
         public const int DemoMaxDepth = 2;
+        /// <summary>Seconds minions keep working after the night timer (owner, 2026-11-21).</summary>
+        public const float MinionOvertimeSeconds = 10f;
+        /// <summary>What Overtime Pay I-V each add to MinionOvertime (owner, 2026-11-21).</summary>
+        public static readonly float[] OvertimePaySeconds = { 10f, 15f, 20f, 30f, 45f };
+        /// <summary>Overtime Pay I-V prices, Power (tuned with BatchTune, 2026-11-21).</summary>
+        public static readonly double[] OvertimePayCosts = { 60, 190, 330, 700, 1400 };
+        /// <summary>The Night Watchman's Ledger, Power: a late sink (tuned with BatchTune, 2026-11-21).</summary>
+        public const double LedgerCost = 1900;
 
         /// <summary>
         /// One upgrade as a chain of single-buy nodes: Upgrade_{file} is the first (so its id and asset survive),
@@ -803,6 +837,8 @@ namespace GraveyardShift.EditorTools
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
             CreateDefaultContent(); // rewrites loot, graves and upgrades from the numbers in this file
+            // Forest and mine nodeCount = what the runtime spawner lands on every seed (post-playtest fix, 2026-11-21).
+            DistrictKit.FitNodeCounts();
             // Grave / loot wrapper prefabs around the AssetForge KayKit models (needs the forge batch imported).
             YardDressing.BuildGamePrefabs();
             MinionSetup.Build();
@@ -989,6 +1025,13 @@ namespace GraveyardShift.EditorTools
             paperDoc.panelSettings = treeDoc.panelSettings;
             paperDoc.sortingOrder = 1;
             SetRef(hud, "paper", paperGo.AddComponent<GraveyardShift.UI.ReportPaper>());
+            // The overtime prompt (2026-11-21), top-centre on the same panel, under the tree and the paper.
+            var promptGo = new GameObject("OvertimePrompt");
+            promptGo.transform.SetParent(systems.transform, false);
+            var promptDoc = promptGo.AddComponent<UnityEngine.UIElements.UIDocument>();
+            promptDoc.panelSettings = treeDoc.panelSettings;
+            promptDoc.sortingOrder = -1;
+            SetRef(hud, "prompt", promptGo.AddComponent<GraveyardShift.UI.OvertimePrompt>());
             // The loot cue's shared glints (playtest, 2026-11-20): one particle system for every loose item.
             NecroVfx.LootGlints(systems.transform);
 

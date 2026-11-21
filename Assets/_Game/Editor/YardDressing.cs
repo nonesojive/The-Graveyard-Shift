@@ -125,6 +125,9 @@ namespace GraveyardShift.EditorTools
         /// Mound (sinks while digging), Dug (inactive: an open hole, plus a cracked headstone if given).
         /// The generator turns graves 180Â°, so the inscription faces the portal.
         /// </summary>
+        /// <summary>The built-in "Not Walkable" NavMesh area.</summary>
+        const int NotWalkableArea = 1;
+
         static GameObject GraveSet(string name, string headstone, string dugHeadstone, float headstoneScale, string typeAsset, bool breakableMarker = false)
         {
             // The pit is sized so everything the type can roll fits, goods on and around the body (owner, 2026-11-17).
@@ -261,6 +264,13 @@ namespace GraveyardShift.EditorTools
             }
             else AddBox(root, stone);
             AddBox(root, mound);
+            // Post-playtest fix (2026-11-21): the mound's box is low enough to step onto, so the minion NavMesh ran over
+            // every grave. The root's colliders (mound and headstone; the cross's too) bake as Not Walkable: minions
+            // stand beside a grave to dig it (MinionBrain's reach is from the grave's centre) and route round it.
+            var noWalk = root.AddComponent<Unity.AI.Navigation.NavMeshModifier>();
+            noWalk.overrideArea = true;
+            noWalk.area = NotWalkableArea;
+            noWalk.applyToChildren = true;
 
             var grave = root.AddComponent<Grave>();
             var so = new SerializedObject(grave);

@@ -1,0 +1,71 @@
+Persona sim: The Bug Hunter (bug_hunter), browser demo, seeds 1-10
+Policies: shop random (order smelter > districts > tools > graveyard > night > portal > minions), clock-off stayToCap, skill 0.4, waste 8 s/min
+Length: 9 nights, cut at 25 min (gameMinutesTarget 15-25); minutes on SimPacing's clock (timer + overtime + 45 s a day)
+DOES NOT MAP CLEANLY onto the sim (these change outcomes):
+  - targetPolicy mixed: the sim always digs nearest first (and fells trees once it owns an axe)
+  - carryPolicy greedy: the sim always hauls when full
+  - shopPolicy random: one seeded random sequence per sim seed, not the bot's
+  - stayToCap: the sim waits for every haul to the cap but its player never walks down holding a stack; the bot does (and loses it)
+Notes (time only):
+  - skill 0.4 and wasteSeconds 8 are folded into the sim's worker efficiency (70% at skill 0.8, no waste); aim, slips, misses and pauses are not modelled
+  - exploreRate 0.8: wandering is not modelled (it only costs time)
+
+Medians
+  demo end (every demo node owned): not reached (0/10)
+  minutes played: 16.7; nodes owned at the end: 13; lifetime Power: 77
+  busiest day after night 3: 3 nodes (max 4); longest dry stretch: 1 nights (max 1)
+
+Per seed
+  seed  1:   9 nights,   16.2 min, owned  10 of 28, lifetime Power        62  win -  all owned -  busiest day 2  longest dry 1
+           random-stop days (the shopper chose to stop): 1
+  seed  2:   9 nights,   16.9 min, owned  13 of 28, lifetime Power        76  win -  all owned -  busiest day 2  longest dry 1
+           random-stop days (the shopper chose to stop): 4
+  seed  3:   9 nights,   18.3 min, owned  13 of 28, lifetime Power        77  win -  all owned -  busiest day 4  longest dry 1
+           random-stop days (the shopper chose to stop): 6
+  seed  4:   9 nights,   17.0 min, owned  14 of 28, lifetime Power        90  win -  all owned -  busiest day 3  longest dry 1
+           random-stop days (the shopper chose to stop): 0
+  seed  5:   9 nights,   16.7 min, owned  13 of 28, lifetime Power       105  win -  all owned -  busiest day 2  longest dry 1
+           random-stop days (the shopper chose to stop): 3
+  seed  6:   9 nights,   15.7 min, owned  10 of 28, lifetime Power        61  win -  all owned -  busiest day 2  longest dry 1
+           random-stop days (the shopper chose to stop): 1
+  seed  7:   9 nights,   15.9 min, owned  12 of 28, lifetime Power        75  win -  all owned -  busiest day 4  longest dry 1
+           random-stop days (the shopper chose to stop): 2
+  seed  8:   9 nights,   16.7 min, owned  14 of 28, lifetime Power        94  win -  all owned -  busiest day 2  longest dry 1
+           random-stop days (the shopper chose to stop): 1
+  seed  9:   9 nights,   16.3 min, owned  12 of 28, lifetime Power        63  win -  all owned -  busiest day 3  longest dry 1
+           random-stop days (the shopper chose to stop): 1
+  seed 10:   9 nights,   17.9 min, owned  12 of 28, lifetime Power        95  win -  all owned -  busiest day 3  longest dry 1
+           random-stop days (the shopper chose to stop): 1
+
+Seed 1, the first ten days (bought the day after each night)
+  night  1 (46s +1s overtime, dug 3, earned +3 Power  +3 Wood): Slow Dawn I (3 Power)
+  night  2 (61s +1s overtime, dug 4, earned +4 Power  +3 Wood): More Plots I (5 Wood)
+  night  3 (61s +1s overtime, dug 4, earned +4 Power  +6 Wood): Skeleton Intern I (5 Power)
+  night  4 (61s +2s overtime, dug 7, earned +9 Power  +3 Wood): Brisk Interns I (10 Power), Open The Open Quarry (10 Wood)
+  night  5 (61s +2s overtime, dug 7, earned +7 Power  +3 Wood): nothing
+  night  6 (61s +1s overtime, dug 7, earned +7 Power  +2 Metal  +3 Wood): Skeleton Digger I (14 Power), Garden Spade (2 Metal)
+  night  7 (61s +0s overtime, dug 10, earned +10 Power  +9 Wood): Open The Potter's Field (15 Wood)  [random stop]
+  night  8 (61s +15s overtime, dug 13, earned +9 Power  +9 Wood): Open Deadwood Thicket (8 Wood), Skeleton Logger I (20 Power)
+  night  9 (61s +10s overtime, dug 13, earned +9 Power  +4 Wood): nothing
+
+Seed 1, the shopper's reasons (first 30 decisions)
+  day 1: stop: nothing affordable
+  day 1: Upgrade_LongerNight: random pick (3 Power)
+  day 1: stop: nothing affordable
+  day 2: Upgrade_MorePlots: random pick (5 Wood)
+  day 2: stop: nothing affordable
+  day 3: Upgrade_SkeletonIntern: random pick (5 Power)
+  day 3: stop: nothing affordable
+  day 4: Upgrade_BriskInterns: random pick (10 Power)
+  day 4: Upgrade_District_OpenQuarry: random pick (10 Wood)
+  day 4: stop: nothing affordable
+  day 5: stop: nothing affordable
+  day 6: Upgrade_SkeletonDigger: random pick (14 Power)
+  day 6: Upgrade_DiggingTool: random pick (2 Metal)
+  day 6: stop: nothing affordable
+  day 7: Upgrade_District_PottersField: random pick (15 Wood)
+  day 7: stop: random: stopped
+  day 8: Upgrade_District_DeadwoodThicket: random pick (8 Wood)
+  day 8: Upgrade_SkeletonLogger: random pick (20 Power)
+  day 8: stop: nothing affordable
+  day 9: stop: nothing affordable

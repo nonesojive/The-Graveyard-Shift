@@ -28,8 +28,19 @@ namespace GraveyardShift.Core.Night
         public float Duration { get; private set; }
         public float Remaining { get; private set; }
         public float Normalized => Duration <= 0f ? 1f : 1f - Remaining / Duration;
+        /// <summary>Seconds since the timer ran out (0 before Overtime; it keeps counting until the night ends).</summary>
+        public float OvertimeElapsed { get; private set; }
+
+        /// <summary>
+        /// Minions work while the timer runs and for <paramref name="graceSeconds"/> (the MinionOvertime stat) after it
+        /// (overtime redesign, 2026-11-21); then they go off duty until the player clocks off.
+        /// </summary>
+        public bool MinionsOnDuty(float graceSeconds) =>
+            Phase == NightPhase.Running || (Phase == NightPhase.Overtime && OvertimeElapsed < graceSeconds);
         /// <summary>True from the moment the night starts until the player is back underground.</summary>
         public bool IsNight => Phase == NightPhase.Generate || Phase == NightPhase.Running || Phase == NightPhase.Overtime;
+        /// <summary>Running or Overtime: the scene's objects exist and can be worked. Not the Generate (nightfall setup) phase, when graves, nodes and loot are still being laid out.</summary>
+        public bool IsWorkingNight => Phase == NightPhase.Running || Phase == NightPhase.Overtime;
 
         /// <summary>(from, to)</summary>
         public event Action<NightPhase, NightPhase> PhaseChanged;
@@ -46,6 +57,7 @@ namespace GraveyardShift.Core.Night
             NightIndex++;
             Duration = Math.Max(1f, duration);
             Remaining = Duration;
+            OvertimeElapsed = 0f;
             Set(NightPhase.Generate);
         }
 
@@ -57,10 +69,14 @@ namespace GraveyardShift.Core.Night
 
         public void Tick(float deltaTime)
         {
-            if (Phase != NightPhase.Running || deltaTime <= 0f) return;
+            if (deltaTime <= 0f) return;
+            if (Phase == NightPhase.Overtime) { OvertimeElapsed += deltaTime; return; }
+            if (Phase != NightPhase.Running) return;
             Remaining -= deltaTime;
             if (Remaining <= 0f)
             {
+                // The minions' grace counts from here (a big skip to overtime, as tests and F2 do, starts it at 0).
+                OvertimeElapsed = 0f;
                 Remaining = 0f;
                 Set(NightPhase.Overtime);
             }

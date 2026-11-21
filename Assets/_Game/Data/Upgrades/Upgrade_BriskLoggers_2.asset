@@ -18,13 +18,13 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 130
+  baseCost: 160
   costGrowth: 1
   levelNames: []
   prerequisites:
   - upgrade: {fileID: 11400000, guid: 39b9068b492c9534881031b77c73c3b7, type: 2}
     minLevel: 1
-  treePosition: {x: 75, y: -830}
+  treePosition: {x: 115, y: -830}
   modifiersPerLevel:
   - stat: 53
     op: 1

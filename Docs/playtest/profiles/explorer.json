@@ -1,0 +1,30 @@
+{
+  "id": "explorer",
+  "name": "The Explorer",
+  "persona": "Wanders the yard, the districts, the fences and the edges of the map. Tries doors, looks behind things, walks to the horizon just to see.",
+  "goals": "See every corner of the map that is reachable, and find what is dead or unfinished.",
+  "surveyFocus": "What is there to find? Dead or unfinished areas, empty districts, edges you can see over, walls that feel wrong.",
+  "edition": "demo",
+  "nights": 9,
+  "wallClockCapMinutes": 30,
+  "gameMinutesTarget": "15-25",
+  "bot": {
+    "skill": 0.5,
+    "wasteSeconds": 10,
+    "targetPolicy": "nearest",
+    "carryPolicy": "depositWhenFull",
+    "overtimePolicy": "leaveAtTimer",
+    "shopPolicy": "cheapest",
+    "branchPriority": [
+      "districts",
+      "graveyard",
+      "night",
+      "minions",
+      "tools",
+      "portal",
+      "smelter"
+    ],
+    "exploreRate": 0.9,
+    "seed": 8842
+  }
+}

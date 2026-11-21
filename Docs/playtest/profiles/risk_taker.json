@@ -1,0 +1,29 @@
+{
+  "id": "risk_taker",
+  "name": "The Risk Taker",
+  "persona": "Stays in overtime and carries huge stacks all the way to the portal, because dropping the stack on the stairs is the only thing that can hurt. Hates banking early.",
+  "goals": "Push every night to the limit: biggest stacks, longest overtime, never the safe walk down.",
+  "surveyFocus": "Is the risk of losing the stack meaningful? Is overtime worth staying for? Is the wobble of a big stack fun or just a tax?",
+  "edition": "full",
+  "nights": 40,
+  "wallClockCapMinutes": 60,
+  "bot": {
+    "skill": 0.65,
+    "wasteSeconds": 5,
+    "targetPolicy": "valuable",
+    "carryPolicy": "greedy",
+    "overtimePolicy": "stayToCap",
+    "shopPolicy": "saveForBig",
+    "branchPriority": [
+      "tools",
+      "portal",
+      "night",
+      "minions",
+      "graveyard",
+      "districts",
+      "smelter"
+    ],
+    "exploreRate": 0.2,
+    "seed": 7731
+  }
+}

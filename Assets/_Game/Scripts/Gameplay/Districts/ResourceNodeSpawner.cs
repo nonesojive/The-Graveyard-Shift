@@ -23,10 +23,6 @@ namespace GraveyardShift.Gameplay.Districts
 
         readonly List<Breakable> _spawned = new();
         readonly List<(Breakable node, float at)> _held = new();
-        readonly List<AreaXZ> _areas = new();
-        readonly List<float> _weights = new();
-        readonly List<float> _radii = new();
-        readonly List<ResourceNodeDef> _defs = new();
 
         public IReadOnlyList<Breakable> Spawned => _spawned;
 
@@ -42,14 +38,46 @@ namespace GraveyardShift.Gameplay.Districts
             var def = district != null ? district.def : null;
             if (def == null || def.nodeCount <= 0 || def.nodes == null || def.nodes.Length == 0) return made;
 
-            _areas.Clear();
-            foreach (var r in district.nodeAreas) _areas.Add(new AreaXZ(r.xMin, r.yMin, r.xMax, r.yMax));
-            _defs.Clear(); _weights.Clear(); _radii.Clear();
+            var points = Plan(district, def.nodeCount, rng, blockers, graves, GraveClearance);
+            if (points.Count < def.nodeCount)
+                Debug.LogWarning($"[ResourceNodeSpawner] {def.name}: {def.nodeCount} nodes wanted, {points.Count} fit.", district);
+            var dt = district.transform;
+            foreach (var p in points)
+            {
+                var node = def.nodes[p.Kind].node;
+                var pos = dt.TransformPoint(new Vector3(p.X, 0f, p.Z));
+                var rot = dt.rotation * Quaternion.Euler(0f, rng.Range(0f, 360f), 0f);
+                var made1 = Create(node, pos, rot, parent);
+                _spawned.Add(made1);
+                made.Add(made1);
+            }
+            return made;
+        }
+
+        /// <summary>Darts thrown after misses, per node wanted.</summary>
+        public const int SpareDartsPerNode = 4;
+        /// <summary>At least this many darts after misses, however few nodes are wanted.</summary>
+        public const int MinSpareDarts = 64;
+
+        /// <summary>
+        /// Where <paramref name="count"/> nodes of <paramref name="district"/> would go (district-local XZ, kind = index
+        /// into <c>def.nodes</c>), without making anything: the same darts <see cref="Spawn"/> throws. Shared with
+        /// <c>DistrictKit.FitNodeCounts</c> (post-playtest fix, 2026-11-21), which sets each forest's and mine's
+        /// <c>nodeCount</c> to what lands on every seed, so the data (and the sim that reads it) is honest.
+        /// </summary>
+        public static List<SpawnPoint> Plan(District district, int count, RngStream rng,
+            IReadOnlyList<Bounds> blockers, IReadOnlyList<Vector3> graves, float graveClearance = 1.2f)
+        {
+            var def = district != null ? district.def : null;
+            if (def == null || count <= 0 || def.nodes == null || def.nodes.Length == 0) return new List<SpawnPoint>();
+            var areas = new List<AreaXZ>(district.nodeAreas.Count);
+            foreach (var r in district.nodeAreas) areas.Add(new AreaXZ(r.xMin, r.yMin, r.xMax, r.yMax));
+            var weights = new List<float>(def.nodes.Length);
+            var radii = new List<float>(def.nodes.Length);
             foreach (var e in def.nodes)
             {
-                _defs.Add(e.node);
-                _weights.Add(e.node != null ? e.weight : 0f);
-                _radii.Add(e.node != null ? e.node.radius : 0f);
+                weights.Add(e.node != null ? e.weight : 0f);
+                radii.Add(e.node != null ? e.node.radius : 0f);
             }
 
             var dt = district.transform;
@@ -62,7 +90,7 @@ namespace GraveyardShift.Gameplay.Districts
                         if (box.SqrDistance(p) < r * r || box.Contains(p)) return true;
                 if (graves != null)
                 {
-                    float min = r + GraveClearance;
+                    float min = r + graveClearance;
                     foreach (var g in graves)
                     {
                         float dx = g.x - p.x, dz = g.z - p.z;
@@ -72,19 +100,26 @@ namespace GraveyardShift.Gameplay.Districts
                 return false;
             }
 
-            var points = SpawnLayout.Scatter(_areas, def.nodeCount, _weights, _radii, rng, Blocked);
-            if (points.Count < def.nodeCount)
-                Debug.LogWarning($"[ResourceNodeSpawner] {def.name}: {def.nodeCount} nodes wanted, {points.Count} fit.", district);
-            foreach (var p in points)
+            // Spare darts: a node whose kind finds no room doesn't cost a slot (post-playtest fix, 2026-11-21).
+            return SpawnLayout.Scatter(areas, count, weights, radii, rng, Blocked, spareDarts: Mathf.Max(count * SpareDartsPerNode, MinSpareDarts));
+        }
+
+        /// <summary>
+        /// A district's dressing colliders as world-space boxes on the ground, grown by <paramref name="clearance"/>
+        /// (y flattened, so the district's own transform doesn't matter). What nodes and graves keep clear of.
+        /// </summary>
+        public static void DressingBlockers(Transform root, float clearance, List<Bounds> into)
+        {
+            into.Clear();
+            if (root == null) return;
+            Physics.SyncTransforms(); // collider bounds are stale until the physics scene catches up
+            foreach (var col in root.GetComponentsInChildren<Collider>())
             {
-                var node = _defs[p.Kind];
-                var pos = dt.TransformPoint(new Vector3(p.X, 0f, p.Z));
-                var rot = dt.rotation * Quaternion.Euler(0f, rng.Range(0f, 360f), 0f);
-                var made1 = Create(node, pos, rot, parent);
-                _spawned.Add(made1);
-                made.Add(made1);
+                if (!col.enabled) continue;
+                var b = col.bounds;
+                into.Add(new Bounds(new Vector3(b.center.x, 0f, b.center.z),
+                    new Vector3(b.size.x + clearance * 2f, 1f, b.size.z + clearance * 2f)));
             }
-            return made;
         }
 
         static Breakable Create(ResourceNodeDef def, Vector3 pos, Quaternion rot, Transform parent)
@@ -130,6 +165,9 @@ namespace GraveyardShift.Gameplay.Districts
         {
             if (node == null) return;
             node.enabled = false;
+            // Held already (nightfall holds a node at spawn, then sets its time when its summon starts): move the time.
+            for (int i = 0; i < _held.Count; i++)
+                if (ReferenceEquals(_held[i].Item1, node)) { _held[i] = (node, time); return; }
             _held.Add((node, time));
         }
 
