@@ -91,6 +91,56 @@ namespace GraveyardShift.EditorTools
             Shot("6_crypt", portal + new Vector3(-4f, 1.7f, -4f), stairTop + new Vector3(0f, 2.5f, 0f));
             // 7 The whole yard from above.
             Shot("7_overview", new Vector3(-24f, 26f, -34f), new Vector3(0f, 0f, -1f));
+            // 8b / 10b The same views as 8 and 10 with every district still locked, as a new run sees them over the fence
+            // (pass 18: locked districts read as dormant meadow with a few fallen markers, not turned earth).
+            var lockedMap = generator.GetComponent<Gameplay.Districts.DistrictMap>();
+            if (lockedMap != null && lockedMap.Count > 0)
+            {
+                lockedMap.ApplyActive();
+                Shot("8b_districts_locked", new Vector3(-14f, 2.2f, -18f), new Vector3(-40f, 1f, -30f));
+                Shot("10b_passage_west_locked", new Vector3(-8f, 1.7f, -10f), new Vector3(-30f, 1.2f, -10f));
+                // 12 A dormant marker up close, from 7 m off toward the yard (its district's first marker).
+                foreach (var p in lockedMap.Placements)
+                {
+                    var dormant = p?.instance != null ? p.instance.transform.Find(Gameplay.Districts.DistrictMap.DormantName) : null;
+                    var mf = dormant != null ? dormant.GetComponentInChildren<MeshFilter>() : null;
+                    if (mf == null || mf.sharedMesh == null || mf.sharedMesh.vertexCount == 0) continue;
+                    var at = mf.transform.TransformPoint(mf.sharedMesh.vertices[0]);
+                    var toYard = (new Vector3(0f, at.y, 0f) - at).normalized;
+                    Shot("12_dormant_marker", at + toYard * 7f + Vector3.up * 1.7f, at + Vector3.up * 0.1f);
+                    break;
+                }
+                // 13 / 13b Every other district open (final fix wave): the fence between an open and a locked district,
+                // and the map from high up, where the ground map's district index used to be averaged across fences and
+                // through its mipmaps (worn bands over locked land, wrong districts' wear in the distance).
+                var places = lockedMap.Placements;
+                for (int i = 0; i < places.Count; i++)
+                    if (places[i]?.def != null) lockedMap.SetUnlocked(places[i].def, i % 2 == 0);
+                lockedMap.ApplyActive();
+                bool fence = false;
+                for (int i = 0; i < places.Count && !fence; i += 2)
+                for (int j = 1; j < places.Count && !fence; j += 2)
+                    foreach (var a in Gameplay.Districts.DistrictMap.CellsOf(places[i]))
+                    {
+                        foreach (var b in Gameplay.Districts.DistrictMap.CellsOf(places[j]))
+                        {
+                            if (System.Math.Abs(a.X - b.X) + System.Math.Abs(a.Z - b.Z) != 1) continue;
+                            var (ax, az) = Core.Map.DistrictGrid.Centre(a);
+                            var (bx, bz) = Core.Map.DistrictGrid.Centre(b);
+                            var ca = lockedMap.transform.TransformPoint(new Vector3(ax, 0f, az));
+                            var cb = lockedMap.transform.TransformPoint(new Vector3(bx, 0f, bz));
+                            var edge = (ca + cb) * 0.5f;
+                            var into = (cb - ca).normalized;
+                            var side = Vector3.Cross(Vector3.up, into);
+                            Shot("13_fence_open_locked", edge - into * 7f + side * 6f + Vector3.up * 3.2f, edge + into * 6f - side * 2f);
+                            Debug.Log($"[VisualReview] 13_fence_open_locked: open {places[i].def.name} {a} looking into locked {places[j].def.name} {b}");
+                            fence = true;
+                            break;
+                        }
+                        if (fence) break;
+                    }
+                Shot("13b_map_mixed", new Vector3(0f, 40f, -55f), new Vector3(0f, 0f, -10f));
+            }
             // 8 With every district open: the map from the yard's edge.
             Object.DestroyImmediate(cam.gameObject);
 
@@ -120,6 +170,7 @@ namespace GraveyardShift.EditorTools
 
             EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single); // drop the edit-mode night
             SmelterSetup.CaptureInto(dir); // smelter idle and burning, same pass
+            PlaytestShots.CaptureInto(dir); // the dug pit and loose loot at night (playtest fixes, 2026-11-20)
             Debug.Log($"[VisualReview] shots in {Path.GetFullPath(dir)}");
             return Path.GetFullPath(dir);
         }

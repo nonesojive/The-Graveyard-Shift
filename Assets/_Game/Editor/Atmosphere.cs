@@ -22,7 +22,9 @@ namespace GraveyardShift.EditorTools
 
         // The horizon colour of the sky and the fog are one colour, so the world fades into the sky.
         public static readonly Color FogColor = new(0.169f, 0.165f, 0.29f);   // #2B2A4A
-        public const float FogStart = 9f, FogEnd = 62f;
+        // Pass 18: the fog starts at 12 m (was 9), so the mid-ground keeps its own grey-green before it hazes into the
+        // violet horizon (critic pass 17: the mid-ground was one flat purple band).
+        public const float FogStart = 12f, FogEnd = 62f;
         // Ahead and to the left of the stair-top view (north is +z), about 25 degrees up, off the portal's axis.
         static readonly Vector3 MoonDir = new Vector3(-0.42f, 0.42f, 0.8f).normalized;
 
@@ -110,6 +112,7 @@ namespace GraveyardShift.EditorTools
             CryptRoof(yard);
             CryptLights(yard, yardL);
             CryptGrime(yard);
+            CryptDetail(yard);
             LanternPosts(yard);
             if (walls != null) { WallBanners(walls, yardW, yardL); WallStains(walls, yardW, yardL); WallCourses(walls, yardW, yardL); }
 
@@ -130,17 +133,25 @@ namespace GraveyardShift.EditorTools
         /// </summary>
         static void CryptRoof(Transform yard)
         {
-            var slate = PaletteVariant("Crypt", (1, H("#4A485E"), null), (15, H("#3E3C50"), null)); // 15: rust roof tiles
+            // Pass 18 (critic pass 17: the crypt read as greybox): cells 2 and 3, which the crypt mesh never used, are its
+            // dark base course and light coping; CryptCourses moves the lower metre and the pediment and roof edges onto
+            // them. Both are divided by the variant's _BaseColor below, so they render at the critic's #2E2C48 / #8A88B0.
+            var slate = PaletteVariant("Crypt", (1, H("#4A485E"), null), (15, H("#3E3C50"), null), // 15: rust roof tiles
+                (2, Divide(H("#2E2C48"), CryptTint), Color.black), (3, Divide(H("#8A88B0"), CryptTint), Color.black));
             // A cool rim so the crypt's edges separate from the night sky behind spawn (critic, 2026-11-18).
             slate.SetColor("_RimColor", H("#8FA6FF"));
             slate.SetFloat("_RimStrength", 0.38f);
             slate.SetFloat("_RimPower", 2.4f);
             // Pass 12 (critic: a flat lavender block lighter than everything round it): a shade darker overall.
-            slate.SetColor("_BaseColor", new Color(0.8f, 0.79f, 0.86f));
+            slate.SetColor("_BaseColor", CryptTint);
             EditorUtility.SetDirty(slate);
+            var courses = CryptCourses();
             foreach (var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (mf.sharedMesh != null && mf.sharedMesh.name.Contains("Crypt") && mf.TryGetComponent(out MeshRenderer r))
+                {
                     r.sharedMaterial = slate;
+                    if (courses != null && mf.sharedMesh == s_cryptSource) mf.sharedMesh = courses;
+                }
             // The districts' mausoleums are the same crypt inside the district prefabs, which DistrictMap
             // instantiates at runtime: give the prefab assets the slate roof too (critic: orange roofs on the map).
             foreach (var guid in AssetDatabase.FindAssets("PF_District_ t:Prefab", new[] { "Assets/_Game/Art/Prefabs/Districts" }))
@@ -149,14 +160,232 @@ namespace GraveyardShift.EditorTools
                 var root = PrefabUtility.LoadPrefabContents(path);
                 bool changed = false;
                 foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
-                    if (mf.sharedMesh != null && mf.sharedMesh.name.Contains("Crypt") && mf.TryGetComponent(out MeshRenderer pr) && pr.sharedMaterial != slate)
+                    if (mf.sharedMesh != null && mf.sharedMesh.name.Contains("Crypt") && mf.TryGetComponent(out MeshRenderer pr))
                     {
-                        pr.sharedMaterial = slate;
-                        changed = true;
+                        if (pr.sharedMaterial != slate) { pr.sharedMaterial = slate; changed = true; }
+                        if (courses != null && mf.sharedMesh == s_cryptSource) { mf.sharedMesh = courses; changed = true; }
                     }
                 if (changed) PrefabUtility.SaveAsPrefabAsset(root, path);
                 PrefabUtility.UnloadPrefabContents(root);
             }
+        }
+
+        // Pass 18: a little lighter again (pass 12 darkened it to 0.8), so the stone stays at least ~15% lighter than the
+        // now lighter ground behind it; the dark base course and light coping carry the structure.
+        static readonly Color CryptTint = new(0.9f, 0.89f, 0.96f);
+        static Mesh s_cryptSource;
+        const string CryptCoursesPath = Dir + "/SM_Crypt_Courses.asset";
+
+        static Color Divide(Color c, Color by) => new(Mathf.Clamp01(c.r / by.r), Mathf.Clamp01(c.g / by.g), Mathf.Clamp01(c.b / by.b), 1f);
+
+        /// <summary>
+        /// A copy of the KayKit crypt mesh (the forge's SM_Crypt is never edited) with two courses picked out on the Crypt
+        /// palette's spare cells (critic pass 17: a smooth one-value temple): the lower metre of its stone (the plinth,
+        /// steps and column bases) on cell 2, a dark base course, and the pediment's raking frame, the cornice tops and the
+        /// roof's stone edges on cell 3, a light coping. Triangles are classified in the prefab's frame by height (a
+        /// fraction of the crypt's) and facing, then every triangle gets its own vertices so a recoloured face never drags
+        /// a neighbour's UV with it. Saved in place (same asset), so the district prefabs keep their reference.
+        /// </summary>
+        static Mesh CryptCourses()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Prefabs/PF_Crypt.prefab");
+            var mf = prefab != null ? prefab.GetComponentInChildren<MeshFilter>() : null;
+            var src = mf != null ? mf.sharedMesh : null;
+            s_cryptSource = src;
+            if (src == null) { Debug.LogWarning("[Atmosphere] PF_Crypt has no mesh; crypt courses skipped"); return null; }
+            var toRoot = prefab.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+            var verts = src.vertices;
+            var normals = src.normals;
+            var uvs = src.uv;
+            var pts = new Vector3[verts.Length];
+            float minY = float.MaxValue, maxY = float.MinValue, minZ = float.MaxValue, maxZ = float.MinValue;
+            for (int i = 0; i < verts.Length; i++)
+            {
+                pts[i] = toRoot.MultiplyPoint3x4(verts[i]);
+                minY = Mathf.Min(minY, pts[i].y); maxY = Mathf.Max(maxY, pts[i].y);
+                minZ = Mathf.Min(minZ, pts[i].z); maxZ = Mathf.Max(maxZ, pts[i].z);
+            }
+            float h = maxY - minY, cz = (minZ + maxZ) * 0.5f, halfZ = (maxZ - minZ) * 0.5f;
+            Vector2 CellUv(int ci) => new(((ci % 8) + 0.5f) / 8f, ((ci / 8) + 0.5f) / 4f);
+
+            var outV = new List<Vector3>(); var outN = new List<Vector3>(); var outUv = new List<Vector2>();
+            var subTris = new List<int>[src.subMeshCount];
+            int based = 0, coped = 0;
+            for (int s = 0; s < src.subMeshCount; s++)
+            {
+                var tris = src.GetTriangles(s);
+                subTris[s] = new List<int>(tris.Length);
+                for (int t = 0; t < tris.Length; t += 3)
+                {
+                    int a = tris[t], b = tris[t + 1], c = tris[t + 2];
+                    var uvc = (uvs[a] + uvs[b] + uvs[c]) / 3f;
+                    int cell = Mathf.Clamp(Mathf.FloorToInt(uvc.y * 4f), 0, 3) * 8 + Mathf.Clamp(Mathf.FloorToInt(uvc.x * 8f), 0, 7);
+                    float lo = (Mathf.Min(pts[a].y, Mathf.Min(pts[b].y, pts[c].y)) - minY) / h;
+                    float hi = (Mathf.Max(pts[a].y, Mathf.Max(pts[b].y, pts[c].y)) - minY) / h;
+                    // The face's own normal (the import smooths across the 45-degree bevels), turned to agree with
+                    // the vertex normals.
+                    var n = Vector3.Cross(pts[b] - pts[a], pts[c] - pts[a]).normalized;
+                    if (Vector3.Dot(n, toRoot.MultiplyVector(normals[a] + normals[b] + normals[c])) < 0f) n = -n;
+                    float zc = Mathf.Abs((pts[a].z + pts[b].z + pts[c].z) / 3f - cz);
+                    int to = -1;
+                    // The lower metre (0.97 m at 2.2x): plinth, steps and the column bases' lower blocks.
+                    if ((cell == 9 || cell == 10) && hi <= 0.105f) to = 2;
+                    // Above the eaves, below the chimney: faces turned up (rake tops, cornice bevels, eave corners) and the
+                    // outermost front and back faces (the pediment's raking frame, proud of its recessed tympanum).
+                    else if (cell == 9 && lo >= 0.62f && hi <= 0.89f && (n.y >= 0.45f || (Mathf.Abs(n.z) > 0.9f && zc >= halfZ - 0.012f * h)))
+                        to = 3;
+                    if (to == 2) based++; else if (to == 3) coped++;
+                    foreach (int k in new[] { a, b, c })
+                    {
+                        subTris[s].Add(outV.Count);
+                        outV.Add(verts[k]);
+                        outN.Add(normals[k]);
+                        outUv.Add(to < 0 ? uvs[k] : CellUv(to));
+                    }
+                }
+            }
+            var mesh = new Mesh { name = "SM_Crypt_Courses", indexFormat = outV.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            mesh.SetVertices(outV);
+            mesh.SetNormals(outN);
+            mesh.SetUVs(0, outUv);
+            mesh.subMeshCount = src.subMeshCount;
+            for (int s = 0; s < src.subMeshCount; s++) mesh.SetTriangles(subTris[s], s);
+            mesh.RecalculateBounds();
+            Debug.Log($"[Atmosphere] crypt courses: {based} base-course and {coped} coping triangles of {outV.Count / 3}");
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(CryptCoursesPath);
+            if (existing != null) { EditorUtility.CopySerialized(mesh, existing); EditorUtility.SetDirty(existing); Object.DestroyImmediate(mesh); return existing; }
+            AssetDatabase.CreateAsset(mesh, CryptCoursesPath);
+            return mesh;
+        }
+
+        /// <summary>
+        /// Moss at the feet of the crypt's front columns and a lit jack-o'-lantern and candle cluster on its front step
+        /// (critic pass 17: the crypt end had only its doorway, so the yard felt lopsided against the portal and smelter).
+        /// KayKit pieces already in the project (they take the Dressing / Candle palettes in Dress), moss as one combined
+        /// mesh. No colliders, no lights.
+        /// </summary>
+        static void CryptDetail(Transform yard)
+        {
+            MeshFilter crypt = null;
+            foreach (var mf in yard.GetComponentsInChildren<MeshFilter>())
+                if (mf.sharedMesh != null && mf.sharedMesh.name.Contains("Crypt") && mf.GetComponent<MeshRenderer>() != null) { crypt = mf; break; }
+            if (crypt == null) return;
+            var b = crypt.GetComponent<MeshRenderer>().bounds;
+            // The KayKit crypt's front columns stand at x +/-1.15 of its 1.66 half-width, z 1.65 of 2.21, on a plinth whose
+            // top is 0.05 of its height; the front (door) faces the portal, +Z.
+            float colX = b.extents.x * (1.15f / 1.6575f), colZ = b.center.z + b.extents.z * (1.65f / 2.21f);
+            float ledgeZ = b.center.z + b.extents.z * (2.06f / 2.21f);
+            float plinth = StepTop(crypt, b.center.x + colX, ledgeZ, b.min.y + b.size.y * 0.2f, b.min.y + b.size.y * 0.05f);
+            var root = new GameObject("CryptDetail").transform;
+            root.SetParent(yard, true);
+
+            // Moss: low lumpy domes round each front column's foot and at the plinth's foot below it.
+            var rng = new System.Random(181);
+            float R(float a, float c) => a + (float)rng.NextDouble() * (c - a);
+            var dome = MossDome();
+            var parts = new List<CombineInstance>();
+            foreach (int side in new[] { -1, 1 })
+            {
+                float x = b.center.x + side * colX;
+                // Just outside the column's base moulding (about 0.8 m from its axis), front-outer and front-inner.
+                foreach (var (ox, oz) in new[] { (0.58f, 0.56f), (-0.66f, 0.42f) })
+                {
+                    var at = new Vector3(x + side * ox * R(0.95f, 1.1f), plinth - 0.03f, colZ + oz * R(0.95f, 1.1f));
+                    float s = R(0.42f, 0.56f);
+                    parts.Add(new CombineInstance { mesh = dome, transform = Matrix4x4.TRS(at, Quaternion.Euler(0f, R(0f, 360f), 0f), new Vector3(s, s * R(0.45f, 0.6f), s * R(0.8f, 1.1f))) });
+                }
+                // Spilling over the step onto the lawn below the column.
+                float g = R(0.42f, 0.55f);
+                parts.Add(new CombineInstance { mesh = dome, transform = Matrix4x4.TRS(new Vector3(x + side * R(-0.3f, 0.3f), b.min.y - 0.02f, b.max.z + 0.12f),
+                    Quaternion.Euler(0f, R(0f, 360f), 0f), new Vector3(g * 1.3f, g * 0.5f, g)) });
+            }
+            var moss = StoneMaterial("M_Toon_CryptMoss", "#4E7244");
+            moss.SetFloat("_OutlineWidth", 0.003f);
+            moss.SetColor("_ShadowTint", GroundShadowTint);
+            moss.SetFloat("_ShadowFloor", 1f);
+            Combined(root, "ColumnMoss", parts, moss); // not "Crypt...": the crypt is found by its mesh name
+
+            // On the front step, in front of each column: a jack-o'-lantern, and a candle cluster at the outer corner.
+            foreach (int side in new[] { -1, 1 })
+            {
+                var jack = YardDressing.Nest("PF_Pumpkin_Orange_Jackolantern", root, new Vector3(b.center.x + side * colX, plinth, ledgeZ),
+                    15f * side, Vector3.one * 0.9f, "Pumpkin_Jackolantern_CryptStep"); // carved face toward the yard (+Z)
+                var candles = YardDressing.Nest("PF_Candle_Triple", root, new Vector3(b.center.x + side * b.extents.x * (1.48f / 1.6575f), plinth, ledgeZ - 0.05f),
+                    30f * side, Vector3.one, "Candle_Triple_CryptStep");
+                foreach (var go in new[] { jack, candles })
+                    if (go != null) foreach (var col in go.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(col);
+            }
+            // The KayKit yellows/glow cells, as in Dress: carved faces glow, flames glow.
+            var dressingPalette = AssetDatabase.LoadAssetAtPath<Material>($"{Dir}/M_Toon_Palette_Dressing.mat");
+            var candlePalette = AssetDatabase.LoadAssetAtPath<Material>($"{Dir}/M_Toon_Palette_Candle.mat");
+            foreach (Transform t in root)
+            {
+                var m = t.name.StartsWith("Pumpkin") ? dressingPalette : t.name.Contains("Candle") ? candlePalette : null;
+                if (m != null) foreach (var r in t.GetComponentsInChildren<Renderer>()) r.sharedMaterial = m;
+            }
+            Debug.Log($"[Atmosphere] crypt detail: plinth top {plinth - b.min.y:0.00} m, {parts.Count} moss clumps");
+        }
+
+        /// <summary>The highest upward-facing face of <paramref name="mf"/> over (x, z) below <paramref name="below"/>, else the fallback.</summary>
+        static float StepTop(MeshFilter mf, float x, float z, float below, float fallback)
+        {
+            var m = mf.sharedMesh;
+            var v = m.vertices;
+            var tris = m.triangles;
+            var w = mf.transform.localToWorldMatrix;
+            float best = float.MinValue;
+            var p = new Vector2(x, z);
+            for (int t = 0; t < tris.Length; t += 3)
+            {
+                Vector3 a = w.MultiplyPoint3x4(v[tris[t]]), c = w.MultiplyPoint3x4(v[tris[t + 1]]), d = w.MultiplyPoint3x4(v[tris[t + 2]]);
+                var n = Vector3.Cross(c - a, d - a);
+                if (Mathf.Abs(n.normalized.y) < 0.8f) continue;
+                // Barycentric in XZ.
+                Vector2 a2 = new(a.x, a.z), c2 = new(c.x, c.z), d2 = new(d.x, d.z);
+                float den = (c2.y - d2.y) * (a2.x - d2.x) + (d2.x - c2.x) * (a2.y - d2.y);
+                if (Mathf.Abs(den) < 1e-6f) continue;
+                float l1 = ((c2.y - d2.y) * (p.x - d2.x) + (d2.x - c2.x) * (p.y - d2.y)) / den;
+                float l2 = ((d2.y - a2.y) * (p.x - d2.x) + (a2.x - d2.x) * (p.y - d2.y)) / den;
+                float l3 = 1f - l1 - l2;
+                if (l1 < -1e-4f || l2 < -1e-4f || l3 < -1e-4f) continue;
+                float y = l1 * a.y + l2 * c.y + l3 * d.y;
+                if (y < below && y > best) best = y;
+            }
+            return best > float.MinValue ? best : fallback;
+        }
+
+        /// <summary>A lumpy low dome (moss clump): a centre and two rings of eight, jittered, about 1 m across before scaling.</summary>
+        static Mesh MossDome()
+        {
+            var path = $"{Dir}/SM_MossDome.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing != null) return existing;
+            var rng = new System.Random(5);
+            var verts = new List<Vector3> { new(0f, 1f, 0f) };
+            const int seg = 8;
+            foreach (var (r, y) in new[] { (0.62f, 0.72f), (1f, 0f) })
+                for (int i = 0; i < seg; i++)
+                {
+                    float a = (i + (float)rng.NextDouble() * 0.4f) / seg * Mathf.PI * 2f;
+                    float rr = r * (0.8f + (float)rng.NextDouble() * 0.35f) * 0.5f;
+                    verts.Add(new Vector3(Mathf.Cos(a) * rr, y * (0.85f + (float)rng.NextDouble() * 0.3f) * 0.5f - (y == 0f ? 0.05f : 0f), Mathf.Sin(a) * rr));
+                }
+            verts[0] = new Vector3(0f, 0.5f, 0f);
+            var tris = new List<int>();
+            for (int i = 0; i < seg; i++)
+            {
+                int i1 = 1 + i, i2 = 1 + (i + 1) % seg, o1 = 1 + seg + i, o2 = 1 + seg + (i + 1) % seg;
+                tris.AddRange(new[] { 0, i2, i1 });
+                tris.AddRange(new[] { i1, i2, o2, i1, o2, o1 });
+            }
+            var mesh = new Mesh { name = "SM_MossDome" };
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            mesh.uv = new Vector2[verts.Count];
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
         }
 
         /// <summary>
@@ -898,21 +1127,30 @@ namespace GraveyardShift.EditorTools
             RenderSettings.fogEndDistance = FogEnd;
             RenderSettings.fogColor = FogColor;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.2f, 0.19f, 0.36f);
-            RenderSettings.ambientEquatorColor = new Color(0.13f, 0.125f, 0.22f);
-            RenderSettings.ambientGroundColor = new Color(0.06f, 0.055f, 0.1f);
+            // Critic pass 17 (the mid-ground was one flat purple band): the fill moves from violet toward a cool
+            // slate blue, so ground and stone stop sharing one hue. Still a night: about the same strength as before.
+            RenderSettings.ambientSkyColor = AmbientSky;
+            RenderSettings.ambientEquatorColor = AmbientEquator;
+            RenderSettings.ambientGroundColor = AmbientGround;
             cam.clearFlags = CameraClearFlags.Skybox;
             // Nothing past the fog's end shows but fog colour over the sky's own painted hills (late-game test,
             // 2026-11-19: the 120 m clip drew the whole map, up to 7k draw calls): stop just past it.
             cam.farClipPlane = FogEnd + 6f;
-            // The moonlight carries the scene: a touch stronger than the greybox had it, still cool.
+            // The moonlight carries the scene: cooler and paler than the old lavender key (critic pass 17: #B8C4FF at 1.1).
             foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
                 if (l.type == LightType.Directional)
                 {
-                    l.color = new Color(0.82f, 0.86f, 1f);
-                    l.intensity = 1.0f;
+                    l.color = MoonColour;
+                    l.intensity = MoonIntensity;
                 }
         }
+
+        public static readonly Color MoonColour = new(0.722f, 0.769f, 1f); // #B8C4FF
+        public const float MoonIntensity = 1.1f;
+        /// <summary>Ground and grass in shadow lean teal-grey (critic pass 17: #1E2638 shadows), stone keeps the lavender default.</summary>
+        static readonly Color GroundShadowTint = new(0.37f, 0.49f, 0.54f);
+        static readonly Color AmbientSky = new(0.17f, 0.2f, 0.31f), AmbientEquator = new(0.11f, 0.13f, 0.19f),
+            AmbientGround = new(0.05f, 0.06f, 0.075f);
 
         // ───────────────────────────── post-processing ─────────────────────────────
 
@@ -939,8 +1177,11 @@ namespace GraveyardShift.EditorTools
             grade.contrast.Override(12f);
             grade.postExposure.Override(0.15f);
             var split = profile.Add<SplitToning>(true);
-            split.shadows.Override(new Color(0.34f, 0.32f, 0.44f));
-            split.highlights.Override(new Color(0.6f, 0.53f, 0.44f));
+            // Critic pass 17: shadows toward teal-grey instead of violet (the violet split pulled every dark value into
+            // one purple band), highlights a slight warm #FFD9A8 (split toning is a soft-light blend round mid grey,
+            // so the colour is mid grey moved a fifth of the way toward it; the old highlight was a stronger orange).
+            split.shadows.Override(new Color(0.36f, 0.41f, 0.45f));
+            split.highlights.Override(Color.Lerp(new Color(0.5f, 0.5f, 0.5f), H("#FFD9A8"), 0.2f));
             split.balance.Override(-10f);
             foreach (var c in profile.components) AssetDatabase.AddObjectToAsset(c, profile);
             EditorUtility.SetDirty(profile);
@@ -998,7 +1239,7 @@ namespace GraveyardShift.EditorTools
                 }
                 foreach (var p in posts)
                     if (Vector2.Distance(new Vector2(x, z), new Vector2(p.x, p.z)) < 1.0f) g = Mathf.Max(g, 0.9f);
-                px[j * size + i] = new Color32((byte)(r * 255), (byte)(g * 255), (byte)(inYard ? 0 : 255), 255);
+                px[j * size + i] = new Color32((byte)(r * 255), (byte)(g * 255), (byte)(inYard ? 0 : 255), 0);
             }
 
             // The districts get the yard's treatment (critic pass 11: bare slabs and flat path ribbons over the fence):
@@ -1016,12 +1257,19 @@ namespace GraveyardShift.EditorTools
             }
             if (land != null)
             {
-                foreach (var f in land.Footprints) Fill(f, c => new Color32(c.r, (byte)Mathf.Max(c.g, 92), 0, 255));
-                foreach (var p in land.Paths) Fill(p, c => new Color32(255, c.g, c.b, 255));
+                // A: which district (placement index + 1, unblurred), so the shader can leave a locked one as meadow
+                // (DistrictMap sets which are open; critic pass 17: turned earth with no graves read as stains).
+                for (int f = 0; f < land.Footprints.Count; f++)
+                {
+                    int idx = land.Index[f];
+                    byte a = (byte)(idx >= 0 && idx < Gameplay.Districts.DistrictMap.MaxTrackedDistricts ? idx + 1 : 0);
+                    Fill(land.Footprints[f], c => new Color32(c.r, (byte)Mathf.Max(c.g, 92), 0, a));
+                }
+                foreach (var p in land.Paths) Fill(p, c => new Color32(255, c.g, c.b, c.a));
                 foreach (var p in land.Plots)
                 {
                     var skirt = new Rect(p.x - 0.35f, p.y - 0.35f, p.width + 0.7f, p.height + 0.7f);
-                    Fill(skirt, c => new Color32(0, 255, c.b, 255));
+                    Fill(skirt, c => new Color32(0, 255, c.b, c.a));
                 }
             }
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false, true);
@@ -1066,7 +1314,8 @@ namespace GraveyardShift.EditorTools
                         var c = a[yy * w + xx];
                         sr += c.r; sg += c.g; sb += c.b; n++;
                     }
-                    b[y * w + x] = new Color32((byte)(sr / n), (byte)(sg / n), (byte)(sb / n), 255);
+                    // Alpha is an index (which district), never blurred.
+                    b[y * w + x] = new Color32((byte)(sr / n), (byte)(sg / n), (byte)(sb / n), a[y * w + x].a);
                 }
                 (a, b) = (b, a);
             }
@@ -1098,13 +1347,30 @@ namespace GraveyardShift.EditorTools
                 m.SetTexture("_GroundMap", map);
                 m.SetVector("_GroundMapRect", rect);
                 m.SetFloat("_OutlineWidth", 0f);
+                m.SetColor("_ShadowTint", GroundShadowTint);
                 EditorUtility.SetDirty(m);
             }
             // The yard and the land around it: the critic's three grasses, dirt and a lighter packed path.
-            Set("Assets/_Game/Art/Materials/M_Toon_Ground.mat", H("#2F5A3E"), H("#386846"), H("#46704A"), H("#5A4D40"), H("#4A4036"), H("#57524C"), 0.9f, 0.7f); // pass 12: dirt lifted (read as oil stains)
+            // Critic pass 17 (ground and stone shared one slate-violet): grey-green grass and an olive-grey earth, a shade
+            // lighter, in shadow toward teal-grey (GroundShadowTint), so the ground has its own hue under the moon.
+            Set("Assets/_Game/Art/Materials/M_Toon_Ground.mat", H("#44695A"), H("#507866"), H("#668064"), H("#6A6452"), H("#575245"), H("#6E6A64"), 0.9f, 0.7f);
             const string d = "Assets/_Game/Art/Materials/Districts/";
             // District paths read as rust stripes under the night's purple light (critic, 2026-11-18): greyer.
             // Terracotta urns read garish red, outside the palette (critic pass 11): a dull clay.
+            // Pass 18: the mud lanes' puddles read as holes in the ground (critic pass 17, "stains"): a lighter, sky-tinted
+            // water with a cool sheen at grazing angles.
+            var puddle = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/Districts/M_District_Puddle.mat");
+            if (puddle != null)
+            {
+                // Final fix wave: at rim 0.45 / power 1.6 the sheen covered the whole disc at a standing view, so they
+                // still read as pale discs (8b); a darker water with a thin rim only at grazing angles.
+                puddle.SetColor("_BaseColor", H("#2A3450"));
+                puddle.SetColor("_RimColor", H("#8A9CD0"));
+                puddle.SetFloat("_RimStrength", 0.12f);
+                puddle.SetFloat("_RimPower", 4f);
+                puddle.SetFloat("_ShadowFloor", 1f);
+                EditorUtility.SetDirty(puddle);
+            }
             foreach (var (name, col) in new[] { ("M_District_Path_Dirt", new Color(0.35f, 0.31f, 0.28f)), ("M_District_Path_Mud", new Color(0.27f, 0.23f, 0.21f)),
                          ("M_District_Terracotta", H("#7A4A3A")) })
             {
@@ -1114,11 +1380,14 @@ namespace GraveyardShift.EditorTools
                 EditorUtility.SetDirty(pm);
             }
             // Forest floor: darker, mossier, more leaf litter.
-            Set(d + "M_District_Ground_Forest.mat", H("#243F2C"), H("#2F4E30"), H("#4A4A2C"), H("#4A3E32"), H("#382F27"), H("#5A4E40"), 0.68f);
+            // Pass 18: each a shade greyer and lighter, like the yard's.
+            Set(d + "M_District_Ground_Forest.mat", H("#2C4638"), H("#365442"), H("#50563A"), H("#4E483A"), H("#3E392F"), H("#5E5648"), 0.68f);
             // Mines: stony grey-brown ground with only a little grass.
-            Set(d + "M_District_Ground_Mine.mat", H("#353A3A"), H("#3E4340"), H("#3A4A3A"), H("#52463A"), H("#40372D"), H("#665E54"), 0.6f);
+            Set(d + "M_District_Ground_Mine.mat", H("#3C4242"), H("#464C48"), H("#425244"), H("#585044"), H("#463F35"), H("#6A645C"), 0.6f);
             // Mud fields: wet browns with tufts of sour grass.
-            Set(d + "M_District_Ground_Mud.mat", H("#3A4A2E"), H("#45533A"), H("#4F4A30"), H("#4A3E33"), H("#3A3029"), H("#5A5046"), 0.6f);
+            Set(d + "M_District_Ground_Mud.mat", H("#3E5040"), H("#485A48"), H("#545438"), H("#4E463A"), H("#3E3830"), H("#5E564C"), 0.6f);
+            // Every build, so ground materials built before the playtest fix lose their outline pass too.
+            GroundCutout.MarkKnownGround();
         }
 
         // ───────────────────────────── grass ─────────────────────────────
@@ -1217,14 +1486,19 @@ namespace GraveyardShift.EditorTools
             public readonly List<Rect> Footprints = new(), Paths = new(), Plots = new();
             public readonly List<Bounds> Blockers = new();
             public readonly List<float> Density = new(); // per footprint
+            public readonly List<int> Index = new();      // per footprint: its DistrictMap placement index
+            public readonly List<Gameplay.Districts.District> Instances = new(); // per footprint
+            public readonly List<Rect> Cells = new();     // every plot's whole cell (4.0 x 3.3 m), world XZ
+            public Gameplay.Districts.DistrictMap Map;
 
             public static DistrictLand Collect(Gameplay.Districts.DistrictMap map)
             {
-                var land = new DistrictLand();
+                var land = new DistrictLand { Map = map };
                 if (map == null) return land;
                 var grave = GraveyardGenerator.GraveHalf;
-                foreach (var p in map.Placements)
+                for (int pi = 0; pi < map.Placements.Count; pi++)
                 {
+                    var p = map.Placements[pi];
                     if (p?.instance == null) continue;
                     var t = p.instance.transform;
                     Rect? fp = null;
@@ -1242,6 +1516,8 @@ namespace GraveyardShift.EditorTools
                     land.Footprints.Add(Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.x, b.x), Mathf.Max(a.z, b.z)));
                     var kind = p.def != null ? p.def.kind : DistrictKind.Graves;
                     land.Density.Add(kind == DistrictKind.Mine ? 0.3f : kind == DistrictKind.Forest ? 1.15f : 1f);
+                    land.Index.Add(pi);
+                    land.Instances.Add(p.instance);
 
                     foreach (var r in p.instance.GetComponentsInChildren<MeshRenderer>(true))
                     {
@@ -1258,6 +1534,8 @@ namespace GraveyardShift.EditorTools
                         var w = t.TransformPoint(plot.Position);
                         // Turned 90 degrees: the grave's length runs along X.
                         land.Plots.Add(new Rect(w.x - grave.y, w.z - grave.x, grave.y * 2f, grave.x * 2f));
+                        const float cx = Gameplay.Districts.DistrictPlots.CellX * 0.5f, cz = Gameplay.Districts.DistrictPlots.CellZ * 0.5f;
+                        land.Cells.Add(Rect.MinMaxRect(w.x - cx, w.z - cz, w.x + cx, w.z + cz));
                     }
                     foreach (var c in p.instance.GetComponentsInChildren<Collider>(true))
                     {
@@ -1275,7 +1553,7 @@ namespace GraveyardShift.EditorTools
         /// <summary>
         /// Grass tufts and a little litter over every district, like the yard's (critic pass 11): clumped by noise,
         /// off paths, plots, dressing and the fence line; sparse in the mines, thicker in the forests. Three grass and
-        /// three litter meshes for the whole map, no colliders or shadows.
+        /// three litter meshes per district (culled with it), no colliders or shadows.
         /// </summary>
         static void DistrictGrass(Transform yard, DistrictLand land, Texture2D map, Vector4 rect)
         {
@@ -1298,10 +1576,26 @@ namespace GraveyardShift.EditorTools
                     if (b.Contains(new Vector3(x, b.center.y, z))) return false;
                 return true;
             }
+            int bandTufts = 0;
+            // One set of meshes per district (final fix wave: six map-wide meshes, ~80k tufts' triangles after the
+            // fence bands, always drew, wherever the camera looked): each district's bounds now let frustum and far-clip
+            // culling (68 m) drop the districts out of view. The same placements and the same random sequence as
+            // before, only cut up by district, so the look is unchanged.
+            var root = new GameObject("DistrictGrass").transform;
+            root.SetParent(yard, false);
+            foreach (var old in new[] { "DistrictGrassDark", "DistrictGrassMid", "DistrictGrassLight", "DistrictPebbles", "DistrictTwigs", "DistrictLeaves" })
+                AssetDatabase.DeleteAsset($"{Dir}/SM_{old}.asset"); // the map-wide meshes before the split
+            var matA = GrassMaterial("M_Grass_Dark", "#4A7350");
+            var matB = GrassMaterial("M_Grass_Mid", "#578058");
+            var matC = GrassMaterial("M_Grass_Light", "#6E8A58");
+            var matPebble = ScatterMaterial("M_Scatter_Pebble", "#5E5C6E");
+            var matTwig = ScatterMaterial("M_Scatter_Twig", "#4B3A2C");
+            var matLeaf = ScatterMaterial("M_Scatter_Leaf", "#7A4426");
             for (int f = 0; f < land.Footprints.Count; f++)
             {
                 var fp = land.Footprints[f];
                 float density = land.Density[f];
+                int a0 = grassA.Count, b0 = grassB.Count, c0 = grassC.Count, p0 = pebbles.Count, t0 = twigs.Count, l0 = leaves.Count;
                 // Keep 1 m off the fence line.
                 float x0 = fp.xMin + 1f, x1 = fp.xMax - 1f, z0 = fp.yMin + 1f, z1 = fp.yMax - 1f;
                 int target = Mathf.RoundToInt(fp.width * fp.height * 0.85f * density);
@@ -1319,6 +1613,27 @@ namespace GraveyardShift.EditorTools
                     (pick < 0.45 ? grassA : pick < 0.8 ? grassB : grassC).Add(new CombineInstance { mesh = tuft, transform = trs });
                     placed++;
                 }
+                // Twice the tufts in the first metres past the fence (critic pass 17: a bare corridor of fence and sky),
+                // where the player looks over it: a second pass at the same density in the band 1-8 m inside the line.
+                const float band = 8f;
+                float bandArea = fp.width * fp.height - Mathf.Max(0f, fp.width - 2f * band) * Mathf.Max(0f, fp.height - 2f * band);
+                int bandTarget = Mathf.RoundToInt(bandArea * 0.85f * density);
+                int bandPlaced = 0;
+                for (int k = 0; k < bandTarget * 10 && bandPlaced < bandTarget; k++)
+                {
+                    float x = R(x0, x1), z = R(z0, z1);
+                    float edge = Mathf.Min(Mathf.Min(x - fp.xMin, fp.xMax - x), Mathf.Min(z - fp.yMin, fp.yMax - z));
+                    if (edge > band) continue;
+                    float keep = Mathf.PerlinNoise(x * 0.23f + 53f, z * 0.23f + 7f) + 0.1f;
+                    var mm = SampleMap(map, rect, x, z);
+                    if (keep < 0.47f || mm.r > 0.25f || !Free(x, z, 0.5f)) continue;
+                    float s = R(0.7f, 1.4f);
+                    var trs = Matrix4x4.TRS(new Vector3(x, 0f, z), Quaternion.Euler(0f, R(0f, 360f), 0f), new Vector3(s, s * R(0.8f, 1.3f), s));
+                    double pick = rng.NextDouble();
+                    (pick < 0.45 ? grassA : pick < 0.8 ? grassB : grassC).Add(new CombineInstance { mesh = tuft, transform = trs });
+                    bandPlaced++;
+                }
+                bandTufts += bandPlaced;
                 // Litter: about one per 12 square metres.
                 int litter = Mathf.RoundToInt(fp.width * fp.height / 12f);
                 for (int k = 0; k < litter; k++)
@@ -1342,16 +1657,151 @@ namespace GraveyardShift.EditorTools
                                 new Vector3(x + R(-0.2f, 0.2f), 0.006f, z + R(-0.2f, 0.2f)),
                                 Quaternion.Euler(R(-8f, 8f), R(0f, 360f), R(-8f, 8f)), new Vector3(R(0.07f, 0.11f), 0.01f, R(0.05f, 0.08f))) });
                 }
+                string tag = land.Index[f].ToString("00");
+                Combined(root, "DistrictGrassDark_" + tag, grassA.GetRange(a0, grassA.Count - a0), matA);
+                Combined(root, "DistrictGrassMid_" + tag, grassB.GetRange(b0, grassB.Count - b0), matB);
+                Combined(root, "DistrictGrassLight_" + tag, grassC.GetRange(c0, grassC.Count - c0), matC);
+                Combined(root, "DistrictPebbles_" + tag, pebbles.GetRange(p0, pebbles.Count - p0), matPebble);
+                Combined(root, "DistrictTwigs_" + tag, twigs.GetRange(t0, twigs.Count - t0), matTwig);
+                Combined(root, "DistrictLeaves_" + tag, leaves.GetRange(l0, leaves.Count - l0), matLeaf);
             }
-            var root = new GameObject("DistrictGrass").transform;
-            root.SetParent(yard, false);
-            Combined(root, "DistrictGrassDark", grassA, GrassMaterial("M_Grass_Dark", "#4A7350"));
-            Combined(root, "DistrictGrassMid", grassB, GrassMaterial("M_Grass_Mid", "#578058"));
-            Combined(root, "DistrictGrassLight", grassC, GrassMaterial("M_Grass_Light", "#6E8A58"));
-            Combined(root, "DistrictPebbles", pebbles, ScatterMaterial("M_Scatter_Pebble", "#5E5C6E"));
-            Combined(root, "DistrictTwigs", twigs, ScatterMaterial("M_Scatter_Twig", "#4B3A2C"));
-            Combined(root, "DistrictLeaves", leaves, ScatterMaterial("M_Scatter_Leaf", "#7A4426"));
-            Debug.Log($"[Atmosphere] district grass {grassA.Count + grassB.Count + grassC.Count} tufts, litter {pebbles.Count + twigs.Count + leaves.Count}");
+            Debug.Log($"[Atmosphere] district grass {grassA.Count + grassB.Count + grassC.Count} tufts ({bandTufts} in the fence bands), litter {pebbles.Count + twigs.Count + leaves.Count}");
+            DormantMarkers(land, map, rect);
+        }
+
+        /// <summary>
+        /// A few dormant markers in every district (critic pass 17: locked districts read as empty fields with stains):
+        /// sunken slabs, leaning headstone stubs and toppled crosses, one combined mesh per district under its instance's
+        /// <see cref="Gameplay.Districts.DistrictMap.DormantName"/> child, which DistrictMap shows only while the district
+        /// is locked. No colliders, no shadows, never within a plot's whole cell (any plot that can ever open), off its
+        /// paths and dressing, biased to the band just inside the fence where the player looks over it.
+        /// </summary>
+        static void DormantMarkers(DistrictLand land, Texture2D map, Vector4 rect)
+        {
+            var cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            var mat = DormantMaterial();
+            var rng = new System.Random(20261120);
+            float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+            int total = 0;
+            for (int f = 0; f < land.Footprints.Count; f++)
+            {
+                var inst = land.Instances[f];
+                if (inst == null) continue;
+                var old = inst.transform.Find(Gameplay.Districts.DistrictMap.DormantName);
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+                var fp = land.Footprints[f];
+                bool graves = inst.def == null || inst.def.kind == DistrictKind.Graves;
+                int want = graves ? 6 : 3;
+                var spots = new List<Vector2>();
+                var parts = new List<CombineInstance>();
+                var kinds = new List<bool>(); // per part: wood?
+                for (int k = 0; k < 400 && spots.Count < want; k++)
+                {
+                    // Two in three in the 2-9 m band inside the fence, the rest anywhere 2 m in.
+                    float x = R(fp.xMin + 2f, fp.xMax - 2f), z = R(fp.yMin + 2f, fp.yMax - 2f);
+                    float edge = Mathf.Min(Mathf.Min(x - fp.xMin, fp.xMax - x), Mathf.Min(z - fp.yMin, fp.yMax - z));
+                    if (edge > 9f && rng.NextDouble() < 0.66) continue;
+                    if (!DormantSpotFree(land, x, z, 0.9f) || SampleMap(map, rect, x, z).r > 0.2f) continue;
+                    bool near = false;
+                    foreach (var s in spots) if ((s - new Vector2(x, z)).sqrMagnitude < 16f) { near = true; break; }
+                    if (near) continue;
+                    spots.Add(new Vector2(x, z));
+                    float yaw = R(0f, 360f);
+                    double kind = rng.NextDouble();
+                    if (kind < 0.35)
+                    {
+                        // A sunken slab: half under the turf, tipped so one edge lifts out of the grass.
+                        var size = new Vector3(R(0.55f, 0.7f), 0.14f, R(0.95f, 1.15f));
+                        parts.Add(new CombineInstance { mesh = cube, transform = Matrix4x4.TRS(new Vector3(x, 0.02f, z),
+                            Quaternion.Euler(R(6f, 10f) * (rng.NextDouble() < 0.5 ? -1f : 1f), yaw, R(-4f, 4f)), size) });
+                        kinds.Add(false);
+                    }
+                    else if (kind < 0.6)
+                    {
+                        // An old headstone stub leaning well over, half sunk.
+                        var size = new Vector3(R(0.42f, 0.52f), R(0.55f, 0.7f), 0.12f);
+                        parts.Add(new CombineInstance { mesh = cube, transform = Matrix4x4.TRS(new Vector3(x, size.y * 0.32f, z),
+                            Quaternion.Euler(R(18f, 28f), yaw, R(-6f, 6f)), size) });
+                        kinds.Add(false);
+                    }
+                    else
+                    {
+                        // A toppled wooden cross lying in the grass, one arm propped a little on the turf.
+                        var rot = Quaternion.Euler(R(7f, 11f), yaw, R(2f, 5f));
+                        var at = new Vector3(x, 0.07f, z);
+                        parts.Add(new CombineInstance { mesh = cube, transform = Matrix4x4.TRS(at, rot, new Vector3(0.11f, 0.09f, 1.0f)) });
+                        kinds.Add(true);
+                        parts.Add(new CombineInstance { mesh = cube, transform = Matrix4x4.TRS(at + rot * new Vector3(0f, 0.008f, 0.25f), rot,
+                            new Vector3(0.56f, 0.1f, 0.11f)) });
+                        kinds.Add(true);
+                    }
+                }
+                if (parts.Count == 0) continue;
+                var mesh = new Mesh { name = $"SM_Dormant_{land.Index[f]:00}" };
+                mesh.CombineMeshes(parts.ToArray(), true, true);
+                // One material: a two-texel strip, stone on the left, weathered wood on the right.
+                int per = cube.vertexCount;
+                var uv = new Vector2[mesh.vertexCount];
+                for (int p = 0; p < parts.Count; p++)
+                    for (int v = 0; v < per; v++) uv[p * per + v] = new Vector2(kinds[p] ? 0.75f : 0.25f, 0.5f);
+                mesh.uv = uv;
+                mesh.RecalculateBounds();
+                string path = $"{Dir}/SM_Dormant_{land.Index[f]:00}.asset";
+                var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+                if (existing != null) { EditorUtility.CopySerialized(mesh, existing); EditorUtility.SetDirty(existing); Object.DestroyImmediate(mesh); mesh = existing; }
+                else AssetDatabase.CreateAsset(mesh, path);
+                // World-space mesh: the child sits at the world origin under the district.
+                var go = new GameObject(Gameplay.Districts.DistrictMap.DormantName);
+                go.transform.SetParent(inst.transform, true);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var r = go.AddComponent<MeshRenderer>();
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                GameObjectUtility.SetStaticEditorFlags(go, 0);
+                go.SetActive(!(land.Map != null && land.Map.IsUnlocked(land.Index[f])));
+                total += spots.Count;
+            }
+            Debug.Log($"[Atmosphere] dormant markers: {total} in {land.Footprints.Count} districts");
+        }
+
+        /// <summary>True if (x, z) is at least <paramref name="pad"/> m from every plot's whole cell and clear of dressing.</summary>
+        static bool DormantSpotFree(DistrictLand land, float x, float z, float pad)
+        {
+            foreach (var c in land.Cells)
+                if (x > c.xMin - pad && x < c.xMax + pad && z > c.yMin - pad && z < c.yMax + pad) return false;
+            foreach (var b in land.Blockers)
+                if (b.Contains(new Vector3(x, b.center.y, z))) return false;
+            return true;
+        }
+
+        static Material DormantMaterial()
+        {
+            string texPath = $"{Dir}/T_Dormant.png";
+            var t = new Texture2D(2, 1, TextureFormat.RGBA32, false);
+            t.SetPixel(0, 0, H("#7A788A")); // old stone, the rim stones' family
+            t.SetPixel(1, 0, H("#5A4636")); // weathered cross wood
+            t.Apply();
+            File.WriteAllBytes(texPath, t.EncodeToPNG());
+            Object.DestroyImmediate(t);
+            AssetDatabase.ImportAsset(texPath);
+            if (AssetImporter.GetAtPath(texPath) is TextureImporter ti)
+            {
+                ti.filterMode = FilterMode.Point;
+                ti.mipmapEnabled = false;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.textureCompression = TextureImporterCompression.Uncompressed;
+                ti.npotScale = TextureImporterNPOTScale.None;
+                ti.SaveAndReimport();
+            }
+            var m = LoadOrCreateMaterial("M_Toon_Dormant", "GraveyardShift/Toon");
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texPath));
+            m.SetColor("_BaseColor", Color.white);
+            m.SetTexture("_EmissionMap", null);
+            m.SetColor("_EmissionColor", Color.black);
+            m.SetFloat("_OutlineWidth", 0.004f);
+            m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         static Color SampleMap(Texture2D map, Vector4 rect, float x, float z)
@@ -1426,6 +1876,7 @@ namespace GraveyardShift.EditorTools
             // Blades turned away from the light went black near the camera (critic, 2026-11-18): grass is thin and
             // lets light through, so its floor is much higher than solid props'.
             m.SetFloat("_ShadowFloor", 1.35f);
+            m.SetColor("_ShadowTint", GroundShadowTint);
             m.enableInstancing = true;
             EditorUtility.SetDirty(m);
             return m;

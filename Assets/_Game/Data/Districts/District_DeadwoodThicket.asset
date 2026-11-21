@@ -29,3 +29,4 @@ MonoBehaviour:
     weight: 2
   - node: {fileID: 11400000, guid: db6adb9824bbb77499c0a8d76ec83953, type: 2}
     weight: 1
+  portalDistance: 30.69609

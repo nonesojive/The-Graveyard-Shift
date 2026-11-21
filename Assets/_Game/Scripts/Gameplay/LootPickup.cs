@@ -23,6 +23,8 @@ namespace GraveyardShift.Gameplay
         static Transform s_poolRoot;
 
         public static IReadOnlyList<LootPickup> Loose => s_loose;
+        /// <summary>Loot in the air (popped from a grave, tossed, or an ingot leaving the smelter).</summary>
+        public static int FlyingCount => s_flying.Count;
 
         public LootItem Item { get; private set; }
         public object ClaimedBy { get; set; }
@@ -31,6 +33,11 @@ namespace GraveyardShift.Gameplay
         public bool IsOffered => _state == PickupState.Offered;
         /// <summary>Who last carried it (a toss or a minion's drop): the portal credits them when it takes it.</summary>
         public CarryStack LastCarrier { get; private set; }
+        /// <summary>
+        /// The "take me" cue it shows (<see cref="LootCue"/>): On while it rests loose and free, Focus under the
+        /// crosshair, Off when buried, flying, carried, pooled, or claimed by the portal's base or the hearth.
+        /// </summary>
+        public LootCue.Level Cue => _cue;
 
         PickupState _state = PickupState.Pooled;
         LootDef _visualDef;
@@ -40,9 +47,17 @@ namespace GraveyardShift.Gameplay
         TrailRenderer _trail;
         static Material s_trailMaterial;
         bool _still; // lying in an open grave: no bob or spin
+        LootCue.Level _cue;
+        Renderer[] _cueRenderers;
+        Material[][] _baseMaterials;
+        // The On and Focus arrays per renderer, built on first use and kept for this visual (a cue change assigns a
+        // cached array, never a new one), until LootCue's copies are rebuilt (its Generation moves on).
+        Material[][] _onMaterials, _focusMaterials;
+        int _cueGeneration = -1;
 
         public static LootPickup Spawn(LootItem item, Vector3 from, Vector3 to)
         {
+            while (s_pool.Count > 0 && s_pool.Peek() == null) s_pool.Pop(); // destroyed with a scene (edit-mode review shots)
             LootPickup p = s_pool.Count > 0 ? s_pool.Pop() : new GameObject("LootPickup").AddComponent<LootPickup>();
             p.transform.SetParent(null, false);
             p.gameObject.SetActive(true);
@@ -60,6 +75,7 @@ namespace GraveyardShift.Gameplay
             s_flying.Remove(p);
             p._state = PickupState.Buried;
             p._still = true;
+            p.SetCue(LootCue.Level.Off);
             p.transform.SetPositionAndRotation(position, rotation);
             if (p._visual != null) { p._visual.localPosition = Vector3.zero; p._visual.localRotation = Quaternion.identity; }
             s_buried.Add(p);
@@ -73,16 +89,27 @@ namespace GraveyardShift.Gameplay
             s_buried.Remove(this);
             _state = PickupState.Resting;
             s_loose.Add(this);
+            RefreshCue();
         }
 
         public static void Release(LootPickup p)
         {
-            if (p == null || p._state == PickupState.Pooled) return;
+            if (ReferenceEquals(p, null)) return;
+            if (p == null)
+            {
+                // Destroyed with its scene (edit-mode review shots open the scene again): just forget it.
+                s_loose.Remove(p);
+                s_flying.Remove(p);
+                s_buried.Remove(p);
+                return;
+            }
+            if (p._state == PickupState.Pooled) return;
             s_loose.Remove(p);
             s_flying.Remove(p);
             s_buried.Remove(p);
             p._state = PickupState.Pooled;
             p.ClaimedBy = null;
+            p.SetCue(LootCue.Level.Off); // a reused pickup starts without it
             if (p._trail != null) { p._trail.emitting = false; p._trail.Clear(); }
             if (s_poolRoot == null)
             {
@@ -119,6 +146,7 @@ namespace GraveyardShift.Gameplay
             _still = false;
             ClaimedBy = null;
             _state = PickupState.Flying;
+            SetCue(LootCue.Level.Off);
             s_loose.Remove(this); // it may be launched from the ground (popped out of a closing grave)
             s_flying.Add(this);
         }
@@ -130,6 +158,7 @@ namespace GraveyardShift.Gameplay
             s_flying.Remove(this);
             _state = PickupState.Offered;
             ClaimedBy = null;
+            SetCue(LootCue.Level.Off);
             if (_trail == null)
             {
                 _trail = gameObject.AddComponent<TrailRenderer>();
@@ -168,6 +197,7 @@ namespace GraveyardShift.Gameplay
             transform.localScale = Vector3.one;
             BuildVisual(item.Def);
             _state = PickupState.Flying;
+            SetCue(LootCue.Level.Off);
             s_flying.Add(this);
         }
 
@@ -192,6 +222,71 @@ namespace GraveyardShift.Gameplay
                 var size = new Vector3(0.3f, 0.2f + 0.05f * slots, 0.3f + 0.22f * (slots - 1));
                 _visual = Greybox.Primitive(PrimitiveType.Cube, transform, Vector3.zero, size, color, false, "Visual").transform;
             }
+            CaptureCueMaterials();
+        }
+
+        // ───────────────────────────── the cue ─────────────────────────────
+
+        /// <summary>A new visual: its own materials are the Off look.</summary>
+        void CaptureCueMaterials()
+        {
+            _cue = LootCue.Level.Off;
+            var all = _visual != null ? _visual.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
+            var list = new List<Renderer>(all.Length);
+            foreach (var r in all)
+                if (r is MeshRenderer || r is SkinnedMeshRenderer) list.Add(r);
+            _cueRenderers = list.ToArray();
+            _baseMaterials = new Material[_cueRenderers.Length][];
+            for (int i = 0; i < _cueRenderers.Length; i++) _baseMaterials[i] = _cueRenderers[i].sharedMaterials;
+            _onMaterials = new Material[_cueRenderers.Length][];
+            _focusMaterials = new Material[_cueRenderers.Length][];
+            _cueGeneration = LootCue.Generation;
+        }
+
+        /// <summary>
+        /// Works out the cue from where the loot is and what the crosshair is on (every frame while it rests;
+        /// review captures call it in edit mode). <paramref name="focused"/> is the loot under the crosshair.
+        /// </summary>
+        public void RefreshCue(LootPickup focused) => SetCue(WantedCue(focused));
+
+        void RefreshCue() => RefreshCue(LootCue.Focused);
+
+        LootCue.Level WantedCue(LootPickup focused)
+        {
+            if (_state != PickupState.Resting) return LootCue.Level.Off;
+            // Already claimed: resting on the portal's base (it is the portal's) or ore/fuel on an accepting hearth.
+            var portal = Portal.Active;
+            if (portal != null && portal.IsOnBase(transform.position)) return LootCue.Level.Off;
+            var smelter = Smelting.Smelter.Active;
+            if (smelter != null && smelter.Holds(this)) return LootCue.Level.Off;
+            return ReferenceEquals(focused, this) ? LootCue.Level.Focus : LootCue.Level.On;
+        }
+
+        void SetCue(LootCue.Level level)
+        {
+            if (level == _cue || _cueRenderers == null) { _cue = level; return; }
+            _cue = level;
+            for (int i = 0; i < _cueRenderers.Length; i++)
+            {
+                var r = _cueRenderers[i];
+                if (r == null) continue;
+                var baseMats = _baseMaterials[i];
+                if (level == LootCue.Level.Off) { r.sharedMaterials = baseMats; continue; }
+                r.sharedMaterials = CueMaterials(i, level);
+            }
+        }
+
+        /// <summary>Renderer i's cached cue array for a level (allocated once per visual and level).</summary>
+        Material[] CueMaterials(int i, LootCue.Level level)
+        {
+            if (_cueGeneration != LootCue.Generation)
+            {
+                System.Array.Clear(_onMaterials, 0, _onMaterials.Length);
+                System.Array.Clear(_focusMaterials, 0, _focusMaterials.Length);
+                _cueGeneration = LootCue.Generation;
+            }
+            var cache = level == LootCue.Level.Focus ? _focusMaterials : _onMaterials;
+            return cache[i] ??= LootCue.Variants(_baseMaterials[i], level);
         }
 
         /// <summary>Called by CarryStack. Removes the pickup from the world.</summary>
@@ -203,6 +298,7 @@ namespace GraveyardShift.Gameplay
             _state = PickupState.Carried;
             _still = false;
             ClaimedBy = null;
+            SetCue(LootCue.Level.Off);
             transform.SetParent(anchor, false);
             transform.localPosition = localPosition;
             transform.localRotation = Quaternion.identity;
@@ -226,10 +322,12 @@ namespace GraveyardShift.Gameplay
                         transform.rotation = Quaternion.identity;
                         s_flying.Remove(this);
                         s_loose.Add(this);
+                        RefreshCue();
                     }
                     break;
                 }
                 case PickupState.Resting:
+                    RefreshCue();
                     // Idle bob + spin so loot reads as "pick me up" (not in a grave: it lies where it was buried).
                     _bobPhase += Time.deltaTime;
                     if (_visual != null && !_still)

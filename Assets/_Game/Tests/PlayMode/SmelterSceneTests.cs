@@ -131,6 +131,21 @@ namespace GraveyardShift.Tests
         }
 
         /// <summary>
+        /// One ingot: the scene's Smelter makes the same LootDef that GameConfig.smelterIngot names, the one
+        /// ProgressionSim pays for each ingot it smelts (two writers, SmelterSetup and CreateDefaultContent).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator SmelterIngotIsTheConfigsIngot()
+        {
+            yield return LoadScene();
+            var field = typeof(Smelter).GetField("ingot", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Assert.IsNotNull(field, "Smelter.ingot was renamed: update this test");
+            var sceneIngot = field.GetValue(Smelter.Active) as LootDef;
+            Assert.IsNotNull(sceneIngot, "the scene's Smelter has an ingot");
+            Assert.AreSame(GameSession.Current.Config.smelterIngot, sceneIngot, "the scene's Smelter ingot is GameConfig.smelterIngot");
+        }
+
+        /// <summary>
         /// The owner's art: the furnace's Visual is an instance of their PF_Smelter (its mesh, so this holds in Play
         /// mode where prefab links aren't kept), and the pad is the portal base in M_SmelterPad, whose texture has the
         /// green rune tiles turned orange-red and nothing green left.
@@ -737,13 +752,31 @@ namespace GraveyardShift.Tests
             yield return LoadScene();
             var s = GameSession.Current;
             var generator = Object.FindFirstObjectByType<GraveyardGenerator>();
-            Assert.AreEqual(PinnedYardPlots.Length, s.Config.startYardPlotCap, "startYardPlotCap");
-            var plots = generator.YardPlotPositions(s.Config);
-            Assert.AreEqual(PinnedYardPlots.Length, plots.Count, "the yard fits exactly the pinned plots");
-            for (int i = 0; i < plots.Count; i++)
+            // The layout is the grid's, whatever the cap (balance pass 2026-11-20: the starting yard opens 12 of its
+            // 29 cells). Read it from a copy of the config with the cap lifted, so the asset is never touched.
+            var lifted = Object.Instantiate(s.Config);
+            try
             {
-                Assert.AreEqual(PinnedYardPlots[i].x, plots[i].x, 0.01f, $"plot {i} x ({plots[i]})");
-                Assert.AreEqual(PinnedYardPlots[i].y, plots[i].z, 0.01f, $"plot {i} z ({plots[i]})");
+                lifted.startYardPlotCap = 1000;
+                var plots = generator.YardPlotPositions(lifted);
+                Assert.AreEqual(PinnedYardPlots.Length, plots.Count, "the yard's grid fits exactly the pinned plots");
+                for (int i = 0; i < plots.Count; i++)
+                {
+                    Assert.AreEqual(PinnedYardPlots[i].x, plots[i].x, 0.01f, $"plot {i} x ({plots[i]})");
+                    Assert.AreEqual(PinnedYardPlots[i].y, plots[i].z, 0.01f, $"plot {i} z ({plots[i]})");
+                }
+            }
+            finally { Object.Destroy(lifted); }
+
+            // The cap opens the first plots of that layout, nearest the portal first.
+            int cap = s.Config.startYardPlotCap;
+            Assert.LessOrEqual(cap, PinnedYardPlots.Length, "startYardPlotCap is never more than the grid holds");
+            var capped = generator.YardPlotPositions(s.Config);
+            Assert.AreEqual(cap, capped.Count, "the capped yard opens startYardPlotCap plots");
+            for (int i = 0; i < capped.Count; i++)
+            {
+                Assert.AreEqual(PinnedYardPlots[i].x, capped[i].x, 0.01f, $"capped plot {i} x ({capped[i]})");
+                Assert.AreEqual(PinnedYardPlots[i].y, capped[i].z, 0.01f, $"capped plot {i} z ({capped[i]})");
             }
         }
 

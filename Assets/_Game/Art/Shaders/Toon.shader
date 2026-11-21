@@ -54,7 +54,7 @@ Shader "GraveyardShift/Toon"
             half4 _BaseColor, _EmissionColor, _ShadowTint, _RimColor, _OutlineColor;
             half _Bands, _BandSoftness, _RimPower, _RimStrength, _OutlineWidth, _ShadowFloor;
             half4 _GrassDark, _GrassMid, _GrassLight, _Dirt, _DirtDark, _PathColor;
-            float4 _GroundMapRect;
+            float4 _GroundMapRect, _GroundMap_TexelSize;
             half _PatchScale, _DirtAmount, _GroundMode, _OuterDarken;
             half4 _OuterColor;
         CBUFFER_END
@@ -83,6 +83,17 @@ Shader "GraveyardShift/Toon"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_EmissionMap);
             TEXTURE2D(_GroundMap); SAMPLER(sampler_GroundMap);
+            // Which districts are open (playtest fixes, critic pass 17: locked districts read as stains): one slot per
+            // DistrictMap placement, 1 open, 0 locked, set as globals by DistrictMap (never by a material, so unset means
+            // locked). The ground map's alpha holds placement index + 1 over each district's footprint.
+            float4 _DistrictOpen0, _DistrictOpen1, _DistrictOpen2, _DistrictOpen3;
+
+            float DistrictOpen(float di)
+            {
+                float4 k = float4(0, 1, 2, 3);
+                return dot(_DistrictOpen0, step(abs(k - di), 0.5)) + dot(_DistrictOpen1, step(abs(k + 4.0 - di), 0.5))
+                     + dot(_DistrictOpen2, step(abs(k + 8.0 - di), 0.5)) + dot(_DistrictOpen3, step(abs(k + 12.0 - di), 0.5));
+            }
 
             float Hash21(float2 p)
             {
@@ -125,8 +136,17 @@ Shader "GraveyardShift/Toon"
                 float fleck = step(0.86, ValueNoise(xz * 9.7 + 3.0));
 
                 float2 muv = (xz - _GroundMapRect.xy) / _GroundMapRect.zw;
-                half4 m = SAMPLE_TEXTURE2D(_GroundMap, sampler_GroundMap, muv);
-                m *= (all(muv >= 0) && all(muv <= 1)) ? 1.0 : 0.0;
+                float inMap = (all(muv >= 0) && all(muv <= 1)) ? 1.0 : 0.0;
+                half4 m = SAMPLE_TEXTURE2D(_GroundMap, sampler_GroundMap, muv) * inMap;
+                // A locked district is dormant meadow: no turned earth round its plots and hardly any wear, until it opens.
+                // The alpha is a district index, not a blend: read one texel of mip 0 at its centre (bilinear at a texel
+                // centre returns that texel exactly), so neither mipmaps nor filtering average two districts' indices at
+                // a fence or in the distance (they did: worn bands over locked land). RGB keeps its mips and filtering.
+                // A texel-centre LOD sample, not an inline point sampler, which WebGL does not support.
+                float2 texel = clamp(floor(muv * _GroundMap_TexelSize.zw), 0.0, _GroundMap_TexelSize.zw - 1.0);
+                float idx = SAMPLE_TEXTURE2D_LOD(_GroundMap, sampler_GroundMap, (texel + 0.5) * _GroundMap_TexelSize.xy, 0).a * inMap;
+                float di = floor(idx * 255.0 + 0.5) - 1.0;
+                if (di >= 0.0 && DistrictOpen(di) < 0.5) m.g = min(m.g, 0.12);
                 float wobble = (mid - 0.5) * 0.45;
                 float path = smoothstep(0.44, 0.56, m.r + wobble);
                 float worn = smoothstep(0.42, 0.58, m.g + wobble * 1.3);

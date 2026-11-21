@@ -73,19 +73,12 @@ namespace GraveyardShift.Tests
             var dir = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Review", "perf");
             Directory.CreateDirectory(dir);
 
-            // Buy everything: rich wallet, buy whatever is buyable until nothing more is.
-            foreach (Resource r in System.Enum.GetValues(typeof(Resource))) s.Wallet.Add(r, 1e12);
-            var setup = Stopwatch.StartNew();
-            int bought = 0;
-            for (bool any = true; any;)
-            {
-                any = false;
-                foreach (var u in s.Config.upgrades)
-                    if (u != null && s.Upgrades.TryPurchase(u)) { any = true; bought++; }
-            }
+            // Buy everything: rich wallet, buy whatever is buyable until nothing more is (shared with the browser bench).
+            var setup = new LateGameSetup.Result();
+            int bought = LateGameSetup.BuyEverything(s, setup);
             log.AppendLine($"edition {edition}, quality {QualitySettings.names[QualitySettings.GetQualityLevel()]} (asked {qualityName} = {q} of [{string.Join(", ", QualitySettings.names)}]), " +
                            $"pipeline {GraphicsSettings.currentRenderPipeline?.name}");
-            log.AppendLine($"upgrades bought: {bought} of {s.Config.upgrades.Length} ({setup.ElapsedMilliseconds} ms incl. fence rebuilds)");
+            log.AppendLine($"upgrades bought: {bought} of {s.Config.upgrades.Length} ({setup.BuyMs} ms incl. fence rebuilds)");
             // The smelter: GS_STRESS_NO_SMELTER=1 turns it off (a baseline run); otherwise it is built (both editions sell Build the Smelter, so buying everything built it already; the add is a guard).
             bool noSmelter = System.Environment.GetEnvironmentVariable("GS_STRESS_NO_SMELTER") == "1";
             if (noSmelter) tag += "_nosmelter";
@@ -93,23 +86,13 @@ namespace GraveyardShift.Tests
             else if (s.Stats.GetInt(StatId.SmelterBuilt) < 1) s.Stats.AddModifier(new StatModifier(StatId.SmelterBuilt, StatOp.Add, 1, s));
             log.AppendLine($"smelter: {(noSmelter ? "off (baseline)" : "built")}, stoker {s.Stats.GetInt(StatId.SmelterStoker) >= 1}, bellows speed x{s.Stats.Get(StatId.SmeltSpeed):0.00}, crucibles {s.Stats.GetInt(StatId.SmelterCrucibles)}");
             // A long night so overtime never clears the graves during the run.
-            s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 100000, s));
+            LateGameSetup.LongNight(s);
 
-            setup.Restart();
-            night.BeginNight();
-            log.AppendLine($"BeginNight (generate, NavMesh bake, spawn): {setup.ElapsedMilliseconds} ms");
-            // Let the summon wave finish and the minions rise.
-            for (int i = 0; i < 120; i++) yield return null;
-
-            // Loot lying about: dig out every other grave, break every other tree, cross and ore vein.
-            int dug = 0, broken = 0;
-            var graves = Grave.All.ToList();
-            for (int i = 0; i < graves.Count; i += 2)
-                if (graves[i] != null && graves[i].IsDiggable) { for (int k = 0; k < 50 && graves[i].IsDiggable; k++) graves[i].ApplyWork(10f, 1f); dug++; }
-            var breakables = WorkRegistry.Breakables.ToList();
-            for (int i = 0; i < breakables.Count; i += 2)
-                if (breakables[i] != null) { for (int k = 0; k < 50 && breakables[i] != null && breakables[i].isActiveAndEnabled; k++) breakables[i].ApplyWork(10f, 1f); broken++; }
-            for (int i = 0; i < 60; i++) yield return null; // loot lands
+            // Start the night, let the minions rise, dig out every other grave and break every other tree, cross and
+            // ore vein, and let the loot land.
+            yield return LateGameSetup.NightWithLoot(night, setup);
+            log.AppendLine($"BeginNight (generate, NavMesh bake, spawn): {setup.BeginNightMs} ms");
+            int dug = setup.Dug, broken = setup.Broken;
 
             int minions = Object.FindObjectsByType<MinionBrain>(FindObjectsSortMode.None).Length;
             int agents = Object.FindObjectsByType<NavMeshAgent>(FindObjectsSortMode.None).Length;
@@ -119,14 +102,7 @@ namespace GraveyardShift.Tests
             log.AppendLine($"renderers active: {Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Count(r => r.enabled && r.gameObject.activeInHierarchy)}");
             log.AppendLine();
 
-            var stairTop = GameObject.Find("StairTop").transform.position;
-            var portal = Object.FindFirstObjectByType<Portal>().transform.position;
-            var views = new (string name, Vector3 pos, Vector3 look)[]
-            {
-                ("stairtop_north", stairTop + Vector3.up * 0.1f, Vector3.forward),
-                ("yard_west_into_districts", new Vector3(-6f, 0.1f, 0f), Vector3.left),
-                ("portal_south_over_map", portal + new Vector3(0f, 0.6f, -2f), new Vector3(0.3f, 0f, -1f)),
-            };
+            var views = LateGameSetup.Views();
             log.AppendLine("view | frames | wall ms p50 / p95 / p99 / max (sim + our render) | main thread ms p50 / p95 | draw calls | setpass | tris | GC KB/frame avg | render | in view");
             foreach (var v in views)
             {
@@ -160,18 +136,9 @@ namespace GraveyardShift.Tests
         static void FeedSmelter()
         {
 #if UNITY_EDITOR
-            var sm = Smelter.Active;
-            if (sm == null || !sm.Built || sm.Core.Ore >= 6) return;
             var ore = UnityEditor.AssetDatabase.LoadAssetAtPath<LootDef>("Assets/_Game/Data/Loot/Loot_IronOre.asset");
             var branch = UnityEditor.AssetDatabase.LoadAssetAtPath<LootDef>("Assets/_Game/Data/Loot/Loot_DeadBranch.asset");
-            for (int k = 0; k < 2; k++)
-            {
-                var at = sm.HearthCentre + new Vector3(k * 0.3f - 0.15f, 0f, 0f);
-                LootPickup.Spawn(new LootItem(ore), at + Vector3.up * 0.5f, at);
-            }
-            var b = sm.HearthCentre + new Vector3(0f, 0f, 0.3f);
-            LootPickup.Spawn(new LootItem(branch), b + Vector3.up * 0.5f, b);
-            s_fed++;
+            if (LateGameSetup.FeedSmelter(ore, branch)) s_fed++;
 #endif
         }
 
@@ -253,12 +220,16 @@ namespace GraveyardShift.Tests
             }
             yield return Sample("as shipped");
             if (urp != null) { urp.shadowDistance = 0f; yield return Sample("no shadows"); urp.shadowDistance = shadowDist; }
+            // These are shared assets: put back exactly what each had (ground materials keep the outline pass off,
+            // SSAO stays off), or the measurement re-enables them on disk and brings the black pits back.
+            var outlineWas = toon.Select(m => m.GetShaderPassEnabled("ToonOutline")).ToList();
             foreach (var m in toon) m.SetShaderPassEnabled("ToonOutline", false);
             yield return Sample("no toon outline");
-            foreach (var m in toon) m.SetShaderPassEnabled("ToonOutline", true);
+            for (int i = 0; i < toon.Count; i++) toon[i].SetShaderPassEnabled("ToonOutline", outlineWas[i]);
+            var activeWas = features.Select(f => f != null && f.isActive).ToList();
             foreach (var f in features) if (f != null) f.SetActive(false);
-            yield return Sample("no renderer features (SSAO)");
-            foreach (var f in features) if (f != null) f.SetActive(true);
+            yield return Sample("no renderer features");
+            for (int i = 0; i < features.Count; i++) if (features[i] != null) features[i].SetActive(activeWas[i]);
             draws.Dispose(); setpass.Dispose(); shadowCasters.Dispose();
             Object.Destroy(rt);
             log.AppendLine($"breakdown (last view; {toon.Count} toon materials; the editor's own frame adds its share to each line):");

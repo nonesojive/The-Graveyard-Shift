@@ -13,13 +13,43 @@ namespace GraveyardShift.EditorTools
     {
         public const string OpeningMaterialPath = "Assets/_Game/Art/Materials/M_GraveOpening.mat";
 
-        /// <summary>A ground material: skipped wherever a grave opening is (Toon shader stencil props).</summary>
+        /// <summary>The Toon shader's outline pass, by its light mode (drawn by the renderers' ToonOutline feature).</summary>
+        public const string OutlinePass = "ToonOutline";
+
+        /// <summary>
+        /// A ground material: skipped wherever a grave opening is (Toon shader stencil props), and drawn without its
+        /// outline pass. That pass (inverted hull, Cull Front) runs before the opaques, so before any Opening has marked
+        /// the stencil: it drew each ground slab's underside, 10 cm down, in the near-black outline colour right across
+        /// every pit, and its depth hid the pit walls, floor and loot behind it (playtest, 2026-11-20: "pitch black").
+        /// Ground has no outline anyway (width 0).
+        /// </summary>
         public static void MarkGround(Material m)
         {
             if (m == null || !m.HasProperty("_StencilComp")) return;
             m.SetFloat("_StencilRef", 1f);
             m.SetFloat("_StencilComp", (float)CompareFunction.NotEqual);
+            m.SetShaderPassEnabled(OutlinePass, false);
             EditorUtility.SetDirty(m);
+        }
+
+        /// <summary>Every ground material a grave can stand on (the yard's and the districts' ground, paths and plazas).</summary>
+        public static readonly string[] KnownGround =
+        {
+            "Assets/_Game/Art/Materials/M_Toon_Ground.mat",
+            "Assets/_Game/Art/Materials/Districts/M_District_Ground_Forest.mat",
+            "Assets/_Game/Art/Materials/Districts/M_District_Ground_Mine.mat",
+            "Assets/_Game/Art/Materials/Districts/M_District_Ground_Mud.mat",
+            "Assets/_Game/Art/Materials/Districts/M_District_Path_Dirt.mat",
+            "Assets/_Game/Art/Materials/Districts/M_District_Path_Gravel.mat",
+            "Assets/_Game/Art/Materials/Districts/M_District_Path_Mud.mat",
+            "Assets/_Game/Art/Materials/Districts/M_District_Path_Stone.mat",
+            "Assets/_Game/Art/Materials/Districts/M_District_Plaza.mat",
+        };
+
+        /// <summary>Re-marks <see cref="KnownGround"/> (run by every scene build).</summary>
+        public static void MarkKnownGround()
+        {
+            foreach (var path in KnownGround) MarkGround(AssetDatabase.LoadAssetAtPath<Material>(path));
         }
 
         /// <summary>A ground renderer: casts no shadow (it would roof over every pit).</summary>

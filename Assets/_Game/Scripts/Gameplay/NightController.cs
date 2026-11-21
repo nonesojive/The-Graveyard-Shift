@@ -48,7 +48,7 @@ namespace GraveyardShift.Gameplay
         [SerializeField] Zone shopZone;
 
         [Header("The mailman")]
-        [Tooltip("Summoned at the stair foot after every shift with the newsletter. Without one, the report just opens.")]
+        [Tooltip("Summoned in the middle of the workshop after every shift with the newsletter. Without one, the report just opens.")]
         [SerializeField] Mailman mailmanPrefab;
         [SerializeField] Transform mailmanSpot;
         [Tooltip("The Necromancer's green magic for his arrival and exit (the graves' summon material).")]
@@ -164,7 +164,7 @@ namespace GraveyardShift.Gameplay
             _minionsLastNight = staff;
             ReportReady?.Invoke(LastReport);
 
-            // The mailman is summoned in at the stair foot with the paper; without one, it just opens.
+            // The mailman is summoned in mid-workshop with the paper; without one, it just opens.
             if (mailmanPrefab != null && mailmanSpot != null)
             {
                 _mailman = Instantiate(mailmanPrefab, mailmanSpot.position, mailmanSpot.rotation);

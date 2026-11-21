@@ -68,10 +68,41 @@ namespace GraveyardShift.EditorTools
             var mail = root.AddComponent<Mailman>();
             YardDressing.AddTrunk(root, 0.3f); // so you bump into him rather than through him
 
+            // A faint necro-green pool on the floor round his feet (playtest, 2026-11-20): he reads as someone waiting
+            // for you against the dim workshop floor. A GlowDecal quad, not a light; it comes and goes with him.
+            var pool = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            pool.name = "WaitingGlow";
+            Object.DestroyImmediate(pool.GetComponent<Collider>());
+            pool.transform.SetParent(root.transform, false);
+            pool.transform.localPosition = new Vector3(0f, 0.05f, 0f);
+            pool.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            pool.transform.localScale = Vector3.one * 2.4f;
+            var poolR = pool.GetComponent<MeshRenderer>();
+            poolR.sharedMaterial = WaitingGlowMaterial();
+            poolR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            poolR.receiveShadows = false;
+
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
             Debug.Log($"[MailmanSetup] Built {PrefabPath} ({top:F2} m tall).");
             return prefab;
+        }
+
+        /// <summary><c>M_GlowPool_Mailman</c>: a subtle additive GlowDecal pool in the summon magic's green.</summary>
+        static Material WaitingGlowMaterial()
+        {
+            const string dir = "Assets/_Game/Art/Atmosphere";
+            System.IO.Directory.CreateDirectory(dir);
+            string path = dir + "/M_GlowPool_Mailman.mat";
+            var shader = Shader.Find("GraveyardShift/GlowDecal");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(shader); AssetDatabase.CreateAsset(m, path); }
+            else if (m.shader != shader) m.shader = shader;
+            m.SetColor("_Color", new Color(0.45f, 1f, 0.55f, 0.22f));
+            m.SetFloat("_Falloff", 2.2f);
+            m.SetFloat("_Wobble", 0.05f);
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         static void Prop(PrimitiveType type, Transform bone, string name, Vector3 worldPos, Quaternion worldRot, Vector3 size, Material mat)

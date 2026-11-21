@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_BoneAppetit_7
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: Bone Appetit VII
+  description: x1.5 Power from remains.
+  branch: 3
+  maxLevel: 1
+  costResource: 0
+  baseCost: 3000
+  costGrowth: 1
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 4c427ab58ca7f9647bd9e13faf7e39c7, type: 2}
+    minLevel: 1
+  treePosition: {x: 760.8452, y: -247.21358}
+  modifiersPerLevel:
+  - stat: 31
+    op: 2
+    valuePerLevel: 1.5
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

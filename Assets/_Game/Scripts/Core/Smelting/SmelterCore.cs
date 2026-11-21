@@ -46,6 +46,9 @@ namespace GraveyardShift.Core.Smelting
 
         public int OreRoom => MaxOre - Ore;
 
+        /// <summary>Ingots still to come out: the smelts under way plus the ore that has fuel to burn it.</summary>
+        public int IngotsToCome => Smelting + Math.Min(Ore, Fuel);
+
         public bool TryAddOre()
         {
             if (!Accepting || Ore >= MaxOre) return false;

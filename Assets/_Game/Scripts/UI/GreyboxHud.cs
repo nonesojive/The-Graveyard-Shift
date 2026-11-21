@@ -21,8 +21,11 @@ namespace GraveyardShift.UI
         [SerializeField] CarryStack playerCarry;
         [Tooltip("The Necromancer's upgrade tree (UI Toolkit). Without one the old list shop is drawn.")]
         [SerializeField] UpgradeTreeView tree;
+        [Tooltip("The Daily Grind as a sheet of paper (UI Toolkit). Without one the old IMGUI report is drawn.")]
+        [SerializeField] ReportPaper paper;
 
         bool _paused;
+        bool _paperShown;
         bool _shopOpen;
         Vector2 _paperScroll;
         Vector2 _shopScroll;
@@ -70,6 +73,21 @@ namespace GraveyardShift.UI
             {
                 if (_shopOpen && !_paused && !tree.IsOpen) tree.Open();
                 else if ((!_shopOpen || _paused) && tree.IsOpen) tree.Close();
+            }
+            // The paper follows the report: open while it is being read, gone once it is filed away.
+            if (paper != null)
+            {
+                bool want = night != null && night.ReportOpen;
+                if (want && !_paperShown)
+                {
+                    paper.Open(night.LastIssue, ReportExtras(s), night.CloseReport);
+                    _paperShown = true;
+                }
+                else if (!want && _paperShown)
+                {
+                    paper.Close();
+                    _paperShown = false;
+                }
             }
             InputGate.Blocked = _paused || _shopOpen || (night != null && night.ReportOpen);
             // Browsers (and the editor's Game view after losing focus) only grant pointer lock on a click,
@@ -220,15 +238,36 @@ namespace GraveyardShift.UI
             }
 
             if (overtime)
+            {
                 GUI.Label(new Rect(16, 102, 520, 50), "The graves have closed. Haul what's left to the portal,\nthen head back down the crypt stairs to clock off.", _label);
+                GUI.Label(new Rect(16, 150, 520, 26), OvertimeLine(), _label);
+            }
 
             if (_paused) return;
             if (_toastTimer > 0f) GUI.Label(new Rect(w * 0.5f - 150, h * 0.3f, 300, 40), _toast, _big);
             GUI.Label(new Rect(16, h - 30, 960, 24), "WASD move · Shift sprint · Space jump · hold LMB swing · E pick up / toss · F grasp · 1-4 or wheel: tool · Set loot on the portal base · Crypt stairs: end the night · Esc settings", _label);
         }
 
+        HaulLeft _haulShown = new(-1, -1);
+        string _haulLine;
+
         /// <summary>
-        /// After a shift: the mailman waits at the stair foot until you take the newsletter (E), then it opens
+        /// Overtime: how much is still to haul ("3 lying · 5 on the way"), or that nothing is and the stairs are next.
+        /// Information only. The string is rebuilt only when a count changes, so OnGUI allocates nothing per frame.
+        /// </summary>
+        public string OvertimeLine()
+        {
+            var left = HaulLeft.Count();
+            if (_haulLine == null || left.Lying != _haulShown.Lying || left.OnTheWay != _haulShown.OnTheWay)
+            {
+                _haulShown = left;
+                _haulLine = left.Line();
+            }
+            return _haulLine;
+        }
+
+        /// <summary>
+        /// After a shift: the mailman waits in the workshop until you take the newsletter (E), then it opens
         /// as "The Daily Grind", Necromancer Industries' internal newsletter.
         /// </summary>
         void DrawReport(GameSession s, float w, float h)
@@ -242,10 +281,14 @@ namespace GraveyardShift.UI
                 if (_paused) return;
                 string hint = night.CanTakeReport
                     ? "E — take your shift report from the postman"
-                    : "The postman is waiting at the foot of the stairs with your shift report";
+                    : "The postman is waiting in the workshop with your shift report";
                 GUI.Label(new Rect(w * 0.5f - 260, h * 0.5f + 30, 520, 30), hint, _label);
                 return;
             }
+
+            // Drawn as a sheet of paper (ReportPaper). The built scene always wires the paper, so while the report is
+            // open IMGUI draws nothing at all; the layout below is only a fallback for a scene without one.
+            if (paper != null) return;
 
             var issue = night.LastIssue;
             var rect = new Rect(w * 0.5f - 300, 30, 600, h - 60);
@@ -261,21 +304,30 @@ namespace GraveyardShift.UI
                     GUILayout.Label(section.Body, _paperBody);
                     GUILayout.Space(8);
                 }
-            if (s.DemoComplete && !s.HasWon)
+            foreach (var extra in ReportExtras(s))
             {
-                GUILayout.Label("<b>END OF THE DEMO</b>", _paperHeading);
-                GUILayout.Label("You've bought everything the Necromancer sells in the browser. The full graveyard (all thirteen " +
-                                "districts, the deeper tools and the rest of the staff) is in the full game for Windows. " +
-                                "You can keep digging here as long as you like.", _paperBody);
-            }
-            if (s.HasWon)
-            {
-                GUILayout.Label("<b>SPECIAL ANNOUNCEMENT</b>", _paperHeading);
-                GUILayout.Label("The Necromancer's army rises. Congratulations on your promotion. You are now also dead.", _paperBody);
+                GUILayout.Label($"<b>{extra.Heading.ToUpperInvariant()}</b>", _paperHeading);
+                GUILayout.Label(extra.Body, _paperBody);
             }
             GUILayout.EndScrollView();
             if (GUILayout.Button("File it away (E)", GUILayout.Height(36))) night.CloseReport();
             GUILayout.EndArea();
+        }
+
+        /// <summary>Notices printed after the newsletter: the end of the browser demo, the win.</summary>
+        public static System.Collections.Generic.List<NewsletterSection> ReportExtras(GameSession s)
+        {
+            var list = new System.Collections.Generic.List<NewsletterSection>();
+            if (s == null) return list;
+            if (s.DemoComplete && !s.HasWon)
+                list.Add(new NewsletterSection("End Of The Demo",
+                    "You've bought everything the Necromancer sells in the browser. The full graveyard (all thirteen " +
+                    "districts, the deeper tools and the rest of the staff) is in the full game for Windows. " +
+                    "You can keep digging here as long as you like."));
+            if (s.HasWon)
+                list.Add(new NewsletterSection("Special Announcement",
+                    "The Necromancer's army rises. Congratulations on your promotion. You are now also dead."));
+            return list;
         }
 
         void DrawShop(GameSession s, float w, float h)

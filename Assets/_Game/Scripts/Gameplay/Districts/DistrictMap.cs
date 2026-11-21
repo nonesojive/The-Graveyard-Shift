@@ -268,14 +268,36 @@ namespace GraveyardShift.Gameplay.Districts
             }
         }
 
-        /// <summary>Every district is shown, locked or not (it is dormant until opened: no graves or nodes).</summary>
+        /// <summary>Child of a district instance holding its dormant markers (a sunken slab, a toppled cross; one mesh, no colliders).</summary>
+        public const string DormantName = "Dormant";
+        /// <summary>How many placements the ground shader tracks (four float4 globals).</summary>
+        public const int MaxTrackedDistricts = 16;
+        static readonly int[] OpenIds =
+        {
+            Shader.PropertyToID("_DistrictOpen0"), Shader.PropertyToID("_DistrictOpen1"),
+            Shader.PropertyToID("_DistrictOpen2"), Shader.PropertyToID("_DistrictOpen3"),
+        };
+
+        /// <summary>
+        /// Every district is shown, locked or not (it is dormant until opened: no graves or nodes). A locked one also
+        /// shows its dormant markers and reads as meadow (the ground shader leaves out the turned earth round its plots);
+        /// opening it hides the markers and paints the earth back in at once: four shader globals and a SetActive, no
+        /// texture upload (playtest fixes, critic pass 17).
+        /// </summary>
         public void ApplyActive()
         {
+            var open = new Vector4[OpenIds.Length];
             for (int i = 0; i < placements.Count; i++)
             {
+                bool isOpen = i < _open.Length && _open[i];
+                if (isOpen && i < MaxTrackedDistricts) open[i / 4][i % 4] = 1f;
                 var inst = placements[i]?.instance;
-                if (inst != null && !inst.gameObject.activeSelf) inst.gameObject.SetActive(true);
+                if (inst == null) continue;
+                if (!inst.gameObject.activeSelf) inst.gameObject.SetActive(true);
+                var dormant = inst.transform.Find(DormantName);
+                if (dormant != null && dormant.gameObject.activeSelf == isOpen) dormant.gameObject.SetActive(!isOpen);
             }
+            for (int k = 0; k < OpenIds.Length; k++) Shader.SetGlobalVector(OpenIds[k], open[k]);
         }
 
         /// <summary>Area ids per cell: the yard is 0, placement i is i + 1. Open ids: the yard and unlocked placements.</summary>

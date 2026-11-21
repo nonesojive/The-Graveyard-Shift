@@ -29,7 +29,7 @@ namespace GraveyardShift.Gameplay.Player
 
         /// <summary>The workable thing under the crosshair this frame (grave or breakable), or null.</summary>
         public IWorkTarget Target { get; private set; }
-        /// <summary>The loose loot the crosshair is on (E picks it up), or null.</summary>
+        /// <summary>The loose loot the crosshair is on (E picks it up), or null. Read-only; it also gets the strong loot cue (LootCue.Focused).</summary>
         public LootPickup LookedAtLoot { get; private set; }
         public Equip Equipped { get; private set; } = Equip.Hands;
         /// <summary>True while a stroke is under way (drives the tool's animation).</summary>
@@ -74,6 +74,12 @@ namespace GraveyardShift.Gameplay.Player
             _lastPickTier = pick;
             Target = FindTarget(out _hitPoint);
             LookedAtLoot = FindLoot();
+            LootCue.Focused = LookedAtLoot; // the loot that shows the strong cue (E would take it)
+        }
+
+        void OnDisable()
+        {
+            if (LootCue.Focused != null && ReferenceEquals(LootCue.Focused, LookedAtLoot)) LootCue.Focused = null;
         }
 
         public bool Has(Equip tool) => tool switch

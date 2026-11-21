@@ -71,6 +71,24 @@ namespace GraveyardShift.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>
+        /// SSAO off (owner, 2026-11-20, after an on/off comparison: no visible difference). The Toon shader never samples
+        /// it; it only darkened a few URP Lit workshop props' floor seams, and it cost a depth-normals prepass of every
+        /// draw (about 4,000 draw calls a frame against 2,000). The feature stays on the renderer, inactive.
+        /// </summary>
+        static void DisableSsao(string rendererPath)
+        {
+            var data = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
+            if (data == null) return;
+            foreach (var f in data.rendererFeatures)
+                if (f != null && f.GetType().Name == "ScreenSpaceAmbientOcclusion" && f.isActive)
+                {
+                    f.SetActive(false);
+                    EditorUtility.SetDirty(f);
+                    EditorUtility.SetDirty(data);
+                }
+        }
+
         [MenuItem("Graveyard Shift/Release/Set Up Browser Quality", priority = 200)]
         public static void SetUpBrowserQuality()
         {
@@ -91,6 +109,16 @@ namespace GraveyardShift.EditorTools
                 fso.FindProperty("m_Settings.Downsample").boolValue = true; // half-resolution AO: soft anyway
                 fso.ApplyModifiedPropertiesWithoutUndo();
             }
+            EditorUtility.SetDirty(renderer);
+            DisableSsao(SettingsDir + "/PC_Renderer.asset");
+            DisableSsao(BrowserRenderer);
+            // WebGL needs the surfaces' depth laid down before the ToonOutline pass (BeforeRenderingOpaques), or each
+            // object's outline hull covers it: the browser build drew everything with an outline as a black silhouette
+            // once SSAO (whose DepthNormals prepass did this as a side effect) was turned off (2026-11-20). A plain depth
+            // prepass is the cheap way to keep that.
+            var rso = new SerializedObject(renderer);
+            rso.FindProperty("m_CopyDepthMode").intValue = 2; // CopyDepthMode.ForcePrepass
+            rso.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(renderer);
 
             var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(BrowserAsset);
@@ -133,13 +161,51 @@ namespace GraveyardShift.EditorTools
         [MenuItem("Graveyard Shift/Release/Build Browser Demo (WebGL)", priority = 210)]
         public static void BuildWebGLDemo()
         {
+            PrepareWebGL();
+            Build(BuildTarget.WebGL, "Builds/WebGL_Demo", BuildTargetGroup.WebGL);
+        }
+
+        public const string BenchDefine = "GS_BENCH";
+
+        /// <summary>
+        /// The browser bench (spec Docs/superpowers/specs/2026-11-20-browser-bench-design.md): the demo build exactly
+        /// (same quality tier, compression, demo cap, not a Development build) plus the GS_BENCH define, which compiles
+        /// in Gameplay/Dev/BrowserBench (?bench=1 in the page URL; &amp;views=1 for the three views). The define is
+        /// added for this build only and the previous list is put back afterwards, so the shipping demo never has it.
+        /// Batch: -executeMethod GraveyardShift.EditorTools.ReleaseBuilds.BuildWebGLBench -quit. Output Builds/WebGL_Bench.
+        /// </summary>
+        [MenuItem("Graveyard Shift/Release/Build Browser Bench (WebGL)", priority = 212)]
+        public static void BuildWebGLBench()
+        {
+            PrepareWebGL();
+            var target = UnityEditor.Build.NamedBuildTarget.WebGL;
+            string before = PlayerSettings.GetScriptingDefineSymbols(target);
+            bool ok = false;
+            try
+            {
+                var defines = before.Split(';').Select(d => d.Trim()).Where(d => d.Length > 0).ToList();
+                if (!defines.Contains(BenchDefine)) defines.Add(BenchDefine);
+                PlayerSettings.SetScriptingDefineSymbols(target, string.Join(";", defines));
+                ok = BuildOnly(BuildTarget.WebGL, "Builds/WebGL_Bench", BuildTargetGroup.WebGL);
+            }
+            finally
+            {
+                PlayerSettings.SetScriptingDefineSymbols(target, before);
+                AssetDatabase.SaveAssets();
+                Debug.Log($"[Release] scripting defines for WebGL restored: \"{before}\"");
+            }
+            if (Application.isBatchMode && !ok) EditorApplication.Exit(1);
+        }
+
+        /// <summary>The browser's quality level and the player settings every WebGL build uses.</summary>
+        static void PrepareWebGL()
+        {
             SetUpBrowserQuality();
             // Gzip with a fallback decompressor: plays on any static host (itch.io, GitHub Pages) without server setup.
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
-            Build(BuildTarget.WebGL, "Builds/WebGL_Demo", BuildTargetGroup.WebGL);
         }
 
         [MenuItem("Graveyard Shift/Release/Build Full Game (Windows)", priority = 211)]
@@ -147,6 +213,12 @@ namespace GraveyardShift.EditorTools
             Build(BuildTarget.StandaloneWindows64, "Builds/Windows_Full/TheGraveyardShift.exe", BuildTargetGroup.Standalone);
 
         static void Build(BuildTarget target, string path, BuildTargetGroup group)
+        {
+            if (!BuildOnly(target, path, group) && Application.isBatchMode) EditorApplication.Exit(1);
+        }
+
+        /// <summary>Builds and logs the summary; true if it succeeded. Never exits, so a caller's finally still runs.</summary>
+        static bool BuildOnly(BuildTarget target, string path, BuildTargetGroup group)
         {
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".");
@@ -161,7 +233,7 @@ namespace GraveyardShift.EditorTools
             var s = report.summary;
             Debug.Log($"[Release] {target}: {s.result}, {s.totalSize / (1024f * 1024f):0.0} MB, {s.totalTime.TotalMinutes:0.0} min, " +
                       $"{s.totalErrors} errors -> {path}");
-            if (Application.isBatchMode && s.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+            return s.result == BuildResult.Succeeded;
         }
     }
 }

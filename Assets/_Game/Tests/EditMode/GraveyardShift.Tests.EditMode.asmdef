@@ -3,6 +3,7 @@
     "rootNamespace": "GraveyardShift.Tests",
     "references": [
         "GraveyardShift",
+        "GraveyardShift.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

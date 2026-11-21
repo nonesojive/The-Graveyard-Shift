@@ -79,6 +79,162 @@ namespace GraveyardShift.Tests
             Assert.GreaterOrEqual(ok, Seeds * 0.95f, $"only {ok}/{Seeds} runs could buy More Plots by night 2");
         }
 
+        // ───────────── The pacing targets (balance pass, 2026-11-20) ─────────────
+        // Seeds 1-10, 300 nights, each edition run once per fixture run and shared by the tests below. They are
+        // instance fields set in [OneTimeSetUp], not a static cache: a static would survive an editor session without
+        // a domain reload, so after Create Default Content the tests could pass on the old content's runs.
+        // Minutes are SimPacing's: the night timer plus its overtime plus 45 s a night.
+
+        const int PacingSeeds = 10;
+        const int PacingNights = 300;
+        SimPacing.Result[] Full, DemoRuns;
+
+        [OneTimeSetUp]
+        public void RunBothEditions()
+        {
+            Full = RunEdition(false);
+            DemoRuns = RunEdition(true);
+        }
+
+        static SimPacing.Result[] RunEdition(bool demo)
+        {
+            var config = Config();
+            var all = new SimPacing.Result[PacingSeeds];
+            for (int i = 0; i < PacingSeeds; i++)
+            {
+                var s = ProgressionSim.Settings.Default;
+                s.seed = (ulong)(i + 1);
+                s.nights = PacingNights;
+                if (demo) s.edition = EditionKind.Demo;
+                var sim = new ProgressionSim(config, s);
+                sim.Run();
+                all[i] = SimPacing.Analyze(sim, config, demo);
+            }
+            return all;
+        }
+
+        /// <summary>
+        /// Night 1 (owner, playtest 2026-11-20: the first night felt long): bare-handed, the sim's player digs about
+        /// 3.5 shallow graves and breaks about 3 crosses. The base NightLength is set from that (GreyboxSetup.NightSeconds).
+        /// </summary>
+        [Test]
+        public void FirstNightDigsAboutThreeAndAHalfGraves()
+        {
+            double graves = 0, crosses = 0;
+            for (int i = 0; i < Full.Length; i++) { graves += Full[i].Night1Graves; crosses += Full[i].Night1Crosses; }
+            graves /= Full.Length;
+            crosses /= Full.Length;
+            Assert.That(graves, Is.InRange(3.0, 4.0), $"night 1 digs {graves:0.00} graves on average");
+            Assert.That(crosses, Is.InRange(2.5, 3.5), $"night 1 breaks {crosses:0.00} crosses on average");
+        }
+
+        /// <summary>The owner's floor (playtest 2026-11-20): winning takes at least 2 hours, and longer is fine; flow
+        /// matters more. Every seed still wins by 4 hours.</summary>
+        [Test]
+        public void FullGameWinsAfterTwoHours()
+        {
+            var wins = new System.Collections.Generic.List<double>();
+            for (int i = 0; i < Full.Length; i++)
+            {
+                Assert.GreaterOrEqual(Full[i].WinMinute, 0, $"seed {i + 1} never won in {PacingNights} nights");
+                Assert.LessOrEqual(Full[i].WinMinute, 240, $"seed {i + 1} won at {Full[i].WinMinute:0.0} min, after 240");
+                wins.Add(Full[i].WinMinute);
+            }
+            double median = SimPacing.Median(wins);
+            Assert.GreaterOrEqual(median, 120.0, $"median win minute {median:0.0}");
+        }
+
+        /// <summary>Purchases spread out (flow, playtest 2026-11-20): after night 3 no day buys more than 8 nodes in the
+        /// full game, up to the win.</summary>
+        [Test]
+        public void NoBigShoppingDays()
+        {
+            for (int i = 0; i < Full.Length; i++)
+                Assert.LessOrEqual(Full[i].BusiestDay, 8, $"seed {i + 1}: {Full[i].BusiestDay} nodes bought on one day after night 3");
+        }
+
+        /// <summary>At least 90% of the tree is owned on the win night. The denominator is the nodes the edition sells
+        /// (<see cref="SimPacing.Result.Sellable"/>), the whole tree in the full game.</summary>
+        [Test]
+        public void TreeIsMostlyBoughtByTheWin()
+        {
+            for (int i = 0; i < Full.Length; i++)
+            {
+                Assert.Greater(Full[i].WinNight, 0, $"seed {i + 1} never won");
+                Assert.GreaterOrEqual(Full[i].OwnedAtWin, Full[i].Sellable * 0.9, $"seed {i + 1}: {Full[i].OwnedAtWin} of {Full[i].Sellable} nodes owned at the win");
+            }
+        }
+
+        [Test]
+        public void NoLongDroughts()
+        {
+            for (int i = 0; i < Full.Length; i++)
+                Assert.LessOrEqual(Full[i].LongestDry, 2, $"seed {i + 1}: {Full[i].LongestDry} nights in a row without a purchase before the win");
+            // The demo too, up to its end (design 2026-11-20: no dry stretches in either edition).
+            for (int i = 0; i < DemoRuns.Length; i++)
+                Assert.LessOrEqual(DemoRuns[i].LongestDry, 2, $"demo seed {i + 1}: {DemoRuns[i].LongestDry} nights in a row without a purchase before its end");
+        }
+
+        /// <summary>The demo (owner, playtest 2026-11-20): a soft aim of about 20 minutes or more; a longer demo is fine,
+        /// flow decides. Median between 15 and 45 minutes.</summary>
+        [Test]
+        public void DemoLastsAtLeastFifteenMinutes()
+        {
+            var ends = new System.Collections.Generic.List<double>();
+            for (int i = 0; i < DemoRuns.Length; i++)
+            {
+                Assert.GreaterOrEqual(DemoRuns[i].EndMinute, 0, $"seed {i + 1}: the demo's last node was never bought");
+                ends.Add(DemoRuns[i].EndMinute);
+            }
+            double median = SimPacing.Median(ends);
+            Assert.That(median, Is.InRange(15.0, 45.0), $"median demo end {median:0.0} min");
+        }
+
+        [Test]
+        public void NoYardPlotNodeGoesPastTheCap()
+        {
+            var config = Config();
+            double plots = 0;
+            foreach (var b in config.baseStats) if (b.stat == Core.Stats.StatId.PlotCount) plots += b.value;
+            foreach (var u in config.upgrades)
+            {
+                if (u == null || u.modifiersPerLevel == null) continue;
+                foreach (var m in u.modifiersPerLevel)
+                {
+                    // Add modifiers only: they are the yard-plot nodes (a PercentAdd or Multiply would be summed wrong).
+                    if (m.stat != Core.Stats.StatId.PlotCount || m.op != Core.Stats.StatOp.Add) continue;
+                    plots += m.valuePerLevel * u.maxLevel;
+                }
+            }
+            Assert.LessOrEqual(plots, config.startYardPlotCap, $"base + every PlotCount node = {plots}, past the yard cap {config.startYardPlotCap}");
+            // Pinned exactly (owner, 2026-11-20): the starting yard is 12 graves, and the yard-plot nodes fill it.
+            Assert.AreEqual(12, config.startYardPlotCap, "the starting yard's cap");
+            Assert.AreEqual(config.startYardPlotCap, plots, "base PlotCount + every yard-plot node fills the yard exactly");
+        }
+
+        [Test]
+        public void CostsAreSane()
+        {
+            var config = Config();
+            var svc = new UpgradeService(new Core.Stats.StatSheet(), new Core.Economy.Wallet());
+            double highest = 0;
+            foreach (var u in config.upgrades)
+            {
+                if (u == null) continue;
+                for (int level = 0; level < u.maxLevel; level++)
+                {
+                    svc.SetLevel(u, level);
+                    double c = svc.NextCost(u);
+                    Assert.IsTrue(!double.IsNaN(c) && !double.IsInfinity(c), $"{u.name} level {level}: cost {c} is not finite");
+                    Assert.Greater(c, 0, $"{u.name} level {level}: cost {c}");
+                    if (c > highest) highest = c;
+                }
+            }
+            Assert.Less(highest, 1e12, "highest node cost");
+            Assert.Less(config.winPowerThreshold, 1e12, "win threshold");
+            Assert.Greater(config.winPowerThreshold, 0);
+        }
+
         /// <summary>
         /// The browser demo (owner, 2026-11-19): with money no object it sells a real slice of the tree (forest, quarry
         /// and the three near grave districts, helpers of every kind) and stops well short of the full game.
@@ -104,10 +260,16 @@ namespace GraveyardShift.Tests
             UnityEngine.Debug.Log($"[Demo] sells {bought} of {config.upgrades.Length} nodes, opens {districts} districts");
             Assert.AreEqual(config.demoDistricts.Length, districts, "the demo opens exactly its own districts");
             Assert.Less(bought, config.upgrades.Length * 0.7f, "the full game keeps a good share of the tree");
-            Assert.Greater(bought, 40, "the demo is a real game, not a teaser");
             foreach (var u in config.upgrades)
                 if (u != null && u.branch == UpgradeBranch.Minions && u.name.IndexOf('_', 8) < 0 && (u.name.StartsWith("Upgrade_Skeleton") || u.name == "Upgrade_ZombieHauler"))
                     Assert.Greater(svc.LevelOf(u), 0, $"every kind of helper is in the demo ({u.name})");
+            // The owner's cap of 2 steps from the seal (playtest 2026-11-20; it was 4, which sold 89) sells 28 nodes:
+            // the five roots, everything one step past them, and the five demo districts' Open nodes. Was "> 40".
+            Assert.GreaterOrEqual(bought, 28, "the demo is a real game, not a teaser");
+            // Pinned (final fix wave): the cap is the owner's call, so a change to it or to the tree's shape near the
+            // seal must show up here, not slip through the bounds above.
+            Assert.AreEqual(2, config.demoMaxDepth, "the owner's demo cap: 2 steps from the seal");
+            Assert.AreEqual(28, bought, "at depth 2 the demo sells exactly 28 nodes");
 
             // The demo plays the same opening as the full game: nothing the first two nights buy is past the cap.
             for (ulong seed = 1; seed <= 10; seed++)

@@ -454,25 +454,25 @@ namespace GraveyardShift.EditorTools
 
         /// <summary>
         /// <c>M_Toon_Loot_Iron</c>: the palette with the ingot's two swatches recoloured (cells counted bottom row
-        /// first; the forge's iron 22 is cell 14, its near-black iron_dark 7, the skull stamp, is cell 31): steel
-        /// #9AA2B8 and a pale raised stamp #D8E0F0, so the bar is lighter than the ground and the stamp no longer
-        /// reads as a hole. Both swatches glow white in its emission map, scaled down to a faint cool lift by
-        /// <c>_EmissionColor</c> (HotIngot drives that colour orange while it cools). A strong cool rim catches the
-        /// moon; a thinner outline keeps the tiny stamp from inking over.
+        /// first; the forge's iron 22 is cell 14, its near-black iron_dark 7, the skull stamp, is cell 31): dark iron
+        /// #6E7688 and a darker stamp #5C6375 that reads as a recess, not a hole. No glow when cold: findability comes
+        /// from value, like every other loot item (critic pass 17). Both swatches stay white in its emission map so
+        /// <see cref="Gameplay.Smelting.HotIngot"/> can drive <c>_EmissionColor</c> orange while a fresh bar cools; the
+        /// material's own <c>_EmissionColor</c> is black. The palette's usual outline (0.004) gives the bar a dark edge.
         /// </summary>
         static Material IronMaterial()
         {
-            // Fix round 1: #9AA2B8 / #D8E0F0 read as soap (white-lavender, the rim stones' value). Iron grey, a little
-            // lighter than the ground; the stamp darker than the bar so it reads as a recess, not a hole.
-            ColorUtility.TryParseHtmlString("#7A8294", out var steel);
+            // Fix round 1: #9AA2B8 / #D8E0F0 read as soap (white-lavender, the rim stones' value). Pass 17: #7A8294 under a
+            // faint cool emission and rim still rendered pale lavender-white (#B8B8D8), soap or silver, not iron.
+            ColorUtility.TryParseHtmlString("#6E7688", out var steel);
             ColorUtility.TryParseHtmlString("#5C6375", out var stamp);
-            ColorUtility.TryParseHtmlString("#C8D4FF", out var rim);
+            ColorUtility.TryParseHtmlString("#A8B4D8", out var rim);
             var m = Atmosphere.PaletteVariantAt(IronMaterialPath, "Ingot", (14, steel, Color.white), (31, stamp, Color.white));
             m.SetColor("_BaseColor", Color.white);
-            m.SetColor("_EmissionColor", new Color(0.0175f, 0.0225f, 0.035f, 1f));
+            m.SetColor("_EmissionColor", Color.black);
             m.SetColor("_RimColor", rim);
-            m.SetFloat("_RimStrength", 0.2f);
-            m.SetFloat("_OutlineWidth", 0.002f);
+            m.SetFloat("_RimStrength", 0.12f);
+            m.SetFloat("_OutlineWidth", 0.004f);
             m.enableInstancing = true;
             EditorUtility.SetDirty(m);
             return m;
@@ -559,6 +559,7 @@ namespace GraveyardShift.EditorTools
                 (hw - 2f, -6f, true), (-hw + 1.8f, 6f, true), (hw - 1.8f, 4.5f, false), // clear of the passages at z ±10
                 (7f, -hl + 1.7f, false), (-6.5f, -hl + 1.6f, false), (hw - 1.8f, -14f, false),
             };
+            var yardTrees = new List<YardTree>();
             foreach (var t in trees)
             {
                 float s = t.large ? Range(rng, 1.5f, 1.9f) : Range(rng, 1.6f, 2.0f);
@@ -569,8 +570,24 @@ namespace GraveyardShift.EditorTools
                 // will bring new ones.
                 var branchLoot = AssetDatabase.LoadAssetAtPath<LootDef>($"{DataRoot}/Loot/Loot_DeadBranch.asset");
                 if (branchLoot != null)
-                    tree.AddComponent<Breakable>().Configure(t.large ? "Dead Tree" : "Dead Sapling", WorkKind.Wood,
-                        t.large ? 6f : 4f, t.large ? new[] { branchLoot, branchLoot, branchLoot } : new[] { branchLoot, branchLoot });
+                {
+                    var tree1 = new YardTree
+                    {
+                        label = t.large ? "Dead Tree" : "Dead Sapling",
+                        work = t.large ? 6f : 4f,
+                        drops = t.large ? new[] { branchLoot, branchLoot, branchLoot } : new[] { branchLoot, branchLoot },
+                        portalDistance = Vector2.Distance(new Vector2(t.x, t.z), new Vector2(0f, northZ - GreyboxSetup.PortalApronDepth)),
+                    };
+                    tree.AddComponent<Breakable>().Configure(tree1.label, WorkKind.Wood, tree1.work, tree1.drops);
+                    yardTrees.Add(tree1);
+                }
+            }
+            // The progression sim can't open the scene: it reads the same trees from GameConfig.
+            var config = AssetDatabase.LoadAssetAtPath<GameConfig>($"{DataRoot}/GameConfig.asset");
+            if (config != null)
+            {
+                config.yardTrees = yardTrees.ToArray();
+                EditorUtility.SetDirty(config);
             }
 
             // Lantern avenue: posts either side of the stairs-to-portal line, lanterns hanging inward.

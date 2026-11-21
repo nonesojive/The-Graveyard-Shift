@@ -264,10 +264,14 @@ namespace GraveyardShift.EditorTools
             r.PlayerSpawn.SetParent(shop, false);
             r.PlayerSpawn.localPosition = P(0f, RoomDepth - 2.6f, 0.05f);
             r.PlayerSpawn.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            // The postman waits just inside, off to the side of the doorway, facing the stairs.
+            // The postman waits in the middle of the room, on the walk from the doorway to the counter and
+            // facing the doorway, so you meet him on the way in (playtest, 2026-11-20: beside the doorway he
+            // was easy to run past). 2.4 m in front of the spawn, 2.3 m short of the shop zone and 3.7 m from
+            // the stair foot; half a metre east of the centre line, so the cauldron (x 2.6) still leaves a
+            // metre on his east side and the whole west half of the room is open.
             r.MailmanSpot = new GameObject("MailmanSpot").transform;
             r.MailmanSpot.SetParent(shop, false);
-            r.MailmanSpot.localPosition = P(1.6f, RoomDepth - 2.0f);
+            r.MailmanSpot.localPosition = P(0.5f, 8.2f);
             r.MailmanSpot.localRotation = Quaternion.identity;
             r.WorkshopZone = MakeZone("StairFootZone", shop, new Vector3(0f, FloorY + 1.2f, footZ - 0.6f), new Vector3(PitHalfWidth * 2.4f, 2.4f, 1.4f));
         }

@@ -27,16 +27,34 @@ namespace GraveyardShift.Data
         [Min(0f)] public float spawnClearRadius = 3f;
         [Tooltip("Most graves the starting yard holds, whatever PlotCount says (owner, 2026-11-17): more plots " +
                  "beyond this need districts, which bring their own graves.")]
-        [Min(0)] public int startYardPlotCap = 30;
+        [Min(0)] public int startYardPlotCap = 12;
 
         [Header("Browser demo (owner, 2026-11-19)")]
         [Tooltip("Deepest node the demo sells, counted in steps from the seal (a root node is 1).")]
-        [Min(1)] public int demoMaxDepth = 4;
+        [Min(1)] public int demoMaxDepth = 2;
         [Tooltip("The only districts the demo opens; their nodes are still subject to demoMaxDepth.")]
         public DistrictDef[] demoDistricts = Array.Empty<DistrictDef>();
 
         [Header("Ending")]
         [Tooltip("Lifetime Power that raises the Necromancer's army.")]
-        public double winPowerThreshold = 1_000_000;
+        public double winPowerThreshold = 36_000; // GreyboxSetup.WinPower writes the real value
+
+        [Header("Scene content mirrored for the progression sim (written by the setup, never by hand)")]
+        [Tooltip("What the smelter makes (the scene's Smelter.ingot). Written by GreyboxSetup.CreateDefaultContent.")]
+        public LootDef smelterIngot;
+        [Tooltip("The yard's dead trees, as YardDressing.DressYard configures their Breakables (they stay broken for the run).")]
+        public YardTree[] yardTrees = Array.Empty<YardTree>();
+    }
+
+    /// <summary>One of the yard's dead trees: the same label, work and drops its scene Breakable is configured with.</summary>
+    [Serializable]
+    public struct YardTree
+    {
+        public string label;
+        [Tooltip("Seconds of work at speed 1 (bare hands are 0.5).")]
+        [Min(0f)] public float work;
+        public LootDef[] drops;
+        [Tooltip("Metres from the portal's deposit point.")]
+        [Min(0f)] public float portalDistance;
     }
 }

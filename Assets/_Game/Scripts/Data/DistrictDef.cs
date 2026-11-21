@@ -53,5 +53,9 @@ namespace GraveyardShift.Data
         [Header("Resource nodes (every night)")]
         [Min(0)] public int nodeCount;
         public ResourceNodeEntry[] nodes = Array.Empty<ResourceNodeEntry>();
+
+        [Header("Progression sim (written by GreyboxSetup's district branch from its map placement)")]
+        [Tooltip("Metres from the portal's deposit point to the middle of its footprint.")]
+        [Min(0)] public float portalDistance;
     }
 }

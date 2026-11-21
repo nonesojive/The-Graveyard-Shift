@@ -417,12 +417,14 @@ namespace GraveyardShift.Tests
             Assert.Less(Cell(14).grayscale, 0.65f, $"the bar is iron grey, not white ({Cell(14)})");
             Assert.Less(Cell(31).grayscale, Cell(14).grayscale, "the stamp is a little darker than the bar (a recess)");
             Assert.Greater(Cell(31).grayscale, 0.3f, "the stamp is not near-black (not a hole)");
+            Assert.Less(Cell(14).grayscale, 0.5f, $"dark iron, not pale steel ({Cell(14)})");
             Object.DestroyImmediate(copy);
+            // Critic pass 17: dark iron, not soap. No cold glow (findable by value, like other loot), a dark iron bar,
+            // and the palette's full outline so it has a dark edge; HotIngot still drives the emission orange when hot.
             var e = iron.GetColor("_EmissionColor");
-            Assert.Greater(e.maxColorComponent, 0f, "a faint cool emission");
-            Assert.Less(e.maxColorComponent, 0.3f, "faint: not glowing like the cursed trinket");
-            Assert.Greater(e.b, e.r, "cool");
-            Assert.Less(iron.GetFloat("_OutlineWidth"), 0.004f, "a thinner outline than the palette's");
+            Assert.AreEqual(0f, e.maxColorComponent, 1e-4f, "no cool emission when cold");
+            Assert.IsNotNull(iron.GetTexture("_EmissionMap"), "the emission map stays, so HotIngot can glow it");
+            Assert.GreaterOrEqual(iron.GetFloat("_OutlineWidth"), 0.004f - 1e-5f, "a dark edge like every other loot item");
 
             var hot = def.prefab.GetComponent<GraveyardShift.Gameplay.Smelting.HotIngot>();
             Assert.IsNotNull(hot, "the wrapper carries HotIngot");
@@ -430,36 +432,22 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(0.15f, def.stackHeight, 0.001f, "stack height matches the 1.5x bar");
         }
 
+        /// <summary>
+        /// The owner's demo cap of 2 steps from the seal (playtest 2026-11-20) ends at the Old Pick (Garden Spade, then
+        /// Old Pick), so Build the Smelter (one step past the pick) and everything after it is full game only. At the old
+        /// cap of 4 the demo sold Build, Banked Coals and Bellows I (this test was DemoSellsTheFirstSmelterNodes).
+        /// </summary>
         [Test]
-        public void DemoSellsTheFirstSmelterNodes()
+        public void DemoCapLeavesTheSmelterToTheFullGame()
         {
             var config = Config();
             var cap = EditionCap.For(EditionKind.Demo, config);
-            foreach (var n in new[] { "Upgrade_BuildSmelter", "Upgrade_BankedCoals", "Upgrade_Bellows" })
-                Assert.IsTrue(cap.Allows(Node(config, n)), n);
-            foreach (var n in new[] { "Upgrade_Bellows_2", "Upgrade_SecondCrucible", "Upgrade_Stoker" })
+            Assert.IsTrue(cap.Allows(Node(config, "Upgrade_Pickaxe")), "the Old Pick is the demo's last tool step");
+            foreach (var n in new[] { "Upgrade_BuildSmelter", "Upgrade_BankedCoals", "Upgrade_Bellows", "Upgrade_Bellows_2", "Upgrade_SecondCrucible", "Upgrade_Stoker" })
                 Assert.IsFalse(cap.Allows(Node(config, n)), n);
         }
 
-        [Test]
-        public void SimNeverBuysSmelterNodes()
-        {
-            var config = Config();
-            var names = new List<string>();
-            foreach (var u in config.upgrades)
-                if (u != null && GraveyardShift.Gameplay.Smelting.SmelterIntake.IsSmelterNode(u)) names.Add(u.displayName);
-            Assert.AreEqual(6, names.Count, "build, coals, two bellows, crucible, stoker");
-            for (ulong seed = 1; seed <= 5; seed++)
-            {
-                var s = ProgressionSim.Settings.Default;
-                s.seed = seed; s.nights = 20;
-                var sim = new ProgressionSim(config, s);
-                sim.Run();
-                foreach (var r in sim.Results)
-                    foreach (var line in r.Bought)
-                        foreach (var n in names)
-                            Assert.IsFalse(line.Contains(n), $"seed {seed}: bought '{line}'");
-            }
-        }
+        // SimNeverBuysSmelterNodes went with the balance pass: the sim now models ore and smelting and buys
+        // smelter nodes (ProgressionSimTests.SimBuysSmelterNodes).
     }
 }

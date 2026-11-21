@@ -24,9 +24,9 @@ MonoBehaviour:
   - stat: 2
     value: 4.5
   - stat: 10
-    value: 60
+    value: 46
   - stat: 20
-    value: 12
+    value: 8
   - stat: 21
     value: 0
   - stat: 30
@@ -108,10 +108,6 @@ MonoBehaviour:
   upgrades:
   - {fileID: 11400000, guid: 51548ef545b531e48aed497498c39ded, type: 2}
   - {fileID: 11400000, guid: 2e23cecc78c242447a487436a2b8f2eb, type: 2}
-  - {fileID: 11400000, guid: c73f2f9c5017c3648bb910e74cd38237, type: 2}
-  - {fileID: 11400000, guid: 7d8ae5392096e254ea0e8a339ba2f1b3, type: 2}
-  - {fileID: 11400000, guid: 531531203c9988747be62e91060d3704, type: 2}
-  - {fileID: 11400000, guid: 649d14a05a13e154f839a47bfc544720, type: 2}
   - {fileID: 11400000, guid: 96c61d8e8584ee54ebd70896f15bcfab, type: 2}
   - {fileID: 11400000, guid: 429705cfe4201eb40b148eef3f322cef, type: 2}
   - {fileID: 11400000, guid: 9520ca91fa4c495479ec62dc828b9134, type: 2}
@@ -122,6 +118,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 73558ff3aa275ee41ab877dce3f70915, type: 2}
   - {fileID: 11400000, guid: 42842d1d204257849920e7032243571b, type: 2}
   - {fileID: 11400000, guid: e6d56b18c86acde4ca6dd4dc8b883965, type: 2}
+  - {fileID: 11400000, guid: b93c9094d64bfd44fab984627fcbdb7d, type: 2}
   - {fileID: 11400000, guid: e6e5027009525a441ae62baf3e7c13a7, type: 2}
   - {fileID: 11400000, guid: 26a6f951ba699bf408ff1d49c7ef664c, type: 2}
   - {fileID: 11400000, guid: cbbaeda2f54bbca47a0de816a63c7313, type: 2}
@@ -150,6 +147,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 97edc9f83b358754b89d72bc5fce5e8a, type: 2}
   - {fileID: 11400000, guid: 8852aad769acccf4296daaabcd868c1b, type: 2}
   - {fileID: 11400000, guid: 4c84725ecee263d47931acf9785f3708, type: 2}
+  - {fileID: 11400000, guid: aad8a5a8a76b249499c1950f969b5fd0, type: 2}
   - {fileID: 11400000, guid: 51167e5e6a2e05043a1a6c6b2730242e, type: 2}
   - {fileID: 11400000, guid: a5f5d37861cae6848b81f10ea7ca7c39, type: 2}
   - {fileID: 11400000, guid: 05eb2eba8e171d34b831ddbf53526ad1, type: 2}
@@ -218,6 +216,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d9c06bf5109af74408b3ea6b2744d299, type: 2}
   - {fileID: 11400000, guid: 17db16ce13479544b88eb10eb25e89eb, type: 2}
   - {fileID: 11400000, guid: e8f3d26f10689e64cbcf3d7e29ee58c8, type: 2}
+  - {fileID: 11400000, guid: 4c427ab58ca7f9647bd9e13faf7e39c7, type: 2}
+  - {fileID: 11400000, guid: d27a38ee65e4cb64da5c32177b0a75ba, type: 2}
   - {fileID: 11400000, guid: ee4762a077f7dca4a9de81f8b2347736, type: 2}
   - {fileID: 11400000, guid: 13d1a105c9d9fd04db6af8b0bbf2dd5e, type: 2}
   - {fileID: 11400000, guid: 28e7dd620904f7d43857e245f868251b, type: 2}
@@ -295,12 +295,72 @@ MonoBehaviour:
   plotCell: {x: 3.3, y: 4}
   portalClearRadius: 5
   spawnClearRadius: 3
-  startYardPlotCap: 29
-  demoMaxDepth: 4
+  startYardPlotCap: 12
+  demoMaxDepth: 2
   demoDistricts:
   - {fileID: 11400000, guid: d4f5ab8eabcfbdb4b82a1170d3d0697d, type: 2}
   - {fileID: 11400000, guid: 02c707894e70e0a4ab38e8803fe8c570, type: 2}
   - {fileID: 11400000, guid: 58106931b44387647b85e81be24fe6b4, type: 2}
   - {fileID: 11400000, guid: 1cd4ed4e6ba7a2845add68695b84e08b, type: 2}
   - {fileID: 11400000, guid: 04553074a1da12c41ad9c7dd16d96de1, type: 2}
-  winPowerThreshold: 1000000
+  winPowerThreshold: 36000
+  smelterIngot: {fileID: 11400000, guid: dd2997270c354ed4282926140c2a9c72, type: 2}
+  yardTrees:
+  - label: Dead Tree
+    work: 6
+    drops:
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    portalDistance: 36.868008
+  - label: Dead Tree
+    work: 6
+    drops:
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    portalDistance: 36.3534
+  - label: Dead Sapling
+    work: 4
+    drops:
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    portalDistance: 25.228754
+  - label: Dead Tree
+    work: 6
+    drops:
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    portalDistance: 25.985573
+  - label: Dead Tree
+    work: 6
+    drops:
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    portalDistance: 16.86683
+  - label: Dead Sapling
+    work: 4
+    drops:
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    portalDistance: 17.839283
+  - label: Dead Sapling
+    work: 4
+    drops:
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    portalDistance: 35.49704
+  - label: Dead Sapling
+    work: 4
+    drops:
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    portalDistance: 35.50014
+  - label: Dead Sapling
+    work: 4
+    drops:
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+    portalDistance: 33.233868

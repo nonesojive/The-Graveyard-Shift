@@ -1,24 +1,30 @@
 using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Night;
+using GraveyardShift.Core.Rng;
 using GraveyardShift.Gameplay;
 using GraveyardShift.Gameplay.Player;
+using GraveyardShift.UI;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace GraveyardShift.Tests
 {
     /// <summary>
-    /// The real scene, played: clock off → the mailman is summoned at the stair foot with the newsletter →
-    /// walk up to him, take it → close it → he portals away and the day begins.
+    /// The real scene, played: clock off → the mailman is summoned in the middle of the workshop with the
+    /// newsletter → walk up to him, take it → close it → he portals away and the day begins. Also where he
+    /// stands (on the way in, clear of the counter and the stairs) and the paper's layout on small and large screens.
     /// </summary>
     public class ClockOffTests
     {
         const string Scene = "Assets/_Game/Scenes/Graveyard.unity";
 
-        [UnityTest]
-        public IEnumerator Mailman_DeliversTheNewsletter_ThenPortalsAway()
+        internal static IEnumerator LoadScene()
         {
 #if UNITY_EDITOR
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(Scene, new LoadSceneParameters(LoadSceneMode.Single));
@@ -26,6 +32,12 @@ namespace GraveyardShift.Tests
             yield return SceneManager.LoadSceneAsync("Graveyard");
 #endif
             yield return null; // Start(): the day begins in the workshop
+        }
+
+        [UnityTest]
+        public IEnumerator Mailman_DeliversTheNewsletter_ThenPortalsAway()
+        {
+            yield return LoadScene();
             var s = GameSession.Current;
             var night = Object.FindFirstObjectByType<NightController>();
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
@@ -59,6 +71,339 @@ namespace GraveyardShift.Tests
             float t = 0f;
             while (mailman != null && t < 3f) { t += Time.deltaTime; yield return null; }
             Assert.IsTrue(mailman == null, "the mailman portalled away");
+        }
+
+        /// <summary>
+        /// Playtest (2026-11-20): beside the doorway he was easy to run past. He stands on the walk from the doorway
+        /// to the counter, on the floor, clear of the shop zone and the stair foot, in no prop, with a lane past him.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator MailmanStandsOnTheWayIn()
+        {
+            yield return LoadScene();
+            var spot = GameObject.Find("MailmanSpot").transform;
+            var shop = GameObject.Find("ShopZone").GetComponent<Zone>();
+            var foot = GameObject.Find("StairFootZone").GetComponent<Zone>();
+            var counter = GameObject.Find("Counter").transform;
+            Vector2 p = Flat(spot.position), door = Flat(foot.transform.position), desk = Flat(counter.position);
+
+            float off = DistanceToSegment(p, door, desk);
+            Assert.LessOrEqual(off, 1.5f, $"he stands on the way from the doorway to the counter ({off:F2} m off it)");
+            Assert.Greater(Vector2.Distance(p, door), 3f, "well inside the room, not at the doorway");
+            Assert.GreaterOrEqual(DistanceToZone(p, shop), 1.2f, "clear of the counter's shop zone");
+            Assert.GreaterOrEqual(DistanceToZone(p, foot), 1.2f, "clear of the stair foot");
+
+            Assert.IsTrue(Physics.Raycast(spot.position + Vector3.up, Vector3.down, out var hit, 3f, ~0, QueryTriggerInteraction.Ignore),
+                "there is floor under him");
+            Assert.Less(Mathf.Abs(hit.point.y - spot.position.y), 0.1f, $"he stands on the floor (floor {hit.point.y:F2}, spot {spot.position.y:F2})");
+            Assert.Greater(Vector3.Dot(spot.forward, (foot.transform.position - spot.position).normalized), 0.9f, "he faces the doorway");
+
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>().gameObject;
+            bool Blocked(Vector3 at)
+            {
+                foreach (var c in Physics.OverlapCapsule(at + Vector3.up * 0.5f, at + Vector3.up * 1.6f, 0.45f, ~0, QueryTriggerInteraction.Ignore))
+                    if (!c.transform.IsChildOf(player.transform)) return true;
+                return false;
+            }
+            Assert.IsFalse(Blocked(spot.position), "no collider where he stands");
+            Assert.IsFalse(Blocked(spot.position + Vector3.left * 1.1f), "a lane past him on the west side");
+
+            // Props without colliders (KayKit dressing): nothing between ankle and head height within 0.6 m.
+            var workshop = GameObject.Find("Workshop").transform;
+            foreach (var r in workshop.GetComponentsInChildren<Renderer>())
+            {
+                var b = r.bounds;
+                if (b.max.y < spot.position.y + 0.15f || b.min.y > spot.position.y + 1.9f) continue; // floor, ceiling, torches
+                float dx = Mathf.Max(0f, Mathf.Max(b.min.x - p.x, p.x - b.max.x));
+                float dz = Mathf.Max(0f, Mathf.Max(b.min.z - p.y, p.y - b.max.z));
+                Assert.GreaterOrEqual(Mathf.Sqrt(dx * dx + dz * dz), 0.6f, $"{r.name} is in his way");
+            }
+        }
+
+        /// <summary>Taking the report opens the paper; its "File it away" button closes it and starts the day.</summary>
+        [UnityTest]
+        public IEnumerator Report_IsAPaper_AndFileItAwayClosesIt()
+        {
+            yield return LoadScene();
+            var s = GameSession.Current;
+            var night = Object.FindFirstObjectByType<NightController>();
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var paper = Object.FindFirstObjectByType<ReportPaper>();
+            Assert.IsNotNull(paper, "the scene has the paper report");
+
+            night.BeginNight();
+            yield return null;
+            night.EndNight();
+            var mailman = Object.FindFirstObjectByType<Mailman>();
+            player.Teleport(mailman.transform.position + new Vector3(0f, 0.05f, 1.5f), Quaternion.Euler(0f, 180f, 0f));
+            yield return null;
+            Assert.IsTrue(night.TakeReport());
+            yield return null; // the HUD opens the paper
+            yield return null; // and it is laid out
+            Assert.IsTrue(paper.IsOpen, "the paper is open while the report is");
+            Assert.AreEqual("THE DAILY GRIND", paper.Title.text);
+            Assert.IsNotNull(paper.FileButton);
+            // A pointer at the button reaches it: nothing on top of it (the stamp, the shadow, the closed upgrade tree on
+            // the same panel) takes the click.
+            Assert.AreSame(paper.FileButton, paper.FileButton.panel.Pick(paper.FileButton.worldBound.center),
+                "a click on File it away lands on the button");
+
+            using (var e = NavigationSubmitEvent.GetPooled())
+            {
+                e.target = paper.FileButton;
+                paper.FileButton.SendEvent(e);
+            }
+            yield return null;
+            Assert.IsFalse(night.ReportOpen, "File it away closes the report");
+            Assert.AreEqual(NightPhase.Day, s.Clock.Phase);
+            yield return null;
+            Assert.IsFalse(paper.IsOpen, "and the paper goes with it");
+        }
+
+        /// <summary>
+        /// The paper at 1280x720, 1920x1080 and 2560x1440 with the longest issue (HR Corner and both notices): the page
+        /// fits the screen, the masthead and one-line labels are not clipped, nothing overflows sideways, the button shows.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Report_FitsTheScreen_720pTo1440p()
+        {
+            yield return LoadScene();
+            var paper = Object.FindFirstObjectByType<ReportPaper>();
+            foreach (var size in Sizes)
+            {
+                using var shot = new PaperShot(paper, size.x, size.y);
+                yield return shot.Show(LongIssue(out var extras), extras);
+                CheckFits(paper, size);
+            }
+        }
+
+        /// <summary>
+        /// Overtime tells you what is left to haul (final fix wave, 2026-11-20: the sim's player clocks off when the last
+        /// hauls trickle in; a real player had nothing to go on): loot lying about and loot on the way (carried), then
+        /// "nothing left" once it is all in. Information only: the phase stays Overtime until you walk down.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Overtime_HudSaysWhatIsLeftToHaul()
+        {
+            var reset = typeof(LootPickup).GetMethod("ResetStatics", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            Assert.IsNotNull(reset, "LootPickup.ResetStatics was renamed or removed");
+            reset.Invoke(null, null); // its pool outlives the last test's scene (SmelterSceneTests.ForgetLoot)
+            yield return LoadScene();
+            var s = GameSession.Current;
+            var night = Object.FindFirstObjectByType<NightController>();
+            var hud = Object.FindFirstObjectByType<GreyboxHud>();
+            Assert.IsNotNull(hud);
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var carry = player.GetComponentInChildren<CarryStack>();
+            Assert.IsNotNull(carry, "the player's stack");
+
+            night.BeginNight();
+            yield return null;
+            s.Clock.Tick(s.Clock.Remaining + 1f);
+            yield return null;
+            Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase);
+            LootPickup.ReleaseAllLoose();
+            Assert.AreEqual("Nothing left to haul — head down the stairs", hud.OvertimeLine());
+
+#if UNITY_EDITOR
+            var bones = UnityEditor.AssetDatabase.LoadAssetAtPath<Data.LootDef>("Assets/_Game/Data/Loot/Loot_Bones.asset");
+#else
+            Data.LootDef bones = null;
+            Assert.Ignore("needs the editor's AssetDatabase");
+#endif
+            var lawn = GameObject.Find("StairTop").transform.position + new Vector3(-5f, 0f, 3f);
+            LootPickup Lie(Vector3 at)
+            {
+                var p = LootPickup.SpawnBuried(new Gameplay.Progression.LootItem(bones), at, Quaternion.identity);
+                p.Unbury();
+                return p;
+            }
+            Lie(lawn);
+            Lie(lawn + Vector3.right);
+            var carried = Lie(player.transform.position);
+            Assert.IsTrue(carry.TryAdd(carried));
+            Assert.AreEqual("2 lying · 1 on the way", hud.OvertimeLine());
+            Assert.AreSame(hud.OvertimeLine(), hud.OvertimeLine(), "the same string while nothing changes (no per-frame allocation)");
+
+            // Loot on the portal's base is the portal's already: not counted.
+            LootPickup.ReleaseAllLoose();
+            Lie(Portal.Active.BaseCentre);
+            carry.DropAll();
+            Assert.AreEqual("Nothing left to haul — head down the stairs", hud.OvertimeLine());
+            yield return null;
+            Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase, "the line changes no rule");
+        }
+
+        internal static readonly Vector2Int[] Sizes ={ new(1280, 720), new(1920, 1080), new(2560, 1440) };
+
+        internal static void CheckFits(ReportPaper paper, Vector2Int size)
+        {
+            var root = paper.GetComponent<UIDocument>().rootVisualElement.worldBound;
+            var sheet = paper.Sheet.worldBound;
+            Assert.Greater(sheet.width, 100f, $"{size}: the paper is laid out");
+            Assert.IsTrue(root.Contains(sheet.min) && root.Contains(sheet.max), $"{size}: the paper {sheet} fits the screen {root}");
+            var button = paper.FileButton.worldBound;
+            Assert.Greater(button.height, 10f, $"{size}: the button is laid out");
+            Assert.IsTrue(sheet.Contains(button.min) && sheet.Contains(button.max), $"{size}: the button {button} is on the page {sheet}");
+
+            var scroll = paper.Scroll;
+            Assert.LessOrEqual(scroll.contentContainer.layout.width, scroll.contentViewport.layout.width + 1f, $"{size}: nothing overflows sideways");
+            // The stamp sits wholly on the sheet and on screen, and leaves the masthead title clear.
+            var stamp = paper.Sheet.parent.Q("Stamp");
+            Assert.IsNotNull(stamp, "the paper has its stamp");
+            var sb = stamp.worldBound;
+            Assert.IsTrue(root.Contains(sb.min) && root.Contains(sb.max), $"{size}: the stamp {sb} is on screen {root}");
+            Assert.IsTrue(sheet.Contains(sb.min) && sheet.Contains(sb.max), $"{size}: the stamp {sb} is on the page {sheet}");
+            var title = paper.Title;
+            float titleRight = title.worldBound.center.x +
+                               title.MeasureTextSize(title.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x * 0.5f;
+            Assert.Greater(sb.xMin, titleRight, $"{size}: the stamp ({sb.xMin:F0}) covers the end of the title ({titleRight:F0})");
+
+            // Every label on the page and on the stamp (the stamp hangs off the sheet's parent).
+            paper.Sheet.parent.Query<Label>().ForEach(l =>
+            {
+                if (string.IsNullOrEmpty(l.text)) return;
+                if (l.resolvedStyle.whiteSpace == WhiteSpace.NoWrap)
+                {
+                    var want = l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+                    Assert.LessOrEqual(want.x, l.contentRect.width + 1f, $"{size}: \"{l.text}\" is clipped ({want.x:F0} > {l.contentRect.width:F0})");
+                }
+                else
+                {
+                    // Wrapped text gets the height its lines need (a wrapped ledger figure once spilled over the next row).
+                    // (a hair of slack: a label sized to its own text re-measures as two lines at some scales)
+                    var want = l.MeasureTextSize(l.text, l.contentRect.width + 0.5f, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined);
+                    Assert.LessOrEqual(want.y, l.contentRect.height + 1f, $"{size}: \"{l.text}\" spills out of its box ({want.y:F0} > {l.contentRect.height:F0})");
+                }
+            });
+        }
+
+        /// <summary>The longest paper the game prints: a night with HR Corner, plus the end-of-demo and win notices.</summary>
+        internal static NewsletterIssue LongIssue(out List<NewsletterSection> extras)
+        {
+            var ctx = new NewsletterContext
+            {
+                Report = new NightReport(3, new ResourceSet(42, 3, 2), 6, 9, 0),
+                Minions = 1, MinionsLastNight = 1, Holding = new ResourceSet(57, 4, 6),
+            };
+            NewsletterIssue issue = null;
+            for (ulong seed = 1; seed < 200; seed++)
+            {
+                issue = NewsletterWriter.Write(ctx, new RunRng(seed).ForNight(3).Events);
+                if (issue.Sections.Exists(x => x.Heading == "HR Corner")) break;
+            }
+            extras = new List<NewsletterSection>
+            {
+                new("End Of The Demo", "You've bought everything the Necromancer sells in the browser. The full graveyard (all thirteen " +
+                    "districts, the deeper tools and the rest of the staff) is in the full game for Windows. " +
+                    "You can keep digging here as long as you like."),
+                new("Special Announcement", "The Necromancer's army rises. Congratulations on your promotion. You are now also dead."),
+            };
+            return issue;
+        }
+
+        internal static Texture2D RenderCamera(Camera cam, int w, int h)
+        {
+            var rt = new RenderTexture(w, h, 24);
+            cam.targetTexture = rt;
+            cam.Render();
+            cam.targetTexture = null;
+            var tex = Read(rt);
+            Object.Destroy(rt);
+            return tex;
+        }
+
+        static Texture2D Read(RenderTexture rt)
+        {
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = prev;
+            return tex;
+        }
+
+        /// <summary>The paper's panel drawn into a RenderTexture of one screen size (and put back afterwards).</summary>
+        internal sealed class PaperShot : System.IDisposable
+        {
+            readonly ReportPaper _paper;
+            readonly UIDocument _doc;
+            readonly PanelSettings _original, _settings;
+            readonly RenderTexture _rt;
+
+            public PaperShot(ReportPaper paper, int w, int h)
+            {
+                _paper = paper;
+                _doc = paper.GetComponent<UIDocument>();
+                _original = _doc.panelSettings;
+                _rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+                _settings = Object.Instantiate(_original);
+                _settings.targetTexture = _rt;
+                _settings.clearColor = true;
+                _settings.colorClearValue = Color.clear;
+                _doc.panelSettings = _settings;
+            }
+
+            public IEnumerator Show(NewsletterIssue issue, List<NewsletterSection> extras)
+            {
+                _paper.Open(issue, extras, null);
+                yield return Wait();
+            }
+
+            public IEnumerator Wait()
+            {
+                for (int i = 0; i < 4; i++) yield return null;
+            }
+
+            /// <summary>The paper over a render of the camera at the same size.</summary>
+            public Texture2D Composite(Camera cam)
+            {
+                var back = RenderCamera(cam, _rt.width, _rt.height);
+                var ui = Read(_rt);
+                var b = back.GetPixels32();
+                var u = ui.GetPixels32();
+                for (int i = 0; i < b.Length; i++)
+                {
+                    float a = u[i].a / 255f;
+                    // The panel draws straight alpha over a cleared target; lay it over the scene.
+                    b[i] = new Color32(
+                        (byte)Mathf.Clamp(u[i].r * a + b[i].r * (1f - a), 0, 255),
+                        (byte)Mathf.Clamp(u[i].g * a + b[i].g * (1f - a), 0, 255),
+                        (byte)Mathf.Clamp(u[i].b * a + b[i].b * (1f - a), 0, 255), 255);
+                }
+                back.SetPixels32(b);
+                back.Apply();
+                Object.Destroy(ui);
+                return back;
+            }
+
+            public void Dispose()
+            {
+                _paper.Close();
+                _doc.panelSettings = _original;
+                Object.Destroy(_settings);
+                _rt.Release();
+                Object.Destroy(_rt);
+            }
+        }
+
+        static Vector2 Flat(Vector3 v) => new(v.x, v.z);
+
+        static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+            return Vector2.Distance(p, a + ab * t);
+        }
+
+        static float DistanceToZone(Vector2 p, Zone zone)
+        {
+            var c = Flat(zone.transform.position);
+            var half = new Vector2(zone.Size.x, zone.Size.z) * 0.5f;
+            float dx = Mathf.Max(0f, Mathf.Abs(p.x - c.x) - half.x);
+            float dz = Mathf.Max(0f, Mathf.Abs(p.y - c.y) - half.y);
+            return Mathf.Sqrt(dx * dx + dz * dz);
         }
     }
 }

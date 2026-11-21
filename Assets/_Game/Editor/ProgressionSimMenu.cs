@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using System.Text;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Progression;
@@ -12,6 +13,178 @@ namespace GraveyardShift.EditorTools
     {
         [MenuItem("Graveyard Shift/Dev/Run Progression Sim", priority = 101)]
         public static void RunMenu() => Debug.Log(Run(3));
+
+        /// <summary>
+        /// Batch: <c>-executeMethod GraveyardShift.EditorTools.ProgressionSimMenu.BatchLongRun [-simNights N] [-simSeeds S] [-simOut file]</c>.
+        /// Plays N nights per seed and writes one line per night (graves dug, night length and overtime, minutes played so
+        /// far on <see cref="SimPacing"/>'s clock, lifetime Power against the win threshold, nodes owned, loot lost).
+        /// </summary>
+        public static void BatchLongRun()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            string Arg(string name, string fallback)
+            {
+                int i = System.Array.IndexOf(args, name);
+                return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback;
+            }
+            int nights = int.Parse(Arg("-simNights", "120"));
+            int seeds = int.Parse(Arg("-simSeeds", "3"));
+            bool demo = System.Array.IndexOf(args, "-simDemo") >= 0;
+            string output = Arg("-simOut", "Docs/progression_long.txt");
+            File.WriteAllText(output, LongRun(nights, seeds, demo));
+            Debug.Log($"[ProgressionSim] long run written to {Path.GetFullPath(output)}");
+        }
+
+        /// <summary>
+        /// Batch, for the balance pass: rewrites the content (<see cref="GreyboxSetup.CreateDefaultContent"/>; the
+        /// scene-written fields such as <c>GameConfig.yardTrees</c> keep what the last scene build wrote), then writes
+        /// both editions' long runs and a node price table.
+        /// <c>-executeMethod GraveyardShift.EditorTools.ProgressionSimMenu.BatchTune -simNights N -simSeeds S -simOut prefix [-simVerbose]</c>
+        /// writes prefix_full.txt, prefix_demo.txt and prefix_nodes.txt.
+        /// </summary>
+        public static void BatchTune()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            string Arg(string name, string fallback)
+            {
+                int i = System.Array.IndexOf(args, name);
+                return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback;
+            }
+            int nights = int.Parse(Arg("-simNights", "150"));
+            int seeds = int.Parse(Arg("-simSeeds", "10"));
+            bool verbose = System.Array.IndexOf(args, "-simVerbose") >= 0;
+            string prefix = Arg("-simOut", "Temp/tune");
+            var config = GreyboxSetup.CreateDefaultContent();
+            var nodes = new StringBuilder();
+            var probe = new UpgradeService(new Core.Stats.StatSheet(), new Core.Economy.Wallet(), EditionCap.For(EditionKind.Demo, config));
+            foreach (var u in config.upgrades)
+                if (u != null) nodes.AppendLine($"{u.name,-44} {u.costResource,-6} {u.baseCost,10:0} {(probe.InEdition(u) ? "demo" : "")}");
+            File.WriteAllText(prefix + "_nodes.txt", nodes.ToString());
+            File.WriteAllText(prefix + "_full.txt", LongRun(nights, seeds, false, verbose));
+            File.WriteAllText(prefix + "_demo.txt", LongRun(nights, seeds, true, verbose));
+            Debug.Log($"[ProgressionSim] tune runs written to {Path.GetFullPath(prefix)}_*.txt");
+        }
+
+        /// <summary>Seconds a day costs a real player (walk down, mailman, shop, walk up) on top of the night timer.</summary>
+        public const float DayOverheadSeconds = SimPacing.DayOverheadSeconds;
+
+        /// <summary>
+        /// A second, more honest clock (balance pass fix round 1): each purchase also costs this many seconds at the
+        /// counter, on top of <see cref="DayOverheadSeconds"/>. Reported beside the plan's 45 s convention, which the
+        /// targets and tests keep using.
+        /// </summary>
+        public const float PurchaseSeconds = 3f;
+
+        /// <summary>Minutes the summary reports lifetime Power and nodes owned at (the last night ending by then).</summary>
+        public static readonly float[] SummaryMinutes = { 20f, 60f, 120f };
+
+        /// <summary>
+        /// The long-run report. The win, the end (tree owned / demo end), the longest dry stretch, the sellable count
+        /// and the overtime come from <see cref="SimPacing.Analyze"/>, the same definition the pacing tests use; only
+        /// the per-night text, the @-minute summary and the second clock (<see cref="PurchaseSeconds"/>) live here.
+        /// </summary>
+        public static string LongRun(int nights, int seeds, bool demo = false, bool verbose = false)
+        {
+            var config = AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/_Game/Data/GameConfig.asset");
+            var sb = new StringBuilder();
+            sb.AppendLine($"Long run{(demo ? " (browser demo)" : "")}: {nights} nights, win at {config.winPowerThreshold:N0} lifetime Power, " +
+                          $"a night = timer + overtime (cap {ProgressionSim.DefaultOvertimeCap:0} s) + {DayOverheadSeconds} s per day");
+            var power = new System.Collections.Generic.List<double>[SummaryMinutes.Length];
+            var owned = new System.Collections.Generic.List<double>[SummaryMinutes.Length];
+            for (int i = 0; i < SummaryMinutes.Length; i++) { power[i] = new(); owned[i] = new(); }
+            var wins = new System.Collections.Generic.List<double>();
+            var outs = new System.Collections.Generic.List<double>();
+            var dries = new System.Collections.Generic.List<double>();
+            var winsShop = new System.Collections.Generic.List<double>();
+            var outsShop = new System.Collections.Generic.List<double>();
+            var overtimes = new System.Collections.Generic.List<double>();
+            var lostShares = new System.Collections.Generic.List<double>();
+            var busiest = new System.Collections.Generic.List<double>();
+            var n1Graves = new System.Collections.Generic.List<double>();
+            var n1Crosses = new System.Collections.Generic.List<double>();
+            var ownedAtWin = new System.Collections.Generic.List<double>();
+            var overtimeShares = new System.Collections.Generic.List<double>(); // overtime minutes / minutes to the win (demo: its end)
+            var summary = new StringBuilder();
+            for (ulong seed = 1; seed <= (ulong)seeds; seed++)
+            {
+                var settings = ProgressionSim.Settings.Default;
+                settings.seed = seed;
+                settings.nights = nights;
+                if (demo) settings.edition = EditionKind.Demo;
+                var sim = new ProgressionSim(config, settings);
+                sim.Run();
+                var pace = SimPacing.Analyze(sim, config, demo);
+                bool won = pace.WinNight > 0, ranOut = pace.EndNight > 0;
+                sb.AppendLine($"Seed {seed}");
+                double minutes = 0, shopMinutes = 0; // shopMinutes: with PurchaseSeconds per node bought
+                double winAtShop = -1, outAtShop = -1;
+                var at = new (double power, int owned)[SummaryMinutes.Length];
+                foreach (var r in sim.Results)
+                {
+                    minutes += SimPacing.NightMinutes(r);
+                    shopMinutes += SimPacing.NightMinutes(r) + PurchaseSeconds * r.Bought.Count / 60.0;
+                    for (int i = 0; i < SummaryMinutes.Length; i++)
+                        if (minutes <= SummaryMinutes[i]) at[i] = (r.LifetimePower, r.Owned);
+                    sb.AppendLine($"  night {r.Night,3}  dug {r.GravesDug,3}  crosses {r.CrossesBroken,2}  bought {r.Bought.Count,2}  night {r.NightSeconds,5:0}s +{r.OvertimeSeconds,3:0}s overtime  t {minutes,6:0.0} min  lifetime Power {r.LifetimePower,12:N0}  owned {r.Owned,3}  earned {r.Earned.ToGainString()}" +
+                                  $"  trees {r.TreesFelled} (+{r.WoodFromTrees:0} Wood)  ore {r.OreMined} (+{r.MetalFromOre:0} Metal, {r.IngotsSmelted} ingots)  lost {r.LootLost} ({r.PowerLost:0} Power)");
+                    if (verbose) sb.AppendLine($"    exact earned {r.Earned.power:0.#} {r.Earned.metal:0.#} {r.Earned.wood:0.#} t {minutes:0.00}");
+                    if (verbose && r.Bought.Count > 0) sb.AppendLine($"    bought {string.Join(", ", r.Bought)}");
+                    if (verbose && r.BoughtIds.Count > 0) sb.AppendLine($"    ids {string.Join(" ", r.BoughtIds)}");
+                    if (r.Night == pace.WinNight)
+                    {
+                        winAtShop = shopMinutes;
+                        sb.AppendLine($"  WIN at night {r.Night}, {pace.WinMinute:0.0} min ({shopMinutes:0.0} min with {PurchaseSeconds:0} s a purchase)");
+                    }
+                    if (r.Night == pace.EndNight)
+                    {
+                        outAtShop = shopMinutes;
+                        sb.AppendLine($"  {(demo ? "DEMO END" : "TREE OWNED")}: all {pace.Sellable} nodes owned at night {r.Night}, {pace.EndMinute:0.0} min ({shopMinutes:0.0} min with {PurchaseSeconds:0} s a purchase)");
+                    }
+                }
+                if (!won) sb.AppendLine($"  no win in {nights} nights ({minutes:0.0} min)");
+                var never = new System.Collections.Generic.List<string>();
+                foreach (var u in config.upgrades)
+                    if (u != null && sim.Upgrades.InEdition(u) && sim.Upgrades.LevelOf(u) == 0) never.Add(u.name);
+                sb.AppendLine($"  never bought ({never.Count} of {pace.Sellable}): {(never.Count > 0 ? string.Join(", ", never) : "none")}");
+
+                double lostShare = pace.PowerLost / System.Math.Max(1.0, pace.PowerLost + pace.PowerEarned);
+                for (int i = 0; i < SummaryMinutes.Length; i++) { power[i].Add(at[i].power); owned[i].Add(at[i].owned); }
+                if (won) { wins.Add(pace.WinMinute); winsShop.Add(winAtShop); }
+                if (ranOut) { outs.Add(pace.EndMinute); outsShop.Add(outAtShop); }
+                dries.Add(pace.LongestDry);
+                overtimes.Add(pace.OvertimeMinutes);
+                lostShares.Add(lostShare);
+                busiest.Add(pace.BusiestDay);
+                n1Graves.Add(pace.Night1Graves);
+                n1Crosses.Add(pace.Night1Crosses);
+                if (won) ownedAtWin.Add(pace.OwnedAtWin);
+                double upTo = demo ? pace.EndMinute : pace.WinMinute;
+                if (upTo > 0) overtimeShares.Add(pace.OvertimeMinutes / upTo);
+                summary.Append($"  seed {seed,2}: win {(won ? $"{pace.WinMinute:0.0} min" : "none"),-10} all owned {(ranOut ? $"{pace.EndMinute:0.0} min" : "no"),-10}");
+                for (int i = 0; i < SummaryMinutes.Length; i++) summary.Append($"  @{SummaryMinutes[i]:0}m {at[i].power,12:N0} Power {at[i].owned,3} owned");
+                summary.AppendLine($"  never bought {never.Count}  night 1 {pace.Night1Graves} graves {pace.Night1Crosses} crosses  busiest day after night 3 {pace.BusiestDay}  owned at win {(won ? pace.OwnedAtWin.ToString() : "-")}  longest dry {pace.LongestDry} nights  overtime {pace.OvertimeMinutes:0.0} min  Power lost {lostShare:P1}" +
+                                   $"  (with {PurchaseSeconds:0} s a purchase: win {(won ? $"{winAtShop:0.0} min" : "none")}, all owned {(ranOut ? $"{outAtShop:0.0} min" : "no")})");
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("Summary (per seed; values at a minute are after the last night that ends by then; overtime and Power lost are up to the win, the demo's up to its end)");
+            sb.Append(summary);
+            sb.Append("  median:");
+            sb.Append($" win {(wins.Count > 0 ? $"{Median(wins):0.0} min ({wins.Count}/{seeds} won, max {wins.Max():0.0})" : $"none (0/{seeds})")};");
+            sb.Append($" all owned {(outs.Count > 0 ? $"{Median(outs):0.0} min ({outs.Count}/{seeds})" : $"never (0/{seeds})")}");
+            for (int i = 0; i < SummaryMinutes.Length; i++)
+                sb.Append($"; @{SummaryMinutes[i]:0}m {Median(power[i]):N0} Power, {Median(owned[i]):0} owned");
+            sb.Append($"; longest dry {Median(dries):0} nights (max {(dries.Count > 0 ? dries.Max() : 0):0})");
+            sb.Append($"; overtime {Median(overtimes):0.0} min ({Median(overtimeShares):P1} of the minutes); Power lost {Median(lostShares):P1}");
+            sb.Append($"; night 1 {n1Graves.Average():0.00} graves, {n1Crosses.Average():0.00} crosses (mean); busiest day after night 3 {Median(busiest):0} (max {(busiest.Count > 0 ? busiest.Max() : 0):0})");
+            sb.Append($"; owned at win {(ownedAtWin.Count > 0 ? Median(ownedAtWin).ToString("0") : "-")}");
+            sb.AppendLine();
+            sb.AppendLine($"  median with {PurchaseSeconds:0} s a purchase: win {(winsShop.Count > 0 ? $"{Median(winsShop):0.0} min (max {winsShop.Max():0.0})" : "none")};" +
+                          $" all owned {(outsShop.Count > 0 ? $"{Median(outsShop):0.0} min (max {outsShop.Max():0.0})" : "never")}");
+            return sb.ToString();
+        }
+
+        static double Median(System.Collections.Generic.List<double> values) => SimPacing.Median(values);
 
         public static string Run(int seeds)
         {

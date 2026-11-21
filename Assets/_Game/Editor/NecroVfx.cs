@@ -794,5 +794,46 @@ namespace GraveyardShift.EditorTools
             EditorUtility.SetDirty(m);
             return m;
         }
+
+        // ───────────────────────────── the loot cue ─────────────────────────────
+
+        /// <summary>
+        /// The loot cue's glints (playtest, 2026-11-20: loose loot was hard to see): one world-space system for every
+        /// loose item, emitted by <see cref="Gameplay.LootGlints"/> (a soft green halo pulse and a rising mote per
+        /// item about every 1.3 s). No emission of its own, no lights; an HDR green base so the motes catch the bloom.
+        /// </summary>
+        public static Gameplay.LootGlints LootGlints(Transform parent)
+        {
+            var mat = Tinted("M_Vfx_LootGlint", new Color(1f, 2.2f, 1.2f, 1f));
+            var ps = NewSystem("LootGlints", parent, Vector3.zero, mat, world: true);
+            var main = ps.main;
+            main.loop = true;
+            main.playOnAwake = true;
+            main.maxParticles = 1200;
+            main.startSpeed = 0f;
+            main.startLifetime = 1.4f;
+            main.gravityModifier = 0f;
+            var em = ps.emission;
+            em.rateOverTime = 0f;
+            var shape = ps.shape;
+            shape.enabled = false;
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.2f), new GradientAlphaKey(0.6f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            col.color = new ParticleSystem.MinMaxGradient(g);
+            var sz = ps.sizeOverLifetime;
+            sz.enabled = true;
+            sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.6f, 1f, 1f));
+            var r = ps.GetComponent<ParticleSystemRenderer>();
+            r.renderMode = ParticleSystemRenderMode.Billboard;
+            r.maxParticleSize = 0.5f;
+            var glints = ps.gameObject.AddComponent<Gameplay.LootGlints>();
+            var so = new SerializedObject(glints);
+            so.FindProperty("glints").objectReferenceValue = ps;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return glints;
+        }
     }
 }

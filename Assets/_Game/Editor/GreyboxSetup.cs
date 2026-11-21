@@ -24,6 +24,8 @@ namespace GraveyardShift.EditorTools
     public static class GreyboxSetup
     {
         const string DataRoot = "Assets/_Game/Data";
+        /// <summary>The portal's deposit point sits this far south of the yard's north wall.</summary>
+        public const float PortalApronDepth = 3.5f;
         const string ScenePath = "Assets/_Game/Scenes/Graveyard.unity";
         const string InputActionsPath = "Assets/InputSystem_Actions.inputactions";
 
@@ -67,7 +69,7 @@ namespace GraveyardShift.EditorTools
             var brokenArms = Loot("BrokenArms", "Broken Sword and Shield", LootKind.Goods, 3, 0.2f, new Color(0.5f, 0.55f, 0.65f), (Resource.Metal, 8), (Resource.Wood, 2));
             var knightsArms = Loot("KnightsArms", "Knight's Gilded Arms", LootKind.Goods, 3, 0.2f, new Color(1f, 0.8f, 0.2f), (Resource.Metal, 25));
             // What the smelter makes: worth 3 Metal, against 1 for the raw ore. Stack height 0.15: the bar at 1.5x (YardDressing.IngotScale).
-            Loot("IronIngot", "Iron Ingot", LootKind.Goods, 1, 0.15f, new Color(0.62f, 0.66f, 0.72f), (Resource.Metal, 3));
+            var ingot = Loot("IronIngot", "Iron Ingot", LootKind.Goods, 1, 0.15f, new Color(0.62f, 0.66f, 0.72f), (Resource.Metal, 3));
             var hammer = Loot("Hammer", "Hammer", LootKind.Goods, 1, 0.15f, new Color(0.5f, 0.55f, 0.65f), (Resource.Metal, 2), (Resource.Wood, 2));
             var axe = Loot("Axe", "Woodcutter's Axe", LootKind.Goods, 2, 0.15f, new Color(0.45f, 0.3f, 0.2f), (Resource.Wood, 3), (Resource.Metal, 2));
             var pitchfork = Loot("Pitchfork", "Pitchfork", LootKind.Goods, 2, 0.12f, new Color(0.45f, 0.3f, 0.2f), (Resource.Wood, 4), (Resource.Metal, 1));
@@ -100,102 +102,116 @@ namespace GraveyardShift.EditorTools
             StandardPit(family, 1.3f, 2.2f, 1.0f);
 
             // Every upgrade level is its own node (owner, 2026-11-17: no node you click five times; five nodes).
-            // A chain keeps the old price curve: node k costs baseCost x growth^(k-1), and needs node k-1.
-            var sack = Chain("BiggerSack", "Bigger Sack", "+1 carry slot.", UpgradeBranch.Tools, Resource.Metal, 5, 6, 1.7f, null,
+            // Each chain lists one price per node (GreyboxSetup.Chain).
+            // Playtest fixes (2026-11-20): night 1 is 46 s (NightSeconds) and the demo stops 2 steps from the seal, so
+            // every price was re-laid (BatchTune, seeds 1-10). The opening is set by hand (Slow Dawn I 3 Power, Skeleton
+            // Intern I 5, More Plots I 5 Wood, Garden Spade 2 Metal), and the rest of the demo's 28 nodes are spread so
+            // nights 2-6 buy one or two (fix round 1): Power 10-40 (Brisk Interns I 10, Keen Interns I 12, the Grasp 13,
+            // Digger I 14, Portal Hunger I 15, Zombie Hauler I 16, Portal Pull I 18, Logger I 20, Miner I 23, Bone Appetit
+            // I-II 26/30, Intern II 34, Slow Dawn II 40), Metal 5-12, Wood 8-19. The full game's nodes follow in the old
+            // order, with the engine (Bone Appetit III, Intern III, Digger/Zombie II-III) and the hauling (Strong Backs,
+            // Brisk Zombies, Zombie Hauler IV-V) pulled forward and the late diggers pushed back, on one log-linear
+            // ladder per resource: Power 42 -> 170 -> 320 -> 650 -> 3,000; Metal 14 -> 65 -> 330; Wood 21 -> 78 -> 230.
+            // Rounded to two figures, each chain never cheaper than the node before it. The ladders are steep enough that
+            // no day buys more than about 7 nodes after night 3 (BalanceTests.NoBigShoppingDays).
+            var sack = Chain("BiggerSack", "Bigger Sack", "+1 carry slot.", UpgradeBranch.Tools, Resource.Metal, new double[] { 5, 21, 30, 44, 110, 300 }, null,
                 (StatId.CarryCapacity, StatOp.Add, 1));
             // You start digging with your bare hands. Each tool is a better one in hand and +0.5 dig speed.
-            var tool = Chain("DiggingTool", "Digging Tool", "Dig faster with a proper tool.", UpgradeBranch.Tools, Resource.Metal, 3, 2, 3f,
+            var tool = Chain("DiggingTool", "Digging Tool", "Dig faster with a proper tool.", UpgradeBranch.Tools, Resource.Metal, new double[] { 2, 12, 33 },
                 new[] { "Garden Spade", "Wooden Shovel", "Iron Shovel" },
                 (StatId.ToolTier, StatOp.Add, 1), (StatId.DigSpeed, StatOp.Add, 0.5f));
             // Strokes (owner, 2026-11-18): a tool's power (DigSpeed etc., the tool tiers) is how big a chunk a stroke
             // takes; the swing chains make the strokes come faster.
-            var shovel = Chain("SharperShovel", "Sharper Shovel", "+20% shovel swing speed.", UpgradeBranch.Tools, Resource.Metal, 5, 5, 1.6f, null,
+            var shovel = Chain("SharperShovel", "Sharper Shovel", "+20% shovel swing speed.", UpgradeBranch.Tools, Resource.Metal, new double[] { 17, 40, 65, 150, 330 }, null,
                 (StatId.SwingSpeed, StatOp.PercentAdd, 0.2f));
             // The axe and the pickaxe (owner, 2026-11-18): three tools each like the digging tool, and a swing-speed
             // chain once you have the best one (Sharper Shovel is the shovel's).
-            var axeTool = Chain("Axe", "Axe", "Chop wood faster with a proper axe.", UpgradeBranch.Tools, Resource.Metal, 3, 3, 3f,
+            var axeTool = Chain("Axe", "Axe", "Chop wood faster with a proper axe.", UpgradeBranch.Tools, Resource.Metal, new double[] { 6, 19, 27 },
                 new[] { "Hatchet", "Woodsman's Axe", "Iron Axe" },
                 (StatId.AxeTier, StatOp.Add, 1), (StatId.AxeSpeed, StatOp.Add, 0.5f));
-            var pickTool = Chain("Pickaxe", "Pickaxe", "Mine ore faster with a proper pick.", UpgradeBranch.Tools, Resource.Metal, 3, 4, 3f,
+            var pickTool = Chain("Pickaxe", "Pickaxe", "Mine ore faster with a proper pick.", UpgradeBranch.Tools, Resource.Metal, new double[] { 9, 25, 37 },
                 new[] { "Old Pick", "Iron Pick", "Steel Pick" },
                 (StatId.PickTier, StatOp.Add, 1), (StatId.PickSpeed, StatOp.Add, 0.5f));
-            // The smelter (2026-11-19): ore + wood fuel in, iron ingots out. Prices are placeholders until the balance pass.
+            // The smelter (2026-11-19): ore + wood fuel in, iron ingots out.
             var buildSmelter = Chain("BuildSmelter", "Build the Smelter", "A hearth in the yard. Set iron ore and wood on it; ingots come out.",
-                UpgradeBranch.Tools, Resource.Wood, 1, 8, 1f, null, (StatId.SmelterBuilt, StatOp.Add, 1));
+                UpgradeBranch.Tools, Resource.Wood, new double[] { 22 }, null, (StatId.SmelterBuilt, StatOp.Add, 1));
             var bankedCoals = Chain("BankedCoals", "Banked Coals", "What's left in the smelter keeps till tomorrow night.",
-                UpgradeBranch.Tools, Resource.Wood, 1, 12, 1f, null, (StatId.SmelterKeep, StatOp.Add, 1));
-            var bellows = Chain("Bellows", "Bellows", "+35% smelting speed.", UpgradeBranch.Tools, Resource.Metal, 2, 6, 2f, null,
+                UpgradeBranch.Tools, Resource.Wood, new double[] { 21 }, null, (StatId.SmelterKeep, StatOp.Add, 1));
+            var bellows = Chain("Bellows", "Bellows", "+35% smelting speed.", UpgradeBranch.Tools, Resource.Metal, new double[] { 14, 72, 210 }, null,
                 (StatId.SmeltSpeed, StatOp.PercentAdd, 0.35f));
             var secondCrucible = Chain("SecondCrucible", "Second Crucible", "The smelter melts two at once.",
-                UpgradeBranch.Tools, Resource.Metal, 1, 20, 1f, null, (StatId.SmelterCrucibles, StatOp.Add, 1));
+                UpgradeBranch.Tools, Resource.Metal, new double[] { 100 }, null, (StatId.SmelterCrucibles, StatOp.Add, 1));
             var stoker = Chain("Stoker", "Stoker", "A zombie feeds the smelter for you.",
-                UpgradeBranch.Tools, Resource.Power, 1, 25, 1f, null, (StatId.SmelterStoker, StatOp.Add, 1));
-            var edge = Chain("KeenerEdge", "Keener Edge", "+20% axe swing speed.", UpgradeBranch.Tools, Resource.Metal, 5, 6, 1.6f, null,
+                UpgradeBranch.Tools, Resource.Power, new double[] { 340 }, null, (StatId.SmelterStoker, StatOp.Add, 1));
+            var edge = Chain("KeenerEdge", "Keener Edge", "+20% axe swing speed.", UpgradeBranch.Tools, Resource.Metal, new double[] { 54, 81, 120, 170, 240 }, null,
                 (StatId.AxeSwing, StatOp.PercentAdd, 0.2f));
-            var temper = Chain("TemperedPick", "Tempered Pick", "+20% pickaxe swing speed.", UpgradeBranch.Tools, Resource.Metal, 5, 7, 1.6f, null,
+            var temper = Chain("TemperedPick", "Tempered Pick", "+20% pickaxe swing speed.", UpgradeBranch.Tools, Resource.Metal, new double[] { 59, 90, 140, 190, 270 }, null,
                 (StatId.PickSwing, StatOp.PercentAdd, 0.2f));
-            var boots = Chain("GraveRobberBoots", "Grave-Robber Boots", "+10% move speed.", UpgradeBranch.Tools, Resource.Metal, 3, 8, 1.8f, null,
+            var boots = Chain("GraveRobberBoots", "Grave-Robber Boots", "+10% move speed.", UpgradeBranch.Tools, Resource.Metal, new double[] { 15, 23, 49 }, null,
                 (StatId.MoveSpeed, StatOp.PercentAdd, 0.1f));
-            var plots = Chain("MorePlots", "More Plots", "+4 graves each night.", UpgradeBranch.Graveyard, Resource.Wood, 6, 6, 1.8f, null,
-                (StatId.PlotCount, StatOp.Add, 4));
-            var tier = Chain("NewGraveTypes", "Deeper Records", "Unlocks the next grave type.", UpgradeBranch.Graveyard, Resource.Wood, 2, 15, 3f, null,
+            // The starting yard holds 12 graves (owner, balance pass 2026-11-20): you start on 8 and More Plots
+            // I-II fill it to 12. Past that, plots come from the districts, whose Open nodes hang off More Plots I.
+            var plots = Chain("MorePlots", "More Plots", "+2 graves each night.", UpgradeBranch.Graveyard, Resource.Wood, new double[] { 5, 17 }, null,
+                (StatId.PlotCount, StatOp.Add, 2));
+            var tier = Chain("NewGraveTypes", "Deeper Records", "Unlocks the next grave type.", UpgradeBranch.Graveyard, Resource.Wood, new double[] { 14, 33 }, null,
                 (StatId.GraveTier, StatOp.Add, 1));
             // Minions (owner, 2026-11-18): the first node is the Skeleton Intern, who does every job a bit slower
             // and carries what it frees. Then the specialists, who only do their own job and leave the loot lying:
             // skeleton diggers, loggers and miners; zombies carry everything. Each type has a walking-speed chain
             // (Brisk), the skeletons a swing-speed chain (Keen), the zombies a carry chain (Strong Backs).
             var interns = Chain("SkeletonIntern", "Skeleton Intern", "A skeleton that does every job, a bit slower, and carries what it frees.",
-                // 6, not 7 (2026-11-18): five-punch crosses slowed night 1 and the night-2 helper target slipped.
-                UpgradeBranch.Minions, Resource.Power, 3, 6, 2.6f, null, (StatId.MinionInterns, StatOp.Add, 1));
-            var internWalk = Chain("BriskInterns", "Brisk Interns", "+10% intern walking speed.", UpgradeBranch.Minions, Resource.Power, 3, 12, 1.8f, null,
+                // 5 (playtest fixes 2026-11-20; it was 6, and 7 before 2026-11-18): night 1 is shorter, and the intern
+                // must still be affordable after night 2 (BalanceTests.HelperOrFirstTool_ByTheEndOfNightTwo).
+                UpgradeBranch.Minions, Resource.Power, new double[] { 5, 34, 66 }, null, (StatId.MinionInterns, StatOp.Add, 1));
+            var internWalk = Chain("BriskInterns", "Brisk Interns", "+10% intern walking speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 10, 120, 230 }, null,
                 (StatId.InternMoveSpeed, StatOp.PercentAdd, 0.1f));
-            var internSwing = Chain("KeenInterns", "Keen Interns", "+20% intern swing speed.", UpgradeBranch.Minions, Resource.Power, 3, 12, 1.8f, null,
+            var internSwing = Chain("KeenInterns", "Keen Interns", "+20% intern swing speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 12, 170, 230 }, null,
                 (StatId.InternWorkSpeed, StatOp.PercentAdd, 0.2f));
             var diggers = Chain("SkeletonDigger", "Skeleton Digger", "A skeleton that only digs graves. It leaves the loot for the zombies.",
-                UpgradeBranch.Minions, Resource.Power, 5, 20, 2.4f, null, (StatId.MinionDiggers, StatOp.Add, 1));
-            var diggerWalk = Chain("BriskDiggers", "Brisk Diggers", "+10% digger walking speed.", UpgradeBranch.Minions, Resource.Power, 4, 15, 1.8f, null,
+                UpgradeBranch.Minions, Resource.Power, new double[] { 14, 51, 210, 1800, 2700 }, null, (StatId.MinionDiggers, StatOp.Add, 1));
+            var diggerWalk = Chain("BriskDiggers", "Brisk Diggers", "+10% digger walking speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 70, 120, 490, 2200 }, null,
                 (StatId.MinionMoveSpeed, StatOp.PercentAdd, 0.1f));
-            var diggerSwing = Chain("KeenDiggers", "Keen Diggers", "+20% digger swing speed.", UpgradeBranch.Minions, Resource.Power, 4, 15, 1.8f, null,
+            var diggerSwing = Chain("KeenDiggers", "Keen Diggers", "+20% digger swing speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 90, 160, 510, 2400 }, null,
                 (StatId.MinionDigSpeed, StatOp.PercentAdd, 0.2f));
             var zombies = Chain("ZombieHauler", "Zombie Hauler", "A zombie that carries loose loot to the portal.",
-                UpgradeBranch.Minions, Resource.Power, 5, 20, 2.4f, null, (StatId.MinionHaulers, StatOp.Add, 1));
-            var zombieWalk = Chain("BriskZombies", "Brisk Zombies", "+10% zombie walking speed.", UpgradeBranch.Minions, Resource.Power, 4, 15, 1.8f, null,
+                UpgradeBranch.Minions, Resource.Power, new double[] { 16, 58, 220, 450, 650 }, null, (StatId.MinionHaulers, StatOp.Add, 1));
+            var zombieWalk = Chain("BriskZombies", "Brisk Zombies", "+10% zombie walking speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 45, 48, 320, 590 }, null,
                 (StatId.ZombieMoveSpeed, StatOp.PercentAdd, 0.1f));
-            var zombieBack = Chain("StrongBacks", "Strong Backs", "+1 zombie carry slot.", UpgradeBranch.Minions, Resource.Power, 4, 20, 1.9f, null,
+            var zombieBack = Chain("StrongBacks", "Strong Backs", "+1 zombie carry slot.", UpgradeBranch.Minions, Resource.Power, new double[] { 42, 54, 310, 620 }, null,
                 (StatId.MinionCarryCapacity, StatOp.Add, 1));
             var loggers = Chain("SkeletonLogger", "Skeleton Logger", "A skeleton that only chops trees. It leaves the wood for the zombies.",
-                UpgradeBranch.Minions, Resource.Power, 5, 25, 2.4f, null, (StatId.MinionLoggers, StatOp.Add, 1));
-            var loggerWalk = Chain("BriskLoggers", "Brisk Loggers", "+10% logger walking speed.", UpgradeBranch.Minions, Resource.Power, 4, 15, 1.8f, null,
+                UpgradeBranch.Minions, Resource.Power, new double[] { 20, 260, 280, 800, 1600 }, null, (StatId.MinionLoggers, StatOp.Add, 1));
+            var loggerWalk = Chain("BriskLoggers", "Brisk Loggers", "+10% logger walking speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 74, 130, 350, 980 }, null,
                 (StatId.LoggerMoveSpeed, StatOp.PercentAdd, 0.1f));
-            var loggerSwing = Chain("KeenLoggers", "Keen Loggers", "+20% logger swing speed.", UpgradeBranch.Minions, Resource.Power, 4, 15, 1.8f, null,
+            var loggerSwing = Chain("KeenLoggers", "Keen Loggers", "+20% logger swing speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 96, 180, 370, 1100 }, null,
                 (StatId.LoggerChopSpeed, StatOp.PercentAdd, 0.2f));
             var miners = Chain("SkeletonMiner", "Skeleton Miner", "A skeleton that only mines ore. It leaves the ore for the zombies.",
-                UpgradeBranch.Minions, Resource.Power, 5, 30, 2.4f, null, (StatId.MinionMiners, StatOp.Add, 1));
-            var minerWalk = Chain("BriskMiners", "Brisk Miners", "+10% miner walking speed.", UpgradeBranch.Minions, Resource.Power, 4, 15, 1.8f, null,
+                UpgradeBranch.Minions, Resource.Power, new double[] { 23, 270, 290, 880, 2000 }, null, (StatId.MinionMiners, StatOp.Add, 1));
+            var minerWalk = Chain("BriskMiners", "Brisk Miners", "+10% miner walking speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 79, 140, 390, 1300 }, null,
                 (StatId.MinerMoveSpeed, StatOp.PercentAdd, 0.1f));
-            var minerSwing = Chain("KeenMiners", "Keen Miners", "+20% miner swing speed.", UpgradeBranch.Minions, Resource.Power, 4, 15, 1.8f, null,
+            var minerSwing = Chain("KeenMiners", "Keen Miners", "+20% miner swing speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 100, 180, 410, 1500 }, null,
                 (StatId.MinerSwingSpeed, StatOp.PercentAdd, 0.2f));
-            var boneApp = Chain("BoneAppetit", "Bone Appetit", "x1.5 Power from remains.", UpgradeBranch.Portal, Resource.Power, 5, 20, 2f, null,
+            var boneApp = Chain("BoneAppetit", "Bone Appetit", "x1.5 Power from remains.", UpgradeBranch.Portal, Resource.Power, new double[] { 26, 30, 61, 260, 720, 1200, 3000 }, null,
                 (StatId.PowerMult_Bones, StatOp.Multiply, 1.5f));
             // The portal draws in what is set on its base (owner, 2026-11-18): Portal Pull widens the base's reach,
             // Portal Hunger draws faster.
-            var pull = Chain("PortalPull", "Portal Pull", "+0.75 m reach round the portal's base.", UpgradeBranch.Portal, Resource.Power, 4, 12, 1.9f, null,
+            var pull = Chain("PortalPull", "Portal Pull", "+0.75 m reach round the portal's base.", UpgradeBranch.Portal, Resource.Power, new double[] { 18, 200, 250, 420 }, null,
                 (StatId.PortalRadius, StatOp.Add, 0.75f));
-            var hunger = Chain("PortalHunger", "Portal Hunger", "The portal draws in what's on its base 35% faster.", UpgradeBranch.Portal, Resource.Power, 4, 10, 1.9f, null,
+            var hunger = Chain("PortalHunger", "Portal Hunger", "The portal draws in what's on its base 35% faster.", UpgradeBranch.Portal, Resource.Power, new double[] { 15, 190, 240, 470 }, null,
                 (StatId.PortalSuck, StatOp.PercentAdd, 0.35f));
             // The Necromancer's Grasp (owner, 2026-11-18): hold F to draw loose loot near you into your hands.
-            var grasp = Chain("NecroGrasp", "Necromancer's Grasp", "Hold F to pull loose loot within 4 m into your hands.", UpgradeBranch.Portal, Resource.Power, 1, 15, 1f, null,
+            var grasp = Chain("NecroGrasp", "Necromancer's Grasp", "Hold F to pull loose loot within 4 m into your hands.", UpgradeBranch.Portal, Resource.Power, new double[] { 13 }, null,
                 (StatId.PullRange, StatOp.Add, 4f), (StatId.PullStrength, StatOp.Add, 3f));
-            var reach = Chain("LongGrasp", "Long Grasp", "+1.5 m Grasp range.", UpgradeBranch.Portal, Resource.Power, 3, 20, 1.9f, null,
+            var reach = Chain("LongGrasp", "Long Grasp", "+1.5 m Grasp range.", UpgradeBranch.Portal, Resource.Power, new double[] { 110, 190, 540 }, null,
                 (StatId.PullRange, StatOp.Add, 1.5f));
-            var firm = Chain("FirmGrasp", "Firm Grasp", "Loot flies to you 40% faster.", UpgradeBranch.Portal, Resource.Power, 3, 20, 1.9f, null,
+            var firm = Chain("FirmGrasp", "Firm Grasp", "Loot flies to you 40% faster.", UpgradeBranch.Portal, Resource.Power, new double[] { 84, 150, 560 }, null,
                 (StatId.PullStrength, StatOp.Add, 1.2f));
-            var night = Chain("LongerNight", "Slow Dawn", "+15 s night length.", UpgradeBranch.Night, Resource.Power, 4, 5, 2.2f, null,
+            var night = Chain("LongerNight", "Slow Dawn", "+15 s night length.", UpgradeBranch.Night, Resource.Power, new double[] { 3, 40, 210, 300 }, null,
                 (StatId.NightLength, StatOp.Add, 15));
 
-            // Balance targets (owner, 2026-11-11): something to buy after night 1 (Slow Dawn, 5 Power), and a
-            // helper (Skeleton Intern, 7 Power) or the first tool (Garden Spade, 2 Metal) by the end of night 2.
-            // BalanceTests checks both against the progression sim.
+            // Balance targets (owner, 2026-11-11): something to buy after night 1 (Slow Dawn, 3 Power), and a
+            // helper (Skeleton Intern, 5 Power) or the first tool (Garden Spade, 2 Metal) by the end of night 2,
+            // and More Plots I (5 Wood) by night 2. BalanceTests checks them against the progression sim.
             // The upgrade tree (2026-11-16): the Necromancer's seal in the middle, five branches radiating out.
             // A chain's first node hangs off the seal or off another chain; cross-links are just more prerequisites.
             Requires(interns[0]);
@@ -257,7 +273,7 @@ namespace GraveyardShift.EditorTools
             // The smelter branch sits between the pick chain and Deeper Records, off the pick's first node.
             PlaceChain(buildSmelter, 238f, 485f);  PlaceChain(bankedCoals, 227f, 590f);
             PlaceChain(bellows, 238f, 590f);       PlaceChain(secondCrucible, 230f, 695f);
-            PlaceChain(stoker, 238f, 800f);
+            PlaceChain(stoker, 238f, 905f); // one step past Bellows III
 
             var configPath = $"{DataRoot}/GameConfig.asset";
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>(configPath);
@@ -274,8 +290,8 @@ namespace GraveyardShift.EditorTools
                 Base(StatId.HandSpeed, 0.5f), // bare hands, on anything
                 Base(StatId.CarryCapacity, 3f),
                 Base(StatId.MoveSpeed, 4.5f),
-                Base(StatId.NightLength, 60f),
-                Base(StatId.PlotCount, 12f),
+                Base(StatId.NightLength, NightSeconds), // night 1: about 3.5 bare-handed graves and 3 crosses (playtest 2026-11-20)
+                Base(StatId.PlotCount, 8f), // More Plots I-II make it the yard's 12 (startYardPlotCap)
                 Base(StatId.GraveTier, 0f),
                 Base(StatId.PortalRadius, 2.5f),
                 Base(StatId.PowerMult_Bones, 1f),
@@ -320,17 +336,36 @@ namespace GraveyardShift.EditorTools
                 Base(StatId.MinerMoveSpeed, 3f),
             };
             var all = new System.Collections.Generic.List<UpgradeDef>();
-            foreach (var chain in new[] { plots, tier, tool, sack, shovel, boots, axeTool, pickTool, edge, temper,
-                         buildSmelter, bankedCoals, bellows, secondCrucible, stoker,
-                         interns, internWalk, internSwing, diggers, diggerWalk, diggerSwing, zombies, zombieWalk, zombieBack,
-                         loggers, loggerWalk, loggerSwing, miners, minerWalk, minerSwing, boneApp, pull, hunger, grasp, reach, firm, night })
-                all.AddRange(chain);
+            var chains = new[] { plots, tier, tool, sack, shovel, boots, axeTool, pickTool, edge, temper,
+                buildSmelter, bankedCoals, bellows, secondCrucible, stoker,
+                interns, internWalk, internSwing, diggers, diggerWalk, diggerSwing, zombies, zombieWalk, zombieBack,
+                loggers, loggerWalk, loggerSwing, miners, minerWalk, minerSwing, boneApp, pull, hunger, grasp, reach, firm, night };
+            foreach (var chain in chains) all.AddRange(chain);
             // Skeleton haulers became zombies (2026-11-18): their old node assets go.
             foreach (var guid in AssetDatabase.FindAssets("Upgrade_SkeletonHauler t:UpgradeDef", new[] { $"{DataRoot}/Upgrades" }))
                 AssetDatabase.DeleteAsset(AssetDatabase.GUIDToAssetPath(guid));
             all.AddRange(DistrictBranch(plots[0]));
             config.upgrades = all.ToArray();
+            // A chain that got shorter (More Plots, balance pass 2026-11-20) leaves its old tail nodes behind: they go.
+            // Only a chain's own tail (Upgrade_{X}_N past its length) is ever deleted, never "whatever isn't in the
+            // tree", so a district node whose DistrictDef failed to load keeps its asset and GUID.
+            var lengths = new System.Collections.Generic.List<(string firstNode, int length)>();
+            foreach (var chain in chains) lengths.Add((chain[0].name, chain.Length));
+            var existing = new System.Collections.Generic.List<string>();
+            foreach (var guid in AssetDatabase.FindAssets("t:UpgradeDef", new[] { $"{DataRoot}/Upgrades" }))
+                existing.Add(AssetDatabase.GUIDToAssetPath(guid));
+            foreach (var path in StaleChainTails(lengths, existing))
+            {
+                Debug.Log($"[Graveyard Shift] {path} is past the end of its chain: deleted.");
+                AssetDatabase.DeleteAsset(path);
+            }
             config.graveTypes = new[] { shallow, plain, family };
+            // The starting yard's graves (owner, balance pass 2026-11-20: about 12, not the grid's 29). The scene
+            // build's FitYardPlotCap only ever lowers this to what the grid holds.
+            config.startYardPlotCap = YardPlotCap;
+            config.winPowerThreshold = WinPower;
+            config.demoMaxDepth = DemoMaxDepth;
+            config.smelterIngot = ingot; // the same asset SmelterSetup gives the scene's Smelter (for ProgressionSim)
             EditorUtility.SetDirty(config);
             AssetDatabase.SaveAssets();
             Debug.Log("[Graveyard Shift] Default content ready at " + DataRoot);
@@ -411,6 +446,28 @@ namespace GraveyardShift.EditorTools
             ["District_CollapsedVault"] = "District_OldMineEntrance",
         };
 
+        /// <summary>
+        /// What each district's nodes cost in Wood (balance pass 2026-11-20): the unlock, Plots I-IV and Older Dead
+        /// (resource districts have only the unlock). The browser demo (2 steps from the seal since the playtest fixes,
+        /// 2026-11-20) sells only the five near districts' unlocks, so those are cheap; the rest is the full game's climb.
+        /// </summary>
+        static readonly System.Collections.Generic.Dictionary<string, (double unlock, double[] plots, double tier)> DistrictCosts = new()
+        {
+            ["District_OverflowRows"] = (12, new double[] { 24, 28, 35, 44 }, 55),
+            ["District_DeadwoodThicket"] = (8, System.Array.Empty<double>(), 0),
+            ["District_PottersField"] = (15, new double[] { 25, 30, 37, 47 }, 62),
+            ["District_OpenQuarry"] = (10, System.Array.Empty<double>(), 0),
+            ["District_WaitingList"] = (19, new double[] { 26, 31, 39, 49 }, 70),
+            ["District_HollowGrove"] = (42, System.Array.Empty<double>(), 0),
+            ["District_OldMineEntrance"] = (52, System.Array.Empty<double>(), 0),
+            ["District_ChapelRuin"] = (59, new double[] { 66, 74, 86, 100 }, 130),
+            ["District_OssuaryGarden"] = (78, new double[] { 90, 95, 120, 140 }, 160),
+            ["District_MausoleumLane"] = (100, new double[] { 120, 130, 160, 180 }, 200),
+            ["District_LanternOrchard"] = (82, System.Array.Empty<double>(), 0),
+            ["District_FamilyTerraces"] = (150, new double[] { 170, 190, 210, 220 }, 230),
+            ["District_CollapsedVault"] = (110, System.Array.Empty<double>(), 0),
+        };
+
         const float DistrictTreeScale = 10f;      // tree units per metre of map
         const float DistrictTreeTop = 1350f;      // tree Y of the yard's centre (the map hangs below the seal)
         const int PlotsOnUnlock = 3, PlotsPerNode = 3, PlotNodes = 4; // owner, 2026-11-17: 3 open, +3 a node, up to 15
@@ -419,7 +476,7 @@ namespace GraveyardShift.EditorTools
         /// The district branch (owner, 2026-11-17, "like Can 'Em All's conveyor section"): laid out like the map,
         /// each district's nodes where the district is. An unlock node opens the district with 3 plots; a grave
         /// district then has four plot nodes (+3 each, up to 15) and a tier node (its graves a tier better).
-        /// Costs are Wood and placeholders for the balance pass. Needs the district kit built first.
+        /// Costs are Wood, from <see cref="DistrictCosts"/>. Needs the district kit built first.
         /// </summary>
         static System.Collections.Generic.List<UpgradeDef> DistrictBranch(UpgradeDef root)
         {
@@ -434,12 +491,17 @@ namespace GraveyardShift.EditorTools
                 // Footprint centre on the map (metres, yard-local), then on the tree (+y is down, north up).
                 float mx = (cx + (size.x - 1) * 0.5f) * 30f, mz = cz * 20f + size.y * 10f;
                 var centre = new Vector2(mx * DistrictTreeScale, DistrictTreeTop - mz * DistrictTreeScale);
-                double unlockCost = def.ring <= 1 ? 20 : def.ring == 2 ? 60 : 150;
+                if (!DistrictCosts.TryGetValue(defName, out var price))
+                    throw new System.InvalidOperationException($"{defName} has no prices in DistrictCosts");
+                // How far its middle is from the portal's deposit point (the yard's north edge is z = 20, the top of
+                // cell (0,0)), for the progression sim's walks and haul trips.
+                def.portalDistance = Vector2.Distance(new Vector2(mx, mz), new Vector2(0f, 20f - PortalApronDepth));
+                EditorUtility.SetDirty(def);
 
                 bool graves = def.kind == DistrictKind.Graves;
                 var open = Upgrade($"District_{id}", $"Open {def.displayName}",
                     graves ? $"Opens {def.displayName} with {PlotsOnUnlock} of its {def.plotCount} plots." : $"Opens {def.displayName}.",
-                    UpgradeBranch.Graveyard, Resource.Wood, 1, unlockCost, 1f);
+                    UpgradeBranch.Graveyard, Resource.Wood, 1, price.unlock, 1f);
                 SetDistrict(open, def, DistrictUpgrade.Unlock, graves ? PlotsOnUnlock : 0);
                 DistrictVia.TryGetValue(defName, out var via);
                 Requires(open, (via != null && unlocks.TryGetValue(via, out var parent) ? parent : root, 1));
@@ -460,7 +522,7 @@ namespace GraveyardShift.EditorTools
                 {
                     var more = Upgrade($"District_{id}_Plots_{k}", $"Plots {Roman(k)}",
                         $"Opens {PlotsPerNode} more plots in {def.displayName}.",
-                        UpgradeBranch.Graveyard, Resource.Wood, 1, System.Math.Round(unlockCost * 0.6 * System.Math.Pow(1.5, k - 1)), 1f);
+                        UpgradeBranch.Graveyard, Resource.Wood, 1, price.plots[k - 1], 1f);
                     SetDistrict(more, def, DistrictUpgrade.Plots, PlotsPerNode);
                     Requires(more, (prev, 1));
                     more.treePosition = centre + spots[k];
@@ -469,7 +531,7 @@ namespace GraveyardShift.EditorTools
                 }
                 var older = Upgrade($"District_{id}_Tier", "Older Dead",
                     $"{def.displayName}'s graves are a grave tier better.",
-                    UpgradeBranch.Graveyard, Resource.Wood, 1, unlockCost * 2.5, 1f);
+                    UpgradeBranch.Graveyard, Resource.Wood, 1, price.tier, 1f);
                 SetDistrict(older, def, DistrictUpgrade.Tier, 1);
                 Requires(older, (prev, 1));
                 older.treePosition = centre + spots[PlotNodes + 1];
@@ -551,6 +613,41 @@ namespace GraveyardShift.EditorTools
         const float ChainStep = 105f;
 
         /// <summary>
+        /// The upgrade assets past the end of a chain: Upgrade_{X}_N with N greater than chain X's length, given each
+        /// chain's first node name ("Upgrade_MorePlots") and length. Nothing else is ever returned (district nodes,
+        /// other chains' nodes, unknown assets), so a sweep with it cannot delete a node that is merely missing from
+        /// this build's tree. Plain logic over asset paths, tested in UpgradeSweepTests.
+        /// </summary>
+        public static System.Collections.Generic.List<string> StaleChainTails(
+            System.Collections.Generic.IEnumerable<(string firstNode, int length)> chains,
+            System.Collections.Generic.IEnumerable<string> existingPaths)
+        {
+            var lengths = new System.Collections.Generic.Dictionary<string, int>();
+            foreach (var (first, length) in chains) lengths[first] = length;
+            var stale = new System.Collections.Generic.List<string>();
+            foreach (var path in existingPaths)
+            {
+                string name = System.IO.Path.GetFileNameWithoutExtension(path);
+                int cut = name.LastIndexOf('_');
+                if (cut <= 0 || !int.TryParse(name.Substring(cut + 1), out int k) || name.Substring(cut + 1) != k.ToString()) continue;
+                if (lengths.TryGetValue(name.Substring(0, cut), out int len) && k > len) stale.Add(path);
+            }
+            return stale;
+        }
+
+        /// <summary>Graves the starting yard opens (base PlotCount + More Plots); the grid itself holds 29.</summary>
+        public const int YardPlotCap = 12;
+        /// <summary>Lifetime Power that wins (balance pass 2026-11-20: where the sim's median crosses about 2 hours).</summary>
+        public const double WinPower = 36_000;
+        /// <summary>The base night timer in seconds (playtest fixes 2026-11-20; it was 60): night 1 digs about 3.5
+        /// shallow graves bare-handed and breaks about 3 crosses at the sim's 70% (CLAUDE.md Tuning has the sum). The
+        /// night-1 grave count is a step function of the timer: the fourth grave fits from about 45.8 s, so 45.5 s gives
+        /// 3.1 graves on seeds 1-10 and 46 s gives 3.8 (crosses 3.0 either way).</summary>
+        public const float NightSeconds = 46f;
+        /// <summary>The browser demo sells nodes up to this many steps from the seal (owner, 2026-11-20; it was 4).</summary>
+        public const int DemoMaxDepth = 2;
+
+        /// <summary>
         /// One upgrade as a chain of single-buy nodes: Upgrade_{file} is the first (so its id and asset survive),
         /// Upgrade_{file}_2 the second, and so on. Each needs the one before; names come from <paramref name="names"/>
         /// or are numbered ("Sharper Shovel II"). Call Requires on the first node for what the chain hangs off.
@@ -567,6 +664,22 @@ namespace GraveyardShift.EditorTools
                 def.levelNames = System.Array.Empty<string>();
                 if (k > 0) Requires(def, (chain[k - 1], 1));
                 chain[k] = def;
+            }
+            return chain;
+        }
+
+        /// <summary>
+        /// A chain with an explicit price per node (balance pass 2026-11-20): node k costs costs[k-1]. The browser
+        /// demo sells a chain's first nodes and the full game the rest, so one growth rate cannot price both.
+        /// </summary>
+        static UpgradeDef[] Chain(string file, string display, string desc, UpgradeBranch branch, Resource costResource,
+            double[] costs, string[] names, params (StatId stat, StatOp op, float value)[] mods)
+        {
+            var chain = Chain(file, display, desc, branch, costResource, costs.Length, 1, 1f, names, mods);
+            for (int k = 0; k < chain.Length; k++)
+            {
+                chain[k].baseCost = costs[k];
+                EditorUtility.SetDirty(chain[k]);
             }
             return chain;
         }
@@ -748,7 +861,7 @@ namespace GraveyardShift.EditorTools
 
             // Portal. The GameObject is the deposit point on the floor in front of the north wall;
             // the glowing ring (Visual) sits in the wall. Light #1 of the two realtime lights.
-            const float portalDiameter = 5.6f, apronDepth = 3.5f;
+            const float portalDiameter = 5.6f, apronDepth = PortalApronDepth;
             var portalGo = new GameObject("Portal");
             portalGo.transform.SetParent(yard.transform, false);
             portalGo.transform.localPosition = new Vector3(0f, 0f, northZ - apronDepth);
@@ -869,6 +982,15 @@ namespace GraveyardShift.EditorTools
             treeDoc.panelSettings = UpgradeTreePanel();
             var treeView = treeGo.AddComponent<GraveyardShift.UI.UpgradeTreeView>();
             SetRef(hud, "tree", treeView);
+            // The Daily Grind as a sheet of paper (playtest, 2026-11-20), on the same panel as the tree.
+            var paperGo = new GameObject("ReportPaper");
+            paperGo.transform.SetParent(systems.transform, false);
+            var paperDoc = paperGo.AddComponent<UnityEngine.UIElements.UIDocument>();
+            paperDoc.panelSettings = treeDoc.panelSettings;
+            paperDoc.sortingOrder = 1;
+            SetRef(hud, "paper", paperGo.AddComponent<GraveyardShift.UI.ReportPaper>());
+            // The loot cue's shared glints (playtest, 2026-11-20): one particle system for every loose item.
+            NecroVfx.LootGlints(systems.transform);
 
             var cam = player.GetComponentInChildren<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;

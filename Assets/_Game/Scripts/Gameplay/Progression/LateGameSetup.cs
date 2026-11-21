@@ -1,0 +1,122 @@
+// Editor (the PlayMode stress test) and the bench build only: never in the shipping demo or full game.
+#if UNITY_EDITOR || GS_BENCH
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using GraveyardShift.Core.Economy;
+using GraveyardShift.Core.Stats;
+using GraveyardShift.Data;
+using GraveyardShift.Gameplay.Smelting;
+using UnityEngine;
+
+namespace GraveyardShift.Gameplay.Progression
+{
+    /// <summary>
+    /// The late game, set up through the game's own seams (UpgradeService, NightController, IWorkTarget.ApplyWork):
+    /// buy everything the edition sells, a long night, half the graves dug out and half the breakables broken so loot
+    /// lies about. Shared by the late-game stress test (Tests/PlayMode/LateGameStressTests) and the browser bench
+    /// (Dev/BrowserBench, GS_BENCH builds only). Nothing in the game itself calls it, and it is compiled only in the
+    /// editor and in GS_BENCH builds.
+    /// </summary>
+    public static class LateGameSetup
+    {
+        /// <summary>What a setup did, for the reports.</summary>
+        public sealed class Result
+        {
+            public int Bought;
+            public long BuyMs;        // including the fence rebuilds districts trigger
+            public long BeginNightMs; // generate, NavMesh bake, spawn
+            public int Dug;
+            public int Broken;
+        }
+
+        /// <summary>A rich wallet, then buy whatever is buyable until nothing more is (the edition's cap applies).</summary>
+        public static int BuyEverything(GameSession s, Result r = null)
+        {
+            foreach (Resource res in System.Enum.GetValues(typeof(Resource))) s.Wallet.Add(res, 1e12);
+            var sw = Stopwatch.StartNew();
+            int bought = 0;
+            for (bool any = true; any;)
+            {
+                any = false;
+                foreach (var u in s.Config.upgrades)
+                    if (u != null && s.Upgrades.TryPurchase(u)) { any = true; bought++; }
+            }
+            if (r != null) { r.Bought = bought; r.BuyMs = sw.ElapsedMilliseconds; }
+            return bought;
+        }
+
+        /// <summary>A night so long that overtime never clears the graves during a run.</summary>
+        public static void LongNight(GameSession s) =>
+            s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 100000, s));
+
+        /// <summary>
+        /// Starts the night, lets the summon wave finish and the minions rise (120 frames), digs out every other grave
+        /// and breaks every other tree, cross and ore vein, then lets the loot land (60 frames).
+        /// </summary>
+        public static IEnumerator NightWithLoot(NightController night, Result r)
+        {
+            var sw = Stopwatch.StartNew();
+            night.BeginNight();
+            r.BeginNightMs = sw.ElapsedMilliseconds;
+            for (int i = 0; i < 120; i++) yield return null;
+            BreakHalf(r);
+            for (int i = 0; i < 60; i++) yield return null;
+        }
+
+        /// <summary>Every other grave dug out, every other breakable broken.</summary>
+        public static void BreakHalf(Result r)
+        {
+            int dug = 0, broken = 0;
+            var graves = Grave.All.ToList();
+            for (int i = 0; i < graves.Count; i += 2)
+                if (graves[i] != null && graves[i].IsDiggable) { for (int k = 0; k < 50 && graves[i].IsDiggable; k++) graves[i].ApplyWork(10f, 1f); dug++; }
+            var breakables = WorkRegistry.Breakables.ToList();
+            for (int i = 0; i < breakables.Count; i += 2)
+                if (breakables[i] != null) { for (int k = 0; k < 50 && breakables[i] != null && breakables[i].isActiveAndEnabled; k++) breakables[i].ApplyWork(10f, 1f); broken++; }
+            r.Dug = dug;
+            r.Broken = broken;
+        }
+
+        /// <summary>
+        /// Keeps the smelter busy the way a player would: while it has room, set 2 ore and a branch on the hearth.
+        /// Returns true if it fed it.
+        /// </summary>
+        public static bool FeedSmelter(LootDef ore, LootDef branch)
+        {
+            var sm = Smelter.Active;
+            if (sm == null || !sm.Built || sm.Core.Ore >= 6 || ore == null || branch == null) return false;
+            for (int k = 0; k < 2; k++)
+            {
+                var at = sm.HearthCentre + new Vector3(k * 0.3f - 0.15f, 0f, 0f);
+                LootPickup.Spawn(new LootItem(ore), at + Vector3.up * 0.5f, at);
+            }
+            var b = sm.HearthCentre + new Vector3(0f, 0f, 0.3f);
+            LootPickup.Spawn(new LootItem(branch), b + Vector3.up * 0.5f, b);
+            return true;
+        }
+
+        /// <summary>A loaded LootDef by asset name (Loot_IronOre, Loot_DeadBranch), or null; for players without AssetDatabase.</summary>
+        public static LootDef FindLoot(string assetName)
+        {
+            foreach (var d in Resources.FindObjectsOfTypeAll<LootDef>())
+                if (d != null && d.name == assetName) return d;
+            return null;
+        }
+
+        /// <summary>The three views the stress test measures: stair top north, the yard west into the districts, the portal south over the map.</summary>
+        public static IReadOnlyList<(string name, Vector3 pos, Vector3 look)> Views()
+        {
+            var stairTop = GameObject.Find("StairTop").transform.position;
+            var portal = Object.FindFirstObjectByType<Portal>().transform.position;
+            return new (string, Vector3, Vector3)[]
+            {
+                ("stairtop_north", stairTop + Vector3.up * 0.1f, Vector3.forward),
+                ("yard_west_into_districts", new Vector3(-6f, 0.1f, 0f), Vector3.left),
+                ("portal_south_over_map", portal + new Vector3(0f, 0.6f, -2f), new Vector3(0.3f, 0f, -1f)),
+            };
+        }
+    }
+}
+#endif

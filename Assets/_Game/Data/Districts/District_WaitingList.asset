@@ -29,3 +29,4 @@ MonoBehaviour:
     weight: 1
   nodeCount: 0
   nodes: []
+  portalDistance: 20.180435

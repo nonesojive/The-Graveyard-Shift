@@ -454,6 +454,18 @@ namespace GraveyardShift.EditorTools
                 Shot(cam, Path.Combine(dir, "smelter_ingot_hot.png"), ingotEye, output + Vector3.up * 0.05f);
                 heat.Cool();
             }
+            // As play shows it (final fix wave): a cold ingot resting loose carries the loot cue's green rim, which
+            // replaces its own cool rim. Laid down resting (not flying, which edit mode never lands) and cued.
+            if (ingot != null)
+            {
+                if (piece != null) LootPickup.Release(piece);
+                var cued = LootPickup.SpawnBuried(new Gameplay.Progression.LootItem(ingot), output, Quaternion.Euler(0f, 30f, 0f));
+                cued.Unbury();
+                cued.RefreshCue(null);
+                Debug.Log($"[SmelterSetup] smelter_ingot_cue: cue {cued.Cue}");
+                Shot(cam, Path.Combine(dir, "smelter_ingot_cue.png"), ingotEye, output + Vector3.up * 0.05f);
+                LootPickup.Release(cued); // not left in LootPickup.Loose for the next capture's scene
+            }
 
             Object.DestroyImmediate(cam.gameObject);
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Graveyard.unity", OpenSceneMode.Single); // drop the changes
