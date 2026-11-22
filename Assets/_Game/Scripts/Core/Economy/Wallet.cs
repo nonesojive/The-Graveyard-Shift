@@ -41,6 +41,15 @@ namespace GraveyardShift.Core.Economy
             return true;
         }
 
+        /// <summary>Loads a saved run: what is held and what was ever earned; this night's earnings start at zero. Raises Changed once.</summary>
+        public void Restore(in ResourceSet current, in ResourceSet lifetime)
+        {
+            _current = current;
+            _lifetime = lifetime;
+            _night = default;
+            Changed?.Invoke();
+        }
+
         public void BeginNight()
         {
             _night = default;

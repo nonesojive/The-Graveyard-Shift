@@ -28,7 +28,13 @@ namespace GraveyardShift.UI
         [Tooltip("Resource icons for the wallet (owner, 2026-11-21: icons instead of the words). Without them the words are drawn.")]
         [SerializeField] ResourceIconSet icons;
 
-        bool _paused;
+        [Tooltip("The Esc menu (UI Toolkit, pauses the game). Esc does nothing at the top level without one.")]
+        [SerializeField] PauseMenu menu;
+
+        /// <summary>The Esc menu is up (it pauses the game and frees the cursor).</summary>
+        bool Paused => menu != null && menu.IsOpen;
+        /// <summary>The upgrade tree is wanted open (E at the counter).</summary>
+        public bool ShopOpen => _shopOpen;
         bool _paperShown;
         bool _shopOpen;
         Vector2 _paperScroll;
@@ -212,23 +218,40 @@ namespace GraveyardShift.UI
             GUI.color = old;
         }
 
+        [Tooltip("The shared input actions (the same asset the player's PlayerInputAdapter reads, so a rebind reaches both). Without it the adapter's is used.")]
+        [SerializeField] InputActionAsset actions;
+        InputAction _pause, _interact;
+        InputActionAsset _boundActions;
+
+        /// <summary>The action asset the HUD reads Pause and Interact from (the adapter's, when none is wired).</summary>
+        public InputActionAsset Actions { get { ResolveActions(); return _boundActions; } }
+
+        void ResolveActions()
+        {
+            var want = actions != null ? actions : PlayerInputAdapter.SharedActions;
+            if (want == null || want == _boundActions) return;
+            _boundActions = want;
+            var map = want.FindActionMap("Player", false);
+            _pause = map?.FindAction("Pause", false);
+            _interact = map?.FindAction("Interact", false);
+            if (map != null && !map.enabled) map.Enable();
+        }
+
         void Update()
         {
-            var kb = Keyboard.current;
+            var kb = Keyboard.current; // the debug F-keys only; Esc and E come from the Pause and Interact actions
+            ResolveActions();
+            bool pausePressed = _pause != null && _pause.WasPressedThisFrame();
+            bool interactPressed = _interact != null && _interact.WasPressedThisFrame();
             var s = GameSession.Current;
             var phase = s != null && s.Clock != null ? s.Clock.Phase : NightPhase.Idle;
             if (phase != NightPhase.Day) _shopOpen = false;
 
             bool reading = night != null && night.ReportOpen;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame)
-            {
-                if (reading) night.CloseReport();
-                else if (_shopOpen) _shopOpen = false;
-                else _paused = !_paused;
-            }
-            // E talks to whoever is in front of you: the mailman with your newsletter after a shift, the
-            // Necromancer at his counter during the day.
-            else if (kb != null && kb.eKey.wasPressedThisFrame && !_paused)
+            if (pausePressed) OnPausePressed();
+            // E (the Interact action) talks to whoever is in front of you: the mailman with your newsletter after a
+            // shift, the Necromancer at his counter during the day.
+            else if (interactPressed && !Paused)
             {
                 if (reading) night.CloseReport();
                 else if (night != null && night.CanTakeReport) { night.TakeReport(); _paperScroll = Vector2.zero; }
@@ -241,8 +264,8 @@ namespace GraveyardShift.UI
             if (Debug.isDebugBuild && kb != null && s != null && s.Clock != null) HandleDebugKeys(kb, s);
             if (tree != null)
             {
-                if (_shopOpen && !_paused && !tree.IsOpen) tree.Open();
-                else if ((!_shopOpen || _paused) && tree.IsOpen) tree.Close();
+                if (_shopOpen && !Paused && !tree.IsOpen) tree.Open();
+                else if ((!_shopOpen || Paused) && tree.IsOpen) tree.Close();
             }
             // The paper follows the report: open while it is being read, gone once it is filed away.
             if (paper != null)
@@ -269,12 +292,12 @@ namespace GraveyardShift.UI
                 string line = PromptLine(s, phase);
                 prompt.Show(line != null, line, phase == NightPhase.Overtime && line != null ? OvertimeLine() : null);
             }
-            // The night HUD draws with GUI.* only; GUILayout (settings, the fallback shop and report) is never on screen
+            // The night HUD draws with GUI.* only; GUILayout (the fallback shop and report only) is never on screen
             // then. Without GUILayout, IMGUI skips its Layout event and the layout groups it builds every frame: with
             // it on, the HUD made ~3 KB of garbage a frame in the Windows bench (Task 4, the 60 fps floor), ~1.9 KB with it
             // off; the rest is IMGUI's own (the bench's HUD-off window allocates nothing).
-            useGUILayout = _paused || (phase != NightPhase.Running && phase != NightPhase.Overtime && phase != NightPhase.Generate);
-            InputGate.Blocked = _paused || _shopOpen || (night != null && night.ReportOpen);
+            useGUILayout = phase != NightPhase.Running && phase != NightPhase.Overtime && phase != NightPhase.Generate;
+            InputGate.Blocked = Paused || _shopOpen || (night != null && night.ReportOpen);
             // Browsers (and the editor's Game view after losing focus) only grant pointer lock on a click,
             // so re-request it on any mouse button.
             var mouse = Mouse.current;
@@ -282,7 +305,20 @@ namespace GraveyardShift.UI
                 (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame || mouse.middleButton.wasPressedThisFrame))
                 Cursor.lockState = CursorLockMode.Locked;
             // Esc matters to the cursor even when it closes nothing: the editor drops the lock on Esc by itself (playtest 4).
-            InputGate.ApplyCursor(kb != null && kb.escapeKey.wasPressedThisFrame);
+            InputGate.ApplyCursor(pausePressed);
+        }
+
+        /// <summary>
+        /// Esc / the gamepad's Start (the Pause action), routed one screen at a time: the paper, then the shop, then the
+        /// Esc menu's own screens (a question, Options), then the menu itself. Ignored while a rebind waits for a key and on
+        /// the frame one ends: Esc cancels a rebind and fires Pause on that same frame.
+        /// </summary>
+        public void OnPausePressed()
+        {
+            if (Rebinding.EscIsSpoken) return;
+            if (night != null && night.ReportOpen) night.CloseReport();
+            else if (_shopOpen) _shopOpen = false;
+            else if (menu != null) menu.Back();
         }
 
         string _dayPrompt;
@@ -295,7 +331,7 @@ namespace GraveyardShift.UI
         /// </summary>
         public string PromptLine(GameSession s, NightPhase phase)
         {
-            if (_paused || _shopOpen || (night != null && night.ReportOpen)) return null;
+            if (Paused || _shopOpen || (night != null && night.ReportOpen)) return null;
             if (phase == NightPhase.Overtime) return OvertimePrompt.Text;
             if (phase != NightPhase.Day || s == null || s.Clock == null || (night != null && night.CanShop)) return null;
             return DayPromptLine(s.Clock.NightIndex + 1);
@@ -369,6 +405,7 @@ namespace GraveyardShift.UI
             var s = GameSession.Current;
             if (s == null || s.Clock == null) return;
             EnsureStyles();
+            if (Paused) return; // the Esc menu is the whole screen: nothing of the IMGUI HUD (crosshair included) shows over it
 
             float scale = Screen.height / 720f;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
@@ -385,8 +422,6 @@ namespace GraveyardShift.UI
                 case NightPhase.Overtime: DrawRunning(s, w, h); break;
                 case NightPhase.Report: DrawReport(s, w, h); break;
             }
-
-            if (_paused) DrawSettings(w, h);
         }
 
         void DrawDay(GameSession s, float w, float h)
@@ -395,7 +430,7 @@ namespace GraveyardShift.UI
             DrawWallet(s, 50);
             GUI.Label(new Rect(w * 0.5f - 6, h * 0.5f - 14, 20, 30), "+", _big);
             DrawStaminaBar(w, h); // the same rules in the workshop (spec: keep it simple)
-            if (_paused) return;
+            if (Paused) return;
             // At the counter the small centre hint offers the trade; elsewhere the stairs line is the top-centre prompt
             // (OvertimePrompt, playtest 4), drawn here only as the fallback for a scene without one.
             string hint = night != null && night.CanShop ? "E — trade with the Necromancer"
@@ -584,7 +619,7 @@ namespace GraveyardShift.UI
                 GUI.Label(new Rect(w - 16 - 520, 12, 520, 22), OvertimeLine(), _haulStyle);
             }
 
-            if (_paused) return;
+            if (Paused) return;
             DrawToast(w, h);
         }
 
@@ -618,7 +653,7 @@ namespace GraveyardShift.UI
                 GUI.Label(new Rect(16, 12, 600, 40), $"Clocked off — Night {night.LastReport.Night}", _big);
                 DrawWallet(s, 50);
                 GUI.Label(new Rect(w * 0.5f - 6, h * 0.5f - 14, 20, 30), "+", _big);
-                if (_paused) return;
+                if (Paused) return;
                 string hint = night.CanTakeReport
                     ? "E — take your shift report from the postman"
                     : "The postman is waiting in the workshop with your shift report";
@@ -765,21 +800,6 @@ namespace GraveyardShift.UI
 
         static string Purse(GameSession s) =>
             $"Power  {NumberFormat.Short(s.Wallet.Get(Resource.Power))}     Metal  {NumberFormat.Short(s.Wallet.Get(Resource.Metal))}     Wood  {NumberFormat.Short(s.Wallet.Get(Resource.Wood))}";
-
-        void DrawSettings(float w, float h)
-        {
-            var rect = new Rect(w * 0.5f - 200, h * 0.5f - 120, 400, 240);
-            GUILayout.BeginArea(rect, GUI.skin.window);
-            GUILayout.Label("Settings", _big);
-            GUILayout.Label($"Mouse sensitivity: {GameSettings.MouseSensitivity:0.00}", _label);
-            GameSettings.MouseSensitivity = GUILayout.HorizontalSlider(GameSettings.MouseSensitivity, 0.1f, 5f);
-            GUILayout.Label($"Field of view: {GameSettings.FieldOfView:0}", _label);
-            GameSettings.FieldOfView = Mathf.Round(GUILayout.HorizontalSlider(GameSettings.FieldOfView, 60f, 110f));
-            GameSettings.InvertY = GUILayout.Toggle(GameSettings.InvertY, " Invert Y");
-            GUILayout.FlexibleSpace();
-            if (GUILayout.Button("Resume", GUILayout.Height(32))) _paused = false;
-            GUILayout.EndArea();
-        }
 
         void EnsureStyles()
         {

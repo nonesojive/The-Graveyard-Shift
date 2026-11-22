@@ -174,7 +174,7 @@ namespace GraveyardShift.Gameplay
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics()
+        internal static void ResetStatics()
         {
             Deposited = null;
             Active = null;

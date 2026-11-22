@@ -1,0 +1,220 @@
+using System.Collections.Generic;
+using System.Text;
+using GraveyardShift.Core.Economy;
+using GraveyardShift.Core.Night;
+using GraveyardShift.Core.Save;
+using GraveyardShift.Data;
+using GraveyardShift.Gameplay.Districts;
+using GraveyardShift.Gameplay.Progression;
+using GraveyardShift.Gameplay.Smelting;
+using UnityEngine;
+
+namespace GraveyardShift.Gameplay.Save
+{
+    /// <summary>
+    /// The live run to and from <see cref="SaveData"/>. Captured only once a night is over (Day, or the Report just
+    /// after EndNight), so the save always holds the start of the next night to play. Restored in two steps:
+    /// <see cref="ApplySession"/> in GameSession.Awake (seed, wallet, nodes, pity, clock, play time) and
+    /// <see cref="ApplyScene"/> in NightController.Start after it enters the Day (yard trees, kept loot, smelter,
+    /// districts, the newsletter's memory). A continued run then plays the same next night as one that never stopped:
+    /// every night's RNG is re-derived from the run seed and the night index, and everything else a night reads is here.
+    /// </summary>
+    public static class RunSaver
+    {
+        /// <summary>The yard's fixed set dressing: its Breakables are the yard trees, which stay broken for the run.</summary>
+        const string DecorPath = "Graveyard/Decor";
+
+        /// <summary>A save this build can continue: written by the same edition (demo and full saves never mix).</summary>
+        public static bool Matches(SaveData d) => d != null && d.edition == Edition.Current.ToString();
+
+        /// <summary>Whether the clock is at a night boundary, where a capture means "the next night to play".</summary>
+        static bool AtNightBoundary(NightClock c) => c != null && (c.Phase == NightPhase.Day || c.Phase == NightPhase.Report);
+
+        /// <summary>
+        /// The run as it stands between nights. Only valid in the Day (or the Report straight after EndNight, which is
+        /// the same state with the paper still to read): mid-night state is never captured.
+        /// </summary>
+        public static SaveData Capture(GameSession s, NightController n)
+        {
+            var d = new SaveData
+            {
+                edition = Edition.Current.ToString(),
+                Seed = s.Run.Seed,
+                nextNight = s.Clock.NightIndex + 1,
+                playSeconds = s.PlaySeconds,
+                tutorialDone = s.TutorialDone,
+                walletCurrent = new double[ResourceSet.Count],
+                walletLifetime = new double[ResourceSet.Count],
+            };
+            for (int i = 0; i < ResourceSet.Count; i++)
+            {
+                d.walletCurrent[i] = s.Wallet.Get((Resource)i);
+                d.walletLifetime[i] = s.Wallet.LifetimeEarned((Resource)i);
+            }
+
+            foreach (var u in s.Config.upgrades)
+            {
+                if (u == null) continue;
+                int level = s.Upgrades.LevelOf(u);
+                if (level > 0) d.nodes.Add(new OwnedNode { id = u.Id, level = level });
+            }
+
+            foreach (var (type, chance) in s.LootRoller.CapturePity())
+                if (type != null) d.pity.Add(new PityEntry { graveType = type.name, chance = chance });
+
+            var decor = GameObject.Find(DecorPath);
+            if (decor != null)
+                foreach (var b in decor.GetComponentsInChildren<Breakable>(true))
+                    if (b.Broken) d.brokenTrees.Add(TreeId(b));
+
+            foreach (var p in LootPickup.Kept)
+            {
+                if (p == null || p.Item.Def == null) continue;
+                var at = p.transform.position;
+                d.kept.Add(new KeptItem { loot = p.Item.Def.name, x = at.x, y = at.y, z = at.z, still = p.KeptStill });
+            }
+
+            if (Smelter.Active != null)
+            {
+                var (ore, fuel, crucibles) = Smelter.Active.CaptureCore();
+                d.smelter = new SmelterState { ore = ore, fuel = fuel, crucibles = crucibles };
+            }
+
+            if (n != null)
+            {
+                d.lastTip = n.LastTip;
+                d.minionsLastNight = n.MinionsLastNight;
+            }
+            else d.lastTip = -1;
+            return d;
+        }
+
+        /// <summary>
+        /// Capture and write the slot. A no-op mid-night (Generate, Running, Overtime: quitting then writes nothing),
+        /// and for a run opened without the title. A write failure is logged by SaveStore and never blocks play.
+        /// </summary>
+        public static void Save()
+        {
+            var s = GameSession.Current;
+            if (s == null || !s.SavesEnabled || s.Clock == null || !AtNightBoundary(s.Clock)) return;
+            var n = Object.FindFirstObjectByType<NightController>();
+            SaveStore.Write(Capture(s, n));
+        }
+
+        /// <summary>
+        /// GameSession.Awake (the clock still Idle): the seed is already set from the save; here the wallet, owned nodes
+        /// (levels set directly: no money spent, no Purchased event, so no district sync and no save), the goods pity,
+        /// the night index and play time.
+        /// </summary>
+        public static void ApplySession(GameSession s, SaveData d)
+        {
+            if (s == null || d == null) return;
+            ResourceSet current = default, lifetime = default;
+            for (int i = 0; i < ResourceSet.Count; i++)
+            {
+                if (d.walletCurrent != null && i < d.walletCurrent.Length) current[(Resource)i] = d.walletCurrent[i];
+                if (d.walletLifetime != null && i < d.walletLifetime.Length) lifetime[(Resource)i] = d.walletLifetime[i];
+            }
+            s.Wallet.Restore(current, lifetime);
+
+            if (d.nodes != null && d.nodes.Count > 0)
+            {
+                var levels = new Dictionary<string, int>(d.nodes.Count);
+                foreach (var o in d.nodes) if (o != null && !string.IsNullOrEmpty(o.id)) levels[o.id] = o.level;
+                // In the config's upgrade order, so the stat sheet's modifiers are added in the order a fresh session would.
+                foreach (var u in s.Config.upgrades)
+                    if (u != null && levels.TryGetValue(u.Id, out int level) && level > 0) s.Upgrades.SetLevel(u, level);
+            }
+
+            if (d.pity != null && d.pity.Count > 0)
+            {
+                var types = GraveTypesByName(s.Config);
+                foreach (var e in d.pity)
+                {
+                    if (e == null || string.IsNullOrEmpty(e.graveType)) continue;
+                    if (types.TryGetValue(e.graveType, out var t)) s.LootRoller.RestorePity(t, e.chance);
+                    else Debug.LogWarning($"[RunSaver] no grave type '{e.graveType}' for its saved pity");
+                }
+            }
+
+            s.Clock.RestoreNightIndex(d.nextNight - 1);
+            s.PlaySeconds = d.playSeconds;
+            s.TutorialDone = d.tutorialDone;
+        }
+
+        /// <summary>
+        /// NightController.Start, in the Day, before the player can move: felled yard trees, the Ledger's kept loot
+        /// (exactly where it lay; nightfall resettles it as for a run that never stopped), the smelter's hearth, open
+        /// districts and the newsletter's memory.
+        /// </summary>
+        public static void ApplyScene(SaveData d)
+        {
+            var s = GameSession.Current;
+            if (s == null || d == null) return;
+
+            if (d.brokenTrees != null && d.brokenTrees.Count > 0)
+            {
+                var broken = new HashSet<string>(d.brokenTrees);
+                var decor = GameObject.Find(DecorPath);
+                if (decor != null)
+                    foreach (var b in decor.GetComponentsInChildren<Breakable>(true))
+                        if (!b.Broken && broken.Contains(TreeId(b))) b.RestoreBroken();
+            }
+
+            if (d.kept != null && d.kept.Count > 0)
+            {
+                var loot = LootByName();
+                foreach (var k in d.kept)
+                {
+                    if (k == null || string.IsNullOrEmpty(k.loot)) continue;
+                    if (loot.TryGetValue(k.loot, out var def)) LootPickup.SpawnKept(new LootItem(def), new Vector3(k.x, k.y, k.z), k.still);
+                    else Debug.LogWarning($"[RunSaver] no loot '{k.loot}' for a kept piece");
+                }
+            }
+
+            if (Smelter.Active != null && d.smelter != null)
+                Smelter.Active.RestoreCore(d.smelter.ore, d.smelter.fuel, d.smelter.crucibles);
+
+            // Owned unlock nodes open their districts (restoring the levels fired no Purchased, so no sync ran yet).
+            Object.FindFirstObjectByType<DistrictMap>()?.SyncWith(s.Districts);
+
+            var n = Object.FindFirstObjectByType<NightController>();
+            if (n != null) n.RestoreMemory(d.lastTip, d.minionsLastNight);
+        }
+
+        /// <summary>
+        /// A yard tree's id: its path under the Decor root with each step's sibling index (the trees share one name,
+        /// "Tree"). Stable because the scene is generated; a rebuilt scene that moves the dressing invalidates it.
+        /// </summary>
+        public static string TreeId(Breakable b)
+        {
+            if (b == null) return null;
+            var decor = GameObject.Find(DecorPath);
+            var root = decor != null ? decor.transform : null;
+            var sb = new StringBuilder();
+            for (var t = b.transform; t != null && t != root; t = t.parent)
+            {
+                sb.Insert(0, t.name + "#" + t.GetSiblingIndex() + (sb.Length > 0 ? "/" : ""));
+            }
+            return "Decor/" + sb;
+        }
+
+        static Dictionary<string, GraveTypeDef> GraveTypesByName(GameConfig config)
+        {
+            var map = new Dictionary<string, GraveTypeDef>();
+            // District grave types may not be in the config's list: every loaded one (the scene references them all).
+            foreach (var t in Resources.FindObjectsOfTypeAll<GraveTypeDef>()) if (t != null) map[t.name] = t;
+            if (config != null && config.graveTypes != null)
+                foreach (var t in config.graveTypes) if (t != null) map[t.name] = t;
+            return map;
+        }
+
+        /// <summary>Every loaded LootDef by asset name (the scene and its config reference every one the game uses).</summary>
+        static Dictionary<string, LootDef> LootByName()
+        {
+            var map = new Dictionary<string, LootDef>();
+            foreach (var l in Resources.FindObjectsOfTypeAll<LootDef>()) if (l != null) map[l.name] = l;
+            return map;
+        }
+    }
+}

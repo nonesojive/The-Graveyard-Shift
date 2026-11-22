@@ -138,7 +138,7 @@ namespace GraveyardShift.Gameplay
         /// this each play session in the editor leaked a set, and keys for deleted materials stayed in the maps.
         /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics()
+        internal static void ResetStatics()
         {
             Focused = null;
             Strength = NightStrength;

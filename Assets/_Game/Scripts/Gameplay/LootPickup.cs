@@ -167,6 +167,29 @@ namespace GraveyardShift.Gameplay
 
         bool _keptStill;
 
+        /// <summary>Kept loot that lay still (in an open pit, no bob) comes back lying still (for the save).</summary>
+        public bool KeptStill => _keptStill;
+
+        /// <summary>
+        /// Continue: loot the Ledger kept, back in the waiting state at the spot the save recorded (hidden through the
+        /// Day, out of <see cref="Loose"/>); nightfall resettles and shows it like any kept loot.
+        /// </summary>
+        public static LootPickup SpawnKept(LootItem item, Vector3 position, bool still)
+        {
+            var p = Spawn(item, position, position); // from == to: no landing nudge
+            s_flying.Remove(p);
+            p._state = PickupState.Kept;
+            p._still = still;
+            p._keptStill = still;
+            p._to = position;
+            p.SetCue(LootCue.Level.Off);
+            p.transform.SetPositionAndRotation(position, Quaternion.identity);
+            if (p._visual != null) { p._visual.localPosition = Vector3.zero; p._visual.localRotation = Quaternion.identity; }
+            s_kept.Add(p);
+            p.gameObject.SetActive(false);
+            return p;
+        }
+
         /// <summary>
         /// Night falls: kept loot is back where it lay, resting and loose again. <paramref name="moveIfBlocked"/> says
         /// where one has to go instead (a new grave or node covers its spot; see LootLanding.Resettle), or returns the
@@ -445,7 +468,7 @@ namespace GraveyardShift.Gameplay
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics()
+        internal static void ResetStatics()
         {
             s_loose.Clear();
             s_flying.Clear();

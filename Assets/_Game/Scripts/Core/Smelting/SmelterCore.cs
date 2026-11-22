@@ -95,6 +95,20 @@ namespace GraveyardShift.Core.Smelting
             return done;
         }
 
+        /// <summary>The hearth's contents for the save: ore, fuel and each crucible's progress (negative = idle).</summary>
+        public (int ore, int fuel, float[] crucibles) Capture() => (Ore, Fuel, _crucibles.ToArray());
+
+        /// <summary>Loads a saved hearth. Ore and fuel are clamped to the hearth's size.</summary>
+        public void Restore(int ore, int fuel, float[] crucibles)
+        {
+            Ore = Math.Max(0, Math.Min(MaxOre, ore));
+            Fuel = Math.Max(0, Math.Min(MaxFuel, fuel));
+            _crucibles.Clear();
+            if (crucibles != null)
+                for (int i = 0; i < crucibles.Length; i++)
+                    _crucibles.Add(crucibles[i] < 0f ? Idle : crucibles[i]);
+        }
+
         /// <summary>End of the night: without <paramref name="keep"/> (Banked Coals) the hearth loses everything.</summary>
         public void EndNight(bool keep)
         {

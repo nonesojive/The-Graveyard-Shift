@@ -65,9 +65,11 @@ namespace GraveyardShift.Gameplay
         static Transform s_poolRoot;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics()
+        internal static void ResetStatics()
         {
             s_pool.Clear();
+            // The root is DontDestroyOnLoad: without this each reload would orphan one (and its pooled children).
+            if (Application.isPlaying && s_poolRoot != null) Object.Destroy(s_poolRoot.gameObject);
             s_poolRoot = null;
             s_block = null;
         }

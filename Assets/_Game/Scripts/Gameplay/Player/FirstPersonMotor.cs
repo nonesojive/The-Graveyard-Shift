@@ -79,7 +79,14 @@ namespace GraveyardShift.Gameplay.Player
         }
 
         /// <summary>A small nod of the camera (a tool blow landing). Positive tips the view down; it springs back.</summary>
-        public void Kick(float degrees) => _kickVelocity += degrees * 40f;
+        public void Kick(float degrees)
+        {
+            if (!GameSettings.CameraShake) return; // the comfort setting: no nod on a blow
+            _kickVelocity += degrees * 40f;
+        }
+
+        /// <summary>True while a kick is moving the camera (a nod in progress).</summary>
+        public bool KickActive => _kick != 0f || _kickVelocity != 0f;
 
         void ApplyPitch()
         {

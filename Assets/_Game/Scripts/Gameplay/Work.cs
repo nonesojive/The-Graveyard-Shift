@@ -40,7 +40,7 @@ namespace GraveyardShift.Gameplay
         public static readonly System.Collections.Generic.List<Breakable> Breakables = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Breakables.Clear();
+        internal static void ResetStatics() => Breakables.Clear();
     }
 
     /// <summary>The owner's rule (2026-11-11): each tool works on one kind of thing; bare hands work on everything.</summary>

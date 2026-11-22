@@ -150,7 +150,9 @@ namespace GraveyardShift.Gameplay.Player
             float speed = flat.magnitude / dt;
             _walkBlend = Mathf.MoveTowards(_walkBlend, Mathf.Clamp01(speed / 4f), dt * 4f);
             _walkPhase += dt * swayRate * Mathf.Max(0.2f, _walkBlend);
-            var bob = new Vector3(Mathf.Cos(_walkPhase) * 0.5f, Mathf.Abs(Mathf.Sin(_walkPhase)), 0f) * (swayAmount * _walkBlend);
+            // The "View sway" comfort setting: off holds the props still against walking and turning (bob, turn lag, lantern drift).
+            float sway = GameSettings.ViewSway ? 1f : 0f;
+            var bob = new Vector3(Mathf.Cos(_walkPhase) * 0.5f, Mathf.Abs(Mathf.Sin(_walkPhase)), 0f) * (swayAmount * _walkBlend * sway);
 
             // Turn lag: rotate the held props against the turn rate, easing back when the turn stops.
             var delta = Quaternion.Inverse(_lastRot) * transform.rotation;
@@ -161,7 +163,7 @@ namespace GraveyardShift.Gameplay.Player
             var target = new Vector2(Mathf.Clamp(-rate.x * turnLag, -maxLag, maxLag), Mathf.Clamp(-rate.y * turnLag, -maxLag, maxLag));
             float ease = 1f - Mathf.Exp(-lagReturn * dt);
             _lag = Vector2.Lerp(_lag, target, ease);
-            var lagRot = Quaternion.Euler(_lag.x, _lag.y, 0f);
+            var lagRot = Quaternion.Euler(_lag.x * sway, _lag.y * sway, 0f);
 
             if (rightArm != null)
             {
@@ -180,10 +182,10 @@ namespace GraveyardShift.Gameplay.Player
                 var lanternTarget = new Vector2(Mathf.Clamp(-rate.x * lanternTurnLag, -9f, 9f), Mathf.Clamp(-rate.y * lanternTurnLag, -9f, 9f));
                 _lanternLag = Vector2.Lerp(_lanternLag, lanternTarget, 1f - Mathf.Exp(-5f * dt));
                 // Turning drags it sideways a little across the view as well as tipping it.
-                var turnDrag = new Vector3(_lanternLag.y * 0.006f, -_lanternLag.x * 0.004f, 0f);
-                leftArm.localPosition = _leftPos + hover + _drift + turnDrag;
-                leftArm.localRotation = _leftRot * Quaternion.Euler(_lanternLag.x * 0.8f + Mathf.Sin(_hover * 0.7f) * 3f,
-                    _hover * 12f % 360f, -_lanternLag.y * 1.2f + Mathf.Sin(_hover * 0.9f) * 4f);
+                var turnDrag = new Vector3(_lanternLag.y * 0.006f, -_lanternLag.x * 0.004f, 0f) * sway;
+                leftArm.localPosition = _leftPos + hover + _drift * sway + turnDrag;
+                leftArm.localRotation = _leftRot * Quaternion.Euler(_lanternLag.x * 0.8f * sway + Mathf.Sin(_hover * 0.7f) * 3f,
+                    _hover * 12f % 360f, -_lanternLag.y * 1.2f * sway + Mathf.Sin(_hover * 0.9f) * 4f);
             }
         }
     }

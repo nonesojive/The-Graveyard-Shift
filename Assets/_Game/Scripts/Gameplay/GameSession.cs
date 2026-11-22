@@ -2,10 +2,12 @@ using System;
 using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Core.Rng;
+using GraveyardShift.Core.Save;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Districts;
 using GraveyardShift.Gameplay.Progression;
+using GraveyardShift.Gameplay.Save;
 using UnityEngine;
 
 namespace GraveyardShift.Gameplay
@@ -44,6 +46,8 @@ namespace GraveyardShift.Gameplay
                 Destroy(gameObject);
                 return;
             }
+            // Every scene static starts empty each time the scene loads (this runs before the rest of the new scene's scripts).
+            SceneStatics.ResetForNewScene();
             Current = this;
 
             if (config == null)
@@ -53,7 +57,24 @@ namespace GraveyardShift.Gameplay
                 return;
             }
 
-            ulong s = seed != 0 ? (ulong)seed : (ulong)DateTime.UtcNow.Ticks;
+            // How this run starts (the title's request, read and cleared here). No request = the scene opened directly:
+            // a fresh run exactly as before, and nothing is ever saved.
+            var request = RunRequest.Take(out var saved, out ulong newSeed);
+            if (request == RunRequest.Kind.Continue && !RunSaver.Matches(saved))
+            {
+                Debug.LogWarning($"[GameSession] the save is from the {saved?.edition} edition, this is {Edition.Current}: starting a new shift instead.");
+                request = RunRequest.Kind.New;
+                saved = null;
+                newSeed = 0;
+            }
+            SavesEnabled = request != RunRequest.Kind.None;
+
+            ulong s = request switch
+            {
+                RunRequest.Kind.Continue => saved.Seed,
+                RunRequest.Kind.New => newSeed != 0 ? newSeed : (ulong)DateTime.UtcNow.Ticks,
+                _ => seed != 0 ? (ulong)seed : (ulong)DateTime.UtcNow.Ticks,
+            };
             Run = new RunRng(s);
             NightRng = Run.ForNight(0);
 
@@ -72,7 +93,52 @@ namespace GraveyardShift.Gameplay
             };
             Clock = new NightClock();
 
-            Debug.Log($"[GameSession] seed {s}");
+            // Continue: the session's part of the run now (the clock is still Idle: NightController.Start enters the
+            // Day); the scene's part (trees, kept loot, smelter, districts) once the scene's objects are awake.
+            if (saved != null)
+            {
+                RunSaver.ApplySession(this, saved);
+                PendingScene = saved;
+            }
+            SaveOnStart = request == RunRequest.Kind.New;
+            // After every purchase by day (restoring levels above never fires Purchased, so it never saves).
+            Upgrades.Purchased += (_, _) =>
+            {
+                if (Clock.Phase == NightPhase.Day) RunSaver.Save();
+            };
+
+            Debug.Log($"[GameSession] seed {s} ({request})");
+        }
+
+        /// <summary>This run came from the title (New or Continue), so it writes the save slot. False when the scene is opened directly.</summary>
+        public bool SavesEnabled { get; private set; }
+        /// <summary>Seconds played in this run (unscaled, not while paused), carried over by the save.</summary>
+        public double PlaySeconds { get; set; }
+        /// <summary>Carried by the save for the tutorial (nothing sets it yet).</summary>
+        public bool TutorialDone { get; set; }
+        /// <summary>A save to finish restoring in NightController.Start (scene objects); taken once.</summary>
+        internal SaveData PendingScene { get; private set; }
+        /// <summary>A new shift writes its save as soon as its first Day starts; taken once.</summary>
+        internal bool SaveOnStart { get; private set; }
+
+        internal SaveData TakePendingScene()
+        {
+            var d = PendingScene;
+            PendingScene = null;
+            return d;
+        }
+
+        internal bool TakeSaveOnStart()
+        {
+            bool b = SaveOnStart;
+            SaveOnStart = false;
+            return b;
+        }
+
+        void Update()
+        {
+            // Paused (the Esc menu sets timeScale 0) doesn't count; unscaled otherwise, so slow motion still counts real time.
+            if (Time.timeScale > 0f) PlaySeconds += Time.unscaledDeltaTime;
         }
 
         public void BeginNightRng(int nightIndex) => NightRng = Run.ForNight(nightIndex);

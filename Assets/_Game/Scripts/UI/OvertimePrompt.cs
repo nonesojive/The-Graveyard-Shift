@@ -46,7 +46,7 @@ namespace GraveyardShift.UI
 
         /// <summary>Rule 6: every static is reset on Play entry (no domain reload). The code-made textures are rebuilt on demand.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics()
+        internal static void ResetStatics()
         {
             if (s_haze != null) Object.DestroyImmediate(s_haze);
             if (s_mote != null) Object.DestroyImmediate(s_mote);

@@ -28,6 +28,9 @@ namespace GraveyardShift.Core.Rng
             return hit;
         }
 
+        /// <summary>Loads a saved chance, clamped to [BaseChance, MaxChance].</summary>
+        public void SetChance(float chance) => CurrentChance = Math.Max(BaseChance, Math.Min(MaxChance, chance));
+
         public void Reset() => CurrentChance = BaseChance;
     }
 }

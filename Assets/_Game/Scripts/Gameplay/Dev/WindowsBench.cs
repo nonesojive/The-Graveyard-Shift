@@ -70,6 +70,14 @@ namespace GraveyardShift.Gameplay.Dev
             var go = new GameObject("WindowsBench");
             DontDestroyOnLoad(go);
             go.AddComponent<WindowsBench>();
+            // Title is build scene 0 in every build now. The bench plays the Graveyard scene directly: a request-less load
+            // never saves, so the bench's everything-bought run can't overwrite a real save (it waits for a GameSession,
+            // which the Title never makes).
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Title")
+            {
+                GraveyardShift.Gameplay.Save.RunRequest.Clear();
+                UnityEngine.SceneManagement.SceneManager.LoadScene("Graveyard");
+            }
         }
 
         void OnEnable()

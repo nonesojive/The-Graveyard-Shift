@@ -13,6 +13,23 @@ namespace GraveyardShift.Gameplay.Progression
     {
         readonly Dictionary<GraveTypeDef, PityRoll> _goodsPity = new();
 
+        /// <summary>Every type that has rolled so far with its current goods chance (for the save).</summary>
+        public List<(GraveTypeDef type, float chance)> CapturePity()
+        {
+            var list = new List<(GraveTypeDef, float)>(_goodsPity.Count);
+            foreach (var kv in _goodsPity) list.Add((kv.Key, kv.Value.CurrentChance));
+            return list;
+        }
+
+        /// <summary>Loads a saved chance. A type's counter is made on its first roll, so make it here if it is not there yet.</summary>
+        public void RestorePity(GraveTypeDef type, float chance)
+        {
+            if (type == null) return;
+            if (!_goodsPity.TryGetValue(type, out var pity))
+                _goodsPity[type] = pity = new PityRoll(type.goodsChance, type.goodsPityStep);
+            pity.SetChance(chance);
+        }
+
         public void Roll(GraveTypeDef type, RngStream rng, List<LootDef> into)
         {
             if (type == null) return;

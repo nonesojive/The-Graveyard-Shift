@@ -132,10 +132,30 @@ namespace GraveyardShift.Gameplay
             // A scene reloaded inside one Play session (PlayMode tests) would otherwise keep the last phase's cue strength
             // until the next phase change (final review, Minor 5).
             LootCue.SetPhase(s.Clock.Phase);
-            if (!autoStart) return;
-            if (player != null && playerSpawn != null) player.Teleport(playerSpawn.position, playerSpawn.rotation);
-            generator.Clear();
-            s.Clock.EnterDay();
+            if (autoStart)
+            {
+                if (player != null && playerSpawn != null) player.Teleport(playerSpawn.position, playerSpawn.rotation);
+                generator.Clear();
+                s.Clock.EnterDay();
+            }
+            // Continue: the scene's part of the saved run, in the Day, before the player's first move. A continued run
+            // starts in the workshop in the Day: no mailman, no paper (they only come with EndNight).
+            var restore = s.TakePendingScene();
+            if (restore != null) Save.RunSaver.ApplyScene(restore);
+            // A new shift is saved at once: night 1 next, in the Day.
+            if (s.TakeSaveOnStart()) Save.RunSaver.Save();
+        }
+
+        /// <summary>Last night's Tip of the Night index (-1 = none yet), for the save.</summary>
+        public int LastTip => _lastTip;
+        /// <summary>Staff count at the last clock-off (the paper's "new hire" line), for the save.</summary>
+        public int MinionsLastNight => _minionsLastNight;
+
+        /// <summary>Continue: what the newsletter remembers from the last night.</summary>
+        public void RestoreMemory(int lastTip, int minionsLastNight)
+        {
+            _lastTip = lastTip;
+            _minionsLastNight = minionsLastNight;
         }
 
         void Update()
@@ -322,6 +342,10 @@ namespace GraveyardShift.Gameplay
                 if (summonMaterial != null) GraveSummon.Appear(_mailman.gameObject, summonMaterial, 0.15f);
             }
             else ReportOpen = true;
+
+            // The night is over and settled (the Ledger has kept its loot, the smelter has banked or emptied): the run
+            // is saved with the next night to play. A no-op for a run opened without the title (RunRequest None).
+            Save.RunSaver.Save();
         }
 
         /// <summary>Clock-off with the Ledger: every loose item <see cref="LeftBehind.Keeps"/> allows is kept.</summary>

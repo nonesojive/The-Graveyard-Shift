@@ -353,11 +353,12 @@ namespace GraveyardShift.Tests
             Assert.IsTrue(prompt.IsShown, "back once the shop closes");
 
             // Paused (Esc settings): hidden.
-            var paused = typeof(GreyboxHud).GetField("_paused", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            paused.SetValue(hud, true);
+            var menu = GraveyardShift.UI.PauseMenu.Active;
+            Assert.IsNotNull(menu, "the scene has the Esc menu");
+            menu.Open();
             yield return null;
             Assert.IsFalse(prompt.IsShown, "hidden while paused");
-            paused.SetValue(hud, false);
+            menu.Close();
             yield return null;
             Assert.IsTrue(prompt.IsShown);
         }

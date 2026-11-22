@@ -16,6 +16,8 @@ namespace GraveyardShift.EditorTools
     /// Batch: Unity -batchmode -projectPath P -executeMethod GraveyardShift.EditorTools.ReleaseBuilds.BuildWebGLDemo -quit
     /// (or BuildWindowsFull). Output goes to Builds/ (git-ignored). Build settings the browser needs (compression,
     /// memory) are set here at build time, so ProjectSettings.asset changes on disk: don't commit it.
+    /// Every build has the Title scene first, then Graveyard (<see cref="TitleSetup.EnsureBuildScenes"/>); the WebGL
+    /// builds drop the full game's title video from their output (<see cref="StripTitleVideo"/>).
     /// </summary>
     public static class ReleaseBuilds
     {
@@ -247,6 +249,20 @@ namespace GraveyardShift.EditorTools
             if (Application.isBatchMode && !ok) EditorApplication.Exit(1);
         }
 
+        /// <summary>
+        /// The browser demo shows the painted still, never the drift video (title/save/options Task 6), so a WebGL build
+        /// drops <c>StreamingAssets/title_drift.mp4</c> from its output (Unity copies StreamingAssets wholesale). True if
+        /// a file was removed.
+        /// </summary>
+        public static bool StripTitleVideo(string buildFolder)
+        {
+            string file = Path.Combine(buildFolder, "StreamingAssets", GraveyardShift.UI.TitleScreen.VideoFile);
+            if (!File.Exists(file)) return false;
+            File.Delete(file);
+            Debug.Log($"[Release] removed {file} (the browser demo shows the still)");
+            return true;
+        }
+
         static void Build(BuildTarget target, string path, BuildTargetGroup group)
         {
             if (!BuildOnly(target, path, group) && Application.isBatchMode) EditorApplication.Exit(1);
@@ -255,6 +271,7 @@ namespace GraveyardShift.EditorTools
         /// <summary>Builds and logs the summary; true if it succeeded. Never exits, so a caller's finally still runs.</summary>
         static bool BuildOnly(BuildTarget target, string path, BuildTargetGroup group)
         {
+            TitleSetup.EnsureBuildScenes(); // Title first, then Graveyard, in every build
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".");
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -268,6 +285,7 @@ namespace GraveyardShift.EditorTools
             var s = report.summary;
             Debug.Log($"[Release] {target}: {s.result}, {s.totalSize / (1024f * 1024f):0.0} MB, {s.totalTime.TotalMinutes:0.0} min, " +
                       $"{s.totalErrors} errors -> {path}");
+            if (target == BuildTarget.WebGL && s.result == BuildResult.Succeeded) StripTitleVideo(path);
             return s.result == BuildResult.Succeeded;
         }
     }

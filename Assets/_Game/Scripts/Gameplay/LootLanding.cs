@@ -175,10 +175,11 @@ namespace GraveyardShift.Gameplay
 
         // Fix round 1 (M-6): a nightfall coroutine stopped mid-batch never runs its finally; nothing may stay batched.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics()
+        internal static void ResetStatics()
         {
             EndBatch();
             s_inResettle = false;
+            System.Array.Clear(s_hits, 0, s_hits.Length); // overlap scratch: drop colliders of the old scene
         }
 
         /// <summary>True while a nightfall batch is open (tests).</summary>

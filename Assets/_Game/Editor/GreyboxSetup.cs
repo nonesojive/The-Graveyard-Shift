@@ -1036,6 +1036,8 @@ namespace GraveyardShift.EditorTools
             SetRef(hud, "night", nightCtl);
             SetRef(hud, "verbs", verbs);
             SetRef(hud, "playerCarry", carry);
+            // The same action asset as the player's adapter, so a rebind reaches the HUD's Esc and E too.
+            SetRef(hud, "actions", AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath));
             var treeGo = new GameObject("UpgradeTree");
             treeGo.transform.SetParent(systems.transform, false);
             var treeDoc = treeGo.AddComponent<UnityEngine.UIElements.UIDocument>();
@@ -1059,6 +1061,15 @@ namespace GraveyardShift.EditorTools
             promptDoc.panelSettings = treeDoc.panelSettings;
             promptDoc.sortingOrder = -1;
             SetRef(hud, "prompt", promptGo.AddComponent<GraveyardShift.UI.OvertimePrompt>());
+            // The Esc menu (title/save/options Task 5): its own document above the paper, the Options screen inside it.
+            var pauseGo = new GameObject("PauseMenu");
+            pauseGo.transform.SetParent(systems.transform, false);
+            var pauseDoc = pauseGo.AddComponent<UnityEngine.UIElements.UIDocument>();
+            pauseDoc.panelSettings = treeDoc.panelSettings;
+            pauseDoc.sortingOrder = 5;
+            var pauseMenu = pauseGo.AddComponent<GraveyardShift.UI.PauseMenu>();
+            SetRef(pauseMenu, "actions", AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath));
+            SetRef(hud, "menu", pauseMenu);
             // The loot cue's shared glints (playtest, 2026-11-20): one particle system for every loose item.
             NecroVfx.LootGlints(systems.transform);
 
@@ -1069,8 +1080,10 @@ namespace GraveyardShift.EditorTools
             Atmosphere.Apply(yard.transform, generator, config, cam, portalGo.transform, crypt.StairTop.position, w, l);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             Debug.Log("[Graveyard Shift] Greybox scene built at " + ScenePath);
+            // The title scene (title/save/options Task 6) and the build list (Title first, then Graveyard); the Graveyard
+            // scene is opened again afterwards.
+            TitleSetup.Build(true);
         }
 
         static GameObject BuildPlayer(Vector3 position, out FirstPersonMotor motor, out PlayerVerbs verbs, out CarryStack carry)

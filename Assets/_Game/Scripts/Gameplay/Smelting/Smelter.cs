@@ -294,9 +294,32 @@ namespace GraveyardShift.Gameplay.Smelting
             Core.EndNight(keep);
             _hotHold = 0f;
             SetHot(false);
+            // Each night's ingots spread from the first spot again, so a continued run lands them where one that never
+            // stopped would (the count is not in the save).
+            _ingotsOut = 0;
+        }
+
+        /// <summary>The hearth for the save: ore, fuel and each crucible's progress.</summary>
+        public (int ore, int fuel, float[] crucibles) CaptureCore() => Core.Capture();
+
+        /// <summary>
+        /// Continue (in the Day): the saved hearth back, and the furnace up at once if it is built (no arrival summon:
+        /// it was already standing).
+        /// </summary>
+        public void RestoreCore(int ore, int fuel, float[] crucibles)
+        {
+            Core.Restore(ore, fuel, crucibles);
+            _ingotsOut = 0;
+            var s = GameSession.Current;
+            bool built = s != null && s.Stats != null && s.Stats.GetInt(StatId.SmelterBuilt) >= 1;
+            if (built && !Built)
+            {
+                SetBuilt(true, false);
+                _summonPending = false;
+            }
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Active = null;
+        internal static void ResetStatics() => Active = null;
     }
 }

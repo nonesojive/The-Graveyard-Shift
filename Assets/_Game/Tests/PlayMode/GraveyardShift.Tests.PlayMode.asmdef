@@ -3,6 +3,7 @@
     "rootNamespace": "GraveyardShift.Tests",
     "references": [
         "GraveyardShift",
+        "Unity.InputSystem",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.RenderPipelines.Core.Runtime",
         "UnityEngine.TestRunner",

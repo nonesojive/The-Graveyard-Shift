@@ -434,6 +434,6 @@ namespace GraveyardShift.Gameplay.Minions
         void OnDisable() => ReleaseClaims();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => WentOffDuty = null;
+        internal static void ResetStatics() => WentOffDuty = null;
     }
 }

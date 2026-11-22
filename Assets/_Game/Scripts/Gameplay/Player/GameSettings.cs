@@ -1,19 +1,41 @@
 using System;
+using GraveyardShift.Core.Audio;
 using UnityEngine;
 
 namespace GraveyardShift.Gameplay.Player
 {
-    /// <summary>Comfort settings, persisted in PlayerPrefs. First-person jam games need these on day one.</summary>
+    /// <summary>
+    /// Player settings, persisted in PlayerPrefs (the three comfort keys keep their old names, the rest are
+    /// <c>gs.opt.*</c>). Plain statics read lazily; <see cref="Changed"/> fires after every write. The audio levels
+    /// live in <see cref="AudioBus"/>; <see cref="SettingsApplier"/> pushes everything to the engine.
+    /// </summary>
     public static class GameSettings
     {
         const string SensKey = "gs.sensitivity";
         const string InvertKey = "gs.invertY";
         const string FovKey = "gs.fov";
+        const string BrightnessKey = "gs.opt.brightness";
+        const string ShakeKey = "gs.opt.shake";
+        const string SwayKey = "gs.opt.sway";
+        const string VSyncKey = "gs.opt.vsync";
+        const string FrameCapKey = "gs.opt.framecap";
+        const string DisplayModeKey = "gs.opt.displaymode";
+        const string ResolutionKey = "gs.opt.resolution";
+        const string BindingsKey = "gs.opt.bindings";
+
+        public const float MinBrightness = -1f, MaxBrightness = 1f;
+        public const int MinFrameCap = 30, MaxFrameCap = 360;
 
         static bool s_loaded;
         static float s_sensitivity = 1f;
         static bool s_invertY;
         static float s_fov = 75f;
+        static float s_brightness;
+        static bool s_shake = true, s_sway = true, s_vsync = true;
+        static int s_frameCap;
+        static FullScreenMode s_displayMode = FullScreenMode.FullScreenWindow;
+        static int s_resolution = -1;
+        static string s_bindings = "";
 
         public static event Action Changed;
 
@@ -35,28 +57,156 @@ namespace GraveyardShift.Gameplay.Player
             set { Load(); s_fov = Mathf.Clamp(value, 60f, 110f); Save(); }
         }
 
+        /// <summary>Post-exposure added to the night grade, in EV (-1..+1, default 0 = the look as shipped).</summary>
+        public static float Brightness
+        {
+            get { Load(); return s_brightness; }
+            set { Load(); s_brightness = Mathf.Clamp(value, MinBrightness, MaxBrightness); Save(); }
+        }
+
+        /// <summary>Camera nod on a tool blow (comfort: off stops it).</summary>
+        public static bool CameraShake
+        {
+            get { Load(); return s_shake; }
+            set { Load(); s_shake = value; Save(); }
+        }
+
+        /// <summary>Walking bob and turn lag of the held props (comfort: off holds them still).</summary>
+        public static bool ViewSway
+        {
+            get { Load(); return s_sway; }
+            set { Load(); s_sway = value; Save(); }
+        }
+
+        public static bool VSync
+        {
+            get { Load(); return s_vsync; }
+            set { Load(); s_vsync = value; Save(); }
+        }
+
+        /// <summary>Frames per second cap, 0 = off (a value is clamped to 30..360). Ignored while <see cref="VSync"/> is on.</summary>
+        public static int FrameCap
+        {
+            get { Load(); return s_frameCap; }
+            set { Load(); s_frameCap = value <= 0 ? 0 : Mathf.Clamp(value, MinFrameCap, MaxFrameCap); Save(); }
+        }
+
+        /// <summary>The window mode. Only applied once the player has chosen one (<see cref="DisplayChosen"/>).</summary>
+        public static FullScreenMode DisplayMode
+        {
+            get { Load(); return s_displayMode; }
+            set { Load(); s_displayMode = value; PlayerPrefs.SetInt(DisplayChosenKey, 1); Save(); }
+        }
+
+        /// <summary>Index into <c>Screen.resolutions</c>, -1 = leave the current one. Applied only when chosen.</summary>
+        public static int ResolutionIndex
+        {
+            get { Load(); return s_resolution; }
+            set { Load(); s_resolution = Mathf.Max(-1, value); PlayerPrefs.SetInt(DisplayChosenKey, 1); Save(); }
+        }
+
+        const string DisplayChosenKey = "gs.opt.displaychosen";
+
+        /// <summary>True once the player picked a display mode or resolution; until then the build's own window settings stand.</summary>
+        public static bool DisplayChosen { get { Load(); return PlayerPrefs.GetInt(DisplayChosenKey, 0) == 1; } }
+
+        /// <summary>The Input System's binding overrides as JSON ("" = the defaults). <see cref="Rebinding"/> reads and writes it.</summary>
+        public static string BindingOverridesJson
+        {
+            get { Load(); return s_bindings; }
+            set { Load(); s_bindings = value ?? ""; Save(); }
+        }
+
+        /// <summary>Every setting back to its default, saved (the audio levels with them). Binding overrides are cleared
+        /// here too; call <see cref="Rebinding.ResetAll"/> to also drop them from a live asset.</summary>
+        public static void ResetToDefaults()
+        {
+            foreach (var k in new[] { SensKey, InvertKey, FovKey, BrightnessKey, ShakeKey, SwayKey, VSyncKey, FrameCapKey,
+                         DisplayModeKey, ResolutionKey, BindingsKey, DisplayChosenKey })
+                PlayerPrefs.DeleteKey(k);
+            s_loaded = true;
+            SetDefaults();
+            AudioBus.ResetToDefaults();
+            PlayerPrefs.Save();
+            Changed?.Invoke();
+        }
+
+        /// <summary>Forget the cached values and read them from PlayerPrefs again (what a restart does).</summary>
+        public static void ReloadFromPrefs() => s_loaded = false;
+
+        static void SetDefaults()
+        {
+            s_sensitivity = 1f; s_invertY = false; s_fov = 75f; s_brightness = 0f;
+            s_shake = true; s_sway = true; s_vsync = true; s_frameCap = 0;
+            s_displayMode = FullScreenMode.FullScreenWindow; s_resolution = -1; s_bindings = "";
+        }
+
         static void Load()
         {
             if (s_loaded) return;
             s_loaded = true;
-            s_sensitivity = PlayerPrefs.GetFloat(SensKey, 1f);
+            SetDefaults();
+            s_sensitivity = Mathf.Clamp(PlayerPrefs.GetFloat(SensKey, 1f), 0.1f, 5f);
             s_invertY = PlayerPrefs.GetInt(InvertKey, 0) == 1;
-            s_fov = PlayerPrefs.GetFloat(FovKey, 75f);
+            s_fov = Mathf.Clamp(PlayerPrefs.GetFloat(FovKey, 75f), 60f, 110f);
+            s_brightness = Mathf.Clamp(PlayerPrefs.GetFloat(BrightnessKey, 0f), MinBrightness, MaxBrightness);
+            s_shake = PlayerPrefs.GetInt(ShakeKey, 1) == 1;
+            s_sway = PlayerPrefs.GetInt(SwayKey, 1) == 1;
+            s_vsync = PlayerPrefs.GetInt(VSyncKey, 1) == 1;
+            int cap = PlayerPrefs.GetInt(FrameCapKey, 0);
+            s_frameCap = cap <= 0 ? 0 : Mathf.Clamp(cap, MinFrameCap, MaxFrameCap);
+            s_displayMode = (FullScreenMode)PlayerPrefs.GetInt(DisplayModeKey, (int)FullScreenMode.FullScreenWindow);
+            s_resolution = PlayerPrefs.GetInt(ResolutionKey, -1);
+            s_bindings = PlayerPrefs.GetString(BindingsKey, "");
+        }
+
+        /// <summary>
+        /// While true a setter applies its value (and fires <see cref="Changed"/>) but does not write PlayerPrefs; the
+        /// write waits for <see cref="FlushPending"/>. The Options sliders use it so a drag does not flush PlayerPrefs on
+        /// every tick (they flush on release, after a short idle, and on close). Set it only around a single setter call.
+        /// </summary>
+        public static bool DeferSave { get; set; }
+
+        static bool s_dirty;
+
+        /// <summary>Writes whatever a deferred setter left unsaved (a no-op when nothing is pending).</summary>
+        public static void FlushPending()
+        {
+            if (!s_dirty) return;
+            s_dirty = false;
+            Write();
         }
 
         static void Save()
         {
+            if (DeferSave) { s_dirty = true; Changed?.Invoke(); return; }
+            s_dirty = false;
+            Write();
+            Changed?.Invoke();
+        }
+
+        static void Write()
+        {
             PlayerPrefs.SetFloat(SensKey, s_sensitivity);
             PlayerPrefs.SetInt(InvertKey, s_invertY ? 1 : 0);
             PlayerPrefs.SetFloat(FovKey, s_fov);
+            PlayerPrefs.SetFloat(BrightnessKey, s_brightness);
+            PlayerPrefs.SetInt(ShakeKey, s_shake ? 1 : 0);
+            PlayerPrefs.SetInt(SwayKey, s_sway ? 1 : 0);
+            PlayerPrefs.SetInt(VSyncKey, s_vsync ? 1 : 0);
+            PlayerPrefs.SetInt(FrameCapKey, s_frameCap);
+            PlayerPrefs.SetInt(DisplayModeKey, (int)s_displayMode);
+            PlayerPrefs.SetInt(ResolutionKey, s_resolution);
+            PlayerPrefs.SetString(BindingsKey, s_bindings);
             PlayerPrefs.Save();
-            Changed?.Invoke();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
             s_loaded = false;
+            s_dirty = false;
+            DeferSave = false;
             Changed = null;
         }
     }

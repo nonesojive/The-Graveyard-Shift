@@ -102,6 +102,21 @@ namespace GraveyardShift.Gameplay
             Broke?.Invoke(this);
         }
 
+        /// <summary>
+        /// Continue: a yard tree the run already felled. It ends as a broken one does (colliders off, gone from the
+        /// yard), with no drops, no shrink and no <see cref="Broke"/> event.
+        /// </summary>
+        public void RestoreBroken()
+        {
+            Broken = true;
+            Progress = 1f;
+            ClaimedBy = null;
+            _breakT = -1f;
+            _wobble = 0f;
+            foreach (var c in GetComponentsInChildren<Collider>(true)) c.enabled = false;
+            gameObject.SetActive(false);
+        }
+
         void Update()
         {
             if (_breakT >= 0f)
@@ -123,6 +138,6 @@ namespace GraveyardShift.Gameplay
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Broke = null;
+        internal static void ResetStatics() => Broke = null;
     }
 }

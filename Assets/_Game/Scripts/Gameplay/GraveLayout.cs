@@ -317,6 +317,6 @@ namespace GraveyardShift.Gameplay
         public static void ClearCache() => s_shapes.Clear();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => s_shapes.Clear();
+        internal static void ResetStatics() => s_shapes.Clear();
     }
 }

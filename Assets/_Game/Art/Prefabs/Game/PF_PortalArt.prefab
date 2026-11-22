@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &1122402933908470473
+--- !u!1 &2472755122460032386
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,7 +8,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 4435193095898560565}
+  - component: {fileID: 4882558309893780809}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -16,13 +16,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &4435193095898560565
+--- !u!4 &4882558309893780809
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1122402933908470473}
+  m_GameObject: {fileID: 2472755122460032386}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 4.3, z: 1.9351069}
@@ -62,7 +62,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2612709701487131002}
-  - {fileID: 4435193095898560565}
+  - {fileID: 4882558309893780809}
   - {fileID: 6872798489823111732}
   - {fileID: 5640801541460821209}
   m_Father: {fileID: 0}
@@ -73,7 +73,7 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 4435193095898560565}
+    m_TransformParent: {fileID: 4882558309893780809}
     m_Modifications:
     - target: {fileID: 888724631662087379, guid: 656a0b17d1077694ca29edc3bf0d00d0, type: 3}
       propertyPath: m_Name

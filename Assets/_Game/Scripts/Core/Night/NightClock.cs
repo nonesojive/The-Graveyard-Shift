@@ -45,6 +45,13 @@ namespace GraveyardShift.Core.Night
         /// <summary>(from, to)</summary>
         public event Action<NightPhase, NightPhase> PhaseChanged;
 
+        /// <summary>Loads a saved run: <paramref name="completedNights"/> nights are done, so the next BeginNight runs night completed+1. Only while Idle.</summary>
+        public void RestoreNightIndex(int completedNights)
+        {
+            Require(NightPhase.Idle);
+            NightIndex = Math.Max(0, completedNights);
+        }
+
         public void EnterDay()
         {
             Require(NightPhase.Idle, NightPhase.Report);
