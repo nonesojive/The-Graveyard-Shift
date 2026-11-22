@@ -97,7 +97,7 @@ namespace GraveyardShift.Tests
         /// breakable's spot), where the kept loot comes back, and the loot each grave holds, dug in the generator's
         /// order (the loot stream is drawn grave by grave as each is first dug).
         /// </summary>
-        static IEnumerator Fingerprint(NightController night, List<string> into)
+        internal static IEnumerator Fingerprint(NightController night, List<string> into)
         {
             var s = GameSession.Current;
             var gen = Object.FindFirstObjectByType<GraveyardGenerator>();
@@ -203,6 +203,20 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(Edition.Current.ToString(), d.edition);
             Assert.AreEqual(GameSession.Current.Run.Seed, d.Seed);
             Assert.AreEqual(0, d.nodes.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator NewOnboarding_WritesASkipSaveAtOnce()
+        {
+            RunRequest.StartNew(onboard: true);
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            Assert.IsTrue(s.Onboarding);
+            Assert.IsFalse(s.TutorialDone);
+            var d = ReadSave();
+            Assert.IsTrue(d.tutorialDone, "quitting mid-Night 0 then Continue equals Skip");
+            Assert.AreEqual(1, d.nextNight);
+            Assert.AreEqual(GraveyardShift.Core.Onboarding.PlayerName.Default, d.playerName);
         }
 
         [UnityTest]

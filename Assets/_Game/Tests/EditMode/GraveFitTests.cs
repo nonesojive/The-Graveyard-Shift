@@ -96,6 +96,35 @@ namespace GraveyardShift.Tests
             }
         }
 
+        /// <summary>
+        /// Final review 5: Night 0's fixed grave (a bone and a coin in a shallow pit) lays the coin beside the bone, not
+        /// on it, so the first E ("Press E to pick up the bone") takes the bone. A normal grave still puts its flat good
+        /// on the body.
+        /// </summary>
+        [Test]
+        public void OnboardingGrave_LaysTheCoinBesideTheBone()
+        {
+            LootDef Load(string n) => AssetDatabase.LoadAssetAtPath<LootDef>($"Assets/_Game/Data/Loot/{n}.asset");
+            var bone = Load("Loot_Bones");
+            var coin = Load("Loot_Coin");
+            var shallow = AssetDatabase.LoadAssetAtPath<GraveTypeDef>("Assets/_Game/Data/Graves/Grave_Shallow.asset");
+            Assert.IsNotNull(bone); Assert.IsNotNull(coin); Assert.IsNotNull(shallow);
+            var grave = shallow.prefab.GetComponent<Grave>();
+            var shapes = new List<LootShape> { GraveLayout.Measure(bone), GraveLayout.Measure(coin) };
+            var placed = new List<LootPlacement>();
+
+            GraveLayout.Pack(grave.PitSize, grave.PitDepth, shapes, placed);
+            Assert.IsTrue(placed[1].OnTop, "a rolled grave lays its flat good on the remains (unchanged)");
+
+            Assert.IsTrue(GraveLayout.Pack(grave.PitSize, grave.PitDepth, shapes, placed, out _, besideBody: true), "bone + coin fit side by side");
+            Assert.IsFalse(placed[1].OnTop, "the coin lies on the pit floor, not on the bone");
+            AssertInside(grave.PitSize, grave.PitDepth, shapes, placed, "onboarding bone + coin");
+            var b = Footprint(shapes[0], placed[0]);
+            var c = Footprint(shapes[1], placed[1]);
+            Assert.IsFalse(b.Overlaps(c), "the coin is beside the bone");
+            Assert.Greater(Vector2.Distance(b.center, c.center), 0.15f, "far enough apart for the crosshair to tell them apart");
+        }
+
         [Test]
         public void EveryGraveType_FitsEverythingItCanRoll()
         {

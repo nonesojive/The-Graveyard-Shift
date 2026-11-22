@@ -1,0 +1,7 @@
+id = "city-pavement"
+name = "SM_City_Pavement"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.48

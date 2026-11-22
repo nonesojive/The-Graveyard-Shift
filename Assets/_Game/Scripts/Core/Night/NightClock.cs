@@ -58,14 +58,33 @@ namespace GraveyardShift.Core.Night
             Set(NightPhase.Day);
         }
 
-        public void BeginNight(float duration)
+        /// <summary>
+        /// While true, <see cref="Tick"/> in Running does not reduce <see cref="Remaining"/> (Night 0, the untimed tutorial night).
+        /// <see cref="StartCountdown"/> clears it.
+        /// </summary>
+        public bool TimerHeld { get; set; }
+
+        /// <summary>
+        /// <paramref name="counts"/> false runs an uncounted night (Night 0): <see cref="NightIndex"/> stays where it is.
+        /// </summary>
+        public void BeginNight(float duration, bool counts = true)
         {
             Require(NightPhase.Day);
-            NightIndex++;
+            if (counts) NightIndex++;
             Duration = Math.Max(1f, duration);
             Remaining = Duration;
             OvertimeElapsed = 0f;
+            TimerHeld = false;
             Set(NightPhase.Generate);
+        }
+
+        /// <summary>Running only: sets the timer to <paramref name="seconds"/> (at least 1) and releases the hold.</summary>
+        public void StartCountdown(float seconds)
+        {
+            Require(NightPhase.Running);
+            Duration = Math.Max(1f, seconds);
+            Remaining = Duration;
+            TimerHeld = false;
         }
 
         public void StartRunning()
@@ -79,6 +98,7 @@ namespace GraveyardShift.Core.Night
             if (deltaTime <= 0f) return;
             if (Phase == NightPhase.Overtime) { OvertimeElapsed += deltaTime; return; }
             if (Phase != NightPhase.Running) return;
+            if (TimerHeld) return;
             Remaining -= deltaTime;
             if (Remaining <= 0f)
             {

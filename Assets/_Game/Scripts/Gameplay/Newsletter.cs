@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using GraveyardShift.Core.Economy;
+using GraveyardShift.Core.Onboarding;
 using GraveyardShift.Core.Rng;
 
 namespace GraveyardShift.Gameplay
@@ -16,6 +17,9 @@ namespace GraveyardShift.Gameplay
         public ulong TipSeed;
         /// <summary>Edition, what is reachable but unused, and last night's tip (post-playtest pass, 2026-11-21).</summary>
         public TipState Tips;
+        /// <summary>The player's name for the {name} lines (null or blank reads as <see cref="Core.Onboarding.PlayerName.Default"/>). It is
+        /// substituted into the finished strings only; it never changes which pool entry a seed picks.</summary>
+        public string PlayerName;
     }
 
     public struct NewsletterSection
@@ -35,7 +39,7 @@ namespace GraveyardShift.Gameplay
     }
 
     /// <summary>
-    /// "The Daily Grind", Necromancer Industries' internal newsletter, handed to you by the mailman at the
+    /// "The Daily Grind", Afterlife Necromancer Industries' internal newsletter, handed to you by the mailman at the
     /// bottom of the crypt stairs after every shift. The shift report plus tongue-in-cheek messages from the
     /// Necromancer and HR about the free trial you signed up for at some point. Things that happened tonight
     /// (3+ items the player carried down the stairs, a new skeleton hire, felled trees, an empty night) get their own
@@ -50,7 +54,7 @@ namespace GraveyardShift.Gameplay
             var issue = new NewsletterIssue
             {
                 Masthead = "THE DAILY GRIND",
-                Edition = $"Necromancer Industries · Internal Newsletter · Shift #{r.Night}",
+                Edition = $"Afterlife Necromancer Industries · Internal Newsletter · Shift #{r.Night}",
             };
 
             issue.Sections.Add(new NewsletterSection("Shift Summary",
@@ -73,6 +77,13 @@ namespace GraveyardShift.Gameplay
             issue.TipIndex = NewsletterTips.Pick(r.Night, c.TipSeed, c.Tips);
             issue.Sections.Add(new NewsletterSection("Tip Of The Night", NewsletterTips.All[issue.TipIndex].Text));
             issue.Sections.Add(new NewsletterSection("The Small Print", Pick(SmallPrint, rng)));
+            // After every pick: the name goes into the strings, never into the choosing.
+            string name = PlayerName.Sanitize(c.PlayerName);
+            for (int i = 0; i < issue.Sections.Count; i++)
+            {
+                var sec = issue.Sections[i];
+                if (sec.Body.Contains("{name}")) { sec.Body = sec.Body.Replace("{name}", name); issue.Sections[i] = sec; }
+            }
             return issue;
         }
 
@@ -127,7 +138,7 @@ namespace GraveyardShift.Gameplay
         {
             "Your complimentary trial of Eternal Employment™ continues! Days remaining: [REDACTED].",
             "Good news: your free trial has been automatically renewed. Bad news: see 'Good news'.",
-            "Thank you for choosing Necromancer Industries! To cancel your free trial, please visit us in person, during the day, alive.",
+            "Thank you for choosing Afterlife Necromancer Industries! To cancel your free trial, please visit us in person, during the day, alive.",
             "Your trial includes unlimited graves, a lantern, and one (1) soul, already collected.",
             "Reminder: there is no premium tier. You are the premium tier. Congratulations.",
         };
@@ -152,6 +163,9 @@ namespace GraveyardShift.Gameplay
             "The suggestion box has been moved to the bottom of an open grave, where we can give it our full attention.",
             "Reminder: hard hats are not provided. Hard skulls are encouraged.",
             "Exit interviews are available on request. There is no exit. The interview is very short.",
+            "RE: {name}\nYour Form 27-B (Request for Time Off) has been received. It has been filed under 'Cute'.",
+            "RE: {name}\nYour performance review is ready. It is one line long and the line is 'Still here.' Congratulations.",
+            "RE: {name}\nYou have been selected for a random wellness check. The wellness is random. The check is not.",
         };
 
         static readonly string[] EmployeeYou =
@@ -159,6 +173,8 @@ namespace GraveyardShift.Gameplay
             "You! (You are the only employee.)",
             "You, again. The committee (the Necromancer) is very impressed with your attendance (mandatory).",
             "You! Your prize is another shift. Please collect it at the top of the stairs.",
+            "This week's Employee of the Night: {name}! There were no other nominees.",
+            "Employee of the Night: {name}. The vote was unanimous. The vote was also one.",
         };
 
         static readonly string[] SmallPrint =

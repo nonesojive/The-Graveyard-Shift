@@ -181,6 +181,23 @@ namespace GraveyardShift.Tests
             }
         }
 
+        /// <summary>Intro Task 11: the longest name (16 W) on the longest paper still fits every screen size.</summary>
+        [UnityTest]
+        public IEnumerator LongestName_FitsTheReport()
+        {
+            yield return LoadScene();
+            var paper = Object.FindFirstObjectByType<ReportPaper>();
+            string name = new string('W', 16);
+            foreach (var size in Sizes)
+            {
+                using var shot = new PaperShot(paper, size.x, size.y);
+                var issue = LongIssue(out var extras, name);
+                Assert.IsTrue(issue.Sections.Exists(x => x.Body.Contains(name)), "the long paper carries the name");
+                yield return shot.Show(issue, extras);
+                CheckFits(paper, size);
+            }
+        }
+
         /// <summary>
         /// Overtime tells you what is left to haul (final fix wave, 2026-11-20: the sim's player clocks off when the last
         /// hauls trickle in; a real player had nothing to go on): loot lying about and loot on the way (carried), then
@@ -375,19 +392,23 @@ namespace GraveyardShift.Tests
         }
 
         /// <summary>The longest paper the game prints: a night with HR Corner, plus the end-of-demo and win notices.</summary>
-        internal static NewsletterIssue LongIssue(out List<NewsletterSection> extras)
+        internal static NewsletterIssue LongIssue(out List<NewsletterSection> extras, string playerName = null)
         {
             var ctx = new NewsletterContext
             {
                 // Both loss lines in the ledger, the value with all three resources (post-playtest fix, 2026-11-21).
                 Report = new NightReport(3, new ResourceSet(42, 3, 2), 6, 9, 4, 12, new ResourceSet(1250, 35, 18)),
                 Minions = 1, MinionsLastNight = 1, Holding = new ResourceSet(57, 4, 6),
+                PlayerName = playerName,
             };
             NewsletterIssue issue = null;
             for (ulong seed = 1; seed < 200; seed++)
             {
                 issue = NewsletterWriter.Write(ctx, new RunRng(seed).ForNight(3).Events);
-                if (issue.Sections.Exists(x => x.Heading == "HR Corner")) break;
+                // With a name given, the paper that prints both name lines (HR form and Employee of the Night).
+                bool hr = issue.Sections.Exists(x => x.Heading == "HR Corner" && (playerName == null || x.Body.StartsWith("RE: ")));
+                bool emp = playerName == null || issue.Sections.Exists(x => x.Heading == "Employee Of The Night" && x.Body.Contains(playerName));
+                if (hr && emp) break;
             }
             // The longest tip too (post-playtest pass, 2026-11-21): the fit test covers it at every size.
             int tip = issue.Sections.FindIndex(x => x.Heading == "Tip Of The Night");
@@ -398,7 +419,7 @@ namespace GraveyardShift.Tests
                 new("End Of The Demo", "You've bought everything the Necromancer sells in the browser. The full graveyard (all thirteen " +
                     "districts, the deeper tools and the rest of the staff) is in the full game for Windows. " +
                     "You can keep digging here as long as you like."),
-                new("Special Announcement", "The Necromancer's army rises. Congratulations on your promotion. You are now also dead."),
+                new("Special Announcement", GreyboxHud.WinLine(playerName)),
             };
             return issue;
         }

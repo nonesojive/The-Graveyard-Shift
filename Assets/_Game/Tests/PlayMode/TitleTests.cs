@@ -97,6 +97,14 @@ namespace GraveyardShift.Tests
             button.SendEvent(e);
         }
 
+        /// <summary>Answers the onboarding question the title asks after New Shift: yes (intro) or the "no" button (skip).</summary>
+        static void AnswerOnboard(TitleScreen t, bool yes)
+        {
+            Assert.IsTrue(ConfirmDialog.IsShowing(t.Root), "the onboarding question is up");
+            Assert.AreEqual(TitleScreen.OnboardQuestion, ConfirmDialog.Text(t.Root));
+            Press(t.Root.Q<Button>(yes ? ConfirmDialog.YesName : ConfirmDialog.NoName));
+        }
+
         static Focusable Focused(TitleScreen t) => t.Root?.panel?.focusController?.focusedElement;
 
         static IEnumerator WaitRealtime(float seconds, System.Func<bool> until)
@@ -122,9 +130,11 @@ namespace GraveyardShift.Tests
             Assert.IsTrue(Shown(t.QuitButton), "Quit shows outside the browser");
             Assert.AreSame(t.NewShiftButton, Focused(t), "the first item, New Shift, has the focus");
 
-            // No run to lose: New Shift goes straight in.
+            // No run to lose: New Shift goes straight to the onboarding question.
             Press(t.NewShiftButton);
-            Assert.IsFalse(ConfirmDialog.IsShowing(t.Root), "nothing to lose, nothing to ask");
+            Assert.AreEqual(TitleScreen.OnboardQuestion, ConfirmDialog.Text(t.Root), "nothing to lose, so the first question is the onboarding one");
+            Assert.AreEqual(RunRequest.Kind.None, RunRequest.Pending);
+            AnswerOnboard(t, false);
             Assert.AreEqual(RunRequest.Kind.New, RunRequest.Pending);
             Assert.IsTrue(t.IsLeaving);
             yield return WaitRealtime(3f, () => _loaded != null);
@@ -161,7 +171,8 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(1, Directory.GetFiles(_folder, "save.bad-*.json").Length, "the bad save is kept aside, not deleted");
 
             Press(t.NewShiftButton);
-            Assert.IsFalse(ConfirmDialog.IsShowing(t.Root), "no run to lose");
+            Assert.AreNotEqual(TitleScreen.NewShiftQuestion, ConfirmDialog.Text(t.Root), "no run to lose");
+            AnswerOnboard(t, false);
             Assert.AreEqual(RunRequest.Kind.New, RunRequest.Pending);
             yield return WaitRealtime(3f, () => _loaded != null);
             Assert.AreEqual("Graveyard", _loaded);
@@ -177,7 +188,8 @@ namespace GraveyardShift.Tests
             Assert.IsFalse(t.HasSave);
             Assert.IsFalse(Shown(t.ContinueButton));
             Press(t.NewShiftButton);
-            Assert.IsFalse(ConfirmDialog.IsShowing(t.Root), "the other edition's save is overwritten without asking");
+            Assert.AreNotEqual(TitleScreen.NewShiftQuestion, ConfirmDialog.Text(t.Root), "the other edition's save is overwritten without asking");
+            AnswerOnboard(t, false);
             Assert.AreEqual(RunRequest.Kind.New, RunRequest.Pending);
         }
 
@@ -200,13 +212,135 @@ namespace GraveyardShift.Tests
             Assert.IsFalse(t.IsLeaving);
             yield return null;
 
-            // Yes: a new shift.
+            // Yes: then the onboarding question, then a new shift.
             Press(t.NewShiftButton);
             Press(t.Root.Q<Button>(ConfirmDialog.YesName));
+            Assert.AreEqual(RunRequest.Kind.None, RunRequest.Pending, "the overwrite answer alone starts nothing");
+            AnswerOnboard(t, false);
             Assert.AreEqual(RunRequest.Kind.New, RunRequest.Pending);
             Assert.IsTrue(t.IsLeaving);
             yield return WaitRealtime(3f, () => _loaded != null);
             Assert.AreEqual("Graveyard", _loaded);
+        }
+
+        [UnityTest]
+        public IEnumerator NewShift_AsksToOnboard_AfterTheOverwriteConfirm()
+        {
+            WriteSave(4, 600);
+            yield return LoadTitle();
+            var t = TitleScreen.Active;
+            Press(t.NewShiftButton);
+            Assert.AreEqual(TitleScreen.NewShiftQuestion, ConfirmDialog.Text(t.Root), "the overwrite confirm comes first");
+            Press(t.Root.Q<Button>(ConfirmDialog.YesName));
+            Assert.AreEqual("Start with the intro and onboarding?", ConfirmDialog.Text(t.Root));
+            Assert.AreEqual("Yes, onboard me", t.Root.Q<Button>(ConfirmDialog.YesName).text);
+            Assert.AreEqual("Skip it", t.Root.Q<Button>(ConfirmDialog.NoName).text);
+            Assert.AreEqual(RunRequest.Kind.None, RunRequest.Pending, "nothing started yet");
+        }
+
+        [UnityTest]
+        public IEnumerator Skip_RequestsANewRunWithoutOnboarding_LoadsGraveyard()
+        {
+            yield return LoadTitle();
+            var t = TitleScreen.Active;
+            Press(t.NewShiftButton);
+            AnswerOnboard(t, false);
+            Assert.AreEqual(RunRequest.Kind.New, RunRequest.Pending);
+            Assert.IsFalse(RunRequest.Onboard);
+            yield return WaitRealtime(3f, () => _loaded != null);
+            Assert.AreEqual("Graveyard", _loaded);
+        }
+
+        [UnityTest]
+        public IEnumerator Yes_RequestsOnboarding_LoadsIntro()
+        {
+            yield return LoadTitle();
+            var t = TitleScreen.Active;
+            Press(t.NewShiftButton);
+            AnswerOnboard(t, true);
+            Assert.AreEqual(RunRequest.Kind.New, RunRequest.Pending);
+            Assert.IsTrue(RunRequest.Onboard);
+            yield return WaitRealtime(3f, () => _loaded != null);
+            Assert.AreEqual("Intro", _loaded);
+        }
+
+        [UnityTest]
+        public IEnumerator Dismiss_StartsNothing()
+        {
+            yield return LoadTitle();
+            var t = TitleScreen.Active;
+            Press(t.NewShiftButton);
+            Assert.IsTrue(ConfirmDialog.IsShowing(t.Root));
+            yield return null;
+            PressEsc(Focused(t) as VisualElement); // the real cancel event
+            Assert.IsFalse(ConfirmDialog.IsShowing(t.Root));
+            Assert.AreEqual(RunRequest.Kind.None, RunRequest.Pending);
+            Assert.IsFalse(t.IsLeaving);
+            yield return WaitRealtime(1f, () => _loaded != null);
+            Assert.IsNull(_loaded, "no scene was loaded");
+        }
+
+        static void PressEsc(VisualElement target)
+        {
+            using var e = NavigationCancelEvent.GetPooled();
+            e.target = target;
+            target.SendEvent(e); // what Esc / gamepad B send to the focused element
+        }
+
+        [UnityTest]
+        public IEnumerator Esc_OnTheOnboardingQuestion_StartsNothing_MenuStaysUsable()
+        {
+            yield return LoadTitle();
+            var t = TitleScreen.Active;
+            Press(t.NewShiftButton);
+            yield return null;
+            PressEsc(Focused(t) as VisualElement);
+            Assert.IsFalse(ConfirmDialog.IsShowing(t.Root), "Esc closes the question");
+            Assert.AreEqual(RunRequest.Kind.None, RunRequest.Pending);
+            Assert.IsFalse(t.IsLeaving);
+            Assert.IsTrue(t.NewShiftButton.enabledInHierarchy, "the menu is enabled again");
+            Press(t.NewShiftButton); // and it still works
+            Assert.AreEqual(TitleScreen.OnboardQuestion, ConfirmDialog.Text(t.Root));
+            yield return WaitRealtime(1f, () => _loaded != null);
+            Assert.IsNull(_loaded);
+        }
+
+        [UnityTest]
+        public IEnumerator Esc_OnTheOnboardingQuestion_AfterTheOverwriteConfirm_StartsNothing()
+        {
+            WriteSave(4, 600);
+            yield return LoadTitle();
+            var t = TitleScreen.Active;
+            Press(t.NewShiftButton);
+            Press(t.Root.Q<Button>(ConfirmDialog.YesName));
+            Assert.AreEqual(TitleScreen.OnboardQuestion, ConfirmDialog.Text(t.Root));
+            yield return null;
+            PressEsc(Focused(t) as VisualElement);
+            Assert.IsFalse(ConfirmDialog.IsShowing(t.Root));
+            Assert.AreEqual(RunRequest.Kind.None, RunRequest.Pending, "the overwrite answer was not enough to start");
+            Assert.IsFalse(t.IsLeaving);
+            Assert.IsTrue(t.NewShiftButton.enabledInHierarchy);
+            Assert.IsTrue(SaveStore.Exists, "the save is untouched");
+            yield return WaitRealtime(1f, () => _loaded != null);
+            Assert.IsNull(_loaded);
+        }
+
+        [UnityTest]
+        public IEnumerator OnboardingQuestion_FocusesYes_NotDanger_OverwriteStillFocusesKeepIt()
+        {
+            WriteSave(4, 600);
+            yield return LoadTitle();
+            var t = TitleScreen.Active;
+            Press(t.NewShiftButton);
+            yield return null;
+            Assert.AreSame(t.Root.Q<Button>(ConfirmDialog.NoName), Focused(t), "the overwrite confirm still focuses Keep It");
+            Assert.IsTrue(t.Root.Q<Button>(ConfirmDialog.YesName).ClassListContains("gs-btn-danger"), "and its yes is still danger");
+            Press(t.Root.Q<Button>(ConfirmDialog.YesName));
+            yield return null;
+            var yes = t.Root.Q<Button>(ConfirmDialog.YesName);
+            Assert.AreEqual(TitleScreen.OnboardQuestion, ConfirmDialog.Text(t.Root));
+            Assert.AreSame(yes, Focused(t), "the onboarding question focuses Yes, onboard me");
+            Assert.IsFalse(yes.ClassListContains("gs-btn-danger"), "yes is a normal button here");
         }
 
         [UnityTest]

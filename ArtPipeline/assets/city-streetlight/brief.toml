@@ -1,0 +1,7 @@
+id = "city-streetlight"
+name = "SM_City_Streetlight"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 4.608

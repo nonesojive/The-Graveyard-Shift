@@ -31,6 +31,18 @@ namespace GraveyardShift.UI
         [Tooltip("The Esc menu (UI Toolkit, pauses the game). Esc does nothing at the top level without one.")]
         [SerializeField] PauseMenu menu;
 
+        [Tooltip("Night 0's director (intro/onboarding): its objective wins the top prompt while it runs; E advances Linda's lines.")]
+        [SerializeField] OnboardingDirector onboarding;
+        [Tooltip("Night 0's name sticker: the player is held and the cursor free while it is up.")]
+        [SerializeField] NameSticker nameSticker;
+
+        /// <summary>
+        /// The night's title and timer line ("Night N  0:46") is drawn. Not during Night 0 while its timer is held (the
+        /// spec: no timer on screen until Dawn's countdown starts; controller ruling, Task 6).
+        /// </summary>
+        public bool ShowsNightTitle(GameSession s) =>
+            s == null || s.Clock == null || night == null || !night.IsOnboardingNight || !s.Clock.TimerHeld;
+
         /// <summary>The Esc menu is up (it pauses the game and frees the cursor).</summary>
         bool Paused => menu != null && menu.IsOpen;
         /// <summary>The upgrade tree is wanted open (E at the counter).</summary>
@@ -256,6 +268,9 @@ namespace GraveyardShift.UI
                 if (reading) night.CloseReport();
                 else if (night != null && night.CanTakeReport) { night.TakeReport(); _paperScroll = Vector2.zero; }
                 else if (_shopOpen) _shopOpen = false;
+                // Night 0: E on Linda's lines is hers (the player's input adapter advances them, Task 7): the HUD does
+                // nothing with it, whichever of the two runs first this frame.
+                else if (onboarding != null && (onboarding.WaitingForE || onboarding.ConsumedEThisFrame)) { }
                 else if (night != null && night.CanShop) _shopOpen = true;
             }
             _toastTimer -= Time.deltaTime;
@@ -297,7 +312,7 @@ namespace GraveyardShift.UI
             // it on, the HUD made ~3 KB of garbage a frame in the Windows bench (Task 4, the 60 fps floor), ~1.9 KB with it
             // off; the rest is IMGUI's own (the bench's HUD-off window allocates nothing).
             useGUILayout = phase != NightPhase.Running && phase != NightPhase.Overtime && phase != NightPhase.Generate;
-            InputGate.Blocked = Paused || _shopOpen || (night != null && night.ReportOpen);
+            InputGate.Blocked = Paused || _shopOpen || (night != null && night.ReportOpen) || (nameSticker != null && nameSticker.IsOpen);
             // Browsers (and the editor's Game view after losing focus) only grant pointer lock on a click,
             // so re-request it on any mouse button.
             var mouse = Mouse.current;
@@ -332,6 +347,15 @@ namespace GraveyardShift.UI
         public string PromptLine(GameSession s, NightPhase phase)
         {
             if (Paused || _shopOpen || (night != null && night.ReportOpen)) return null;
+            // Night 0: the step's objective wins while the director runs (cached there; null = the usual line).
+            if (onboarding != null && onboarding.Active)
+            {
+                var objective = onboarding.Objective;
+                if (objective != null) return objective;
+                // Between objectives she is talking (her E-lines, Meet Gary's included): no stairs line in the Day
+                // until she has vanished (following it would end the onboarding before her last line).
+                if (phase != NightPhase.Overtime) return null;
+            }
             if (phase == NightPhase.Overtime) return OvertimePrompt.Text;
             if (phase != NightPhase.Day || s == null || s.Clock == null || (night != null && night.CanShop)) return null;
             return DayPromptLine(s.Clock.NightIndex + 1);
@@ -433,7 +457,7 @@ namespace GraveyardShift.UI
             if (Paused) return;
             // At the counter the small centre hint offers the trade; elsewhere the stairs line is the top-centre prompt
             // (OvertimePrompt, playtest 4), drawn here only as the fallback for a scene without one.
-            string hint = night != null && night.CanShop ? "E — trade with the Necromancer"
+            string hint = night != null && night.CanShop ? "E — talk to Gary"
                 : prompt == null ? DayPromptLine(s.Clock.NightIndex + 1) : null;
             if (hint != null) GUI.Label(new Rect(w * 0.5f - 220, h * 0.5f + 30, 440, 30), hint, _label);
             DrawToast(w, h);
@@ -555,7 +579,7 @@ namespace GraveyardShift.UI
         void DrawRunning(GameSession s, float w, float h)
         {
             bool overtime = s.Clock.Phase == NightPhase.Overtime;
-            GUI.Label(new Rect(16, 12, 500, 40), TitleLine(s, overtime), _big);
+            if (ShowsNightTitle(s)) GUI.Label(new Rect(16, 12, 500, 40), TitleLine(s, overtime), _big);
             DrawWallet(s, 50);
             if (playerCarry != null)
                 GUI.Label(new Rect(16, 76, 500, 30), CarryLine(), _label);
@@ -701,9 +725,14 @@ namespace GraveyardShift.UI
                     "You can keep digging here as long as you like."));
             if (s.HasWon)
                 list.Add(new NewsletterSection("Special Announcement",
-                    "The Necromancer's army rises. Congratulations on your promotion. You are now also dead."));
+                    WinLine(s.PlayerName)));
             return list;
         }
+
+        /// <summary>The win notice, naming the player (a blank name reads as the default).</summary>
+        public static string WinLine(string playerName) =>
+            "The Necromancer's army rises. Congratulations on your promotion, " + Core.Onboarding.PlayerName.Sanitize(playerName) +
+            ". You are now also dead.";
 
         void DrawShop(GameSession s, float w, float h)
         {

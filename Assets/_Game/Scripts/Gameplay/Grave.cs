@@ -72,6 +72,7 @@ namespace GraveyardShift.Gameplay
         public bool ApplyWork(float seconds, float speed) => ApplyDig(seconds, speed);
 
         RngStream _lootRng;
+        IReadOnlyList<LootDef> _fixedLoot; // Night 0's grave: laid as is, nothing rolled
         Vector3 _moundBaseScale = Vector3.one, _moundBasePos;
         bool _restCaptured; // the mound's and the fill's undug pose, read once
         Renderer[] _moundRenderers; // switched off once the mound is flat (never drawn at zero height)
@@ -83,6 +84,7 @@ namespace GraveyardShift.Gameplay
         {
             Type = type;
             _lootRng = lootRng;
+            _fixedLoot = null;
             if (moundTransform != null) mound = moundTransform;
             if (moundTransform != null || !_restCaptured)
             {
@@ -105,6 +107,12 @@ namespace GraveyardShift.Gameplay
             if (marker != null && type.markerLoot != null && type.markerWork > 0f)
                 marker.Configure("Wooden Cross", WorkKind.Wood, type.markerWork, type.markerLoot);
         }
+
+        /// <summary>
+        /// Night 0's grave (intro/onboarding): the first dig lays exactly <paramref name="loot"/> instead of rolling, so
+        /// no <see cref="GraveLootRoller"/> runs and no pity moves. Call after <see cref="Init"/> (which clears it).
+        /// </summary>
+        public void SetFixedLoot(IReadOnlyList<LootDef> loot) => _fixedLoot = loot;
 
         void SetDugLook(bool dug)
         {
@@ -174,14 +182,22 @@ namespace GraveyardShift.Gameplay
             // One set of remains, maybe some grave goods. The session's roller keeps the goods pity per grave
             // type; outside Play mode (review captures) a throwaway roller is used.
             s_rolled.Clear();
-            var roller = GameSession.Current != null && GameSession.Current.LootRoller != null
-                ? GameSession.Current.LootRoller : new GraveLootRoller();
-            roller.Roll(Type, _lootRng, s_rolled);
+            if (_fixedLoot != null)
+            {
+                foreach (var def in _fixedLoot) if (def != null) s_rolled.Add(def);
+            }
+            else
+            {
+                var roller = GameSession.Current != null && GameSession.Current.LootRoller != null
+                    ? GameSession.Current.LootRoller : new GraveLootRoller();
+                roller.Roll(Type, _lootRng, s_rolled);
+            }
             // Remains lengthwise, goods on the floor around them, one on top if the floor is full (GraveLayout).
             var anchor = lootAnchor != null ? lootAnchor : transform;
             s_shapes.Clear();
             foreach (var def in s_rolled) s_shapes.Add(GraveLayout.Measure(def));
-            GraveLayout.Pack(pitSize, pitDepth, s_shapes, s_placed);
+            // Night 0's fixed grave keeps its coin off the bone (the first E is "pick up the bone"); rolled graves unchanged.
+            GraveLayout.Pack(pitSize, pitDepth, s_shapes, s_placed, out _, besideBody: _fixedLoot != null);
             for (int i = 0; i < s_rolled.Count; i++)
             {
                 var p = s_placed[i];

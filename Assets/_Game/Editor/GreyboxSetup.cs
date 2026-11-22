@@ -865,6 +865,7 @@ namespace GraveyardShift.EditorTools
             YardDressing.BuildGamePrefabs();
             MinionSetup.Build();
             MailmanSetup.Build();
+            LindaSetup.Build(); // intro/onboarding Task 8: PF_Linda on the mailman's body
             PortalSetup.Build();
             // The HUD's and the tree's resource icons from the forge models (owner's night-6 playtest, 2026-11-21).
             ResourceIcons.Render();
@@ -1032,10 +1033,12 @@ namespace GraveyardShift.EditorTools
             sl.arraySize = 1;
             sl.GetArrayElementAtIndex(0).objectReferenceValue = portalLight;
             lightsSo.ApplyModifiedPropertiesWithoutUndo();
+            var onboardingDirector = BuildOnboarding(systems.transform, yard.transform, nightCtl, crypt, l * 0.5f, generator, motor, carry, portalGo.transform);
             var hud = systems.AddComponent<GreyboxHud>();
             SetRef(hud, "night", nightCtl);
             SetRef(hud, "verbs", verbs);
             SetRef(hud, "playerCarry", carry);
+            SetRef(hud, "onboarding", onboardingDirector);
             // The same action asset as the player's adapter, so a rebind reaches the HUD's Esc and E too.
             SetRef(hud, "actions", AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath));
             var treeGo = new GameObject("UpgradeTree");
@@ -1070,6 +1073,30 @@ namespace GraveyardShift.EditorTools
             var pauseMenu = pauseGo.AddComponent<GraveyardShift.UI.PauseMenu>();
             SetRef(pauseMenu, "actions", AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath));
             SetRef(hud, "menu", pauseMenu);
+            // Linda's dialogue (intro/onboarding Task 7): the bubble over her head and the bottom box, its own document on
+            // the tree's panel between the top prompt and the tree; the "HELLO my name is" sticker on its own document
+            // (`Systems/NameSticker`, a sibling: a UIDocument under another's GameObject becomes a child document inside
+            // that one's root) above the paper, under the Esc menu. The director speaks through it from its first line;
+            // E reaches her lines through the player's input adapter.
+            var dialogueGo = new GameObject("LindaDialogue");
+            dialogueGo.transform.SetParent(systems.transform, false);
+            var dialogueDoc = dialogueGo.AddComponent<UnityEngine.UIElements.UIDocument>();
+            dialogueDoc.panelSettings = treeDoc.panelSettings;
+            dialogueDoc.sortingOrder = -0.5f;
+            var dialogue = dialogueGo.AddComponent<GraveyardShift.UI.LindaDialogue>();
+            var stickerGo = new GameObject("NameSticker");
+            stickerGo.transform.SetParent(systems.transform, false);
+            var stickerDoc = stickerGo.AddComponent<UnityEngine.UIElements.UIDocument>();
+            stickerDoc.panelSettings = treeDoc.panelSettings;
+            stickerDoc.sortingOrder = 2;
+            var sticker = stickerGo.AddComponent<GraveyardShift.UI.NameSticker>();
+            SetRef(dialogue, "director", onboardingDirector);
+            SetRef(dialogue, "viewCamera", player.GetComponentInChildren<Camera>());
+            SetRef(dialogue, "nameFont", AssetDatabase.LoadAssetAtPath<UnityEngine.TextCore.Text.FontAsset>(TitleSetup.CreepsterAsset));
+            SetRef(dialogue, "sticker", sticker);
+            SetRef(onboardingDirector, "speakerSource", dialogue);
+            SetRef(hud, "nameSticker", sticker);
+            SetRef(player.GetComponent<PlayerInputAdapter>(), "onboarding", onboardingDirector);
             // The loot cue's shared glints (playtest, 2026-11-20): one particle system for every loose item.
             NecroVfx.LootGlints(systems.transform);
 
@@ -1084,6 +1111,187 @@ namespace GraveyardShift.EditorTools
             // The title scene (title/save/options Task 6) and the build list (Title first, then Graveyard); the Graveyard
             // scene is opened again afterwards.
             TitleSetup.Build(true);
+        }
+
+        /// <summary>
+        /// Night 0's scene pieces (intro/onboarding Task 5): `Systems/Onboarding` (the director's home, Task 6), the
+        /// invisible `OnboardingStairWall` over the stairwell's open mouth (a lid from the lawn up 3 m, parapets
+        /// included, so nobody can hop in beside it; a scene-root object, so neither the yard's NavMesh bake nor the
+        /// generator's Decor check sees it; its collider is off until the director locks the stairs), and the night's
+        /// fixed grave type and loot on the NightController.
+        /// </summary>
+        static OnboardingDirector BuildOnboarding(Transform systems, Transform yard, NightController nightCtl, CryptWorkshop.Result crypt, float hl,
+            GraveyardGenerator generator, FirstPersonMotor motor, CarryStack carry, Transform portal)
+        {
+            var onboarding = new GameObject("Onboarding");
+            onboarding.transform.SetParent(systems, false);
+
+            float top = CryptWorkshop.StairTopZ(hl), front = CryptWorkshop.CryptFrontZ(hl);
+            var wall = new GameObject("OnboardingStairWall");
+            wall.transform.SetPositionAndRotation(yard.TransformPoint(new Vector3(0f, 1.5f, (top + front) * 0.5f)), yard.rotation);
+            var box = wall.AddComponent<BoxCollider>();
+            // The parapets sit at x = ±(PitHalfWidth + 0.25), 0.6 m wide: the lid covers them to their outer edge.
+            box.size = new Vector3((CryptWorkshop.PitHalfWidth + 0.25f + 0.3f) * 2f, 3f, top - front + 0.1f);
+            box.enabled = false;
+
+            SetRef(nightCtl, "stairTop", crypt.StairTop);
+            SetRef(nightCtl, "stairWall", box);
+            SetRef(nightCtl, "onboardingGraveType", AssetDatabase.LoadAssetAtPath<GraveTypeDef>($"{DataRoot}/Graves/Grave_Shallow.asset"));
+            var so = new SerializedObject(nightCtl);
+            var loot = so.FindProperty("onboardingLoot");
+            loot.arraySize = 2;
+            loot.GetArrayElementAtIndex(0).objectReferenceValue = AssetDatabase.LoadAssetAtPath<LootDef>($"{DataRoot}/Loot/Loot_Bones.asset");
+            loot.GetArrayElementAtIndex(1).objectReferenceValue = AssetDatabase.LoadAssetAtPath<LootDef>($"{DataRoot}/Loot/Loot_Coin.asset");
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            // Task 6: the director, Linda (PF_Linda since Task 8), her fixed spots and two markers. The
+            // grave-side and tree-side spots are worked out at runtime from the grave and the tree themselves.
+            var director = onboarding.AddComponent<OnboardingDirector>();
+            SetRef(director, "night", nightCtl);
+            SetRef(director, "generator", generator);
+            SetRef(director, "player", motor);
+            SetRef(director, "playerCarry", carry);
+            SetRef(director, "summonMaterial", SummonMaterial());
+            SetRef(director, "linda", PlaceLinda(onboarding.transform, motor.transform));
+
+            var fwd = yard.forward;
+            var right = yard.right;
+            // In front of the player at the stair top (Night 0 starts there facing north), facing back at them.
+            SetRef(director, "arrivalSpot", Spot(onboarding.transform, "LindaSpot_StairTop", crypt.StairTop.position + fwd * 2.6f, -fwd));
+            // On the lawn west of the dais, toward the stairs, facing the walk in.
+            SetRef(director, "portalSpot", Spot(onboarding.transform, "LindaSpot_Portal", portal.position - right * 3.9f - fwd * 0.8f, -fwd + right * 0.5f));
+            // Beside the counter, outside the shop zone (west of it), facing the stairs.
+            var shop = crypt.ShopZone;
+            var counter = shop.transform.TransformPoint(new Vector3(-(shop.Size.x * 0.5f + 0.8f), -shop.Size.y * 0.5f + 0.05f, -0.4f));
+            SetRef(director, "counterSpot", Spot(onboarding.transform, "LindaSpot_Counter", counter, fwd));
+            SetRef(director, "stairsSpot", crypt.StairTop);
+
+            var arrowMesh = OnboardingArrowMesh();
+            var arrowMat = Atmosphere.PaletteVariant("Marker", (6, Atmosphere.H("#5CFF7A"), Atmosphere.H("#5CFF7A")));
+            var poolMat = MarkerGlowMaterial();
+            var markersSo = new SerializedObject(director);
+            var markers = markersSo.FindProperty("markers");
+            markers.arraySize = 2;
+            for (int i = 0; i < 2; i++)
+                markers.GetArrayElementAtIndex(i).objectReferenceValue = BuildMarker(onboarding.transform, "Marker_" + i, arrowMesh, arrowMat, poolMat);
+            markersSo.ApplyModifiedPropertiesWithoutUndo();
+
+            SetRef(director, "boneLoot", AssetDatabase.LoadAssetAtPath<LootDef>($"{DataRoot}/Loot/Loot_Bones.asset"));
+            SetRef(director, "coinLoot", AssetDatabase.LoadAssetAtPath<LootDef>($"{DataRoot}/Loot/Loot_Coin.asset"));
+            SetRef(director, "branchLoot", AssetDatabase.LoadAssetAtPath<LootDef>($"{DataRoot}/Loot/Loot_DeadBranch.asset"));
+            return director;
+        }
+
+        static Transform Spot(Transform parent, string name, Vector3 position, Vector3 facing)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+            facing.y = 0f;
+            t.SetPositionAndRotation(position, Quaternion.LookRotation(facing.normalized));
+            return t;
+        }
+
+        /// <summary>
+        /// Linda (Task 8): a PF_Linda instance named "Linda" under Systems/Onboarding, watching the player. No collider
+        /// (nothing to get stuck on, not workable or pickable), no light; outside the yard root and ignored by the NavMesh
+        /// build, so neither the bake nor grave placement sees her. Starts hidden: the director summons her in.
+        /// </summary>
+        static Transform PlaceLinda(Transform parent, Transform player)
+        {
+            var src = AssetDatabase.LoadAssetAtPath<GameObject>(LindaSetup.PrefabPath);
+            if (src == null) throw new System.InvalidOperationException($"[GreyboxSetup] missing {LindaSetup.PrefabPath} (LindaSetup.Build)");
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(src, parent);
+            go.name = "Linda";
+            SetRef(go.GetComponent<Linda>(), "watch", player);
+            go.SetActive(false);
+            return go.transform;
+        }
+
+        static OnboardingMarker BuildMarker(Transform parent, string name, Mesh arrowMesh, Material arrowMat, Material poolMat)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            var arrow = new GameObject("Arrow", typeof(MeshFilter), typeof(MeshRenderer));
+            arrow.transform.SetParent(root.transform, false);
+            arrow.GetComponent<MeshFilter>().sharedMesh = arrowMesh;
+            var ar = arrow.GetComponent<MeshRenderer>();
+            ar.sharedMaterial = arrowMat;
+            ar.shadowCastingMode = ShadowCastingMode.Off;
+            var pool = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            pool.name = "GlowPool";
+            Object.DestroyImmediate(pool.GetComponent<Collider>());
+            pool.transform.SetParent(root.transform, false);
+            pool.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+            pool.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            pool.transform.localScale = Vector3.one * 1.7f;
+            var pr = pool.GetComponent<MeshRenderer>();
+            pr.sharedMaterial = poolMat;
+            pr.shadowCastingMode = ShadowCastingMode.Off;
+            pr.receiveShadows = false;
+            var marker = root.AddComponent<OnboardingMarker>();
+            SetRef(marker, "arrow", arrow.transform);
+            SetRef(marker, "pool", pool.transform);
+            root.SetActive(false);
+            return marker;
+        }
+
+        /// <summary>
+        /// The marker arrow (<c>SM_OnboardingArrow</c>): a four-sided head pointing down under a square shaft, 0.8 m,
+        /// flat-shaded, every UV on palette cell 6 (the marker variant makes that cell glow green).
+        /// </summary>
+        static Mesh OnboardingArrowMesh()
+        {
+            const string path = "Assets/_Game/Art/Atmosphere/SM_OnboardingArrow.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool create = mesh == null;
+            if (create) mesh = new Mesh { name = "SM_OnboardingArrow" };
+            mesh.Clear();
+            var verts = new System.Collections.Generic.List<Vector3>();
+            var tris = new System.Collections.Generic.List<int>();
+            void Tri(Vector3 a, Vector3 b, Vector3 c) { int i = verts.Count; verts.Add(a); verts.Add(b); verts.Add(c); tris.Add(i); tris.Add(i + 1); tris.Add(i + 2); }
+            // Unity front faces wind clockwise: the quads below are listed anticlockwise from outside, so flipped here.
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d) { Tri(a, c, b); Tri(a, d, c); }
+            const float hw = 0.24f, head = 0.38f, sw = 0.085f, top = 0.82f;
+            var apex = Vector3.zero;
+            Vector3 H(float x, float z) => new(x, head, z);
+            Vector3 S(float x, float y, float z) => new(x, y, z);
+            // Head: four faces down to the apex, and its top (wound so faces point outward).
+            Tri(apex, H(-hw, -hw), H(hw, -hw));
+            Tri(apex, H(hw, -hw), H(hw, hw));
+            Tri(apex, H(hw, hw), H(-hw, hw));
+            Tri(apex, H(-hw, hw), H(-hw, -hw));
+            Quad(H(-hw, -hw), H(hw, -hw), H(hw, hw), H(-hw, hw));
+            // Shaft: four sides and a cap.
+            Quad(S(-sw, head, -sw), S(sw, head, -sw), S(sw, top, -sw), S(-sw, top, -sw));
+            Quad(S(sw, head, -sw), S(sw, head, sw), S(sw, top, sw), S(sw, top, -sw));
+            Quad(S(sw, head, sw), S(-sw, head, sw), S(-sw, top, sw), S(sw, top, sw));
+            Quad(S(-sw, head, sw), S(-sw, head, -sw), S(-sw, top, -sw), S(-sw, top, sw));
+            Quad(S(-sw, top, -sw), S(sw, top, -sw), S(sw, top, sw), S(-sw, top, sw));
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            var uv = new Vector2[verts.Count];
+            for (int i = 0; i < uv.Length; i++) uv[i] = new Vector2(6.5f / 8f, 0.5f / 4f);
+            mesh.uv = uv;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            if (create) AssetDatabase.CreateAsset(mesh, path);
+            else EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        /// <summary><c>M_GlowPool_Marker</c>: the marker's additive GlowDecal pool, in the summon magic's green.</summary>
+        static Material MarkerGlowMaterial()
+        {
+            const string path = "Assets/_Game/Art/Atmosphere/M_GlowPool_Marker.mat";
+            var shader = Shader.Find("GraveyardShift/GlowDecal");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(shader); AssetDatabase.CreateAsset(m, path); }
+            else if (m.shader != shader) m.shader = shader;
+            m.SetColor("_Color", new Color(0.4f, 1f, 0.5f, 0.3f));
+            m.SetFloat("_Falloff", 2.0f);
+            m.SetFloat("_Wobble", 0.05f);
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         static GameObject BuildPlayer(Vector3 position, out FirstPersonMotor motor, out PlayerVerbs verbs, out CarryStack carry)

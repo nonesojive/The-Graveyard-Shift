@@ -51,6 +51,17 @@ namespace GraveyardShift.Gameplay
         /// </summary>
         public LootCue.Level Cue => _cue;
 
+        /// <summary>
+        /// Night 0 (intro/onboarding): the step's loot target shows the Focus cue wherever the crosshair is (only while it
+        /// rests loose and free, like any cue). Cleared when the pickup goes back to the pool.
+        /// </summary>
+        public bool Guided
+        {
+            get => _guided;
+            set { if (_guided == value) return; _guided = value; RefreshCue(); }
+        }
+        bool _guided;
+
         PickupState _state = PickupState.Pooled;
         LootDef _visualDef;
         Transform _visual;
@@ -123,6 +134,7 @@ namespace GraveyardShift.Gameplay
             s_kept.Remove(p);
             p._state = PickupState.Pooled;
             p.ClaimedBy = null;
+            p._guided = false;
             p.SetCue(LootCue.Level.Off); // a reused pickup starts without it
             if (p._trail != null) { p._trail.emitting = false; p._trail.Clear(); }
             if (s_poolRoot == null)
@@ -387,7 +399,7 @@ namespace GraveyardShift.Gameplay
             if (portal != null && portal.IsOnBase(transform.position)) return LootCue.Level.Off;
             var smelter = Smelting.Smelter.Active;
             if (smelter != null && smelter.Holds(this)) return LootCue.Level.Off;
-            return ReferenceEquals(focused, this) ? LootCue.Level.Focus : LootCue.Level.On;
+            return ReferenceEquals(focused, this) || _guided ? LootCue.Level.Focus : LootCue.Level.On;
         }
 
         void SetCue(LootCue.Level level)

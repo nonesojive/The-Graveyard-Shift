@@ -1,0 +1,7 @@
+id = "city-road-corner-curved"
+name = "SM_City_Road_Corner_Curved"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.48

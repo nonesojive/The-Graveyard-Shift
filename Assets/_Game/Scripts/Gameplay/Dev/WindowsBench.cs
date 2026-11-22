@@ -66,7 +66,7 @@ namespace GraveyardShift.Gameplay.Dev
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            foreach (var a in System.Environment.GetCommandLineArgs()) if (a == "-nobench") return;
+            foreach (var a in System.Environment.GetCommandLineArgs()) if (a == "-nobench" || a == "-introbench") return; // -introbench: IntroBench runs instead
             var go = new GameObject("WindowsBench");
             DontDestroyOnLoad(go);
             go.AddComponent<WindowsBench>();

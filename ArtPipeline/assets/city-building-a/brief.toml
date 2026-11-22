@@ -1,0 +1,7 @@
+id = "city-building-a"
+name = "SM_City_Building_A"
+class = "prop_large"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 7.92

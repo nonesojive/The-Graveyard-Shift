@@ -36,6 +36,9 @@ namespace GraveyardShift.UI
     {
         public const string VideoFile = "title_drift.mp4";
         public const string GameScene = "Graveyard";
+        public const string IntroScene = "Intro";
+        public const string OnboardQuestion = "Start with the intro and onboarding?";
+        public const string OnboardYes = "Yes, onboard me", OnboardSkip = "Skip it";
         public const string NewShiftQuestion = "Start a new shift? Your current run will be lost.";
         public const string ContinueName = "Title_Continue", NewShiftName = "Title_NewShift", OptionsName = "Title_Options", QuitName = "Title_Quit";
         public const string Tagline = "Every night, the dead get a fresh start. So do you.";
@@ -69,6 +72,7 @@ namespace GraveyardShift.UI
         RenderTexture _videoTexture;
         Texture2D _shadeTexture;
         bool _leaving, _loadStarted, _videoShowing;
+        string _targetScene = GameScene;
         float _fadeTime;
         int _lastMoveFrame = -1;
 
@@ -151,8 +155,8 @@ namespace GraveyardShift.UI
             _fade.style.opacity = a;
             if (a < 1f) return;
             _loadStarted = true;
-            if (SceneLoader != null) SceneLoader(GameScene);
-            else SceneManager.LoadSceneAsync(GameScene);
+            if (SceneLoader != null) SceneLoader(_targetScene);
+            else SceneManager.LoadSceneAsync(_targetScene);
         }
 
         // ───────────────────────── the save ─────────────────────────
@@ -176,14 +180,22 @@ namespace GraveyardShift.UI
         public void NewShift()
         {
             if (_leaving) return;
-            if (_save != null) ConfirmDialog.Show(_ui, NewShiftQuestion, "New Shift", "Keep It", StartNewRun);
-            else StartNewRun();
+            if (_save != null) ConfirmDialog.Show(_ui, NewShiftQuestion, "New Shift", "Keep It", AskOnboard);
+            else AskOnboard();
         }
 
-        void StartNewRun()
+        /// <summary>After the overwrite confirm (when there is one): intro and onboarding, or straight to the Graveyard. Esc leaves the menu as it was.</summary>
+        void AskOnboard()
         {
             if (_leaving) return;
-            RunRequest.StartNew();
+            ConfirmDialog.Show(_ui, OnboardQuestion, OnboardYes, OnboardSkip, () => StartNewRun(true), () => StartNewRun(false), focusYes: true, dangerYes: false);
+        }
+
+        void StartNewRun(bool onboard)
+        {
+            if (_leaving) return;
+            RunRequest.StartNew(0, onboard);
+            _targetScene = onboard ? IntroScene : GameScene;
             Leave();
         }
 

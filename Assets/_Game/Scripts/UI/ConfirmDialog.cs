@@ -17,7 +17,16 @@ namespace GraveyardShift.UI
 
         public const string RootName = "ConfirmDialog", YesName = "ConfirmYes", NoName = "ConfirmNo", TextName = "ConfirmText";
 
-        public static void Show(VisualElement host, string text, string yes, string no, Action onYes)
+        public static void Show(VisualElement host, string text, string yes, string no, Action onYes) => Show(host, text, yes, no, onYes, null);
+
+        /// <summary>
+        /// As above, with a callback for the "no" button (a real answer, e.g. the title's "Skip it"). Esc, B and
+        /// <see cref="Dismiss"/> still just close the dialog and do not call <paramref name="onNo"/>.
+        /// <paramref name="focusYes"/> puts the first focus on the yes button (default: the "no" button, the safe answer);
+        /// <paramref name="dangerYes"/> styles yes as a destructive choice (default) or as a normal button.
+        /// </summary>
+        public static void Show(VisualElement host, string text, string yes, string no, Action onYes, Action onNo,
+            bool focusYes = false, bool dangerYes = true)
         {
             if (host == null) return;
             Dismiss(host);
@@ -46,7 +55,11 @@ namespace GraveyardShift.UI
             row.AddToClassList("gs-dialog-row");
             card.Add(row);
 
-            var noButton = new Button(() => Dismiss(host)) { text = no, name = NoName };
+            var noButton = new Button(() =>
+            {
+                Dismiss(host);
+                onNo?.Invoke();
+            }) { text = no, name = NoName };
             noButton.AddToClassList("gs-btn");
             var yesButton = new Button(() =>
             {
@@ -54,15 +67,16 @@ namespace GraveyardShift.UI
                 onYes?.Invoke();
             }) { text = yes, name = YesName };
             yesButton.AddToClassList("gs-btn");
-            yesButton.AddToClassList("gs-btn-danger");
+            if (dangerYes) yesButton.AddToClassList("gs-btn-danger");
             row.Add(yesButton);
             row.Add(noButton);
 
             // Esc / B answers no.
             scrim.RegisterCallback<NavigationCancelEvent>(e => { Dismiss(host); e.StopPropagation(); });
             host.Add(scrim);
-            scrim.schedule.Execute(() => noButton.Focus()).StartingIn(0);
-            noButton.Focus();
+            var first = focusYes ? yesButton : noButton;
+            scrim.schedule.Execute(() => first.Focus()).StartingIn(0);
+            first.Focus();
         }
 
         /// <summary>True while a dialog is up on the host.</summary>

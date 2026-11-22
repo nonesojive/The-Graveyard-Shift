@@ -29,7 +29,12 @@ namespace GraveyardShift.Gameplay
         public string Label => label;
         public float Progress { get; private set; }
         public bool Broken { get; private set; }
-        public bool IsWorkable => !Broken && work > 0f && drops != null && drops.Length > 0 && isActiveAndEnabled;
+        public bool IsWorkable => !Broken && !Gated && work > 0f && drops != null && drops.Length > 0 && isActiveAndEnabled;
+        /// <summary>
+        /// Night 0 (intro/onboarding): the director gates every yard Breakable but the tutorial tree, so the one broken
+        /// tree is the only difference from a skipped run; it lifts the gate when Night 0 ends. Not saved.
+        /// </summary>
+        public bool Gated { get; set; }
         public IReadOnlyList<LootDef> Drops => drops;
         public float Work => work;
         /// <summary>The minion working this, so two don't pile onto one tree.</summary>

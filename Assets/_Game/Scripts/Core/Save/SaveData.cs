@@ -22,6 +22,10 @@ namespace GraveyardShift.Core.Save
         public int nextNight;
         public double playSeconds;
         public bool tutorialDone;
+        /// <summary>The Night 0 sticker's name; a save without it reads as <see cref="Onboarding.PlayerName.Default"/>.</summary>
+        public string playerName = "";
+        /// <summary>Gary has greeted the player at the counter (the shop's first visit).</summary>
+        public bool garyGreeted;
         /// <summary>Indexed by (int)Resource.</summary>
         public double[] walletCurrent = Array.Empty<double>(), walletLifetime = Array.Empty<double>();
         public List<OwnedNode> nodes = new List<OwnedNode>();

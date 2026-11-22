@@ -54,6 +54,12 @@ namespace GraveyardShift.Gameplay
         readonly List<Vector3> _districtGraves = new();
         readonly List<GraveTypeEntry> _districtTypes = new();
 
+        /// <summary>
+        /// Night 0's one grave sits on this yard plot (an index into the fixed <see cref="PlotLayout"/> list, one of the
+        /// first startYardPlotCap): the opened plot nearest the straight walk from the stair top to the portal
+        /// (OnboardingSceneTests.OnboardingPlot_IsNearestTheStairsToPortalWalk; it lies on that line).
+        /// </summary>
+        public const int OnboardingPlot = 5;
         public IReadOnlyList<Grave> Spawned => _spawned;
         /// <summary>Tonight's trees and ore veins in the districts.</summary>
         public IReadOnlyList<Breakable> SpawnedNodes => _nodes.Spawned;
@@ -299,6 +305,43 @@ namespace GraveyardShift.Gameplay
                 _nodes.HoldUntil(node, float.PositiveInfinity);
                 _nodeHolds.Add((node, d));
             }
+        }
+
+        /// <summary>
+        /// Night 0 (intro/onboarding): clears the yard, then one grave of <paramref name="type"/> on fixed yard plot
+        /// <paramref name="yardPlot"/> holding exactly <paramref name="loot"/> (nothing rolled), summoned in. No districts,
+        /// no nodes. The NavMesh is baked after it (at full size, before its summon starts), so the overtime rebake in
+        /// <see cref="ClearGraves"/> works as on any night.
+        /// </summary>
+        public Grave SpawnOnboardingGrave(GraveTypeDef type, int yardPlot, IReadOnlyList<LootDef> loot)
+        {
+            StopRebake();
+            Clear();
+            var config = GameSession.Current != null ? GameSession.Current.Config : null;
+            if (type == null || config == null)
+            {
+                Debug.LogError("[GraveyardGenerator] no grave type or config for Night 0's grave", this);
+                return null;
+            }
+            BuildCells(config.startYardPlotCap, config);
+            if (yardPlot < 0 || yardPlot >= _cells.Count)
+            {
+                Debug.LogError($"[GraveyardGenerator] Night 0's plot {yardPlot} is not one of the {_cells.Count} yard plots", this);
+                _cells.Clear();
+                return null;
+            }
+            var cell = _cells[yardPlot];
+            _cells.Clear();
+            var pos = transform.TransformPoint(new Vector3(cell.x, 0f, cell.y));
+            var rot = transform.rotation * Quaternion.Euler(0f, 180f, 0f); // as every yard grave: facing the portal wall
+            var rng = GameSession.Current.NightRng != null ? GameSession.Current.NightRng.Loot : null;
+            var grave = SpawnGrave(type, pos, rot, rng);
+            grave.SetFixedLoot(loot);
+            _spawned.Add(grave);
+            if (navSurface != null) navSurface.BuildNavMesh();
+            if (Application.isPlaying && summonMaterial != null)
+                GraveSummon.Appear(grave.gameObject, summonMaterial, WaveDelay(pos));
+            return grave;
         }
 
         /// <summary>Removes the graves, the districts' nodes and any loot lying on the ground.</summary>

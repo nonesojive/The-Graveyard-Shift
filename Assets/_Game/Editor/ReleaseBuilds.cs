@@ -271,7 +271,11 @@ namespace GraveyardShift.EditorTools
         /// <summary>Builds and logs the summary; true if it succeeded. Never exits, so a caller's finally still runs.</summary>
         static bool BuildOnly(BuildTarget target, string path, BuildTargetGroup group)
         {
-            TitleSetup.EnsureBuildScenes(); // Title first, then Graveyard, in every build
+            TitleSetup.EnsureBuildScenes(); // Title, Intro, then Graveyard, in every build
+            if (!File.Exists(IntroSetup.SquirrelPrefabPath))
+                Debug.LogWarning("[Release] " + IntroSetup.SquirrelPrefabPath + " is missing (the Zenthrall pack is git-ignored): " +
+                    "this build's intro plays the stand-in squirrel. Put the pack in Assets/_ThirdPartyPaid/Zenthrall, run " +
+                    "Graveyard Shift/Art/Build Squirrel, then Graveyard Shift/Build Intro Scene, for the real one.");
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".");
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions

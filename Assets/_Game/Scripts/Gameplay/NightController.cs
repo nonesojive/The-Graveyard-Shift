@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Core.Stats;
+using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Minions;
 using GraveyardShift.Gameplay.Player;
 using UnityEngine;
@@ -82,6 +83,46 @@ namespace GraveyardShift.Gameplay
         [SerializeField] float undergroundBelowY = -1.5f;
         [SerializeField] bool autoStart = true;
 
+        [Header("Night 0 (the onboarding)")]
+        [Tooltip("Top of the crypt stairs: where Night 0 starts, facing the portal.")]
+        [SerializeField] Transform stairTop;
+        [Tooltip("The invisible wall over the stairwell's mouth (off by default; StairsLocked switches it). Outside the baked yard root and Decor.")]
+        [SerializeField] BoxCollider stairWall;
+        [Tooltip("Night 0's one grave (Grave_Shallow).")]
+        [SerializeField] GraveTypeDef onboardingGraveType;
+        [Tooltip("What it holds, laid as is (a Bone and a coin): nothing is rolled.")]
+        [SerializeField] LootDef[] onboardingLoot = Array.Empty<LootDef>();
+
+        /// <summary>Night 0 is under way: from <see cref="BeginOnboardingNight"/> until its <see cref="EndNight"/>.</summary>
+        public bool IsOnboardingNight { get; private set; }
+        /// <summary>The yard sapling nearest the onboarding grave (resolved once at Start on an onboarding run; null otherwise).</summary>
+        public Breakable OnboardingTree { get; private set; }
+        /// <summary>Night 0 has ended (straight to the Day: no report, no mailman).</summary>
+        public event Action OnboardingNightEnded;
+        /// <summary>The player walked into the locked stairs (at most once every <see cref="StairsRefusedCooldown"/> s).</summary>
+        public event Action StairsRefused;
+
+        const float StairsRefusedReach = 0.6f, StairsRefusedCooldown = 4f;
+        bool _stairsLocked;
+        float _lastRefusedAt = float.NegativeInfinity;
+
+        /// <summary>An onboarding run that has not finished Night 0 (only then can the stairs be locked).</summary>
+        static bool OnboardingOpen => S != null && S.Onboarding && !S.TutorialDone;
+
+        /// <summary>
+        /// The director's lock on the way down (Night 0, until the Clock off step): switches the invisible wall at the
+        /// stair top on, and the stair foot no longer ends the night. Always false outside an unfinished onboarding.
+        /// </summary>
+        public bool StairsLocked
+        {
+            get => _stairsLocked;
+            set
+            {
+                _stairsLocked = value && OnboardingOpen;
+                if (stairWall != null) stairWall.enabled = _stairsLocked;
+            }
+        }
+
         public NightReport LastReport { get; private set; }
         /// <summary>Tonight's "Daily Grind" newsletter (the shift report and messages from the Necromancer and HR).</summary>
         public NewsletterIssue LastIssue { get; private set; }
@@ -94,7 +135,9 @@ namespace GraveyardShift.Gameplay
         public bool MailmanWaiting => S != null && S.Clock.Phase == NightPhase.Report && !ReportOpen && _mailman != null;
 
         /// <summary>The player is at the Necromancer's counter during the day.</summary>
-        public bool CanShop => S != null && S.Clock.Phase == NightPhase.Day && InZone(shopZone);
+        public bool CanShop => S != null && S.Clock.Phase == NightPhase.Day && !ShopLocked && InZone(shopZone);
+        /// <summary>The onboarding director keeps the counter shut while Linda is downstairs (Meet Gary).</summary>
+        public bool ShopLocked { get; set; }
         /// <summary>The player's own carry stack (what "dropped on the stairs" counts).</summary>
         public CarryStack PlayerStack => player != null ? player.GetComponentInChildren<CarryStack>() : null;
         public bool PlayerUnderground => player != null && player.transform.position.y < undergroundBelowY;
@@ -142,8 +185,38 @@ namespace GraveyardShift.Gameplay
             // starts in the workshop in the Day: no mailman, no paper (they only come with EndNight).
             var restore = s.TakePendingScene();
             if (restore != null) Save.RunSaver.ApplyScene(restore);
-            // A new shift is saved at once: night 1 next, in the Day.
+            // A new shift is saved at once: night 1 next, in the Day (an onboarding run's reads as a Skip save).
             if (s.TakeSaveOnStart()) Save.RunSaver.Save();
+            // Night 0: a New Shift that asked for the onboarding starts at the stair top, facing the portal, with the
+            // tutorial night already falling.
+            if (OnboardingOpen && s.Clock.Phase == NightPhase.Day)
+            {
+                OnboardingTree = FindOnboardingTree(s);
+                if (player != null && stairTop != null)
+                    player.Teleport(stairTop.position + Vector3.up * 0.05f, Quaternion.LookRotation(Vector3.forward));
+                BeginOnboardingNight();
+            }
+        }
+
+        /// <summary>The yard sapling (two Dead Branches, still standing) nearest the onboarding grave's plot.</summary>
+        Breakable FindOnboardingTree(GameSession s)
+        {
+            if (generator == null) return null;
+            var plots = generator.YardPlotPositions(s.Config);
+            if (GraveyardGenerator.OnboardingPlot >= plots.Count) return null;
+            var plot = plots[GraveyardGenerator.OnboardingPlot];
+            var decor = GameObject.Find("Graveyard/Decor");
+            if (decor == null) return null;
+            Breakable best = null;
+            float bestD = float.PositiveInfinity;
+            foreach (var b in decor.GetComponentsInChildren<Breakable>())
+            {
+                if (b.Broken || b.Kind != WorkKind.Wood || b.Drops == null || b.Drops.Count != 2) continue;
+                var d = b.transform.position - plot;
+                d.y = 0f;
+                if (d.sqrMagnitude < bestD) { bestD = d.sqrMagnitude; best = b; }
+            }
+            return best;
         }
 
         /// <summary>Last night's Tip of the Night index (-1 = none yet), for the save.</summary>
@@ -165,7 +238,8 @@ namespace GraveyardShift.Gameplay
             s.Clock.Tick(Time.deltaTime);
 
             if (s.Clock.Phase == NightPhase.Day && InZone(surfaceZone)) BeginNight();
-            else if ((s.Clock.Phase == NightPhase.Running || s.Clock.Phase == NightPhase.Overtime) && InZone(workshopZone)) EndNight();
+            else if ((s.Clock.Phase == NightPhase.Running || s.Clock.Phase == NightPhase.Overtime) && !_stairsLocked && InZone(workshopZone)) EndNight();
+            if (_stairsLocked) CheckStairsRefused();
 
             UpdateLights();
         }
@@ -292,10 +366,83 @@ namespace GraveyardShift.Gameplay
             LootPickup.FinishRestoreKept();
         }
 
+        /// <summary>
+        /// Night 0 (intro/onboarding): an uncounted night (the clock's night index stays, so the next is Night 1) with the
+        /// timer held, on night 0's RNG streams (Night 1 derives its own from index 1, as a skipped run does), one fixed
+        /// shallow grave with fixed loot and no minions. Staged like a nightfall: <see cref="IsNightReady"/> and
+        /// <see cref="NightReady"/> as for any night. Only in the Day.
+        /// </summary>
+        public void BeginOnboardingNight()
+        {
+            var s = S;
+            if (s == null || s.Clock == null || s.Clock.Phase != NightPhase.Day)
+                throw new InvalidOperationException($"BeginOnboardingNight needs the Day (clock phase {s?.Clock?.Phase})");
+            using (s_clockMarker.Auto())
+            {
+                s.Clock.BeginNight(s.Stats.Get(StatId.NightLength), counts: false);
+                s.Clock.TimerHeld = true;
+                s.BeginNightRng(0);
+                s.Wallet.BeginNight();
+            }
+            _gravesOpened = 0;
+            _itemsDeposited = 0;
+            _treesFelled = 0;
+            _nightReady = false;
+            IsOnboardingNight = true;
+            LootLanding.EndBatch();
+            StartCoroutine(OnboardingNightfall(s));
+        }
+
+        IEnumerator OnboardingNightfall(GameSession s)
+        {
+            using (s_generateMarker.Auto())
+                generator.SpawnOnboardingGrave(onboardingGraveType, GraveyardGenerator.OnboardingPlot, onboardingLoot);
+            yield return null;
+            var verbs = PlayerVerbs;
+            if (verbs != null) verbs.Stamina.Refill();
+            using (s_clockMarker.Auto()) s.Clock.StartRunning();
+            _nightReady = true;
+            NightReady?.Invoke();
+        }
+
+        /// <summary>Night 0's clock-off: no report, no newsletter, no mailman; the wallet is zeroed and the run saved.</summary>
+        void EndOnboardingNight(GameSession s)
+        {
+            if (Portal.Active != null) Portal.Active.FlushOffered();
+            if (Smelting.Smelter.Active != null) Smelting.Smelter.Active.EndNight();
+            var carriers = CarryStack.All;
+            for (int i = carriers.Count - 1; i >= 0; i--) carriers[i].DropAll();
+            if (minions != null) minions.DespawnAll();
+            generator.Clear();
+
+            s.Clock.EndNight();
+            s.Clock.EnterDay();
+            IsOnboardingNight = false;
+            // The tutorial's gifts are not the run's (training bones, company property); then Night 0 is over, so the
+            // save below is a normal one: the Day before Night 1, as a skipped run starts.
+            s.Wallet.ResetAll();
+            s.TutorialDone = true;
+            StairsLocked = false;
+            Save.RunSaver.Save();
+            OnboardingNightEnded?.Invoke();
+        }
+
+        /// <summary>The locked stairs: the player is within reach of the wall (at most once every cooldown).</summary>
+        void CheckStairsRefused()
+        {
+            if (stairWall == null || player == null || !stairWall.enabled) return;
+            var at = player.transform.position + Vector3.up * 0.9f;
+            if ((stairWall.ClosestPoint(at) - at).sqrMagnitude > StairsRefusedReach * StairsRefusedReach) return;
+            if (Time.time - _lastRefusedAt < StairsRefusedCooldown) return;
+            _lastRefusedAt = Time.time;
+            StairsRefused?.Invoke();
+        }
+
         /// <summary>The player is back underground: whatever is still carried is lost, the yard resets.</summary>
         public void EndNight()
         {
             var s = S;
+            if (IsOnboardingNight) { EndOnboardingNight(s); return; }
             // Whatever is already on the portal's base counts (owner, 2026-11-18); then the rest is lost.
             if (Portal.Active != null) Portal.Active.FlushOffered();
             // What the yard keeps at dawn (nothing): counted after the base is flushed, before anything is cleared.
@@ -328,7 +475,7 @@ namespace GraveyardShift.Gameplay
             {
                 Report = LastReport, Minions = staff, MinionsLastNight = _minionsLastNight,
                 TreesFelled = _treesFelled, Holding = s.Wallet.Current,
-                TipSeed = s.NightRng.Seed, Tips = TipStateBuilder.From(s, _lastTip),
+                TipSeed = s.NightRng.Seed, Tips = TipStateBuilder.From(s, _lastTip), PlayerName = s.PlayerName,
             }, s.NightRng.Events);
             _minionsLastNight = staff;
             _lastTip = LastIssue.TipIndex;

@@ -59,13 +59,14 @@ namespace GraveyardShift.Gameplay
 
             // How this run starts (the title's request, read and cleared here). No request = the scene opened directly:
             // a fresh run exactly as before, and nothing is ever saved.
-            var request = RunRequest.Take(out var saved, out ulong newSeed);
+            var request = RunRequest.Take(out var saved, out ulong newSeed, out bool onboard);
             if (request == RunRequest.Kind.Continue && !RunSaver.Matches(saved))
             {
                 Debug.LogWarning($"[GameSession] the save is from the {saved?.edition} edition, this is {Edition.Current}: starting a new shift instead.");
                 request = RunRequest.Kind.New;
                 saved = null;
                 newSeed = 0;
+                onboard = false;
             }
             SavesEnabled = request != RunRequest.Kind.None;
 
@@ -101,6 +102,13 @@ namespace GraveyardShift.Gameplay
                 PendingScene = saved;
             }
             SaveOnStart = request == RunRequest.Kind.New;
+            // A new shift either plays Night 0 first (not done yet) or skips it (done, the default name).
+            Onboarding = request == RunRequest.Kind.New && onboard;
+            if (request == RunRequest.Kind.New)
+            {
+                TutorialDone = !Onboarding;
+                PlayerName = Core.Onboarding.PlayerName.Default;
+            }
             // After every purchase by day (restoring levels above never fires Purchased, so it never saves).
             Upgrades.Purchased += (_, _) =>
             {
@@ -114,8 +122,14 @@ namespace GraveyardShift.Gameplay
         public bool SavesEnabled { get; private set; }
         /// <summary>Seconds played in this run (unscaled, not while paused), carried over by the save.</summary>
         public double PlaySeconds { get; set; }
-        /// <summary>Carried by the save for the tutorial (nothing sets it yet).</summary>
+        /// <summary>Carried by the save: Night 0 is over (played or skipped).</summary>
         public bool TutorialDone { get; set; }
+        /// <summary>This run began as a New request that asked for Night 0 (set once in Awake; TutorialDone says whether it is over).</summary>
+        public bool Onboarding { get; private set; }
+        /// <summary>The sticker's name (already sanitized); the default until the player confirms one.</summary>
+        public string PlayerName { get; set; } = Core.Onboarding.PlayerName.Default;
+        /// <summary>Gary has greeted the player at the counter.</summary>
+        public bool GaryGreeted { get; set; }
         /// <summary>A save to finish restoring in NightController.Start (scene objects); taken once.</summary>
         internal SaveData PendingScene { get; private set; }
         /// <summary>A new shift writes its save as soon as its first Day starts; taken once.</summary>

@@ -16,12 +16,23 @@ namespace GraveyardShift.Tests
         public void BuildScenes_TitleFirst()
         {
             var scenes = EditorBuildSettings.scenes;
-            Assert.GreaterOrEqual(scenes.Length, 2, "Title and Graveyard are in the build");
+            Assert.GreaterOrEqual(scenes.Length, 3, "Title, Intro and Graveyard are in the build");
             Assert.AreEqual(TitleSetup.ScenePath, scenes[0].path, "Title opens the game");
             Assert.IsTrue(scenes[0].enabled);
-            Assert.AreEqual("Assets/_Game/Scenes/Graveyard.unity", scenes[1].path);
-            Assert.IsTrue(scenes[1].enabled);
             Assert.IsTrue(File.Exists(TitleSetup.ScenePath), "the Title scene has been built");
+        }
+
+        [Test]
+        public void BuildSettings_ListTitleIntroGraveyardInOrder()
+        {
+            var scenes = EditorBuildSettings.scenes;
+            Assert.AreEqual(3, scenes.Length);
+            Assert.AreEqual(TitleSetup.ScenePath, scenes[0].path);
+            Assert.AreEqual(IntroSetup.ScenePath, scenes[1].path);
+            Assert.AreEqual(TitleSetup.GraveyardPath, scenes[2].path);
+            foreach (var s in scenes) Assert.IsTrue(s.enabled, s.path);
+            Assert.IsTrue(File.Exists(IntroSetup.ScenePath), "the Intro scene has been built");
+            Assert.AreEqual(TitleScreen.IntroScene, Path.GetFileNameWithoutExtension(IntroSetup.ScenePath));
         }
 
         /// <summary>The menu fonts are static atlases: nothing is written back into them on use, and every menu character is baked in.</summary>

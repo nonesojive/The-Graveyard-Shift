@@ -57,6 +57,20 @@ namespace GraveyardShift.Gameplay.Player
             _dig = _map.FindAction("Attack", true);
         }
 
+        [Tooltip("Night 0's director: E goes to Linda's lines first while one waits for it.")]
+        [SerializeField] OnboardingDirector onboarding;
+
+        /// <summary>
+        /// One E press (Interact). Night 0 first: while Linda's line waits for E (or such a line is still typing), E is
+        /// hers and does nothing else this frame (<see cref="OnboardingDirector.PressE"/>); otherwise it picks up or
+        /// tosses as always.
+        /// </summary>
+        public void PressInteract()
+        {
+            if (onboarding != null && onboarding.PressE()) return;
+            verbs.Interact();
+        }
+
         void OnEnable() => _map?.Enable();
         void OnDisable() => _map?.Disable();
 
@@ -76,13 +90,15 @@ namespace GraveyardShift.Gameplay.Player
             motor.Look(look);
 
             if (_jump.WasPressedThisFrame()) motor.Jump();
+            // A click also finishes a line Linda is typing (and still swings).
+            if (onboarding != null && _dig.WasPressedThisFrame()) onboarding.SkipTyping();
             verbs.Swing(Time.deltaTime, _dig.IsPressed());
             verbs.Pull(Time.deltaTime, _grasp.IsPressed());
 
             // Interact picks up what you're looking at (any tool in hand), or throws the top of the stack if you're
             // looking at nothing. The HUD's use of the same action (the counter and the mailman) only works in the day,
             // this only at night.
-            if (_interact.WasPressedThisFrame()) verbs.Interact();
+            if (_interact.WasPressedThisFrame()) PressInteract();
             // Tool slots: 1 hands, 2 digging tool, 3 axe, 4 pickaxe; the mouse wheel cycles.
             if (_slot1.WasPressedThisFrame()) verbs.Select(Equip.Hands);
             if (_slot2.WasPressedThisFrame()) verbs.Select(Equip.Digger);

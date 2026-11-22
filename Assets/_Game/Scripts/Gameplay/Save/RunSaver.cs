@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text;
 using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Night;
+using GraveyardShift.Core.Onboarding;
 using GraveyardShift.Core.Save;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Districts;
@@ -43,6 +44,8 @@ namespace GraveyardShift.Gameplay.Save
                 nextNight = s.Clock.NightIndex + 1,
                 playSeconds = s.PlaySeconds,
                 tutorialDone = s.TutorialDone,
+                playerName = s.PlayerName,
+                garyGreeted = s.GaryGreeted,
                 walletCurrent = new double[ResourceSet.Count],
                 walletLifetime = new double[ResourceSet.Count],
             };
@@ -86,17 +89,36 @@ namespace GraveyardShift.Gameplay.Save
                 d.minionsLastNight = n.MinionsLastNight;
             }
             else d.lastTip = -1;
+            // Night 0 is not over: a save written now (the New-at-once one) must read as a Skip run, so quitting
+            // mid-Night 0 and pressing Continue lands on the same Night 1 a Skip would.
+            if (s.Onboarding && !s.TutorialDone) MakeSkipSave(d);
             return d;
         }
 
         /// <summary>
+        /// Rewrites a capture as the run that skipped the tutorial: done, nothing earned, nothing bought, night 1 next
+        /// (the player name, Gary's greeting, seed and edition stay as captured).
+        /// </summary>
+        public static void MakeSkipSave(SaveData d)
+        {
+            d.tutorialDone = true;
+            d.nextNight = 1;
+            d.walletCurrent = new double[ResourceSet.Count];
+            d.walletLifetime = new double[ResourceSet.Count];
+            d.nodes.Clear();
+        }
+
+        /// <summary>
         /// Capture and write the slot. A no-op mid-night (Generate, Running, Overtime: quitting then writes nothing),
-        /// and for a run opened without the title. A write failure is logged by SaveStore and never blocks play.
+        /// except during an unfinished Night 0, whose capture is always a Skip save (<see cref="MakeSkipSave"/>: the
+        /// director saves the typed name that way), and for a run opened without the title. A write failure is logged
+        /// by SaveStore and never blocks play.
         /// </summary>
         public static void Save()
         {
             var s = GameSession.Current;
-            if (s == null || !s.SavesEnabled || s.Clock == null || !AtNightBoundary(s.Clock)) return;
+            if (s == null || !s.SavesEnabled || s.Clock == null) return;
+            if (!AtNightBoundary(s.Clock) && !(s.Onboarding && !s.TutorialDone)) return;
             var n = Object.FindFirstObjectByType<NightController>();
             SaveStore.Write(Capture(s, n));
         }
@@ -140,6 +162,8 @@ namespace GraveyardShift.Gameplay.Save
             s.Clock.RestoreNightIndex(d.nextNight - 1);
             s.PlaySeconds = d.playSeconds;
             s.TutorialDone = d.tutorialDone;
+            s.PlayerName = PlayerName.Sanitize(d.playerName);
+            s.GaryGreeted = d.garyGreeted;
         }
 
         /// <summary>

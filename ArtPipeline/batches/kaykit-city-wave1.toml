@@ -1,0 +1,130 @@
+# KayKit City Builder wave 1: the night street of the intro (Intro.unity, spec 2026-11-22-intro-tutorial,
+# "The intro scene"): one street seen from the driver's seat, lamps and parked cars going by, and the tree
+# the car swerves into. All drop-in route (free).
+# Sources: KayKit City Builder Bits 1.0 FREE (CC0), unpacked in ArtSource/KayKit_CityBuilderBits/.
+# One piece is from the owner's paid EXTRA edition (the FREE pack has no tree), unpacked in
+# ArtSource/KayKit_CityBuilderBits_EXTRA/ (git-ignored: the raw files never go in the repo).
+#
+# HOW TO RUN:
+#   1. forge batch new "<game root>" ArtPipeline/batches/kaykit-city-wave1.toml
+#   2. Fill each asset's inbox from the `# source:` line: <name>.gltf + <name>.bin + citybits_texture.png
+#      FREE:  ArtSource/KayKit_CityBuilderBits/KayKit_City_Builder_Bits_1.0_FREE/Assets/gltf/
+#      EXTRA: ArtSource/KayKit_CityBuilderBits_EXTRA/KayKit_City_Builder_Bits_1.0_EXTRA/Assets/gltf/
+#      (both packs ship the same citybits_texture.png)
+#   3. forge batch run "<game root>" --all, then the style board: forge batch board "<game root>" style
+#
+# SCALE: one factor for the whole kit, x4.8, so the 2-unit tiles still meet edge to edge (9.6 m square)
+#   and every piece sits on the same grid. KayKit's cars are 0.94 units long: x4.8 makes a 4.5 m sedan,
+#   1.77 m tall, beside a 9.6 m two-lane road with kerbs. Buildings come out 3.5 m a storey (7.9 to
+#   14.3 m), the street lamp 4.6 m, the tree 5.7 m. `height` below = KayKit height (y) x 4.8.
+#   Tiles are 0.1 units thick, so 0.48 m slabs: lay the street with their tops at ground level.
+#
+# FACING: KayKit glTF faces +Z (the cars' front wheels are at +Z), imported facing -Y in Blender: no yaw.
+# GROUNDING: cleanup puts min z at 0. The cars' wheels hang 0.061 units below the body origin, so a car's
+#   origin is at its tyre bottoms after cleanup.
+# CLASSES: tiles, lamp, hydrant, tree under prop (600 tris); cars and three buildings under prop_large
+#   (1,500; the cars are 1,194-1,234 tris, so no reduction); building_G (1,711 tris) under landmark.
+#
+# TRY FIRST: road-straight, building-a, car-sedan, streetlight, tree. The city atlas has not been through
+#   the palette yet: its car paints, brick reds, yellow kerb lines, and the lamp head (it needs a glow
+#   swatch to light the street through emission) are the colours to check on the style sheets.
+
+# ---------------------------------------------------------------- the road (9.6 m tiles)
+
+# source: road_straight.gltf (FREE)   (58 tris, 2.00 x 0.10 x 2.00 units) - most of the drive
+[city-road-straight]
+class = "prop"
+name = "SM_City_Road_Straight"
+height = 0.48
+
+# source: road_straight_crossing.gltf (FREE)   (64 tris) - a zebra crossing to break up the straight
+[city-road-crossing]
+class = "prop"
+name = "SM_City_Road_Crossing"
+height = 0.48
+
+# source: road_corner_curved.gltf (FREE)   (172 tris) - the bend where the street turns out of sight
+[city-road-corner-curved]
+class = "prop"
+name = "SM_City_Road_Corner_Curved"
+height = 0.48
+
+# source: road_corner.gltf (FREE)   (152 tris) - a sharp corner for a side street / the block's end
+[city-road-corner]
+class = "prop"
+name = "SM_City_Road_Corner"
+height = 0.48
+
+# source: base.gltf (FREE)   (60 tris, the plain pavement slab) - sidewalk and filler between buildings
+[city-pavement]
+class = "prop"
+name = "SM_City_Pavement"
+height = 0.48
+
+# ---------------------------------------------------------------- buildings (each on its own pavement plate)
+
+# source: building_A.gltf (FREE)   (828 tris, 1.65 units) - two storeys, shop front
+[city-building-a]
+class = "prop_large"
+name = "SM_City_Building_A"
+height = 7.92
+
+# source: building_C.gltf (FREE)   (1020 tris, 2.98 units) - narrow four-storey with water tower
+[city-building-c]
+class = "prop_large"
+name = "SM_City_Building_C"
+height = 14.288
+
+# source: building_E.gltf (FREE)   (1356 tris, 2.35 units) - three storeys
+[city-building-e]
+class = "prop_large"
+name = "SM_City_Building_E"
+height = 11.28
+
+# source: building_G.gltf (FREE)   (1711 tris, 2.98 units) - four storeys, the tallest on the street
+[city-building-g]
+class = "landmark"
+name = "SM_City_Building_G"
+height = 14.286
+
+# ---------------------------------------------------------------- street furniture
+
+# source: streetlight.gltf (FREE)   (176 tris, 0.96 units) - the lamps that pass the windscreen
+[city-streetlight]
+class = "prop"
+name = "SM_City_Streetlight"
+height = 4.608
+
+# source: firehydrant.gltf (FREE)   (180 tris, 0.22 units) - kerbside detail
+[city-firehydrant]
+class = "prop"
+name = "SM_City_FireHydrant"
+height = 1.078
+
+# ---------------------------------------------------------------- parked cars (wheels are child nodes; cleanup joins them)
+
+# source: car_sedan.gltf (FREE)   (1222 tris, 0.37 units tall incl. wheels)
+[city-car-sedan]
+class = "prop_large"
+name = "SM_City_Car_Sedan"
+height = 1.77
+
+# source: car_hatchback.gltf (FREE)   (1194 tris)
+[city-car-hatchback]
+class = "prop_large"
+name = "SM_City_Car_Hatchback"
+height = 1.77
+
+# source: car_stationwagon.gltf (FREE)   (1234 tris)
+[city-car-stationwagon]
+class = "prop_large"
+name = "SM_City_Car_Stationwagon"
+height = 1.77
+
+# ---------------------------------------------------------------- the tree the car hits (EXTRA: FREE has no tree)
+
+# source: tree_A.gltf (EXTRA)   (430 tris, 1.18 units) - round-crowned street tree
+[city-tree]
+class = "prop"
+name = "SM_City_Tree"
+height = 5.684

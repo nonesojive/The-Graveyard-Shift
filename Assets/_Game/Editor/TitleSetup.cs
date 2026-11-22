@@ -89,12 +89,14 @@ namespace GraveyardShift.EditorTools
                 EditorSceneManager.OpenScene(previous, OpenSceneMode.Single);
         }
 
-        /// <summary>The build's scenes: Title first, then Graveyard (and nothing else).</summary>
+        /// <summary>The build's scenes: Title first, then Intro, then Graveyard (and nothing else).</summary>
         public static void EnsureBuildScenes()
         {
             var list = new List<EditorBuildSettingsScene>();
             if (File.Exists(ScenePath)) list.Add(new EditorBuildSettingsScene(ScenePath, true));
             else Debug.LogError("[Title] " + ScenePath + " is missing: run Graveyard Shift/Build Title Scene");
+            if (File.Exists(IntroSetup.ScenePath)) list.Add(new EditorBuildSettingsScene(IntroSetup.ScenePath, true));
+            else Debug.LogError("[Title] " + IntroSetup.ScenePath + " is missing: run Graveyard Shift/Build Intro Scene");
             list.Add(new EditorBuildSettingsScene(GraveyardPath, true));
             if (EditorBuildSettings.scenes.Select(s => s.path + s.enabled).SequenceEqual(list.Select(s => s.path + s.enabled))) return;
             EditorBuildSettings.scenes = list.ToArray();

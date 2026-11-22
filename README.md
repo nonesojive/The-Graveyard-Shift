@@ -20,6 +20,12 @@ Window → General → Test Runner → EditMode → Run All.
 ## Assets and licensing
 
 - Code: MIT (see `LICENSE`, to be added).
-- Third-party art and audio used in this repo are CC0, with credits listed in `CREDITS.md`.
+- Third-party art and audio used in this repo are CC0 unless listed otherwise under Credits below.
 - Paid Asset Store content can't be redistributed in a public repo. It lives in `Assets/_ThirdPartyPaid/`, which is gitignored. Builds include it, but the repo doesn't.
 - AI-assisted assets will be disclosed per the jam rules.
+
+## Credits
+
+- **KayKit** by Kay Lousberg (kaylousberg.itch.io), CC0: Skeletons, Character Animations, Dungeon Pack, Halloween Bits, RPG Tools Bits, Forest Nature, Resource Bits, and City Builder Bits (the intro's street).
+- **Wildlife by Zenthrall Games** (zenthrall.itch.io): the intro's squirrel, from the PSX Woodland Wildlife free sample. Not CC0: its licence forbids redistributing the model files, so they live only in the git-ignored `Assets/_ThirdPartyPaid/Zenthrall/` and ship inside builds.
+- Fonts: Creepster and IM Fell English, SIL Open Font License 1.1 (`Assets/_Game/Art/Fonts/OFL.txt`).

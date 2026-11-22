@@ -61,6 +61,94 @@ namespace GraveyardShift.Tests
             StringAssert.DoesNotContain("down the stairs", Section(NewsletterWriter.Write(two, new RngStream(1)), "A Word From The Necromancer"));
         }
 
+        // ───────────── The company name and the player's name (intro/onboarding Task 11) ─────────────
+
+        const string NameA = "Quillfeather", NameB = "Bartholomew";
+
+        static NewsletterContext Named(string name, int night = 3, int minions = 0)
+        {
+            var c = Context(night, minions: minions, minionsBefore: minions);
+            c.PlayerName = name;
+            return c;
+        }
+
+        static bool OldCompanyName(string text)
+        {
+            const string old = "Necromancer Industries";
+            for (int i = text.IndexOf(old, System.StringComparison.Ordinal); i >= 0; i = text.IndexOf(old, i + 1, System.StringComparison.Ordinal))
+                if (i < "Afterlife ".Length || string.CompareOrdinal(text, i - "Afterlife ".Length, "Afterlife ", 0, "Afterlife ".Length) != 0) return true;
+            return false;
+        }
+
+        [Test]
+        public void NoCopySaysTheOldCompanyName()
+        {
+            int pools = 0;
+            foreach (var f in typeof(NewsletterWriter).GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public))
+                if (f.GetValue(null) is string[] pool)
+                {
+                    pools++;
+                    foreach (var line in pool) Assert.IsFalse(OldCompanyName(line), $"{f.Name}: \"{line}\"");
+                }
+            Assert.GreaterOrEqual(pools, 5, "the pools were found");
+            for (ulong seed = 1; seed <= 40; seed++)
+            {
+                var issue = NewsletterWriter.Write(Named(NameA), new RngStream(seed));
+                Assert.IsFalse(OldCompanyName(issue.Masthead), issue.Masthead);
+                Assert.IsFalse(OldCompanyName(issue.Edition), issue.Edition);
+                StringAssert.Contains("Afterlife Necromancer Industries", issue.Edition);
+                foreach (var sec in issue.Sections) Assert.IsFalse(OldCompanyName(sec.Body), sec.Body);
+            }
+            bool trial = false;
+            for (ulong seed = 1; seed <= 80 && !trial; seed++)
+                trial = Section(NewsletterWriter.Write(Named(NameA), new RngStream(seed)), "Your Free Trial").Contains("Afterlife Necromancer Industries");
+            Assert.IsTrue(trial, "the Free Trial line that names the company says it in full");
+        }
+
+        [Test]
+        public void EmployeeOfTheNight_SometimesNamesThePlayer()
+        {
+            int named = 0;
+            for (ulong seed = 1; seed <= 50; seed++)
+            {
+                var a = NewsletterWriter.Write(Named(NameA), new RngStream(seed));
+                var b = NewsletterWriter.Write(Named(NameB), new RngStream(seed));
+                Assert.AreEqual(a.Sections.Count, b.Sections.Count, $"seed {seed}: the name does not change which sections print");
+                Assert.AreEqual(a.TipIndex, b.TipIndex);
+                for (int i = 0; i < a.Sections.Count; i++)
+                {
+                    // Same pick, only the name differs.
+                    Assert.AreEqual(a.Sections[i].Body.Replace(NameA, "{n}"), b.Sections[i].Body.Replace(NameB, "{n}"), $"seed {seed} section {a.Sections[i].Heading}");
+                    StringAssert.DoesNotContain("{name}", a.Sections[i].Body);
+                }
+                if (Section(a, "Employee Of The Night").Contains(NameA)) named++;
+            }
+            Assert.Greater(named, 0, "some issue names the player");
+            Assert.Less(named, 50, "but not every issue");
+        }
+
+        [Test]
+        public void HrCorner_FormsSayRE_Name()
+        {
+            int forms = 0;
+            for (ulong seed = 1; seed <= 150; seed++)
+            {
+                var body = Section(NewsletterWriter.Write(Named(NameA), new RngStream(seed)), "HR Corner");
+                if (body == null) continue;
+                StringAssert.DoesNotContain("{name}", body);
+                if (body.StartsWith("RE: " + NameA)) forms++;
+            }
+            Assert.Greater(forms, 0, "an HR Corner form is headed RE: and the name");
+        }
+
+        [Test]
+        public void TheDefaultName_FillsInWhenTheContextHasNone()
+        {
+            for (ulong seed = 1; seed <= 150; seed++)
+                foreach (var sec in NewsletterWriter.Write(Context(3), new RngStream(seed)).Sections)
+                    StringAssert.DoesNotContain("{name}", sec.Body);
+        }
+
         // ───────────── Tip of the Night (post-playtest pass, 2026-11-21, spec Part C) ─────────────
 
         static NewsletterContext TipContext(int night, ulong seed, bool full, TipFeature fresh = TipFeature.None, int last = -1)

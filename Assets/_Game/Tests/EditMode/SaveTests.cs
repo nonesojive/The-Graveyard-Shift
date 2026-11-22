@@ -93,6 +93,49 @@ namespace GraveyardShift.Tests
         }
 
         [Test]
+        public void PlayerNameAndGaryGreeted_RoundTrip()
+        {
+            var a = Full();
+            a.playerName = "Sam Ray";
+            a.garyGreeted = true;
+            SaveStore.Write(a);
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var b));
+            Assert.AreEqual("Sam Ray", b.playerName);
+            Assert.IsTrue(b.garyGreeted);
+        }
+
+        [Test]
+        public void OldSaveWithoutName_ReadsAsDefault()
+        {
+            // A save from before the name existed: today's JSON with the two new keys cut out.
+            var a = Full();
+            a.version = SaveStore.Version;
+            string json = JsonUtility.ToJson(a).Replace("\"playerName\":\"\",", "").Replace("\"garyGreeted\":false,", "");
+            Assert.IsFalse(json.Contains("playerName"), json);
+            File.WriteAllText(Path.Combine(_dir, "save.json"), json);
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var d));
+            Assert.AreEqual(GraveyardShift.Core.Onboarding.PlayerName.Default,
+                GraveyardShift.Core.Onboarding.PlayerName.Sanitize(d.playerName));
+            Assert.IsFalse(d.garyGreeted);
+        }
+
+        [Test]
+        public void NewOnboardingSave_IsASkipSave()
+        {
+            var d = Full();
+            d.tutorialDone = false;
+            d.playerName = "Sam";
+            GraveyardShift.Gameplay.Save.RunSaver.MakeSkipSave(d);
+            Assert.IsTrue(d.tutorialDone);
+            Assert.AreEqual(1, d.nextNight);
+            Assert.AreEqual(0, d.nodes.Count);
+            Assert.AreEqual("Sam", d.playerName);
+            foreach (double v in d.walletCurrent) Assert.AreEqual(0.0, v);
+            foreach (double v in d.walletLifetime) Assert.AreEqual(0.0, v);
+            Assert.AreEqual(ResourceSet.Count, d.walletCurrent.Length);
+        }
+
+        [Test]
         public void Missing_IsNone()
         {
             Assert.AreEqual(LoadResult.None, SaveStore.TryRead(out var d));

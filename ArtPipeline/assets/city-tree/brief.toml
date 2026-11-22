@@ -1,0 +1,7 @@
+id = "city-tree"
+name = "SM_City_Tree"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 5.684

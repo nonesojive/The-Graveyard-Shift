@@ -924,6 +924,14 @@ namespace GraveyardShift.EditorTools
         public static Material PaletteVariant(string name, params (int cell, Color colour, Color? glow)[] edits) =>
             PaletteVariantAt($"{Dir}/M_Toon_Palette_{name}.mat", name, edits);
 
+        /// <summary>
+        /// Linda's body (intro/onboarding Task 8): Asset Forge's corpse-basic, the mailman's body, with its torn vest and
+        /// trousers (cells 16 and 17, the shared palette's browns) as a dusty mauve cardigan and a darker mauve skirt.
+        /// The mailman keeps the shared palette (his brown vest, navy cap).
+        /// </summary>
+        public static Material LindaPalette() =>
+            PaletteVariant("Linda", (16, H("#8E6F86"), null), (17, H("#6A4F66"), null));
+
         /// <summary><see cref="PaletteVariant"/> with the material saved at <paramref name="matPath"/> (textures still in Art/Atmosphere).</summary>
         public static Material PaletteVariantAt(string matPath, string name, params (int cell, Color colour, Color? glow)[] edits)
         {

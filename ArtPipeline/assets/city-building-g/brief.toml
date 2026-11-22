@@ -1,0 +1,7 @@
+id = "city-building-g"
+name = "SM_City_Building_G"
+class = "landmark"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 14.286

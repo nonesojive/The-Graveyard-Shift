@@ -1,0 +1,12 @@
+id = "squirrel-zenthrall"
+name = "SK_Squirrel"
+class = "character"
+route = "dropin"
+kind = "character"
+yaw_deg = 0.0
+height_m = 0.268
+rig = "keep"
+
+# NOT USED (owner, 2026-11-22, route A): AssetForge drops a kept rig's clips and imports it as a Humanoid, so the
+# squirrel is imported straight from the raw FBX by Editor/SquirrelSetup.cs into the git-ignored
+# Assets/_ThirdPartyPaid/Zenthrall/. Never approve or export this asset: its model must not land in Assets/_Game.

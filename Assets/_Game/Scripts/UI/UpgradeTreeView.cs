@@ -76,6 +76,7 @@ namespace GraveyardShift.UI
         {
             if (!IsOpen) return;
             IsOpen = false;
+            if (S != null) S.GaryGreeted = true; // the greeting was on the screen for this visit; saved by the next save
             _dragging = false;
             ReleasePointerAndFocus(_doc.rootVisualElement);
             _doc.rootVisualElement.Clear();
@@ -189,6 +190,14 @@ namespace GraveyardShift.UI
             Style(help, 13, Dim, false);
             header.Add(help);
             header.pickingMode = PickingMode.Ignore;
+            // Gary's one-time greeting (intro Task 11): shown until the shop closes, then never again in this run.
+            if (!S.GaryGreeted)
+            {
+                var hello = new Label(Core.Onboarding.OnboardingLines.Format(Core.Onboarding.OnboardingLines.GaryGreeting, S.PlayerName)) { name = "GaryGreeting", pickingMode = PickingMode.Ignore };
+                Style(hello, 18, Gold, true);
+                hello.style.marginTop = 4;
+                header.Add(hello);
+            }
             _root.Add(header);
 
             // Details for the node under the pointer.

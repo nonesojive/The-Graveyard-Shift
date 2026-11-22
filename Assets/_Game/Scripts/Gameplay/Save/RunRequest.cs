@@ -17,13 +17,16 @@ namespace GraveyardShift.Gameplay.Save
         public static SaveData Data;
         /// <summary>New only: the run seed, 0 = random (tests pass one so a run can be replayed).</summary>
         public static ulong NewSeed;
+        /// <summary>New only: play the untimed Night 0 tutorial first (false = skip it).</summary>
+        public static bool Onboard;
 
         /// <summary>A new shift: a fresh run, written to the save slot as soon as its first Day starts.</summary>
-        public static void StartNew(ulong seed = 0)
+        public static void StartNew(ulong seed = 0, bool onboard = false)
         {
             Pending = Kind.New;
             Data = null;
             NewSeed = seed;
+            Onboard = onboard;
         }
 
         /// <summary>Continue a saved run (from <see cref="SaveStore.TryRead"/>).</summary>
@@ -32,14 +35,16 @@ namespace GraveyardShift.Gameplay.Save
             Pending = d != null ? Kind.Continue : Kind.None;
             Data = d;
             NewSeed = 0;
+            Onboard = false;
         }
 
         /// <summary>GameSession.Awake: what was asked for, and the request is cleared.</summary>
-        internal static Kind Take(out SaveData data, out ulong newSeed)
+        internal static Kind Take(out SaveData data, out ulong newSeed, out bool onboard)
         {
             var k = Pending;
             data = Data;
             newSeed = NewSeed;
+            onboard = Onboard;
             Clear();
             return k;
         }
@@ -49,6 +54,7 @@ namespace GraveyardShift.Gameplay.Save
             Pending = Kind.None;
             Data = null;
             NewSeed = 0;
+            Onboard = false;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

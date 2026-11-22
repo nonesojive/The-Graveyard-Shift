@@ -50,6 +50,15 @@ namespace GraveyardShift.Core.Economy
             Changed?.Invoke();
         }
 
+        /// <summary>Zeroes what is held, what was ever earned and this night's earnings (the tutorial's gifts are not the run's). Raises Changed once.</summary>
+        public void ResetAll()
+        {
+            _current = default;
+            _lifetime = default;
+            _night = default;
+            Changed?.Invoke();
+        }
+
         public void BeginNight()
         {
             _night = default;

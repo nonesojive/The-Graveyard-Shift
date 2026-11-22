@@ -1,0 +1,7 @@
+id = "city-road-crossing"
+name = "SM_City_Road_Crossing"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.48

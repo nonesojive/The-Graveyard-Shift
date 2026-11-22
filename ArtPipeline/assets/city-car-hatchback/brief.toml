@@ -1,0 +1,7 @@
+id = "city-car-hatchback"
+name = "SM_City_Car_Hatchback"
+class = "prop_large"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 1.77

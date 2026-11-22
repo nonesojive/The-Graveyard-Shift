@@ -96,6 +96,11 @@ namespace GraveyardShift.Gameplay
             => Pack(pit, depth, items, into, out _);
 
         public static bool Pack(Vector2 pit, float depth, IReadOnlyList<LootShape> items, List<LootPlacement> into, out float top)
+            => Pack(pit, depth, items, into, out top, besideBody: false);
+
+        /// <param name="besideBody">Nothing goes on the remains while the floor has room (Night 0's fixed grave: the coin
+        /// beside the bone, so the first E takes the bone); a good with no room on the floor still ends up on top.</param>
+        public static bool Pack(Vector2 pit, float depth, IReadOnlyList<LootShape> items, List<LootPlacement> into, out float top, bool besideBody)
         {
             into.Clear();
             top = 0f;
@@ -113,7 +118,7 @@ namespace GraveyardShift.Gameplay
             for (int s = 0; s < spots.Length; s++)
             {
                 bool last = corners == 1 && s == spots.Length - 1;
-                if (TryPack(pit, depth, items, spots[s], bodyYaw, corners == 1, into, out top, force: last) && bodyFits) return true;
+                if (TryPack(pit, depth, items, spots[s], bodyYaw, corners == 1, into, out top, force: last, besideBody: besideBody) && bodyFits) return true;
                 if (last) return false;
             }
             return false;
@@ -137,7 +142,7 @@ namespace GraveyardShift.Gameplay
         }
 
         static bool TryPack(Vector2 pit, float depth, IReadOnlyList<LootShape> items, Vector2 bodyAt, float bodyYaw,
-            bool corners, List<LootPlacement> into, out float top, bool force)
+            bool corners, List<LootPlacement> into, out float top, bool force, bool besideBody = false)
         {
             into.Clear();
             s_boxes.Clear();
@@ -163,7 +168,7 @@ namespace GraveyardShift.Gameplay
                 // The biggest flat good (arms, a blade, a shield, a sign) is laid on the body, as it would be buried
                 // with it; a hand wider than the body at most (or up to 1.3 m over small remains, a few bones), nudged in from the walls.
                 Footprint(item, lengthwise, out float tw, out float tl);
-                bool onBody = !bodyTaken && item.Size.y <= FlatEnough && tw <= Mathf.Max(bw + OnTopOverhang, OverSmallRemains) && tl <= Mathf.Max(bl + OnTopOverhang, OverSmallRemains)
+                bool onBody = !besideBody && !bodyTaken && item.Size.y <= FlatEnough && tw <= Mathf.Max(bw + OnTopOverhang, OverSmallRemains) && tl <= Mathf.Max(bl + OnTopOverhang, OverSmallRemains)
                               && tw <= hw * 2f && tl <= hl * 2f && top + item.Size.y <= depth;
                 if (onBody)
                 {
