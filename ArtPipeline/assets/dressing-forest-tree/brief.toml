@@ -1,0 +1,7 @@
+id = "dressing-forest-tree"
+name = "SM_Dressing_ForestTree"
+class = "prop_large"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 2.91

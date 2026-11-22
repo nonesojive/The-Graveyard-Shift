@@ -34,12 +34,17 @@ namespace GraveyardShift.Gameplay.Player
         bool _sprint;
         bool _jumpQueued;
 
+        PlayerVerbs _verbs; // owns the stamina (same GameObject), cached
+
         public Camera Camera => cam;
         public Vector3 Velocity => _cc != null ? _cc.velocity : Vector3.zero;
+        /// <summary>True on a frame the motor sprinted (Shift, move input, and stamina to spend).</summary>
+        public bool IsSprinting { get; private set; }
 
         void Awake()
         {
             _cc = GetComponent<CharacterController>();
+            _verbs = GetComponent<PlayerVerbs>();
             if (cam == null) cam = GetComponentInChildren<Camera>();
             if (cameraPivot == null && cam != null) cameraPivot = cam.transform;
         }
@@ -109,7 +114,15 @@ namespace GraveyardShift.Gameplay.Player
             }
             var s = GameSession.Current;
             float speed = s != null && s.Stats != null ? s.Stats.Get(StatId.MoveSpeed) : fallbackMoveSpeed;
-            if (_sprint) speed *= sprintMultiplier;
+            // Stamina (spec 2026-11-21): a sprint needs move input and stamina, and only a real sprint spends it, so
+            // Shift held standing still costs nothing. Exhausted: no sprint (walking speed) until 30% is back.
+            var stamina = _verbs != null ? _verbs.Stamina : null;
+            IsSprinting = _sprint && _moveInput.sqrMagnitude > 0.0001f && (stamina == null || stamina.CanSprint);
+            if (IsSprinting)
+            {
+                speed *= sprintMultiplier;
+                stamina?.SpendSprint(dt);
+            }
 
             var target = transform.TransformDirection(new Vector3(_moveInput.x, 0f, _moveInput.y)) * speed;
             _planarVelocity = Vector3.MoveTowards(_planarVelocity, target, acceleration * Mathf.Max(1f, speed) * dt);

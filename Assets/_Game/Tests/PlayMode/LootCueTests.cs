@@ -119,6 +119,77 @@ namespace GraveyardShift.Tests
             Assert.Greater(glints.Step(2f, null), 0, "the glints emit for loose loot");
         }
 
+        /// <summary>
+        /// Night-6 playtest (owner, 2026-11-21): "tone it down during the night gameplay and ramp it back up to what it
+        /// is now during overtime". While the timer runs the rim and glints are at <see cref="LootCue.NightStrength"/>;
+        /// from the first overtime frame at full strength (the old look); the next night dim again.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator LootGlow_DimDuringTheTimer_FullInOvertime()
+        {
+            yield return Night();
+            var s = GameSession.Current;
+            var night = Object.FindFirstObjectByType<NightController>();
+            var p = Drop(Loot("Loot_Bones"), Lawn + new Vector3(2f, 0f, 6f));
+            yield return Settle(p);
+            Assert.AreEqual(LootCue.Level.On, p.Cue);
+            var r = p.GetComponentInChildren<MeshRenderer>();
+            var glints = Object.FindFirstObjectByType<LootGlints>();
+
+            Assert.Less(LootCue.NightStrength, 0.6f, "dimmed by night, not just nudged");
+            Assert.AreEqual(LootCue.NightStrength, LootCue.Strength, 1e-5f, "dim while the timer runs");
+            AssertRim(LootCue.RimColor * LootCue.NightStrength, LootCue.RimColorOf(r), "the rim is dimmed");
+            Assert.AreEqual(LootCue.RimStrength, Rim(p), 1e-4f, "still the On cue's material");
+            var (nightAlpha, nightSize) = Glints(glints);
+
+            s.Clock.Tick(s.Clock.Remaining + 0.01f); // the timer runs out
+            Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase);
+            Assert.AreEqual(1f, LootCue.Strength, 1e-5f, "full strength on the first overtime frame");
+            AssertRim(LootCue.RimColor, LootCue.RimColorOf(r), "the rim as it was before the playtest");
+            var (fullAlpha, fullSize) = Glints(glints);
+            Assert.AreEqual(nightAlpha / LootCue.NightStrength, fullAlpha, 0.02f, "the glints' alpha scales with the strength");
+            Assert.Greater(fullSize, nightSize * 1.05f, "and they are bigger in overtime");
+            yield return null;
+            Assert.AreEqual(1f, LootCue.Strength, 1e-5f);
+
+            night.EndNight();
+            night.ContinueToDay();
+            yield return null;
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            Assert.AreEqual(NightPhase.Running, s.Clock.Phase);
+            Assert.AreEqual(LootCue.NightStrength, LootCue.Strength, 1e-5f, "dim again the next night");
+        }
+
+        static void AssertRim(Color want, Color got, string message)
+        {
+            Assert.AreEqual(want.r, got.r, 1e-3f, message);
+            Assert.AreEqual(want.g, got.g, 1e-3f, message);
+            Assert.AreEqual(want.b, got.b, 1e-3f, message);
+        }
+
+        /// <summary>
+        /// The brightest glint and the glints' mean size right now (no viewer: no distance boost), over 30 rounds so the
+        /// per-glint size jitter averages out.
+        /// </summary>
+        static (float alpha, float size) Glints(LootGlints glints)
+        {
+            var ps = glints.System;
+            ps.Clear();
+            for (int k = 0; k < 30; k++) glints.Step(1.5f, null);
+            var parts = new ParticleSystem.Particle[ps.particleCount];
+            int n = ps.GetParticles(parts);
+            Assert.Greater(n, 0, "the glints emitted");
+            float alpha = 0f, size = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                alpha = Mathf.Max(alpha, parts[i].startColor.a / 255f);
+                size += parts[i].startSize;
+            }
+            ps.Clear();
+            return (alpha, size / n);
+        }
+
         [UnityTest]
         public IEnumerator BuriedLootHasNoCue()
         {
@@ -323,6 +394,105 @@ namespace GraveyardShift.Tests
             for (int i = 0; i < near.Length; i++) near[i] = LootPickup.Spawn(new LootItem(bones), edge + Vector3.up * 0.5f, edge);
             foreach (var p in near) Assert.IsFalse(portal.IsOnBase(p.LandingPoint), $"nudged onto the base at {p.LandingPoint}");
             yield return Settle(near);
+        }
+
+        // Hands-only loot verbs (owner, playtest 2026-11-21: "I can still pick things up with a tool in my hand").
+
+        static void BuySpade()
+        {
+            var s = GameSession.Current;
+            s.Stats.AddModifier(new StatModifier(StatId.ToolTier, StatOp.Add, 1, s));
+        }
+
+        [UnityTest]
+        public IEnumerator EWithAToolRefusesLoot_AndSaysSwitchToHands()
+        {
+            yield return Night();
+            var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
+            var cam = verbs.GetComponentInChildren<Camera>();
+            var carry = Player.GetComponentInChildren<CarryStack>();
+            var hud = Object.FindFirstObjectByType<UI.GreyboxHud>();
+            BuySpade();
+            yield return null;
+            verbs.Select(Equip.Digger);
+            Assert.AreEqual(Equip.Digger, verbs.Equipped);
+            var bone = Drop(Loot("Loot_Bones"), cam.transform.position + cam.transform.forward * 2f - Vector3.up * 0.15f);
+            yield return Settle(bone);
+            Assert.AreSame(bone, verbs.LookedAtLoot);
+            Assert.IsTrue(carry.CanFit(bone));
+            int before = carry.Count;
+            Assert.IsFalse(verbs.Interact(), "E does nothing to loot with a tool out");
+            Assert.AreEqual(before, carry.Count);
+            Assert.IsTrue(bone.IsCollectable, "the bone stays where it lies");
+            Assert.AreEqual(Time.time, verbs.LastNeedHandsAt);
+            Assert.AreEqual(PlayerVerbs.NeedHandsLine, hud.LootHint());
+            Assert.IsFalse(verbs.PickUp());
+        }
+
+        [UnityTest]
+        public IEnumerator EWithAToolAimedAtNothingDoesNotToss()
+        {
+            yield return Night();
+            var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
+            var carry = Player.GetComponentInChildren<CarryStack>();
+            for (int i = 0; i < 2; i++)
+            {
+                var b = LootPickup.SpawnBuried(new LootItem(Loot("Loot_Bones")), Player.transform.position, Quaternion.identity);
+                b.Unbury();
+                Assert.IsTrue(carry.TryAdd(b));
+            }
+            BuySpade();
+            yield return null;
+            verbs.Select(Equip.Digger);
+            Player.Teleport(Player.transform.position, Quaternion.Euler(0f, 180f, 0f));
+            yield return null;
+            yield return null;
+            Assert.IsNull(verbs.LookedAtLoot);
+            Assert.AreEqual(2, carry.Count);
+            Assert.IsFalse(verbs.Interact());
+            Assert.IsFalse(verbs.Toss());
+            Assert.AreEqual(2, carry.Count, "nothing was tossed");
+            Assert.AreEqual(0, LootPickup.FlyingCount);
+        }
+
+        [UnityTest]
+        public IEnumerator GraspWithAToolDoesNothing_AndSwitchingDropsPulled()
+        {
+            yield return Night();
+            var s = GameSession.Current;
+            var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
+            s.Stats.AddModifier(new StatModifier(StatId.PullRange, StatOp.Add, 6f, s));
+            BuySpade();
+            yield return null;
+            verbs.Select(Equip.Hands);
+            var bone = Drop(Loot("Loot_Bones"), Player.transform.position + Player.transform.forward * 4f);
+            yield return Settle(bone);
+            verbs.Pull(0.02f, true);
+            Assert.IsTrue(verbs.IsPulling, "hands: the Grasp draws");
+            Assert.IsNotNull(bone.ClaimedBy, "the bone is in the Grasp");
+            verbs.Select(Equip.Digger);
+            verbs.Pull(0.02f, true);
+            Assert.IsFalse(verbs.IsPulling, "a tool in hand: the Grasp lets go");
+            Assert.IsNull(bone.ClaimedBy, "the pulled item is loose again");
+            // And with the tool out it draws nothing new.
+            yield return Settle(bone);
+            verbs.Pull(0.02f, true);
+            Assert.IsFalse(verbs.IsPulling);
+            Assert.IsNull(bone.ClaimedBy);
+        }
+
+        [UnityTest]
+        public IEnumerator EWithHandsStillPicksUp()
+        {
+            yield return Night();
+            var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
+            var cam = verbs.GetComponentInChildren<Camera>();
+            var carry = Player.GetComponentInChildren<CarryStack>();
+            Assert.IsTrue(verbs.HandsFree);
+            var bone = Drop(Loot("Loot_Bones"), cam.transform.position + cam.transform.forward * 2f - Vector3.up * 0.15f);
+            yield return Settle(bone);
+            Assert.IsTrue(verbs.Interact());
+            Assert.AreEqual(1, carry.Count);
         }
 
         static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }

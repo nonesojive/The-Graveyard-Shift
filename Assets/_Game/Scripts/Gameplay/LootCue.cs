@@ -40,6 +40,44 @@ namespace GraveyardShift.Gameplay
         /// <summary>The loot under the player's crosshair this frame (set by PlayerVerbs; null if none).</summary>
         public static LootPickup Focused { get; internal set; }
 
+        /// <summary>
+        /// The cue's strength while the timer runs (owner, night-6 playtest 2026-11-21: "tone it down during the night
+        /// gameplay and ramp it back up to what it is now during overtime"). Overtime is 1, the look it had before.
+        /// </summary>
+        public const float NightStrength = 0.45f;
+        /// <summary>The focused item never drops below this share of its full cue (it is what E would take).</summary>
+        public const float FocusFloor = 0.7f;
+
+        /// <summary>
+        /// How strong the cue is now, 0..1 (<see cref="NightStrength"/> by night, 1 in overtime): scales the rim's
+        /// colour (the shader adds rim colour x rim, so it dims the rim without changing which cue a material shows)
+        /// and the glints' alpha and size. Set by <see cref="SetPhase"/> on each phase change only.
+        /// </summary>
+        public static float Strength { get; private set; } = NightStrength;
+
+        /// <summary>The rim colour the On copies draw with now.</summary>
+        public static Color CurrentRimColor => RimColor * Strength;
+        /// <summary>The rim colour the Focus copies draw with now.</summary>
+        public static Color CurrentFocusRimColor => FocusRimColor * Mathf.Lerp(FocusFloor, 1f, Strength);
+
+        /// <summary>
+        /// Called by NightController on every phase change: Overtime is full strength, every other phase the night's.
+        /// Updates the cached copies in place when the strength changes (no allocation: struct enumerators).
+        /// </summary>
+        public static void SetPhase(Core.Night.NightPhase phase) =>
+            SetStrength(phase == Core.Night.NightPhase.Overtime ? 1f : NightStrength);
+
+        internal static void SetStrength(float strength)
+        {
+            strength = Mathf.Clamp01(strength);
+            if (Mathf.Approximately(strength, Strength)) return;
+            Strength = strength;
+            var on = CurrentRimColor;
+            foreach (var v in s_on.Values) if (v != null) v.SetColor(RimColorId, on);
+            var focus = CurrentFocusRimColor;
+            foreach (var v in s_focus.Values) if (v != null) v.SetColor(RimColorId, focus);
+        }
+
         static readonly Dictionary<Material, Material> s_on = new(), s_focus = new();
 
         /// <summary>A renderer's materials as the cue draws them (one new array per renderer and level; callers cache it).</summary>
@@ -59,7 +97,7 @@ namespace GraveyardShift.Gameplay
             v = new Material(source) { name = source.name + (level == Level.Focus ? "_CueFocus" : "_Cue"), hideFlags = HideFlags.DontSave };
             if (level == Level.Focus)
             {
-                v.SetColor(RimColorId, FocusRimColor);
+                v.SetColor(RimColorId, CurrentFocusRimColor);
                 v.SetFloat(RimStrengthId, FocusRimStrength);
                 v.SetFloat(RimPowerId, FocusRimPower);
                 if (v.HasProperty(OutlineColorId)) v.SetColor(OutlineColorId, FocusOutlineColor);
@@ -67,7 +105,7 @@ namespace GraveyardShift.Gameplay
             }
             else
             {
-                v.SetColor(RimColorId, RimColor);
+                v.SetColor(RimColorId, CurrentRimColor);
                 v.SetFloat(RimStrengthId, RimStrength);
                 v.SetFloat(RimPowerId, RimPower);
             }
@@ -80,6 +118,13 @@ namespace GraveyardShift.Gameplay
         {
             var m = r != null ? r.sharedMaterial : null;
             return m != null && m.HasProperty(RimStrengthId) ? m.GetFloat(RimStrengthId) : 0f;
+        }
+
+        /// <summary>The rim colour a renderer's first material draws with (tests: how strong the cue is).</summary>
+        public static Color RimColorOf(Renderer r)
+        {
+            var m = r != null ? r.sharedMaterial : null;
+            return m != null && m.HasProperty(RimColorId) ? m.GetColor(RimColorId) : Color.black;
         }
 
         /// <summary>
@@ -96,6 +141,7 @@ namespace GraveyardShift.Gameplay
         static void ResetStatics()
         {
             Focused = null;
+            Strength = NightStrength;
             foreach (var cache in new[] { s_on, s_focus })
             {
                 foreach (var v in cache.Values)

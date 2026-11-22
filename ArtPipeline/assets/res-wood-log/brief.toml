@@ -1,0 +1,7 @@
+id = "res-wood-log"
+name = "SM_Res_WoodLog"
+class = "prop_large"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.405

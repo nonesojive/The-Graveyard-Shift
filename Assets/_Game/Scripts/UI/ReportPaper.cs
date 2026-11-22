@@ -59,7 +59,11 @@ namespace GraveyardShift.UI
         {
             if (!IsOpen) return;
             IsOpen = false;
-            if (_doc != null && _doc.rootVisualElement != null) _doc.rootVisualElement.Clear();
+            if (_doc != null && _doc.rootVisualElement != null)
+            {
+                UpgradeTreeView.ReleasePointerAndFocus(_doc.rootVisualElement);
+                _doc.rootVisualElement.Clear();
+            }
             Sheet = null; Scroll = null; Title = null; FileButton = null;
             _fileItAway = null;
         }

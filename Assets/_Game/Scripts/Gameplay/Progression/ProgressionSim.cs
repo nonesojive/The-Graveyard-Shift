@@ -4,9 +4,11 @@ using System.Text;
 using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Rng;
 using GraveyardShift.Core.Smelting;
+using GraveyardShift.Core.Stamina;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Districts;
+using GraveyardShift.Gameplay.Player;
 using GraveyardShift.Gameplay.Smelting;
 
 namespace GraveyardShift.Gameplay.Progression
@@ -79,6 +81,16 @@ namespace GraveyardShift.Gameplay.Progression
     /// timer; ore and fuel that never went in are paid raw at the portal beside it (ore at its own value, wood its
     /// Wood), and the hearth's contents are lost at clock-off (kept with Banked Coals, <see cref="SmelterCore.EndNight"/>).</para>
     ///
+    /// <para><b>Stamina</b> (2026-11-21, spec 2026-11-21-stamina-design): the player's work runs blow by blow through a
+    /// real <see cref="StaminaCore"/> (<see cref="Exert"/>), limits from StaminaMax / StaminaCost / StaminaRegen, refilled
+    /// at nightfall. Blows come at <see cref="PlayerVerbs.BaseStrokeRate"/> of the tool the job uses (bare hands 1.8,
+    /// digging tool 1.25, axe 1.2, pick 1.05) x its swing stat, each doing 1 / rate seconds of full-speed work and costing
+    /// a blow; exhausted blows come at 0.6 of the rate (and are free, regen with no rest delay, from 30% the normal
+    /// rules). The walk out to a target and the haul trip there and back are rest (regen after the 0.75 s delay). The
+    /// stamina clock is the sim's work time, so the wasted time in <see cref="Settings.efficiency"/> never counts as rest.
+    /// <see cref="NightResult.ExhaustedSeconds"/> reports the night's exhausted work. Minions have no stamina; the player's
+    /// overtime hauling is walking (free). Sprinting is not modelled (the sim walks at MoveSpeed).</para>
+    ///
     /// <para><b>Known gaps:</b> no overtime smelting and no overtime work; interns never pick up what specialists leave
     /// lying, and the player only fetches it from the timer on (never while the timer runs), on round trips from the
     /// portal that count as "not their own" for the clock-off rule; zombies take loot in
@@ -87,7 +99,8 @@ namespace GraveyardShift.Gameplay.Progression
     /// only the haul trip pays for distance, and distances are straight lines to a district's middle; the player's
     /// clock-off rule (<see cref="ClockOff"/>) counts pieces, not what they are worth; nobody
     /// but the player breaks crosses; the Grasp, Portal Pull/Hunger and walk boosts other than each worker's own walk
-    /// stat are not modelled. <see cref="Settings.efficiency"/> stands in for a real person's wasted time (looking
+    /// stat are not modelled; stamina rests only on walks and haul trips (never in the efficiency's wasted time) and
+    /// sprinting is not modelled. <see cref="Settings.efficiency"/> stands in for a real person's wasted time (looking
     /// around, missed pickups, the walk up the stairs) and slows every worker's clock, the zombies' included.</para>
     /// </summary>
     public sealed class ProgressionSim
@@ -176,6 +189,7 @@ namespace GraveyardShift.Gameplay.Progression
             public double PowerLost;     // the Power those pieces would have paid
             public int LootKept;         // pieces the Night Watchman's Ledger kept lying for the next night (not lost)
             public double PowerKept;     // the Power those pieces will pay once hauled
+            public float ExhaustedSeconds; // real seconds the player spent swinging while exhausted (stamina, 2026-11-21)
         }
 
         readonly GameConfig _config;
@@ -228,6 +242,7 @@ namespace GraveyardShift.Gameplay.Progression
                     TreesFelled = _night.trees, OreMined = _night.ore,
                     OvertimeSeconds = _night.overtime, LootLost = _night.lost, PowerLost = _night.powerLost,
                     CrossesBroken = _night.crosses, LootKept = _night.kept, PowerKept = _night.powerKept,
+                    ExhaustedSeconds = _night.exhausted / Math.Max(0.01f, _settings.efficiency),
                 };
                 r.BoughtIds = new List<string>();
                 r.Bought = Shop(r.BoughtIds);
@@ -258,6 +273,7 @@ namespace GraveyardShift.Gameplay.Progression
             public bool player;
             public float time, moveSpeed;
             public float graveSpeed, woodSpeed, metalSpeed; // 0 = doesn't do that job
+            public float graveRate, woodRate, metalRate;    // the player's blows per second at each job (stamina)
             public int capacity, used, count;
             public float stackDistance; // furthest target in the current stack (trip length back to the portal)
             public bool carrier;        // the player and interns carry what they free; specialists leave it lying
@@ -283,7 +299,9 @@ namespace GraveyardShift.Gameplay.Progression
             public Source source;
         }
 
-        struct NightTally { public double wood, metal, powerLost, powerKept; public int ingots, trees, ore, lost, crosses, kept; public float overtime; }
+        struct NightTally { public double wood, metal, powerLost, powerKept; public int ingots, trees, ore, lost, crosses, kept; public float overtime, exhausted; }
+        // The player's stamina (work-time clock) and a scratch copy for trying a target before taking it.
+        readonly StaminaCore _stamina = new(), _probe = new();
         NightTally _night;
         // This night's timer and overtime limit, in work time (the sim's clock: real seconds x efficiency); minions stop
         // starting anything new at _minionStop (the timer + MinionOvertime: the overtime redesign, 2026-11-21).
@@ -314,6 +332,10 @@ namespace GraveyardShift.Gameplay.Progression
             _late.Clear();
             _leftover.Clear();
             _onTime = 0;
+            // Nightfall refills the player's stamina (older content without the stamina bases: the core's defaults).
+            if (Stats.Get(StatId.StaminaMax) > 0f)
+                _stamina.SetLimits(Stats.Get(StatId.StaminaMax), Stats.Get(StatId.StaminaCost), Stats.Get(StatId.StaminaRegen));
+            _stamina.Refill();
             // What the Ledger kept last night lies where it was, loose from the start of tonight.
             _loose.AddRange(_carried);
             _carried.Clear();
@@ -394,6 +416,13 @@ namespace GraveyardShift.Gameplay.Progression
                 if (list == null) { w.done = true; continue; }
                 var target = list[index];
                 list.RemoveAt(index);
+                // The player does it for real on their own stamina (the same blows Choose tried on a copy).
+                if (w.player)
+                {
+                    float speed = list == graves ? w.graveSpeed : list == wood ? w.woodSpeed : w.metalSpeed;
+                    float rate = list == graves ? w.graveRate : list == wood ? w.woodRate : w.metalRate;
+                    finish = Finish(w, WorkOf(target), speed, rate, _stamina, true);
+                }
                 w.time = finish;
 
                 loot.Clear();
@@ -406,10 +435,14 @@ namespace GraveyardShift.Gameplay.Progression
                     var type = target.grave;
                     if (w.player && type.markerLoot != null && type.markerWork > 0f)
                     {
-                        float punch = type.markerWork / Math.Max(0.01f, Math.Max(Stats.Get(StatId.HandSpeed), w.woodSpeed));
+                        float hands = Stats.Get(StatId.HandSpeed);
+                        float punchSpeed = Math.Max(hands, w.woodSpeed);
+                        float punchRate = w.woodSpeed > hands ? w.woodRate : HandRate;
+                        _probe.CopyFrom(_stamina);
+                        float punch = Exert(_probe, 0f, type.markerWork / Math.Max(0.01f, punchSpeed), punchRate, false);
                         if (w.time + punch <= night)
                         {
-                            w.time += punch;
+                            w.time += Exert(_stamina, 0f, type.markerWork / Math.Max(0.01f, punchSpeed), punchRate, true);
                             loot.Add(type.markerLoot);
                             _night.crosses++;
                         }
@@ -450,6 +483,9 @@ namespace GraveyardShift.Gameplay.Progression
         List<Worker> Workers()
         {
             float hands = Stats.Get(StatId.HandSpeed);
+            // Blows per second (stamina): the tool in hand's base stroke rate x its swing stat; bare hands x1.
+            bool axe = Stats.GetInt(StatId.AxeTier) > 0 && Stats.Get(StatId.AxeSpeed) * Swing(StatId.AxeSwing) > hands;
+            bool pick = Stats.GetInt(StatId.PickTier) > 0 && Stats.Get(StatId.PickSpeed) * Swing(StatId.PickSwing) > hands;
             var workers = new List<Worker>
             {
                 new()
@@ -458,6 +494,9 @@ namespace GraveyardShift.Gameplay.Progression
                     graveSpeed = Stats.Get(StatId.DigSpeed) * Swing(StatId.SwingSpeed),
                     woodSpeed = Stats.GetInt(StatId.AxeTier) > 0 ? Math.Max(hands, Stats.Get(StatId.AxeSpeed) * Swing(StatId.AxeSwing)) : 0f,
                     metalSpeed = Stats.GetInt(StatId.PickTier) > 0 ? Math.Max(hands, Stats.Get(StatId.PickSpeed) * Swing(StatId.PickSwing)) : 0f,
+                    graveRate = Stats.GetInt(StatId.ToolTier) > 0 ? PlayerVerbs.BaseStrokeRate(Equip.Digger) * Swing(StatId.SwingSpeed) : HandRate,
+                    woodRate = axe ? PlayerVerbs.BaseStrokeRate(Equip.Axe) * Swing(StatId.AxeSwing) : HandRate,
+                    metalRate = pick ? PlayerVerbs.BaseStrokeRate(Equip.Pick) * Swing(StatId.PickSwing) : HandRate,
                     moveSpeed = Stats.Get(StatId.MoveSpeed), capacity = Math.Max(1, Stats.GetInt(StatId.CarryCapacity)),
                     carrier = true,
                 },
@@ -494,28 +533,73 @@ namespace GraveyardShift.Gameplay.Progression
         List<Target> Choose(Worker w, List<Target> graves, List<Target> wood, List<Target> metal, float night,
             out int index, out float finish)
         {
-            index = FirstFit(w, graves, w.graveSpeed, night, out finish);
+            index = FirstFit(w, graves, w.graveSpeed, w.graveRate, night, out finish);
             if (index >= 0) return graves;
-            int a = FirstFit(w, wood, w.woodSpeed, night, out float fa);
-            int b = FirstFit(w, metal, w.metalSpeed, night, out float fb);
+            int a = FirstFit(w, wood, w.woodSpeed, w.woodRate, night, out float fa);
+            int b = FirstFit(w, metal, w.metalSpeed, w.metalRate, night, out float fb);
             if (a >= 0 && (b < 0 || wood[a].distance <= metal[b].distance)) { index = a; finish = fa; return wood; }
             if (b >= 0) { index = b; finish = fb; return metal; }
             index = -1;
             return null;
         }
 
-        int FirstFit(Worker w, List<Target> list, float speed, float night, out float finish)
+        int FirstFit(Worker w, List<Target> list, float speed, float rate, float night, out float finish)
         {
             finish = 0f;
             if (speed <= 0f || w.moveSpeed <= 0f) return -1;
             for (int i = 0; i < list.Count; i++)
             {
-                var t = list[i];
-                float work = t.kind == WorkKind.Grave ? t.grave.digTime : t.work;
-                float f = w.time + _settings.walkBetweenGraves / w.moveSpeed + work / Math.Max(0.01f, speed);
+                // The player tries it on a copy of their stamina; minions have none.
+                float f = Finish(w, WorkOf(list[i]), speed, rate, _probe, false);
                 if (f <= night) { finish = f; return i; }
             }
             return -1;
+        }
+
+        static float WorkOf(Target t) => t.kind == WorkKind.Grave ? t.grave.digTime : t.work;
+
+        /// <summary>Bare hands' blows per second (<see cref="PlayerVerbs.BaseStrokeRate"/>, hands x1).</summary>
+        static float HandRate => PlayerVerbs.BaseStrokeRate(Equip.Hands);
+
+        /// <summary>
+        /// When a worker who is free at <c>w.time</c> finishes a target: the walk out, then the work. For the player
+        /// the walk is rest and the work runs blow by blow on <paramref name="core"/> (the real stamina, or
+        /// <see cref="_probe"/>, which is first copied from it); minions work at full speed.
+        /// </summary>
+        float Finish(Worker w, float work, float speed, float rate, StaminaCore core, bool real)
+        {
+            float walk = _settings.walkBetweenGraves / w.moveSpeed;
+            float full = work / Math.Max(0.01f, speed);
+            if (!w.player) return w.time + walk + full;
+            if (!real) core.CopyFrom(_stamina);
+            return w.time + walk + Exert(core, walk, full, rate, real);
+        }
+
+        /// <summary>
+        /// The player's work on their stamina (spec 2026-11-21-stamina-design): rest for <paramref name="rest"/> seconds,
+        /// then <paramref name="fullSeconds"/> of full-speed work as blows of 1 / <paramref name="rate"/> seconds each
+        /// (the last one partial). Each blow comes 1 / (rate x StrokeFactor) after the one before (0.6 when exhausted)
+        /// and costs a blow. Returns the work's elapsed time (without the rest); <paramref name="track"/> adds the
+        /// exhausted part to the night's tally.
+        /// </summary>
+        float Exert(StaminaCore core, float rest, float fullSeconds, float rate, bool track)
+        {
+            if (rest > 0f) core.Tick(rest);
+            if (fullSeconds <= 0f) return 0f;
+            if (rate <= 0f) return fullSeconds;
+            float chunk = 1f / rate, left = fullSeconds, elapsed = 0f;
+            while (left > 1e-5f)
+            {
+                float step = Math.Min(chunk, left);
+                bool exhausted = core.Exhausted;
+                float dt = step / core.StrokeFactor;
+                core.Tick(dt);
+                core.SpendBlow();
+                if (exhausted && track) _night.exhausted += dt;
+                elapsed += dt;
+                left -= step;
+            }
+            return elapsed;
         }
 
         static void StableSortByDistance(List<Target> list)
@@ -541,7 +625,9 @@ namespace GraveyardShift.Gameplay.Progression
                 float arrive = w.time + w.stackDistance / w.moveSpeed;
                 foreach (var (def, source) in w.held) Land(def, source, arrive, true, w.player, float.MinValue, w.stackDistance);
                 w.held.Clear();
-                w.time += 2f * w.stackDistance / w.moveSpeed;
+                float trip = 2f * w.stackDistance / w.moveSpeed;
+                w.time += trip;
+                if (w.player) _stamina.Tick(trip); // the haul trip is rest
             }
             w.used = 0;
             w.count = 0;

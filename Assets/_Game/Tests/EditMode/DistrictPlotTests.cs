@@ -129,6 +129,58 @@ namespace GraveyardShift.Tests
             Assert.GreaterOrEqual(checkedDistricts, 6, "the forests and mines");
         }
 
+        static System.Collections.Generic.IEnumerable<string> DistrictPrefabPaths() =>
+            AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Game/Art/Prefabs/Districts" })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .Where(p => System.IO.Path.GetFileName(p).StartsWith("PF_District_"));
+
+        /// <summary>Playtest 3 (night 6): dressing trees in the Deadwood Thicket could be worked. Nothing under a
+        /// district's Dressing may be a work target.</summary>
+        [Test]
+        public void NoDistrictDressing_IsWorkable()
+        {
+            int n = 0;
+            foreach (var path in DistrictPrefabPaths())
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                var dressing = prefab.transform.Find("Dressing");
+                if (dressing == null) continue;
+                n++;
+                Assert.AreEqual(0, dressing.GetComponentsInChildren<Breakable>(true).Length, path + ": Breakable under Dressing");
+                Assert.AreEqual(0, dressing.GetComponentsInChildren<Grave>(true).Length, path + ": Grave under Dressing");
+                foreach (var mb in dressing.GetComponentsInChildren<MonoBehaviour>(true))
+                    Assert.IsFalse(mb is IWorkTarget, path + ": " + mb.name + " is an IWorkTarget");
+            }
+            Assert.GreaterOrEqual(n, 10);
+        }
+
+        /// <summary>The owner's choice: a dressing tree must look different from a choppable one, so no renderer under
+        /// a forest's Dressing may draw a mesh a Node_* prefab draws.</summary>
+        [Test]
+        public void ForestDressingTrees_DoNotUseNodeModels()
+        {
+            var nodeMeshes = new System.Collections.Generic.HashSet<Mesh>();
+            foreach (var g in AssetDatabase.FindAssets("t:Prefab PF_Node_", new[] { "Assets/_Game/Art/Prefabs/Districts/Nodes" }))
+            {
+                if (AssetDatabase.GUIDToAssetPath(g).Contains("Vein")) continue; // ore veins are primitive blocks, not trees
+                var node = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g));
+                foreach (var mf in node.GetComponentsInChildren<MeshFilter>(true)) if (mf.sharedMesh != null) nodeMeshes.Add(mf.sharedMesh);
+                foreach (var sk in node.GetComponentsInChildren<SkinnedMeshRenderer>(true)) if (sk.sharedMesh != null) nodeMeshes.Add(sk.sharedMesh);
+            }
+            Assert.Greater(nodeMeshes.Count, 0);
+            int forests = 0;
+            foreach (var path in DistrictPrefabPaths())
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                var district = prefab.GetComponent<District>();
+                if (district == null || district.def == null || district.def.kind != DistrictKind.Forest) continue;
+                forests++;
+                foreach (var mf in prefab.transform.Find("Dressing").GetComponentsInChildren<MeshFilter>(true))
+                    Assert.IsFalse(mf.sharedMesh != null && nodeMeshes.Contains(mf.sharedMesh), $"{path}: {mf.name} draws node mesh {mf.sharedMesh.name}");
+            }
+            Assert.AreEqual(3, forests);
+        }
+
         [Test]
         public void TheMapFitsTheGroundShadersDistrictLimit()
         {

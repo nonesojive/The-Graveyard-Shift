@@ -98,6 +98,9 @@ namespace GraveyardShift.Gameplay
         /// <summary>The player's own carry stack (what "dropped on the stairs" counts).</summary>
         public CarryStack PlayerStack => player != null ? player.GetComponentInChildren<CarryStack>() : null;
         public bool PlayerUnderground => player != null && player.transform.position.y < undergroundBelowY;
+        PlayerVerbs _playerVerbs;
+        /// <summary>The player's verbs (their stamina is refilled at nightfall), looked up once.</summary>
+        PlayerVerbs PlayerVerbs => _playerVerbs != null ? _playerVerbs : player != null ? _playerVerbs = player.GetComponent<PlayerVerbs>() : null;
 
         int _gravesOpened, _itemsDeposited, _treesFelled, _minionsLastNight;
         int _lastTip = -1; // last night's Tip of the Night, so it is not repeated
@@ -126,6 +129,9 @@ namespace GraveyardShift.Gameplay
             var s = S;
             if (s == null || s.Clock == null) return;
             s.Clock.PhaseChanged += OnPhaseChanged;
+            // A scene reloaded inside one Play session (PlayMode tests) would otherwise keep the last phase's cue strength
+            // until the next phase change (final review, Minor 5).
+            LootCue.SetPhase(s.Clock.Phase);
             if (!autoStart) return;
             if (player != null && playerSpawn != null) player.Teleport(playerSpawn.position, playerSpawn.rotation);
             generator.Clear();
@@ -232,6 +238,9 @@ namespace GraveyardShift.Gameplay
                     yield return null;
                 }
             }
+            // Every night starts with full stamina (spec 2026-11-21-stamina-design), as the timer starts.
+            var verbs = PlayerVerbs;
+            if (verbs != null) verbs.Stamina.Refill();
             using (s_clockMarker.Auto()) s.Clock.StartRunning();
             _nightReady = true;
             NightReady?.Invoke();
@@ -359,6 +368,8 @@ namespace GraveyardShift.Gameplay
         {
             // The shift whistle: the graves sink away, but what's already dug up can still be hauled in.
             if (to == NightPhase.Overtime) generator.ClearGraves();
+            // The loot cue is dimmed while the timer runs and full in overtime (night-6 playtest), set once per change.
+            LootCue.SetPhase(to);
         }
 
         bool InZone(Zone z) => z != null && player != null && z.Contains(player.transform.position + Vector3.up * 0.9f);

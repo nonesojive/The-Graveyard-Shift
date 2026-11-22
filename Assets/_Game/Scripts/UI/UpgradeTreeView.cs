@@ -32,10 +32,19 @@ namespace GraveyardShift.UI
         static readonly Color MetalColor = new(0.6f, 0.68f, 0.84f);
         static readonly Color WoodColor = new(0.78f, 0.56f, 0.34f);
 
+        [Tooltip("Resource icons for the purse and the costs (owner, 2026-11-21: icons instead of the words). Without them the words are shown.")]
+        [SerializeField] ResourceIconSet icons;
+
+        /// <summary>Icon size in the panel's 720-high units, next to 16 px text (purse) and 14 px text (costs).</summary>
+        public const float PurseIconSize = 20f, CostIconSize = 18f;
+
         UIDocument _doc;
         VisualElement _root, _canvas, _tooltip;
         TreeLines _lines;
-        Label _purse, _tipTitle, _tipBody, _tipCost;
+        Label _purse, _tipTitle, _tipBody, _tipCost, _tipCostAfter;
+        Image _tipIcon;
+        readonly Label[] _purseAmounts = new Label[3];
+        static readonly Resource[] PurseOrder = { Resource.Power, Resource.Metal, Resource.Wood };
         readonly Dictionary<UpgradeDef, VisualElement> _nodes = new();
         readonly Dictionary<UpgradeDef, NodeState> _states = new();
         Vector2 _pan = StartPan;
@@ -67,9 +76,25 @@ namespace GraveyardShift.UI
         {
             if (!IsOpen) return;
             IsOpen = false;
+            _dragging = false;
+            ReleasePointerAndFocus(_doc.rootVisualElement);
             _doc.rootVisualElement.Clear();
             _nodes.Clear();
             _hover = null;
+        }
+
+        /// <summary>
+        /// Before a screen's elements go (playtest 4, the cursor re-lock): give back any pointer capture (a pan drag) and
+        /// keyboard focus (a clicked button) the panel holds, so nothing in UI Toolkit still owns the pointer when the
+        /// HUD locks it again.
+        /// </summary>
+        internal static void ReleasePointerAndFocus(VisualElement root)
+        {
+            var panel = root?.panel;
+            if (panel == null) return;
+            var captured = panel.GetCapturingElement(PointerId.mousePointerId);
+            captured?.ReleasePointer(PointerId.mousePointerId);
+            panel.focusController?.focusedElement?.Blur();
         }
 
         void Build()
@@ -138,7 +163,28 @@ namespace GraveyardShift.UI
             header.Add(title);
             _purse = new Label();
             Style(_purse, 16, Paper, false);
-            header.Add(_purse);
+            if (icons != null)
+            {
+                // The purse as icon + amount per resource (owner's night-6 playtest, 2026-11-21).
+                var row = new VisualElement { name = "Purse", pickingMode = PickingMode.Ignore };
+                row.style.flexDirection = FlexDirection.Row;
+                row.style.alignItems = Align.Center;
+                row.style.marginTop = 2; row.style.marginBottom = 2;
+                for (int i = 0; i < PurseOrder.Length; i++)
+                {
+                    var icon = Icon(PurseOrder[i], PurseIconSize);
+                    icon.style.marginRight = 5;
+                    if (i > 0) icon.style.marginLeft = 22;
+                    row.Add(icon);
+                    var amount = new Label { name = "Amount" + PurseOrder[i] };
+                    Style(amount, 16, Paper, false);
+                    amount.style.paddingLeft = 0; amount.style.marginLeft = 0;
+                    _purseAmounts[i] = amount;
+                    row.Add(amount);
+                }
+                header.Add(row);
+            }
+            else header.Add(_purse);
             var help = new Label("Click a node to buy · drag to look around · wheel to zoom · E or Esc to leave");
             Style(help, 13, Dim, false);
             header.Add(help);
@@ -157,8 +203,19 @@ namespace GraveyardShift.UI
             SetBorder(_tooltip, 2, Dim, 10);
             _tipTitle = new Label(); Style(_tipTitle, 18, Paper, true);
             _tipBody = new Label(); Style(_tipBody, 14, Paper, false); _tipBody.style.whiteSpace = WhiteSpace.Normal;
+            // The cost line: "Click to buy: 12 [icon]" / "Costs 40 [icon] (you have 12)" / a plain line.
             _tipCost = new Label(); Style(_tipCost, 14, Gold, true);
-            _tooltip.Add(_tipTitle); _tooltip.Add(_tipBody); _tooltip.Add(_tipCost);
+            _tipCostAfter = new Label(); Style(_tipCostAfter, 14, Gold, true);
+            var costRow = new VisualElement { name = "CostRow", pickingMode = PickingMode.Ignore };
+            costRow.style.flexDirection = FlexDirection.Row;
+            costRow.style.alignItems = Align.Center;
+            costRow.style.flexWrap = Wrap.Wrap;
+            _tipIcon = icons != null ? Icon(Resource.Power, CostIconSize) : new Image();
+            _tipIcon.style.marginLeft = 2; _tipIcon.style.marginRight = 2;
+            _tipCost.style.whiteSpace = WhiteSpace.Normal;
+            _tipCost.style.flexShrink = 1;
+            costRow.Add(_tipCost); costRow.Add(_tipIcon); costRow.Add(_tipCostAfter);
+            _tooltip.Add(_tipTitle); _tooltip.Add(_tipBody); _tooltip.Add(costRow);
             _tooltip.pickingMode = PickingMode.Ignore;
             _root.Add(_tooltip);
             ShowTip(null);
@@ -191,9 +248,13 @@ namespace GraveyardShift.UI
         void Refresh()
         {
             var svc = S.Upgrades;
-            _purse.text = $"Power {NumberFormat.Short(S.Wallet.Get(Resource.Power))}     " +
-                          $"Metal {NumberFormat.Short(S.Wallet.Get(Resource.Metal))}     " +
-                          $"Wood {NumberFormat.Short(S.Wallet.Get(Resource.Wood))}";
+            if (icons != null)
+                for (int i = 0; i < PurseOrder.Length; i++)
+                    _purseAmounts[i].text = NumberFormat.Short(S.Wallet.Get(PurseOrder[i]));
+            else
+                _purse.text = $"Power {NumberFormat.Short(S.Wallet.Get(Resource.Power))}     " +
+                              $"Metal {NumberFormat.Short(S.Wallet.Get(Resource.Metal))}     " +
+                              $"Wood {NumberFormat.Short(S.Wallet.Get(Resource.Wood))}";
             foreach (var pair in _nodes)
             {
                 var def = pair.Key;
@@ -248,20 +309,47 @@ namespace GraveyardShift.UI
             {
                 _tipTitle.text = "???";
                 _tipBody.text = "The Necromancer hasn't told you about this one yet. Buy what leads to it.";
-                _tipCost.text = "";
+                SetCost("", null, null);
                 return;
             }
             int level = svc.LevelOf(def);
             _tipTitle.text = def.maxLevel > 1 ? $"{Title(def, level)}   {level}/{def.maxLevel}" : Title(def, level);
             _tipBody.text = def.description;
-            _tipCost.text = state switch
+            var r = def.costResource;
+            string cost = NumberFormat.Short(svc.NextCost(def));
+            switch (state)
             {
-                NodeState.Maxed => def.maxLevel > 1 ? "Fully upgraded" : "Owned",
-                NodeState.Locked => UpgradeTree.Requirement(def, svc),
-                NodeState.FullGame => "In the full game (Windows). The browser demo stops here.",
-                NodeState.Affordable => $"Click to buy: {NumberFormat.Short(svc.NextCost(def))} {def.costResource}",
-                _ => $"Costs {NumberFormat.Short(svc.NextCost(def))} {def.costResource} (you have {NumberFormat.Short(S.Wallet.Get(def.costResource))})",
-            };
+                case NodeState.Maxed: SetCost(def.maxLevel > 1 ? "Fully upgraded" : "Owned", null, null); break;
+                case NodeState.Locked: SetCost(UpgradeTree.Requirement(def, svc), null, null); break;
+                case NodeState.FullGame: SetCost("In the full game (Windows). The browser demo stops here.", null, null); break;
+                case NodeState.Affordable: SetCost($"Click to buy: {cost}", r, ""); break;
+                default: SetCost($"Costs {cost}", r, $"(you have {NumberFormat.Short(S.Wallet.Get(r))})"); break;
+            }
+        }
+
+        /// <summary>The tooltip's cost line: text, then the resource's icon and what follows it (or the word, without icons).</summary>
+        void SetCost(string text, Resource? r, string after)
+        {
+            if (r == null || icons == null)
+            {
+                _tipCost.text = r == null ? text : $"{text} {r.Value}" + (string.IsNullOrEmpty(after) ? "" : " " + after);
+                _tipIcon.style.display = DisplayStyle.None;
+                _tipCostAfter.style.display = DisplayStyle.None;
+                return;
+            }
+            _tipCost.text = text;
+            _tipIcon.image = icons.Get(r.Value);
+            _tipIcon.style.display = DisplayStyle.Flex;
+            _tipCostAfter.text = after;
+            _tipCostAfter.style.display = string.IsNullOrEmpty(after) ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
+        Image Icon(Resource r, float size)
+        {
+            var img = new Image { image = icons.Get(r), scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
+            img.style.width = size; img.style.height = size;
+            img.style.flexShrink = 0;
+            return img;
         }
 
         static readonly Color FullGameEdge = new(0.55f, 0.5f, 0.62f); // muted violet: past the demo's edge

@@ -147,6 +147,7 @@ MonoBehaviour:
   pickTool: {fileID: 0}
   awakenSeconds: 2.1850002
   carryBlendSpeed: 6
+  holdBlendSpeed: 6
   faceTargetTurnSpeed: 540
 --- !u!1001 &2663928709658743531
 PrefabInstance:

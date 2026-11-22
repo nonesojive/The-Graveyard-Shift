@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GraveyardShift.Core.Night;
+using GraveyardShift.Core.Stamina;
 using GraveyardShift.Core.Stats;
 using UnityEngine;
 
@@ -44,8 +45,18 @@ namespace GraveyardShift.Gameplay.Player
         /// <summary>A blow landed: what it hit, where, and what kind of thing it was (for the dirt / chips / sparks).</summary>
         public event Action<IWorkTarget, Vector3, WorkKind> Struck;
 
+        /// <summary>
+        /// The player's stamina (spec 2026-11-21-stamina-design): every blow spends it (<see cref="Swing"/>), so does a
+        /// sprint (<see cref="FirstPersonMotor"/> reads it from here); exhausted, strokes come at
+        /// <see cref="StaminaCore.ExhaustedStrokeFactor"/> of the rate. Ticked once a frame here; limits follow the
+        /// stats (StaminaMax / StaminaCost / StaminaRegen); <see cref="NightController"/> refills it at nightfall. Same
+        /// rules in the Day and the Night. Minions have none.
+        /// </summary>
+        public StaminaCore Stamina { get; } = new();
+
         readonly StrokeTimer _stroke = new();
         readonly List<LootPickup> _pulling = new();
+        float _staminaMax = -1f, _staminaCost = -1f, _staminaRegen = -1f;
         IWorkTarget _strokeTarget;
         Vector3 _hitPoint;
         CarryStack _carry;
@@ -72,9 +83,26 @@ namespace GraveyardShift.Gameplay.Player
             _lastToolTier = tier;
             _lastAxeTier = axe;
             _lastPickTier = pick;
+            SyncStaminaLimits(stats);
+            Stamina.Tick(Time.deltaTime);
             Target = FindTarget(out _hitPoint);
             LookedAtLoot = FindLoot();
             LootCue.Focused = LookedAtLoot; // the loot that shows the strong cue (E would take it)
+        }
+
+        /// <summary>
+        /// The stamina limits from the stats: three cached lookups a frame, <see cref="StaminaCore.SetLimits"/> only when
+        /// one moved (a purchase). A config without the stamina bases keeps the core's defaults (100 / x1 / 25).
+        /// </summary>
+        void SyncStaminaLimits(StatSheet stats)
+        {
+            if (stats == null || stats.GetBase(StatId.StaminaMax) <= 0f) return;
+            float max = stats.Get(StatId.StaminaMax), cost = stats.Get(StatId.StaminaCost), regen = stats.Get(StatId.StaminaRegen);
+            if (max == _staminaMax && cost == _staminaCost && regen == _staminaRegen) return;
+            _staminaMax = max;
+            _staminaCost = cost;
+            _staminaRegen = regen;
+            Stamina.SetLimits(max, cost, regen);
         }
 
         void OnDisable()
@@ -133,8 +161,10 @@ namespace GraveyardShift.Gameplay.Player
             bool canWork = s != null && s.Clock.IsWorkingNight && Target != null && Target.IsWorkable && ToolRules.CanWork(Equipped, Target.Kind);
             if (!_stroke.Active && canWork) _strokeTarget = Target;
             bool holding = held && canWork && ReferenceEquals(Target, _strokeTarget);
-            float rate = BaseStrokeRate(Equipped) * (s != null ? SwingFor(Equipped, s.Stats) : 1f);
+            // Exhausted: the strokes slow to 60% until stamina is back to 30% (work never stops).
+            float rate = BaseStrokeRate(Equipped) * (s != null ? SwingFor(Equipped, s.Stats) : 1f) * Stamina.StrokeFactor;
             if (!_stroke.Tick(dt, holding, rate)) return false;
+            Stamina.SpendBlow(); // every blow costs, whatever it lands on
 
             // The blow: fresh raycast, the target may have broken or the player may have turned away.
             var target = Target = FindTarget(out _hitPoint);
@@ -190,10 +220,19 @@ namespace GraveyardShift.Gameplay.Player
         public bool PickUp()
         {
             var s = S;
-            if (s == null || !s.Clock.IsWorkingNight || _carry == null) return false;
+            if (s == null || !s.Clock.IsWorkingNight || _carry == null || !HandsFree) return false;
             var p = LookedAtLoot = FindLoot();
             return p != null && _carry.TryAdd(p);
         }
+
+        /// <summary>The HUD line when E (or aiming at loot) meets a tool in hand: loot verbs are hands-only (owner, playtest 2026-11-21).</summary>
+        public const string NeedHandsLine = "Switch to hands (1) to pick up";
+
+        /// <summary>True with bare hands out: only then do E, F and the toss touch loot.</summary>
+        public bool HandsFree => Equipped == Equip.Hands;
+
+        /// <summary>Time.time of the last E refused because a tool was in hand (or -inf). The HUD keeps <see cref="NeedHandsLine"/> up a moment.</summary>
+        public float LastNeedHandsAt { get; private set; } = float.NegativeInfinity;
 
         /// <summary>The HUD line when E is aimed at loot that doesn't fit (post-playtest fix, 2026-11-21).</summary>
         public const string TooFullLine = "Too full — set your stack on the portal base";
@@ -216,6 +255,12 @@ namespace GraveyardShift.Gameplay.Player
             var s = S;
             if (s == null || !s.Clock.IsWorkingNight) return false;
             LookedAtLoot = FindLoot();
+            if (!HandsFree)
+            {
+                // Loot verbs (pick up, and the toss of the top of the stack) are hands-only.
+                if (LookedAtLoot != null || (_carry != null && _carry.Count > 0)) LastNeedHandsAt = Time.time;
+                return false;
+            }
             if (LookedAtLoot != null && _carry != null)
             {
                 // Fits: take it, wherever it lies (refused ore can come back off a full hearth).
@@ -243,7 +288,7 @@ namespace GraveyardShift.Gameplay.Player
         /// <summary>Throws the top of your stack a few metres ahead (onto the portal's base, say). True if it threw.</summary>
         public bool Toss()
         {
-            if (_carry == null || _carry.Count == 0 || cam == null) return false;
+            if (!HandsFree || _carry == null || _carry.Count == 0 || cam == null) return false;
             var fwd = cam.transform.forward;
             fwd.y = 0f;
             fwd = fwd.sqrMagnitude > 0.001f ? fwd.normalized : transform.forward;
@@ -261,7 +306,7 @@ namespace GraveyardShift.Gameplay.Player
         {
             var s = S;
             float range = s != null && s.Stats != null ? s.Stats.Get(StatId.PullRange) : 0f;
-            IsPulling = held && range > 0f && s.Clock.IsWorkingNight && _carry != null && cam != null;
+            IsPulling = held && HandsFree && range > 0f && s.Clock.IsWorkingNight && _carry != null && cam != null;
             if (!IsPulling)
             {
                 ReleasePulled();

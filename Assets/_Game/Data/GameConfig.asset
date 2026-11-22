@@ -77,6 +77,12 @@ MonoBehaviour:
     value: 10
   - stat: 64
     value: 0
+  - stat: 65
+    value: 100
+  - stat: 66
+    value: 1
+  - stat: 67
+    value: 25
   - stat: 45
     value: 0
   - stat: 48
@@ -247,6 +253,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 97ffebaf4d46fd141bf07a8015837e26, type: 2}
   - {fileID: 11400000, guid: 65b0fcb7340189a449c9d38bd5ef36e9, type: 2}
   - {fileID: 11400000, guid: eda5cf3f2bf31d84aa526e1d2ef150d2, type: 2}
+  - {fileID: 11400000, guid: 72b3173189447ef46ac03a539fa25293, type: 2}
+  - {fileID: 11400000, guid: e2f05047c3080d94f994d74961c97bd1, type: 2}
+  - {fileID: 11400000, guid: ff4e5ad857e7c3a48bb5c6d9f80bc903, type: 2}
+  - {fileID: 11400000, guid: 873cd72e9211c884ea747159a3291795, type: 2}
+  - {fileID: 11400000, guid: bb01b4bfe5a609f499d0f6e76c4d2b9d, type: 2}
+  - {fileID: 11400000, guid: 13bb4989192ba7744a1ec894406c57ef, type: 2}
   - {fileID: 11400000, guid: 32c8a00d134818a4e87b883c54a0b6b8, type: 2}
   - {fileID: 11400000, guid: 19ac72393f5cc3143980569c88c862b1, type: 2}
   - {fileID: 11400000, guid: 99f8965f55c9e2e43880a5b0ca623390, type: 2}

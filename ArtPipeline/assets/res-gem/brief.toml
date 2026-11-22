@@ -1,0 +1,8 @@
+id = "res-gem"
+name = "SM_Res_Gem"
+class = "loot"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.25
+texture_mode = "graded"

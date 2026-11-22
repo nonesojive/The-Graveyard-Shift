@@ -27,7 +27,8 @@ namespace GraveyardShift.EditorTools
         /// Where the lantern floats (owner, 2026-11-18: in the top left of the screen, held up by necro magic).
         /// The player's realtime light sits just behind it.
         /// </summary>
-        public static readonly Vector3 LanternFloat = new(-0.74f, 0.33f, 1.0f); // critic pass 6: up in the corner, bigger
+        // Critic pass 6: up in the corner, bigger; night-6 playtest (2026-11-21): 0.08 further left (was -0.74).
+        public static readonly Vector3 LanternFloat = new(-0.82f, 0.33f, 1.0f);
 
         /// <summary>Where the stack of loot rides: centre, between the hands.</summary>
         public static readonly Vector3 StackAnchor = new(0.02f, -0.6f, 1.05f);
@@ -50,9 +51,11 @@ namespace GraveyardShift.EditorTools
                 lantern.transform.localScale = Vector3.one * s;
                 lantern.transform.localPosition = new Vector3(0f, -h * 0.5f, 0f);
                 lantern.transform.localRotation = Quaternion.Euler(0f, 25f, 0f);
-                // Warm, lit glass (critic pass 9: the panes were flat cream and read unlit): cells 25 and 30 glow.
+                // Lit glass (critic pass 9: the panes were flat cream and read unlit): cells 25 and 30 glow. Night-6
+                // playtest (owner, 2026-11-21: "yellow looks weird get it shifted a bit more too green"): a warm necro
+                // green, hue ~76-85 deg (was #FFC24A / #FFD36A over #E89A2E), matching NecroVfx.LanternGreen.
                 var lit = Atmosphere.PaletteVariant("HandLantern",
-                    (25, Atmosphere.H("#FFC24A"), Atmosphere.H("#E89A2E")), (30, Atmosphere.H("#FFD36A"), Atmosphere.H("#E89A2E")));
+                    (25, Atmosphere.H("#C4E860"), Atmosphere.H("#8CC83A")), (30, Atmosphere.H("#D6F282"), Atmosphere.H("#8CC83A")));
                 foreach (var r in lantern.GetComponentsInChildren<Renderer>()) r.sharedMaterial = lit;
                 NecroVfx.LanternWisps(left, Mathf.Max(0.09f, h * 0.5f));
             }

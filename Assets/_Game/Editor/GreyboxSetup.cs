@@ -225,6 +225,13 @@ namespace GraveyardShift.EditorTools
             var ledger = Chain("NightWatchmansLedger", "Night Watchman's Ledger",
                 "Loose loot left lying in the yard at clock-off is still there next night (not what's carried, in the air or in a grave).",
                 UpgradeBranch.Night, Resource.Power, new[] { LedgerCost }, null, (StatId.LootPersists, StatOp.Add, 1f));
+            // Stamina (owner, 2026-11-21, spec 2026-11-21-stamina-design): Second Wind I-III (+25 max each) off Slow Dawn I,
+            // so Second Wind I is depth 2 and in the browser demo; Steady Breath I-III (-15% cost each) off Second Wind I,
+            // full game only. Prices on the Power ladder (SecondWindCosts / SteadyBreathCosts, tuned with BatchTune).
+            var secondWind = Chain("SecondWind", "Second Wind", "+25 max stamina.", UpgradeBranch.Night, Resource.Power, SecondWindCosts, null,
+                (StatId.StaminaMax, StatOp.Add, 25f));
+            var steadyBreath = Chain("SteadyBreath", "Steady Breath", "Sprinting and every blow cost 15% less stamina.", UpgradeBranch.Night, Resource.Power, SteadyBreathCosts, null,
+                (StatId.StaminaCost, StatOp.PercentAdd, -0.15f));
 
             // Balance targets (owner, 2026-11-11): something to buy after night 1 (Slow Dawn, 3 Power), and a
             // helper (Skeleton Intern, 5 Power) or the first tool (Garden Spade, 2 Metal) by the end of night 2,
@@ -243,6 +250,8 @@ namespace GraveyardShift.EditorTools
             }
             Requires(overtimePay[0], (zombies[0], 1));
             Requires(ledger[0], (night[night.Length - 1], 1)); // after Slow Dawn IV
+            Requires(secondWind[0], (night[0], 1));            // depth 2: in the demo
+            Requires(steadyBreath[0], (secondWind[0], 1));     // depth 3: full game
             Requires(axeTool[0], (tool[0], 1));
             Requires(pickTool[0], (tool[0], 1));
             Requires(buildSmelter[0], (pickTool[0], 1));
@@ -288,6 +297,10 @@ namespace GraveyardShift.EditorTools
             PlaceChain(grasp, 48f, 380f);    PlaceChain(reach, 40f, 485f);  PlaceChain(firm, 56f, 485f);
             PlaceChain(night, 144f, 170f);
             Place(ledger[0], 144f, 170f + ChainStep * night.Length); // one step past Slow Dawn IV
+            // Stamina beside Slow Dawn, toward the Graveyard branch (216): Second Wind one step out from Slow Dawn I,
+            // Steady Breath one step further and a little further round.
+            PlaceChain(secondWind, 166f, 275f);
+            PlaceChain(steadyBreath, 188f, 380f);
             PlaceChain(plots, 216f, 170f);   PlaceChain(tier, 238f, 275f);
             PlaceChain(tool, 288f, 170f);    PlaceChain(shovel, 288f, 170f + ChainStep * 3f);
             PlaceChain(sack, 310f, 275f);    PlaceChain(boots, 332f, 380f);
@@ -343,6 +356,10 @@ namespace GraveyardShift.EditorTools
                 // Overtime (2026-11-21): minions work 10 s past the timer; loose loot is cleared at clock-off.
                 Base(StatId.MinionOvertime, MinionOvertimeSeconds),
                 Base(StatId.LootPersists, 0f),
+                // Stamina (2026-11-21): sprint and blows spend it; Second Wind and Steady Breath loosen it.
+                Base(StatId.StaminaMax, 100f),
+                Base(StatId.StaminaCost, 1f),
+                Base(StatId.StaminaRegen, 25f),
                 // Minions (2026-11-18). The intern is a bit slower than the specialists at everything.
                 Base(StatId.MinionInterns, 0f),
                 Base(StatId.InternWorkSpeed, 0.35f),
@@ -365,7 +382,8 @@ namespace GraveyardShift.EditorTools
             var chains = new[] { plots, tier, tool, sack, shovel, boots, axeTool, pickTool, edge, temper,
                 buildSmelter, bankedCoals, bellows, secondCrucible, stoker,
                 interns, internWalk, internSwing, diggers, diggerWalk, diggerSwing, zombies, zombieWalk, zombieBack, overtimePay,
-                loggers, loggerWalk, loggerSwing, miners, minerWalk, minerSwing, boneApp, pull, hunger, grasp, reach, firm, night, ledger };
+                loggers, loggerWalk, loggerSwing, miners, minerWalk, minerSwing, boneApp, pull, hunger, grasp, reach, firm, night, ledger,
+                secondWind, steadyBreath };
             foreach (var chain in chains) all.AddRange(chain);
             // Skeleton haulers became zombies (2026-11-18): their old node assets go.
             foreach (var guid in AssetDatabase.FindAssets("Upgrade_SkeletonHauler t:UpgradeDef", new[] { $"{DataRoot}/Upgrades" }))
@@ -680,6 +698,10 @@ namespace GraveyardShift.EditorTools
         public static readonly double[] OvertimePayCosts = { 60, 190, 330, 700, 1400 };
         /// <summary>The Night Watchman's Ledger, Power: a late sink (tuned with BatchTune, 2026-11-21).</summary>
         public const double LedgerCost = 1900;
+        /// <summary>Second Wind I-III prices, Power (stamina, 2026-11-21; I is in the demo; tuned with BatchTune).</summary>
+        public static readonly double[] SecondWindCosts = { 22, 150, 330 };
+        /// <summary>Steady Breath I-III prices, Power (full game; tuned with BatchTune).</summary>
+        public static readonly double[] SteadyBreathCosts = { 180, 340, 700 };
 
         /// <summary>
         /// One upgrade as a chain of single-buy nodes: Upgrade_{file} is the first (so its id and asset survive),
@@ -844,6 +866,8 @@ namespace GraveyardShift.EditorTools
             MinionSetup.Build();
             MailmanSetup.Build();
             PortalSetup.Build();
+            // The HUD's and the tree's resource icons from the forge models (owner's night-6 playtest, 2026-11-21).
+            ResourceIcons.Render();
 
             EnsureFolder("Assets/_Game/Scenes");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -1018,6 +1042,9 @@ namespace GraveyardShift.EditorTools
             treeDoc.panelSettings = UpgradeTreePanel();
             var treeView = treeGo.AddComponent<GraveyardShift.UI.UpgradeTreeView>();
             SetRef(hud, "tree", treeView);
+            var resourceIcons = AssetDatabase.LoadAssetAtPath<GraveyardShift.UI.ResourceIconSet>(ResourceIcons.AssetPath);
+            SetRef(hud, "icons", resourceIcons);
+            SetRef(treeView, "icons", resourceIcons);
             // The Daily Grind as a sheet of paper (playtest, 2026-11-20), on the same panel as the tree.
             var paperGo = new GameObject("ReportPaper");
             paperGo.transform.SetParent(systems.transform, false);
@@ -1072,9 +1099,10 @@ namespace GraveyardShift.EditorTools
             // clear of the carry stack low in the middle.
             lantern.transform.localPosition = ViewModelSetup.LanternFloat + new Vector3(0.05f, 0.02f, -0.45f);
             lantern.type = LightType.Point;
-            lantern.color = new Color(1f, 0.7f, 0.35f);
+            // Warm necro green, matched to the lantern's glass (night-6 playtest, 2026-11-21; it was a warm orange).
+            lantern.color = new Color(0.85f, 1f, 0.6f); // hue ~82 deg, soft: it tints the stairwell, not floods it
             lantern.range = 9f;
-            lantern.intensity = 1.6f;
+            lantern.intensity = 1.35f; // 1.6 when orange: the green carries more luminance, so the pool keeps its brightness
             lantern.shadows = LightShadows.None;
 
             var anchor = new GameObject("StackAnchor").transform;

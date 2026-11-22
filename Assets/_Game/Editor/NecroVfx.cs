@@ -17,6 +17,12 @@ namespace GraveyardShift.EditorTools
     {
         const string Dir = "Assets/_Game/Art/Vfx";
         static readonly Color NecroGreen = new(0.38f, 1f, 0.55f, 1f);
+        /// <summary>
+        /// The hand lantern's warm necro green (night-6 playtest, 2026-11-21: "yellow looks weird ... shifted a bit more
+        /// to green"): a yellow-green, hue ~85 deg, so it reads as a lit lantern and stays apart from the portal's green.
+        /// The glass (ViewModelSetup), this halo, wisps and motes and the realtime light (GreyboxSetup) move together.
+        /// </summary>
+        public static readonly Color LanternGreen = new(0.74f, 1f, 0.4f, 1f);
 
         // ───────────────────────────── shared assets ─────────────────────────────
 
@@ -166,7 +172,7 @@ namespace GraveyardShift.EditorTools
             halo.transform.localPosition = new Vector3(0f, 0f, 0.06f);
             halo.transform.localScale = Vector3.one * radius * 3.2f; // critic pass 9: it flooded the corner
             var hr = halo.GetComponent<MeshRenderer>();
-            hr.sharedMaterial = Tinted("M_Vfx_LanternHalo", new Color(0.24f, 1f, 0.42f, 0.22f)); // #3CFF6A, half strength (pass 10)
+            hr.sharedMaterial = Tinted("M_Vfx_LanternHalo", new Color(LanternGreen.r, LanternGreen.g, LanternGreen.b, 0.22f)); // warm green (night-6 playtest; #3CFF6A before), half strength (pass 10)
             hr.shadowCastingMode = ShadowCastingMode.Off;
             hr.receiveShadows = false;
 
@@ -181,7 +187,7 @@ namespace GraveyardShift.EditorTools
                 main.startLifetime = 3f;
                 main.startSpeed = 0f;
                 main.startSize = radius * 0.16f;
-                main.startColor = new Color(0.61f, 1f, 0.61f, 0.85f); // #9CFF9C
+                main.startColor = new Color(0.84f, 1f, 0.6f, 0.85f); // pale warm green (night-6 playtest; #9CFF9C before)
                 main.maxParticles = 6;
                 var em = wisps.emission;
                 em.rateOverTime = 0f;
@@ -222,7 +228,7 @@ namespace GraveyardShift.EditorTools
                 trails.dieWithParticles = true;
                 trails.inheritParticleColor = true;
                 trails.widthOverTrail = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
-                trails.colorOverTrail = new ParticleSystem.MinMaxGradient(new Color(0.4f, 1f, 0.55f, 0.9f), new Color(0.2f, 0.8f, 0.4f, 0f));
+                trails.colorOverTrail = new ParticleSystem.MinMaxGradient(new Color(0.74f, 1f, 0.42f, 0.9f), new Color(0.5f, 0.82f, 0.26f, 0f));
                 var r = wisps.GetComponent<ParticleSystemRenderer>();
                 r.trailMaterial = glow;
                 wisps.Play();
@@ -237,7 +243,7 @@ namespace GraveyardShift.EditorTools
                 main.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.5f);
                 main.startSpeed = 0f;
                 main.startSize = new ParticleSystem.MinMaxCurve(radius * 0.1f, radius * 0.22f);
-                main.startColor = NecroGreen;
+                main.startColor = LanternGreen;
                 main.maxParticles = 40;
                 var em = motes.emission;
                 em.rateOverTime = 16f;
@@ -255,7 +261,7 @@ namespace GraveyardShift.EditorTools
                 vel.z = new ParticleSystem.MinMaxCurve(0f, 0f);
                 var col = motes.colorOverLifetime;
                 col.enabled = true;
-                col.color = Fade(NecroGreen, new Color(0.6f, 1f, 0.8f));
+                col.color = Fade(LanternGreen, new Color(0.86f, 1f, 0.66f));
                 motes.Play();
             }
         }

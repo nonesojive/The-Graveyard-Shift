@@ -1,0 +1,33 @@
+# Resource icons for the HUD and a dressing tree for Deadwood Thicket (owner's night-6 playtest, 2026-11-21).
+# KayKit Resource Bits EXTRA (CC0) and KayKit Forest Nature Pack FREE (CC0). Drop-in route, no spend.
+# Inbox per asset: <name>.gltf + <name>.bin + the pack texture named inside the .gltf.
+#   Resource Bits: ArtSource/KayKit_ResourceBits_EXTRA/  + resource_bits_texture.png
+#   Forest Nature: ArtSource/KayKit_ForestNature/        + forest_texture.png
+# SCALE: KayKit height x 0.553 (the graveyard-prop factor, as the goods and forest waves).
+# The icons are drawn by the HUD (Task 8); the tree is dressing only, never breakable (Task 7).
+# TREE: Tree_Bare_1_C, a wide sprawling gnarled bare tree. The breakable Node_* trees are all Halloween Bits
+# (DeadSapling/DeadTreeMedium/DeadTree = upright bare spikes, AutumnPine = a cone), so this one reads apart.
+
+# source: Gem_Medium.gltf   (76 tris, 0.45 units)
+[res-gem]
+class = "loot"
+name = "SM_Res_Gem"
+height = 0.25
+
+# source: Iron_Bar.gltf   (108 tris, 0.25 units)
+[res-iron-bar]
+class = "loot"
+name = "SM_Res_IronBar"
+height = 0.138
+
+# source: Wood_Log_A.gltf   (756 tris, 0.73 units), so the large prop budget
+[res-wood-log]
+class = "prop_large"
+name = "SM_Res_WoodLog"
+height = 0.405
+
+# source: Tree_Bare_1_C_Color1.gltf   (936 tris, 5.26 units)
+[dressing-forest-tree]
+class = "prop_large"
+name = "SM_Dressing_ForestTree"
+height = 2.91

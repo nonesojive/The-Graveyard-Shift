@@ -28,6 +28,9 @@ namespace GraveyardShift.Gameplay
         [SerializeField] float farDistance = 13f;
         [SerializeField] float farHaloAlpha = 0.9f, farHaloScale = 1.6f, farMoteScale = 2.6f;
 
+        /// <summary>Glint size at strength 0 (scaled up to 1x at full strength, <see cref="LootCue.Strength"/>).</summary>
+        const float MinSizeScale = 0.6f;
+
         float _budget, _focusTimer;
         int _cursor, _seq;
         Camera _cam;
@@ -83,25 +86,28 @@ namespace GraveyardShift.Gameplay
             _seq++;
             float a = _seq * 2.39996f, j = Frac(_seq * 0.618034f);
             float far = FarBoost(at, eye);
+            // Night-6 playtest: dimmer and a little smaller while the timer runs, the full glint in overtime.
+            float strength = LootCue.Strength;
+            float sizeScale = Mathf.Lerp(MinSizeScale, 1f, strength);
             var hc = haloColor;
-            hc.a = Mathf.Lerp(haloColor.a, farHaloAlpha, far);
+            hc.a = Mathf.Lerp(haloColor.a, farHaloAlpha, far) * strength;
             var halo = new ParticleSystem.EmitParams
             {
                 position = at + Vector3.up * 0.12f,
                 velocity = Vector3.zero,
-                startSize = haloSize * Mathf.Lerp(1f, farHaloScale, far) * (0.85f + 0.3f * j),
+                startSize = haloSize * sizeScale * Mathf.Lerp(1f, farHaloScale, far) * (0.85f + 0.3f * j),
                 startLifetime = 1.4f,
                 startColor = hc,
                 applyShapeToPosition = false,
             };
             glints.Emit(halo, 1);
             var mc = moteColor;
-            mc.a = Mathf.Lerp(moteColor.a, 1f, far);
+            mc.a = Mathf.Lerp(moteColor.a, 1f, far) * strength;
             var mote = new ParticleSystem.EmitParams
             {
                 position = at + new Vector3(Mathf.Cos(a) * 0.12f, 0.1f, Mathf.Sin(a) * 0.12f),
                 velocity = new Vector3(Mathf.Cos(a) * 0.05f, 0.32f + 0.12f * j, Mathf.Sin(a) * 0.05f),
-                startSize = moteSize * Mathf.Lerp(1f, farMoteScale, far) * (0.8f + 0.4f * j),
+                startSize = moteSize * sizeScale * Mathf.Lerp(1f, farMoteScale, far) * (0.8f + 0.4f * j),
                 startLifetime = 1.2f + 0.4f * j,
                 startColor = mc,
                 applyShapeToPosition = false,

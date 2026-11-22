@@ -74,6 +74,8 @@ namespace GraveyardShift.Gameplay
         RngStream _lootRng;
         Vector3 _moundBaseScale = Vector3.one, _moundBasePos;
         bool _restCaptured; // the mound's and the fill's undug pose, read once
+        Renderer[] _moundRenderers; // switched off once the mound is flat (never drawn at zero height)
+        bool _moundShown = true;
         float _wobble;
         const float MoundGoneAt = 0.4f; // progress at which the heap above the grave is flat
 
@@ -84,7 +86,12 @@ namespace GraveyardShift.Gameplay
             if (moundTransform != null) mound = moundTransform;
             if (moundTransform != null || !_restCaptured)
             {
-                if (mound != null) { _moundBaseScale = mound.localScale; _moundBasePos = mound.localPosition; }
+                if (mound != null)
+                {
+                    _moundBaseScale = mound.localScale; _moundBasePos = mound.localPosition;
+                    _moundRenderers = mound.GetComponentsInChildren<Renderer>(true);
+                    _moundShown = false; // UpdateMound below switches them on
+                }
                 if (dirtFill != null) _fillTop = dirtFill.localPosition.y;
                 _restCaptured = true;
             }
@@ -129,6 +136,17 @@ namespace GraveyardShift.Gameplay
         {
             if (mound == null) return;
             float sink = Mathf.Clamp01(1f - Progress / MoundGoneAt);
+            // Playtest 2026-11-21 ("after the first 3 digs ... just a black"): a mound squashed to zero height has no
+            // inverse transform, so its normals and outline hull degenerate and it drew a near-black oval over the pit
+            // as it sank with the fill. Once flat its renderers are switched off instead (its colliders, if any, stay).
+            bool standing = sink > 0f;
+            if (_moundShown != standing)
+            {
+                _moundShown = standing;
+                if (_moundRenderers != null)
+                    foreach (var r in _moundRenderers) if (r != null) r.enabled = standing;
+            }
+            if (!standing) return;
             float w = Mathf.Sin(Time.time * 40f) * 0.08f * _wobble;
             mound.localScale = new Vector3(
                 _moundBaseScale.x * (1f + w),

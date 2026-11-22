@@ -258,7 +258,7 @@ namespace GraveyardShift.Tests
             var hud = Object.FindFirstObjectByType<GreyboxHud>();
             Assert.IsNotNull(prompt, "the scene has the overtime prompt");
             yield return null;
-            Assert.IsFalse(prompt.IsShown, "not in the day");
+            Assert.AreNotEqual(OvertimePrompt.Text, prompt.IsShown ? prompt.Label.text : null, "not the overtime line in the day");
             night.BeginNight();
             yield return night.UntilNightReady(); // nightfall is spread over frames (Task 4)
             PlayerOnTheLawn();
@@ -282,9 +282,143 @@ namespace GraveyardShift.Tests
             long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.AreEqual(0, allocated, "the prompt allocates nothing per frame");
 
+            // No green glow any more (playtest 4): a near-neutral, barely-there haze and small motes.
+            var haze = prompt.Haze;
+            Color.RGBToHSV(haze.style.unityBackgroundImageTintColor.value, out _, out float hazeSat, out float hazeVal);
+            Assert.Less(hazeSat, 0.3f, "the haze is near-neutral, not green");
+            Assert.LessOrEqual(haze.style.opacity.value, OvertimePrompt.MaxHazeOpacity + 1e-4f, "and very light");
+            Assert.IsNull(prompt.Box.Q("MistA"), "the green mist is gone");
+            Assert.IsNull(prompt.Box.Q("MistB"));
+            Color.RGBToHSV(prompt.Label.style.textShadow.value.color, out _, out float shadowSat, out _);
+            Assert.Less(shadowSat, 0.2f, "no green glow round the text");
+            Assert.AreEqual(OvertimePrompt.MoteCount, prompt.Motes.Length);
+            foreach (var m in prompt.Motes)
+                Assert.LessOrEqual(m.style.width.value.value, OvertimePrompt.MaxMoteSize, "small motes");
+
             night.EndNight();
             yield return null;
-            Assert.IsFalse(prompt.IsShown, "gone once the player has clocked off");
+            Assert.IsFalse(prompt.IsShown, "gone once the player has clocked off (the mailman waits: no prompt)");
+        }
+
+        /// <summary>
+        /// Playtest 4 (owner, 2026-11-21: "Climb stairs to start night message should be same as the message to go down
+        /// the stairs, top middle pulsing w/ effects"): in the Day, away from the counter, the same top-centre prompt says
+        /// "Climb the crypt stairs to start Night N" (no haul line); at the counter, with the shop open or paused it is
+        /// hidden; and showing it allocates nothing per frame.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Prompt_ShowsTheStairsLineInTheDay_HiddenAtTheCounterAndInTheShop()
+        {
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            Assert.AreEqual(NightPhase.Day, s.Clock.Phase);
+            var night = Object.FindFirstObjectByType<NightController>();
+            var prompt = Object.FindFirstObjectByType<OvertimePrompt>();
+            var hud = Object.FindFirstObjectByType<GreyboxHud>();
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var middle = GameObject.Find("MailmanSpot").transform.position + Vector3.up * 0.05f;
+            player.Teleport(middle, Quaternion.identity);
+            for (int i = 0; i < 4; i++) yield return null;
+            Assert.IsFalse(night.CanShop, "the middle of the workshop is not the counter");
+            Assert.IsTrue(prompt.IsShown, "the Day shows the prompt");
+            string expected = $"Climb the crypt stairs to start Night {s.Clock.NightIndex + 1}";
+            Assert.AreEqual(expected, prompt.Label.text);
+            Assert.AreEqual("", prompt.HaulLabel.text, "no haul line in the Day");
+            var screen = prompt.Box.panel.visualTree.worldBound;
+            Assert.Greater(prompt.Box.worldBound.center.x - screen.xMin, screen.width * 0.4f, "top centre, where the overtime line is");
+            Assert.Less(prompt.Box.worldBound.center.x - screen.xMin, screen.width * 0.6f);
+            Assert.Less(prompt.Box.worldBound.yMin - screen.yMin, screen.height * 0.15f);
+
+            for (int i = 0; i < 30; i++) { prompt.Tick(1f / 60f); prompt.Show(true, hud.PromptLine(s, NightPhase.Day), null); }
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 300; i++) { prompt.Tick(1f / 60f); prompt.Show(true, hud.PromptLine(s, NightPhase.Day), null); }
+            Assert.AreEqual(0, System.GC.GetAllocatedBytesForCurrentThread() - before, "the Day prompt allocates nothing per frame");
+
+            // At the counter: hidden (the small centre hint offers the trade).
+            var counter = GameObject.Find("ShopZone").transform.position;
+            player.Teleport(new Vector3(counter.x, middle.y, counter.z), Quaternion.identity);
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsTrue(night.CanShop, "at the counter");
+            Assert.IsFalse(prompt.IsShown, "hidden at the counter");
+
+            // The shop open (as the E key does): hidden, even away from the counter.
+            var shopOpen = typeof(GreyboxHud).GetField("_shopOpen", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Assert.IsNotNull(shopOpen, "GreyboxHud._shopOpen was renamed");
+            shopOpen.SetValue(hud, true);
+            player.Teleport(middle, Quaternion.identity);
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsFalse(prompt.IsShown, "hidden while the shop is open");
+            shopOpen.SetValue(hud, false);
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsTrue(prompt.IsShown, "back once the shop closes");
+
+            // Paused (Esc settings): hidden.
+            var paused = typeof(GreyboxHud).GetField("_paused", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            paused.SetValue(hud, true);
+            yield return null;
+            Assert.IsFalse(prompt.IsShown, "hidden while paused");
+            paused.SetValue(hud, false);
+            yield return null;
+            Assert.IsTrue(prompt.IsShown);
+        }
+
+        /// <summary>
+        /// Night-6 playtest (owner, 2026-11-21: "Slightly smaller ... The loot remaining info to the top right and
+        /// smaller"): the prompt's box is at most 70% of its old width (620 px of panel space), its text smaller, and
+        /// the haul line sits in the top right corner (right edge within 24 px of the panel's right) at 14 px or less.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Prompt_IsSmallerAndHaulLineIsTopRight()
+        {
+            const float TodaysWidth = 620f, TodaysFont = 26f; // before the night-6 playtest
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            var night = Object.FindFirstObjectByType<NightController>();
+            var prompt = Object.FindFirstObjectByType<OvertimePrompt>();
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            PlayerOnTheLawn();
+            yield return null;
+            SkipToOvertime(s);
+            for (int i = 0; i < 4; i++) yield return null; // laid out
+            Assert.IsTrue(prompt.IsShown);
+
+            var box = prompt.Box;
+            Assert.Greater(box.resolvedStyle.width, 0f, "laid out");
+            Assert.LessOrEqual(box.resolvedStyle.width, TodaysWidth * 0.7f, "the prompt is smaller");
+            Assert.LessOrEqual(prompt.Label.resolvedStyle.fontSize, TodaysFont * 0.75f, "its text is smaller");
+
+            var haul = prompt.HaulLabel;
+            var screen = haul.panel.visualTree.worldBound;
+            Assert.Greater(haul.worldBound.width, 0f, "the haul line is laid out");
+            Assert.LessOrEqual(screen.xMax - haul.worldBound.xMax, 24f, "the haul line hugs the right edge");
+            Assert.GreaterOrEqual(screen.xMax - haul.worldBound.xMax, 0f, "inside the screen");
+            Assert.Less(haul.worldBound.yMin - screen.yMin, screen.height * 0.12f, "at the top");
+            Assert.LessOrEqual(haul.resolvedStyle.fontSize, 14f, "and smaller");
+            Assert.Greater(box.worldBound.center.x - screen.xMin, screen.width * 0.4f, "the prompt itself stays top centre");
+            Assert.Less(box.worldBound.center.x - screen.xMin, screen.width * 0.6f);
+        }
+
+        /// <summary>
+        /// Night-6 playtest (owner: "Lantern glow, yellow looks weird get it shifted a bit more too green and have the
+        /// lantern move slightly to the left"): the realtime lantern light is a warm green (hue 70-90 deg, not the
+        /// portal's ~135 deg), and the floating lantern sits further left than its old -0.74.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator HandLantern_IsWarmGreen_AndFurtherLeft()
+        {
+            yield return ClockOffTests.LoadScene();
+            var cam = Object.FindFirstObjectByType<FirstPersonMotor>().GetComponentInChildren<Camera>();
+            Light lantern = null;
+            foreach (var l in cam.GetComponentsInChildren<Light>(true)) if (l.name == "Lantern") lantern = l;
+            Assert.IsNotNull(lantern, "the player's lantern light");
+            Color.RGBToHSV(lantern.color, out float hue, out float sat, out _);
+            Assert.That(hue * 360f, Is.InRange(70f, 90f), "a warm green light");
+            Assert.Greater(sat, 0.3f, "visibly tinted");
+            var float_ = cam.transform.Find("ViewModel/LanternFloat");
+            Assert.IsNotNull(float_);
+            Assert.That(float_.localPosition.x, Is.InRange(-0.86f, -0.79f), "0.06-0.1 further left than -0.74 (give or take its sway)");
+            Assert.Less(lantern.transform.localPosition.x, -0.74f, "the light follows it");
         }
     }
 
@@ -357,6 +491,189 @@ namespace GraveyardShift.Tests
                 Object.Destroy(rt);
             }
             Debug.Log($"[OvertimePromptShotTests] prompt shots in {dir}");
+        }
+
+        /// <summary>
+        /// Playtest 4 (Review/playtest4/prompt_*.png): the Day's stairs line in the workshop facing the stairs, then the
+        /// overtime line at the stair top and out in the yard facing the crypt door; the haze and motes, no green glow.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CapturePlaytest4Prompts()
+        {
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
+            string dir = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Review", "playtest4");
+            Directory.CreateDirectory(dir);
+            var night = Object.FindFirstObjectByType<NightController>();
+            var prompt = Object.FindFirstObjectByType<OvertimePrompt>();
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var cam = player.GetComponentInChildren<Camera>();
+            var top = GameObject.Find("StairTop").transform.position;
+            var foot = GameObject.Find("StairFootZone").transform.position;
+
+            // The Day: the middle of the workshop, facing the doorway and the stairs up.
+            var mid = GameObject.Find("MailmanSpot").transform.position + Vector3.up * 0.05f;
+            yield return OvertimeLookShotTests.View(player, cam, mid, foot + Vector3.up * 1.4f, 1.5f);
+            Assert.IsTrue(prompt.IsShown, "the Day prompt is up");
+            yield return OvertimeLookShotTests.Shot(prompt, cam, Path.Combine(dir, "prompt_day_workshop.png"));
+
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            s.Clock.Tick(s.Clock.Remaining + 0.01f);
+            Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase);
+            var look = Portal.Active.transform.position - top; look.y = 0f;
+            var stairTopEye = top + Vector3.up * 0.1f + look.normalized * 2f;
+            yield return OvertimeLookShotTests.View(player, cam, stairTopEye, stairTopEye + look.normalized * 10f + Vector3.up * 1.2f, 1.5f);
+            Assert.IsTrue(prompt.IsShown, "the overtime prompt is up");
+            yield return OvertimeLookShotTests.Shot(prompt, cam, Path.Combine(dir, "prompt_overtime_stairtop.png"));
+            var cryptEye = top + Vector3.up * 0.1f + look.normalized * 6f;
+            yield return OvertimeLookShotTests.View(player, cam, cryptEye, top + Vector3.up * 0.6f, 1.5f);
+            yield return OvertimeLookShotTests.Shot(prompt, cam, Path.Combine(dir, "prompt_overtime_cryptdoor.png"));
+            Debug.Log($"[OvertimePromptShotTests] playtest-4 prompt shots in {dir}");
+        }
+    }
+
+    /// <summary>
+    /// The night-6 playtest look (Task 9, Explicit; writes Review/playtest3/): the overtime prompt at the stair top and
+    /// facing the crypt door, the hand lantern and its light down the stairwell, and the loot field while the timer
+    /// runs and in overtime. Player camera with its props, the prompt's panel composited over it. <see cref="Label"/>
+    /// tags the files (before/after). Run with -testFilter OvertimeLookShotTests.
+    /// </summary>
+    [Explicit]
+    public class OvertimeLookShotTests
+    {
+        public static string Label = "after";
+        const int W = 1920, H = 1080;
+
+        [SetUp, TearDown]
+        public void ForgetLoot()
+        {
+            var reset = typeof(LootPickup).GetMethod("ResetStatics", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            reset.Invoke(null, null);
+        }
+
+        [UnityTest]
+        public IEnumerator CaptureOvertimeLook()
+        {
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
+            string dir = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Review", "playtest3");
+            Directory.CreateDirectory(dir);
+            var night = Object.FindFirstObjectByType<NightController>();
+            var prompt = Object.FindFirstObjectByType<OvertimePrompt>();
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var cam = player.GetComponentInChildren<Camera>();
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            var top = GameObject.Find("StairTop").transform.position;
+            var foot = GameObject.Find("StairFootZone").transform.position;
+
+            // The loot field (as PlaytestShots): a bone and a coin side by side at 3, 8 and 14 m on open lawn.
+            var bones = Load("Loot_Bones");
+            var coin = Load("Loot_Coin");
+            var origin = top + new Vector3(-5f, 0f, 0f);
+            foreach (float d in new[] { 3f, 8f, 14f })
+            {
+                Lie(bones, origin + new Vector3(-0.3f, 0.05f, d));
+                Lie(coin, origin + new Vector3(0.35f, 0.05f, d));
+            }
+            var fieldEye = origin + Vector3.up * 0.1f;
+            var fieldAt = origin + new Vector3(0f, 0.2f, 9f);
+            yield return View(player, cam, fieldEye, fieldAt, 3f);
+            yield return Shot(prompt, cam, Path.Combine(dir, $"lootglow_running_{Label}.png"));
+
+            s.Clock.Tick(s.Clock.Remaining + 0.01f); // the timer runs out
+            Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase);
+            yield return View(player, cam, fieldEye, fieldAt, 3f);
+            yield return Shot(prompt, cam, Path.Combine(dir, $"lootglow_overtime_{Label}.png"));
+
+            var look = Portal.Active.transform.position - top; look.y = 0f;
+            var stairTopEye = top + Vector3.up * 0.1f + look.normalized * 2f;
+            yield return View(player, cam, stairTopEye, stairTopEye + look.normalized * 10f + Vector3.up * 1.2f, 1.5f);
+            yield return Shot(prompt, cam, Path.Combine(dir, $"prompt_stairtop_{Label}.png"));
+
+            // Out in the yard, turned round to face the crypt door and the stairwell.
+            var cryptEye = top + Vector3.up * 0.1f + look.normalized * 6f;
+            yield return View(player, cam, cryptEye, top + Vector3.up * 0.6f, 1.5f);
+            yield return Shot(prompt, cam, Path.Combine(dir, $"prompt_cryptdoor_{Label}.png"));
+
+            // Halfway down the stairs, looking down at the workshop doorway: the lantern and its light on the walls.
+            var mid = Vector3.Lerp(top, foot, 0.4f);
+            yield return View(player, cam, mid + Vector3.up * 0.1f, foot + Vector3.up * 1.2f, 1.5f);
+            yield return Shot(prompt, cam, Path.Combine(dir, $"lantern_stairwell_{Label}.png"));
+            Debug.Log($"[OvertimeLookShotTests] {Label} shots in {dir}");
+        }
+
+        static LootDef Load(string name)
+        {
+#if UNITY_EDITOR
+            return UnityEditor.AssetDatabase.LoadAssetAtPath<LootDef>($"Assets/_Game/Data/Loot/{name}.asset");
+#else
+            return null;
+#endif
+        }
+
+        static void Lie(LootDef def, Vector3 at)
+        {
+            if (def == null) return;
+            var p = LootPickup.SpawnBuried(new LootItem(def), at, Quaternion.Euler(0f, at.x * 37f, 0f));
+            p.Unbury();
+        }
+
+        /// <summary>The player stands at <paramref name="feet"/>, the camera aimed at <paramref name="at"/>, for a while.</summary>
+        internal static IEnumerator View(FirstPersonMotor player, Camera cam, Vector3 feet, Vector3 at, float seconds)
+        {
+            var flat = at - feet; flat.y = 0f;
+            player.Teleport(feet, Quaternion.LookRotation(flat));
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                cam.transform.LookAt(at);
+                yield return null;
+            }
+            cam.transform.LookAt(at);
+        }
+
+        internal static IEnumerator Shot(OvertimePrompt prompt, Camera cam, string file)
+        {
+            var doc = prompt.GetComponent<UIDocument>();
+            var original = doc.panelSettings;
+            var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32);
+            var settings = Object.Instantiate(original);
+            settings.targetTexture = rt;
+            settings.clearColor = true;
+            settings.colorClearValue = Color.clear;
+            doc.panelSettings = settings;
+            for (int i = 0; i < 4; i++) yield return null; // rebuilt on the new panel
+            if (prompt.IsShown) prompt.Tick(0.45f); // near the top of a breath
+            yield return null;
+            var back = ClockOffTests.RenderCamera(cam, W, H);
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var ui = new Texture2D(W, H, TextureFormat.RGBA32, false);
+            ui.ReadPixels(new Rect(0, 0, W, H), 0, 0);
+            ui.Apply();
+            RenderTexture.active = prev;
+            var b = back.GetPixels32();
+            var u = ui.GetPixels32();
+            for (int i = 0; i < b.Length; i++)
+            {
+                float a = u[i].a / 255f;
+                b[i] = new Color32((byte)Mathf.Clamp(u[i].r * a + b[i].r * (1f - a), 0, 255),
+                    (byte)Mathf.Clamp(u[i].g * a + b[i].g * (1f - a), 0, 255),
+                    (byte)Mathf.Clamp(u[i].b * a + b[i].b * (1f - a), 0, 255), 255);
+            }
+            back.SetPixels32(b);
+            back.Apply();
+            File.WriteAllBytes(file, back.EncodeToPNG());
+            doc.panelSettings = original;
+            Object.Destroy(settings);
+            Object.Destroy(ui);
+            Object.Destroy(back);
+            rt.Release();
+            Object.Destroy(rt);
+            for (int i = 0; i < 3; i++) yield return null; // back on the game's panel
         }
     }
 }

@@ -8,7 +8,9 @@ namespace GraveyardShift.Gameplay.Minions
     /// brain and the carry stack and never changes gameplay (apart from asking the brain to wait while the
     /// minion climbs out of the ground).
     /// Controller contract (built by the editor's MinionSetup): float Speed, bools Digging / Chopping / Mining,
-    /// trigger Awaken, and optionally a layer named "Carry" whose weight follows whether anything is carried.
+    /// trigger Awaken, and optionally a layer named "Carry" whose weight follows whether anything is carried, and a
+    /// right-arm layer named "Hold" (float Tool: 0 shovel, 1 axe, 2 pick) weighted in while a tool shows and the
+    /// minion is neither working nor rising, so the tool is held as KayKit's Tools clips hold it, not flat forward.
     /// Held tools: diggers the shovel, loggers the axe, miners the pickaxe; an intern shows the one for the job
     /// it last went to; zombies hold nothing.
     /// </summary>
@@ -20,6 +22,7 @@ namespace GraveyardShift.Gameplay.Minions
         static readonly int ChoppingId = Animator.StringToHash("Chopping");
         static readonly int MiningId = Animator.StringToHash("Mining");
         static readonly int AwakenId = Animator.StringToHash("Awaken");
+        static readonly int ToolId = Animator.StringToHash("Tool");
 
         [SerializeField] Animator animator;
         [Tooltip("Held shovel (diggers, interns digging).")]
@@ -31,14 +34,16 @@ namespace GraveyardShift.Gameplay.Minions
         [Tooltip("How long the rise-from-the-ground clip holds the minion in place.")]
         [SerializeField] float awakenSeconds = 1.6f;
         [SerializeField] float carryBlendSpeed = 6f;
+        [Tooltip("How fast the tool arm (the Hold layer) blends in and out, in weight per second.")]
+        [SerializeField] float holdBlendSpeed = 6f;
         [SerializeField] float faceTargetTurnSpeed = 540f;
 
         MinionBrain _brain;
         NavMeshAgent _agent;
         CarryStack _carry;
-        int _carryLayer = -1;
-        float _carryWeight;
-        bool _hasChop, _hasMine;
+        int _carryLayer = -1, _holdLayer = -1;
+        float _carryWeight, _holdWeight, _risingLeft;
+        bool _hasChop, _hasMine, _hasTool;
 
         void Awake()
         {
@@ -50,10 +55,12 @@ namespace GraveyardShift.Gameplay.Minions
             {
                 animator.applyRootMotion = false; // the NavMeshAgent moves the minion
                 _carryLayer = animator.GetLayerIndex("Carry");
+                _holdLayer = animator.GetLayerIndex("Hold");
                 foreach (var p in animator.parameters)
                 {
                     if (p.nameHash == ChoppingId) _hasChop = true;
                     if (p.nameHash == MiningId) _hasMine = true;
+                    if (p.nameHash == ToolId) _hasTool = true;
                 }
             }
         }
@@ -63,6 +70,9 @@ namespace GraveyardShift.Gameplay.Minions
             if (animator == null) return;
             animator.SetTrigger(AwakenId);
             _brain.HoldFor(awakenSeconds);
+            _risingLeft = awakenSeconds; // the tool arm waits until it has climbed out
+            _holdWeight = 0f;
+            if (_holdLayer >= 0) animator.SetLayerWeight(_holdLayer, 0f);
         }
 
         /// <summary>The kind of work this minion's tool is for right now (null = empty hands).</summary>
@@ -97,6 +107,18 @@ namespace GraveyardShift.Gameplay.Minions
             animator.SetBool(DiggingId, kind != null && !chop && !mine);
             if (_hasChop) animator.SetBool(ChoppingId, chop);
             if (_hasMine) animator.SetBool(MiningId, mine);
+
+            // The tool arm: holds the tool (at the side or on the shoulder) while walking or standing; the work
+            // clips and the rise own the arm themselves.
+            if (_holdLayer >= 0)
+            {
+                if (_risingLeft > 0f) _risingLeft -= Time.deltaTime;
+                bool holding = held != null && kind == null && _risingLeft <= 0f;
+                if (_hasTool && held != null)
+                    animator.SetFloat(ToolId, held == WorkKind.Wood ? 1f : held == WorkKind.Metal ? 2f : 0f);
+                _holdWeight = Mathf.MoveTowards(_holdWeight, holding ? 1f : 0f, holdBlendSpeed * Time.deltaTime);
+                animator.SetLayerWeight(_holdLayer, _holdWeight);
+            }
 
             if (_carryLayer >= 0)
             {

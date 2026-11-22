@@ -1,0 +1,7 @@
+id = "res-iron-bar"
+name = "SM_Res_IronBar"
+class = "loot"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.138

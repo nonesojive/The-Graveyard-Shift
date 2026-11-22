@@ -153,6 +153,87 @@ namespace GraveyardShift.Tests
             typeof(LootPickup).GetMethod("ResetStatics", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
         }
 
+        static readonly string[] GraveSets =
+        {
+            "Assets/_Game/Art/Prefabs/Game/PF_GraveSet_Shallow.prefab",
+            "Assets/_Game/Art/Prefabs/Game/PF_GraveSet_Plain.prefab",
+            "Assets/_Game/Art/Prefabs/Game/PF_GraveSet_FamilyPlot.prefab",
+        };
+
+        /// <summary>
+        /// Playtest 2026-11-21 ("after the first 3 digs it stops looking like dirt and is just a black"): the mound was
+        /// squashed to a y scale of exactly 0 once flat (progress 0.4, the fourth of a shallow grave's eight blows) and
+        /// kept rendering. A zero-height transform has no inverse, so its normals (and its outline hull) degenerate and
+        /// the flattened mound, wider than the hole and sinking with the fill, drew a near-black oval over the pit.
+        /// A flat mound must be hidden, never drawn at zero height.
+        /// </summary>
+        [Test]
+        public void FlatMound_IsHidden_NotDrawnAtZeroHeight()
+        {
+            foreach (var path in GraveSets)
+            {
+                var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert.IsNotNull(prefab, path);
+                var go = Object.Instantiate(prefab);
+                try
+                {
+                    var grave = go.GetComponent<Grave>();
+                    grave.Init(_type, new RngStream(7));
+                    var mound = go.transform.Find("Mound");
+                    Assert.IsNotNull(mound, path);
+                    var drawn = mound.GetComponentsInChildren<Renderer>(true);
+                    Assert.IsNotEmpty(drawn, path);
+                    bool hidden = false;
+                    for (int blow = 1; blow <= 8; blow++)
+                    {
+                        grave.ApplyDig(_type.digTime / 8f * 0.999f, 1f);
+                        if (!mound.gameObject.activeInHierarchy || drawn.All(r => !r.enabled)) { hidden = true; continue; }
+                        Assert.Greater(mound.localScale.y, 0.001f, $"{path}: blow {blow} draws the mound at zero height over the pit");
+                    }
+                    grave.Init(_type, new RngStream(8));
+                    Assert.IsTrue(drawn.All(r => r.enabled), $"{path}: the next night's grave shows its mound again");
+                    Assert.IsTrue(hidden, $"{path}: the flat mound is still shown near the end of the dig");
+                }
+                finally
+                {
+                    LootPickup.ReleaseAllLoose();
+                    Object.DestroyImmediate(go);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Same playtest: with the mound gone the pit still went near-black as the fill sank, because the pit's own wall
+        /// boxes cast the moon's shadow over the fill and the floor (the ground already casts none for that reason).
+        /// The pit's insides must cast no shadow into it, and the pit earth must not drop to the shader's near-black
+        /// floor where the moon doesn't reach it.
+        /// </summary>
+        [Test]
+        public void PitInsides_CastNoShadowIntoThePit_AndStayEarthColoured()
+        {
+            foreach (var path in GraveSets)
+            {
+                var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                var plot = prefab.transform.Find("Plot");
+                Assert.IsNotNull(plot, path);
+                int pit = 0;
+                foreach (var r in plot.GetComponentsInChildren<Renderer>(true))
+                {
+                    bool inside = r.name.StartsWith("Pit") || r.transform.parent.name == "DirtFill";
+                    if (!inside) continue;
+                    pit++;
+                    Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, r.shadowCastingMode, $"{path}/{r.name} shadows the pit");
+                    var m = r.sharedMaterial;
+                    // What the shader's shadow floor gives this earth where neither moon nor lantern reaches.
+                    var c = m.GetColor("_BaseColor") * m.GetColor("_ShadowTint") * m.GetFloat("_ShadowFloor");
+                    float lum = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+                    Assert.Greater(lum, 0.09f, $"{path}/{r.name} ({m.name}) goes near-black in shadow: {c}");
+                    Assert.Greater(c.r, c.b, $"{path}/{r.name} ({m.name}) reads purple, not earth, in shadow: {c}");
+                }
+                Assert.AreEqual(6, pit, $"{path}: four walls, a floor and the fill");
+            }
+        }
+
         static string Path(Component c)
         {
             var t = c.transform;

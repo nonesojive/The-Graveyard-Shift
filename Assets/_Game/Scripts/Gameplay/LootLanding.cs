@@ -74,12 +74,12 @@ namespace GraveyardShift.Gameplay
         static Vector3 ResettleCore(Vector3 at, LootPickup self, IReadOnlyList<Grave> graves, IReadOnlyList<Breakable> nodes)
         {
             // Solid too (fix round 1): a smelter built by day stands where kept loot lay on its pad.
-            if (!Covered(at, graves, nodes) && Clear(at, self) && !Solid(at)) return at;
+            if (!Covered(at, graves, nodes) && Clear(at, self) && !Solid(at, graves, nodes)) return at;
             float navFrom = NavDistance(at);
             for (int k = 1; k <= ResettleSteps; k++)
             {
                 var c = at + Offset(k);
-                if (Covered(c, graves, nodes) || !Clear(c, self) || Claimed(c) || OverPit(c) || Solid(c)) continue;
+                if (Covered(c, graves, nodes) || !Clear(c, self) || Claimed(c) || OverPit(c) || Solid(c, graves, nodes)) continue;
                 if (navFrom < float.PositiveInfinity && NavDistance(c) > Mathf.Max(0.1f, navFrom)) continue;
                 return c;
             }
@@ -286,7 +286,17 @@ namespace GraveyardShift.Gameplay
         // A small sphere just above the ground: headstones, trunks, the furnace, walls (not the ground itself). Moving
         // bodies don't count (fix round 1, 2026-11-21): the player's CharacterController and anything on a NavMeshAgent
         // (minions) walk off again, so they must not push landing spots around. Nor does other loot.
-        static bool Solid(Vector3 at)
+        static bool Solid(Vector3 at) => Solid(at, null, null);
+
+        /// <summary>
+        /// The resettle's Solid (fix wave after the night-6 review, finding 2): colliders on the night's own graves and
+        /// nodes are skipped, since <see cref="Covered"/> already keeps loot off them with scale-free footprints and radii.
+        /// Their colliders scale with the summon: the all-at-once nightfall resettles in the summons' first frame (physics
+        /// still has them full size), the staged one frames later with each at its own, timing-dependent scale (the async
+        /// bake's real-time length), so the two disagreed whenever Solid alone decided a spot. Without them Solid sees only
+        /// what does not summon (decor, walls, the furnace), the same in both.
+        /// </summary>
+        static bool Solid(Vector3 at, IReadOnlyList<Grave> graves, IReadOnlyList<Breakable> nodes)
         {
             int n = Physics.OverlapSphereNonAlloc(at + Vector3.up * 0.3f, 0.12f, s_hits, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
@@ -294,7 +304,31 @@ namespace GraveyardShift.Gameplay
                 var c = s_hits[i];
                 if (c == null || c is CharacterController) continue;
                 if (c.GetComponentInParent<NavMeshAgent>() != null || c.GetComponentInParent<LootPickup>() != null) continue;
+                if (OnSpawned(c, graves, nodes)) continue;
                 return true;
+            }
+            return false;
+        }
+
+        static bool OnSpawned(Collider c, IReadOnlyList<Grave> graves, IReadOnlyList<Breakable> nodes)
+        {
+            if (graves != null)
+            {
+                var g = c.GetComponentInParent<Grave>(true);
+                if (g != null)
+                    for (int i = 0; i < graves.Count; i++)
+                        if (ReferenceEquals(graves[i], g)) return true;
+            }
+            if (nodes != null)
+            {
+                // A node's collider may sit on a child of the Breakable or on the node root itself.
+                for (var t = c.transform; t != null; t = t.parent)
+                {
+                    var b = t.GetComponent<Breakable>();
+                    if (b == null) continue;
+                    for (int i = 0; i < nodes.Count; i++)
+                        if (ReferenceEquals(nodes[i], b)) return true;
+                }
             }
             return false;
         }

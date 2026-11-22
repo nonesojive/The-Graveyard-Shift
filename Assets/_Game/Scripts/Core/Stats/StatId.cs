@@ -74,5 +74,10 @@ namespace GraveyardShift.Core.Stats
         // Overtime (post-playtest redesign, 2026-11-21).
         MinionOvertime = 63,   // seconds minions keep working after the night timer ends (base 10; Overtime Pay adds)
         LootPersists = 64,     // 1 = Night Watchman's Ledger: loose loot resting in the yard at clock-off stays for the next night
+
+        // Stamina (owner, playtest 2026-11-21): sprinting and every blow spend it; running out slows, never stops.
+        StaminaMax = 65,       // the pool (base 100; Second Wind adds)
+        StaminaCost = 66,      // multiplier on sprint and blow costs (base 1; Steady Breath takes 15% off each)
+        StaminaRegen = 67,     // refill per second once resting (base 25)
     }
 }

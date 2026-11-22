@@ -117,7 +117,11 @@ namespace GraveyardShift.EditorTools
             if (walls != null) { WallBanners(walls, yardW, yardL); WallStains(walls, yardW, yardL); WallCourses(walls, yardW, yardL); }
 
             // Warm light up the crypt stairwell (the workshop below is lit): an additive ellipse over the opening.
-            var warm = LoadOrCreateMaterial("M_GlowPool_Warm", "GraveyardShift/GlowDecal");
+            // Playtest 2026-11-21 (night 6): the warm yellow haze over the steps and in the doorway read as weird. Now a
+            // faint cool green (the necro palette): the steps and doorway still read, no yellow.
+            var warm = LoadOrCreateMaterial("M_GlowPool_Stairwell", "GraveyardShift/GlowDecal");
+            warm.SetColor("_Color", new Color(0.3f, 0.8f, 0.6f, 0.07f));
+            EditorUtility.SetDirty(warm);
             float hl = yardL * 0.5f;
             float front = CryptWorkshop.CryptFrontZ(hl), top = CryptWorkshop.StairTopZ(hl);
             var pools = yard.Find("LightPools") ?? new GameObject("LightPools").transform;
@@ -398,7 +402,7 @@ namespace GraveyardShift.EditorTools
             var root = new GameObject("CryptLights").transform;
             root.SetParent(yard, false);
             var warm = LoadOrCreateMaterial("M_GlowWash_CryptDoor", "GraveyardShift/GlowDecal");
-            warm.SetColor("_Color", new Color(1f, 0.62f, 0.28f, 0.75f));
+            warm.SetColor("_Color", new Color(0.3f, 0.8f, 0.6f, 0.14f)); // cool green; was a warm 0.75 fill (playtest 2026-11-21)
             warm.SetFloat("_Falloff", 1.4f);
             warm.SetFloat("_Wobble", 0.12f);
             EditorUtility.SetDirty(warm);

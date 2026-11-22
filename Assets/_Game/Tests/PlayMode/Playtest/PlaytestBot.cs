@@ -275,6 +275,7 @@ namespace GraveyardShift.Tests.Playtest
             StepBrain();
             if (Done) return;
             if (_verbs.Swing(Time.deltaTime, _swing)) OnBlow();
+            if (_pull && !_verbs.HandsFree) _verbs.Select(Equip.Hands); // loot verbs are hands-only
             _verbs.Pull(Time.deltaTime, _pull);
             Monitor();
             if (!_panelBusy) Log.Shot(_cam, IsNightPhase ? "play" : "day", key: false);
@@ -908,6 +909,7 @@ namespace GraveyardShift.Tests.Playtest
                 if (_verbs.LookedAtLoot == null)
                 {
                     int had = _carry.Count;
+                    _verbs.Select(Equip.Hands);
                     bool pressed = _verbs.Interact();
                     if (_cur != null) _cur.Misses++;
                     Log.Event("interact", ("result", _carry.Count < had ? "tossed" : "none"), ("ok", pressed), ("miss", true), ("item", Name(p)), ("carrying", _carry.Count));
@@ -918,6 +920,7 @@ namespace GraveyardShift.Tests.Playtest
             if (!Candidates.FreeLoot(_verbs.LookedAtLoot) || !_carry.CanFit(_verbs.LookedAtLoot)) yield break; // it went (a minion took it)
             var item = _verbs.LookedAtLoot;
             int before = _carry.Count;
+            _verbs.Select(Equip.Hands);
             bool ok = _verbs.Interact();
             string result = _carry.Count > before ? "picked" : _carry.Count < before ? "tossed" : "none";
             if (result == "picked") _cur_PickedUp(1);
@@ -955,6 +958,7 @@ namespace GraveyardShift.Tests.Playtest
                     yield return null;
                     yield return null;
                 }
+                _verbs.Select(Equip.Hands);
                 bool ok = _verbs.Interact();
                 string result = _carry.Count < before ? "tossed" : _carry.Count > before ? "picked" : "none";
                 if (result == "tossed") { tossed.Add(top); if (_cur != null) _cur.Tossed++; }

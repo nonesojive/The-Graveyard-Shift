@@ -1054,16 +1054,16 @@ namespace GraveyardShift.EditorTools
 
             public void DarkTree(float x, float z, float keep = 0.9f)
             {
-                // Mostly the large dead tree, some medium and small, now and then one hung with a lantern and a
-                // skull (that one keeps its own colours so the lantern glows).
-                double roll = Rng.NextDouble();
-                string forge; float scale;
-                if (roll < 0.1) { forge = "PF_Tree_Dead_Large_Decorated"; scale = Range(Rng, 2.0f, 2.4f); }
-                else if (roll < 0.55) { forge = "PF_Tree_Dead_Large"; scale = Range(Rng, 2.2f, 2.7f); }
-                else if (roll < 0.8) { forge = "PF_Tree_Dead_Medium"; scale = Range(Rng, 2.4f, 2.9f); }
-                else { forge = "PF_Tree_Dead_Small"; scale = Range(Rng, 2.6f, 3.1f); }
-                var go = YardDressing.Nest(forge, Dressing, new Vector3(x, 0f, z), Range(Rng, 0f, 360f), Vector3.one * scale, "OldTree");
-                if (roll >= 0.1) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = mTreeDark;
+                // Playtest 3: dressing trees wear a model no choppable node uses (the sprawling bare KayKit tree, in
+                // its own colours, orange-gold tips), so they can't be mistaken for work. Scale and yaw come from a
+                // hash of the position, not the site's Rng. Note: the old DarkTree drew 2-3 Rng values, so dropping them
+                // shifted every later Rng draw in the forest sites (rocks, stumps, scree, toadstool sizes re-rolled once,
+                // night-6 pass). Node and grave spawns (runtime NightRng, fixed plots) and nodeCount are unaffected.
+                uint h = (uint)(Mathf.RoundToInt(x * 100f) * 73856093) ^ (uint)(Mathf.RoundToInt(z * 100f) * 19349663);
+                h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
+                float scale = 1.1f + (h & 0xFF) / 255f * 0.5f;
+                float yaw = ((h >> 8) & 0xFF) / 255f * 360f;
+                var go = YardDressing.Nest("PF_Dressing_ForestTree", Dressing, new Vector3(x, 0f, z), yaw, Vector3.one * scale, "OldTree");
                 YardDressing.AddTrunk(go, 0.3f);
                 // Keep spawns off the trunk only (the crown is up in the air).
                 registered[go] = Rect.MinMaxRect(x - keep, z - keep, x + keep, z + keep);

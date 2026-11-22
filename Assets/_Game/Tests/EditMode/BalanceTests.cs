@@ -1,4 +1,4 @@
-using GraveyardShift.Data;
+﻿using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Progression;
 using NUnit.Framework;
 using UnityEditor;
@@ -263,13 +263,14 @@ namespace GraveyardShift.Tests
             foreach (var u in config.upgrades)
                 if (u != null && u.branch == UpgradeBranch.Minions && u.name.IndexOf('_', 8) < 0 && (u.name.StartsWith("Upgrade_Skeleton") || u.name == "Upgrade_ZombieHauler"))
                     Assert.Greater(svc.LevelOf(u), 0, $"every kind of helper is in the demo ({u.name})");
-            // The owner's cap of 2 steps from the seal (playtest 2026-11-20; it was 4, which sold 89) sells 28 nodes:
+            // The owner's cap of 2 steps from the seal (playtest 2026-11-20; it was 4, which sold 89) sells 29 nodes (28 before Second Wind I, 2026-11-21):
             // the five roots, everything one step past them, and the five demo districts' Open nodes. Was "> 40".
+            // 29 since the stamina spec (owner-approved 2026-11-21) put Second Wind I one step past Slow Dawn I.
             Assert.GreaterOrEqual(bought, 28, "the demo is a real game, not a teaser");
             // Pinned (final fix wave): the cap is the owner's call, so a change to it or to the tree's shape near the
             // seal must show up here, not slip through the bounds above.
             Assert.AreEqual(2, config.demoMaxDepth, "the owner's demo cap: 2 steps from the seal");
-            Assert.AreEqual(28, bought, "at depth 2 the demo sells exactly 28 nodes");
+            Assert.AreEqual(29, bought, "at depth 2 the demo sells exactly 29 nodes");
 
             // The demo plays the same opening as the full game: nothing the first two nights buy is past the cap.
             for (ulong seed = 1; seed <= 10; seed++)

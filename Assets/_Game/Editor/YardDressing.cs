@@ -191,7 +191,11 @@ namespace GraveyardShift.EditorTools
                 b.transform.SetParent(plot.transform, false);
                 b.transform.localPosition = centre;
                 b.transform.localScale = size;
-                b.GetComponent<Renderer>().sharedMaterial = pitMat;
+                var br = b.GetComponent<Renderer>();
+                br.sharedMaterial = pitMat;
+                // Playtest 2026-11-21: the walls' moon shadow blacked out the fill and the floor as the dirt went down
+                // (the ground casts none for the same reason).
+                br.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             float wy = -below - (depth - below) * 0.5f, wh = depth - below;
             PitBox("PitWallLeft", new Vector3(-ox - wall * 0.5f, wy, cz), new Vector3(wall, wh, oz * 2f + wall * 2f));
@@ -211,7 +215,9 @@ namespace GraveyardShift.EditorTools
             fillTop.transform.SetParent(fill.transform, false);
             fillTop.transform.localPosition = new Vector3(0f, -0.02f, 0f); // its top face is the fill's origin
             fillTop.transform.localScale = new Vector3(ox * 2f - 0.005f, 0.04f, oz * 2f - 0.005f);
-            fillTop.GetComponent<Renderer>().sharedMaterial = FillMaterial();
+            var fillR = fillTop.GetComponent<Renderer>();
+            fillR.sharedMaterial = FillMaterial();
+            fillR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             var lootAnchor = new GameObject("LootAnchor").transform;
             lootAnchor.SetParent(plot.transform, false);
@@ -377,6 +383,7 @@ namespace GraveyardShift.EditorTools
             m.SetTexture("_BaseMap", null); // the shader's default is white (whiteTexture doesn't serialize)
             m.SetColor("_BaseColor", new Color(0.42f, 0.31f, 0.21f));
             m.SetFloat("_OutlineWidth", 0f);
+            m.SetFloat("_ShadowFloor", PitShadowFloor); // deep in the pit it stays earth, not near-black (playtest 2026-11-21)
             EditorUtility.SetDirty(m);
             return m;
         }
@@ -391,12 +398,18 @@ namespace GraveyardShift.EditorTools
                 m = new Material(Shader.Find("GraveyardShift/Toon"));
                 AssetDatabase.CreateAsset(m, path);
             }
-            m.SetTexture("_BaseMap", Texture2D.whiteTexture);
-            m.SetColor("_BaseColor", new Color(0.27f, 0.2f, 0.16f));
+            m.SetTexture("_BaseMap", null); // the shader's default is white (whiteTexture doesn't serialize)
+            // Playtest 2026-11-21 ("just a black"): the walls were #452A29-ish under the shader's 0.62 shadow floor, so a
+            // wall facing away from the moon went near-black purple. A shade darker than the fill, and a higher floor.
+            m.SetColor("_BaseColor", new Color(0.36f, 0.26f, 0.18f));
             m.SetFloat("_OutlineWidth", 0f);
+            m.SetFloat("_ShadowFloor", PitShadowFloor);
             EditorUtility.SetDirty(m);
             return m;
         }
+
+        /// <summary>The pit earth's least light (the Toon shader's default is 0.62 of its shadow tint).</summary>
+        const float PitShadowFloor = 1.0f;
 
         static GameObject LootSet(string name, string model, Material material, float scale, Vector3 euler)
         {

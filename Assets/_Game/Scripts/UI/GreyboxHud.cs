@@ -25,13 +25,15 @@ namespace GraveyardShift.UI
         [SerializeField] ReportPaper paper;
         [Tooltip("The overtime prompt, top-centre (UI Toolkit). Without one the IMGUI overtime lines are drawn.")]
         [SerializeField] OvertimePrompt prompt;
+        [Tooltip("Resource icons for the wallet (owner, 2026-11-21: icons instead of the words). Without them the words are drawn.")]
+        [SerializeField] ResourceIconSet icons;
 
         bool _paused;
         bool _paperShown;
         bool _shopOpen;
         Vector2 _paperScroll;
         Vector2 _shopScroll;
-        GUIStyle _big, _label, _box, _paperTitle, _paperEdition, _paperHeading, _paperBody;
+        GUIStyle _big, _toastStyle, _label, _walletLabel, _slotsStyle, _haulStyle, _box, _paperTitle, _paperEdition, _paperHeading, _paperBody;
         string _toast;
         float _toastTimer;
 
@@ -41,8 +43,173 @@ namespace GraveyardShift.UI
         void OnDeposited(ResourceSet gained, int count, CarryStack who)
         {
             if (who != playerCarry) return;
-            _toast = $"{gained.ToGainString()}  ({count} item{(count == 1 ? "" : "s")})";
+            ShowDeposit(gained, count);
+        }
+
+        /// <summary>The deposit toast drawn as icons (night-6 spec item 8): "[gem] +12  [log] +3  (2 items)".</summary>
+        const float ToastIconSize = 24f, ToastIconGap = 4f, ToastSpacing = 14f;
+        bool _toastIcons;                       // true: draw _toastText per resource with its icon, then _toastTail
+        readonly string[] _toastText = new string[ResourceSet.Count]; // null = that resource gained nothing
+        readonly float[] _toastWidth = new float[ResourceSet.Count];
+        string _toastTail;
+        float _toastTailWidth;
+        bool _toastMeasured;
+        readonly GUIContent _toastContent = new();
+
+        /// <summary>True while the toast is the icon form (no resource words); false for words or a debug line.</summary>
+        public bool ToastUsesIcons => _toastIcons;
+        /// <summary>The toast's text as drawn: in the icon form the numbers and the item count, never a resource word.</summary>
+        public string ToastText => _toastIcons ? string.Join(" ", _toastText) + " " + _toastTail : _toast;
+
+        /// <summary>
+        /// Sets the deposit toast. Strings are built here, once per deposit, never in OnGUI. With icons wired the words
+        /// Power / Metal / Wood are replaced by their icons; without them the old words line.
+        /// </summary>
+        public void ShowDeposit(ResourceSet gained, int count)
+        {
+            _toastTail = $"({count} item{(count == 1 ? "" : "s")})";
+            if (icons != null)
+            {
+                _toastIcons = true;
+                for (int i = 0; i < ResourceSet.Count; i++)
+                {
+                    double v = gained[(Resource)i];
+                    _toastText[i] = v > 0 ? "+" + NumberFormat.Short(v) : null;
+                }
+                _toast = null;
+                _toastMeasured = false;
+            }
+            else
+            {
+                _toastIcons = false;
+                _toast = $"{gained.ToGainString()}  {_toastTail}";
+            }
             _toastTimer = 2f;
+        }
+
+        /// <summary>Debug and other plain-text toasts.</summary>
+        void ShowToast(string text, float seconds)
+        {
+            _toastIcons = false;
+            _toast = text;
+            _toastTimer = seconds;
+        }
+
+        void DrawToast(float w, float h)
+        {
+            if (_toastTimer <= 0f) return;
+            if (!_toastIcons) { GUI.Label(new Rect(w * 0.5f - 150, h * 0.3f, 300, 40), _toast, _big); return; }
+            if (!_toastMeasured)
+            {
+                for (int i = 0; i < ResourceSet.Count; i++)
+                {
+                    if (_toastText[i] == null) { _toastWidth[i] = 0f; continue; }
+                    _toastContent.text = _toastText[i];
+                    _toastWidth[i] = _toastStyle.CalcSize(_toastContent).x;
+                }
+                _toastContent.text = _toastTail;
+                _toastTailWidth = _toastStyle.CalcSize(_toastContent).x;
+                _toastMeasured = true;
+            }
+            float total = _toastTailWidth;
+            for (int i = 0; i < ResourceSet.Count; i++)
+                if (_toastText[i] != null) total += ToastIconSize + ToastIconGap + _toastWidth[i] + ToastSpacing;
+            float x = w * 0.5f - total * 0.5f, y = h * 0.3f;
+            for (int i = 0; i < ResourceSet.Count; i++)
+            {
+                if (_toastText[i] == null) continue;
+                var tex = icons != null ? icons.Get((Resource)i) : null;
+                if (tex != null) GUI.DrawTexture(new Rect(x, y + 4f, ToastIconSize, ToastIconSize), tex, ScaleMode.ScaleToFit, true);
+                x += ToastIconSize + ToastIconGap;
+                GUI.Label(new Rect(x, y, _toastWidth[i] + 4f, 40f), _toastText[i], _toastStyle);
+                x += _toastWidth[i] + ToastSpacing;
+            }
+            GUI.Label(new Rect(x, y, _toastTailWidth + 4f, 40f), _toastTail, _toastStyle);
+        }
+
+        // ───────────────────────────── the stamina bar ─────────────────────────────
+        // Bottom centre, slim (spec 2026-11-21-stamina-design): shown while stamina is below full, fades out once full,
+        // pulses while exhausted. State is advanced once a frame in Update; OnGUI only draws two cached-texture quads
+        // (no strings, no allocation).
+
+        // Bottom 50: just above the slot bar's row (bottom right, 16 + 26), so they never overlap on a narrow screen.
+        public const float StaminaBarWidth = 240f, StaminaBarHeight = 8f, StaminaBarBottom = 50f;
+        const float StaminaFadeOutSeconds = 0.6f, StaminaFadeInSeconds = 0.12f, StaminaFullHold = 0.5f, StaminaPulseHz = 2.2f;
+        static readonly Color StaminaBack = new(0.05f, 0.06f, 0.05f, 0.55f);
+        static readonly Color StaminaFillColor = new(0.86f, 0.84f, 0.62f, 0.95f);
+        static readonly Color StaminaTiredColor = new(0.9f, 0.32f, 0.22f, 1f);
+        float _staminaFullFor, _staminaPulseTime;
+
+        /// <summary>The bar's opacity (0 = hidden: full for a moment).</summary>
+        public float StaminaBarAlpha { get; private set; }
+        /// <summary>How full it is drawn (Current / Max).</summary>
+        public float StaminaBarFill { get; private set; } = 1f;
+        /// <summary>0..1 pulse while exhausted (0 otherwise).</summary>
+        public float StaminaBarPulse { get; private set; }
+
+        /// <summary>Advances the bar's fade and pulse from the player's stamina. Called from Update; allocates nothing.</summary>
+        public void TickStaminaBar(float dt)
+        {
+            var st = verbs != null ? verbs.Stamina : null;
+            if (st == null) { StaminaBarAlpha = 0f; return; }
+            StaminaBarFill = st.Max > 0f ? Mathf.Clamp01(st.Current / st.Max) : 1f;
+            bool full = st.Current >= st.Max - 1e-3f;
+            _staminaFullFor = full ? _staminaFullFor + dt : 0f;
+            float target = full && _staminaFullFor >= StaminaFullHold ? 0f : 1f;
+            float speed = target > StaminaBarAlpha ? 1f / StaminaFadeInSeconds : 1f / StaminaFadeOutSeconds;
+            StaminaBarAlpha = Mathf.MoveTowards(StaminaBarAlpha, target, speed * dt);
+            if (st.Exhausted)
+            {
+                _staminaPulseTime += dt;
+                StaminaBarPulse = 0.5f + 0.5f * Mathf.Sin(_staminaPulseTime * StaminaPulseHz * 2f * Mathf.PI);
+            }
+            else
+            {
+                _staminaPulseTime = 0f;
+                StaminaBarPulse = 0f;
+            }
+        }
+
+        /// <summary>
+        /// Where the bar goes and its colours, in HUD units (720 high): bottom centre, below everything. Shared by OnGUI
+        /// and the review shots. Exhausted, the fill turns red and pulses in brightness and alpha.
+        /// </summary>
+        public static void StaminaBarLayout(float w, float h, float fill, float alpha, float pulse,
+            out Rect back, out Rect bar, out Color backColor, out Color fillColor)
+        {
+            back = new Rect(w * 0.5f - StaminaBarWidth * 0.5f, h - StaminaBarBottom - StaminaBarHeight, StaminaBarWidth, StaminaBarHeight);
+            const float inset = 1.5f;
+            bar = new Rect(back.x + inset, back.y + inset, (back.width - inset * 2f) * Mathf.Clamp01(fill), back.height - inset * 2f);
+            backColor = StaminaBack;
+            backColor.a *= alpha;
+            if (pulse > 0f)
+            {
+                fillColor = Color.Lerp(StaminaTiredColor * 0.55f, StaminaTiredColor, pulse);
+                fillColor.a = alpha * Mathf.Lerp(0.55f, 1f, pulse);
+                // The bar is empty when it runs out, so the track itself pulses red to say why the sprint is gone.
+                backColor = Color.Lerp(StaminaBack, new Color(0.45f, 0.1f, 0.08f, 1f), pulse);
+                backColor.a = alpha * Mathf.Lerp(0.55f, 0.9f, pulse);
+            }
+            else
+            {
+                fillColor = StaminaFillColor;
+                fillColor.a *= alpha;
+            }
+        }
+
+        Texture2D _white;
+
+        void DrawStaminaBar(float w, float h)
+        {
+            if (StaminaBarAlpha <= 0.001f) return;
+            if (_white == null) _white = Texture2D.whiteTexture;
+            StaminaBarLayout(w, h, StaminaBarFill, StaminaBarAlpha, StaminaBarPulse, out var back, out var bar, out var backColor, out var fillColor);
+            var old = GUI.color;
+            GUI.color = backColor;
+            GUI.DrawTexture(back, _white);
+            GUI.color = fillColor;
+            if (bar.width > 0f) GUI.DrawTexture(bar, _white);
+            GUI.color = old;
         }
 
         void Update()
@@ -69,6 +236,7 @@ namespace GraveyardShift.UI
                 else if (night != null && night.CanShop) _shopOpen = true;
             }
             _toastTimer -= Time.deltaTime;
+            TickStaminaBar(Time.deltaTime);
 
             if (Debug.isDebugBuild && kb != null && s != null && s.Clock != null) HandleDebugKeys(kb, s);
             if (tree != null)
@@ -91,13 +259,15 @@ namespace GraveyardShift.UI
                     _paperShown = false;
                 }
             }
-            // The overtime prompt (2026-11-21): from the timer's end until the player clocks off (the night ends at the
-            // stair foot, so it is gone in the workshop); the haul line rides under it.
+            // The top-centre prompt: in overtime "Return to the crypt to end your shift" from the timer's end until the
+            // player clocks off (the night ends at the stair foot, so it is gone in the workshop), the haul line with it
+            // in the top right corner; in the Day "Climb the crypt stairs to start Night N" (playtest 4, 2026-11-21),
+            // except at the counter, where the small centre hint offers the trade. Never over the Esc settings panel
+            // (fix round 1), the shop or the report.
             if (prompt != null)
             {
-                bool overtime = phase == NightPhase.Overtime;
-                bool show = overtime && !_paused; // not over the Esc settings panel (fix round 1)
-                prompt.Show(show, show ? OvertimeLine() : null);
+                string line = PromptLine(s, phase);
+                prompt.Show(line != null, line, phase == NightPhase.Overtime && line != null ? OvertimeLine() : null);
             }
             // The night HUD draws with GUI.* only; GUILayout (settings, the fallback shop and report) is never on screen
             // then. Without GUILayout, IMGUI skips its Layout event and the layout groups it builds every frame: with
@@ -111,8 +281,38 @@ namespace GraveyardShift.UI
             if (!InputGate.Blocked && mouse != null &&
                 (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame || mouse.middleButton.wasPressedThisFrame))
                 Cursor.lockState = CursorLockMode.Locked;
-            InputGate.ApplyCursor();
+            // Esc matters to the cursor even when it closes nothing: the editor drops the lock on Esc by itself (playtest 4).
+            InputGate.ApplyCursor(kb != null && kb.escapeKey.wasPressedThisFrame);
         }
+
+        string _dayPrompt;
+        int _dayPromptNight = int.MinValue;
+
+        /// <summary>
+        /// The prompt's line this frame (null = hidden): the overtime line, or in the Day the stairs line (cached per
+        /// night number, so no string is built per frame). Hidden while paused, while the shop or the report is open,
+        /// and at the counter (the centre hint offers the trade there).
+        /// </summary>
+        public string PromptLine(GameSession s, NightPhase phase)
+        {
+            if (_paused || _shopOpen || (night != null && night.ReportOpen)) return null;
+            if (phase == NightPhase.Overtime) return OvertimePrompt.Text;
+            if (phase != NightPhase.Day || s == null || s.Clock == null || (night != null && night.CanShop)) return null;
+            return DayPromptLine(s.Clock.NightIndex + 1);
+        }
+
+        /// <summary>"Climb the crypt stairs to start Night N", rebuilt only when N changes.</summary>
+        public string DayPromptLine(int nightNumber)
+        {
+            if (_dayPrompt == null || nightNumber != _dayPromptNight)
+            {
+                _dayPromptNight = nightNumber;
+                _dayPrompt = $"Climb the crypt stairs to start Night {nightNumber}";
+            }
+            return _dayPrompt;
+        }
+
+        void OnApplicationFocus(bool focused) => InputGate.NotifyFocus(focused);
 
         static readonly object DebugStressSource = new();
         const float SmelterHudRange = 4f; // metres from the hearth
@@ -123,8 +323,7 @@ namespace GraveyardShift.UI
             if (kb.f1Key.wasPressedThisFrame)
             {
                 s.Wallet.Add(new ResourceSet(1000, 100, 100));
-                _toast = "[debug] +1000 Power +100 Metal +100 Wood";
-                _toastTimer = 1.5f;
+                ShowToast("[debug] +1000 Power +100 Metal +100 Wood", 1.5f);
             }
             if (kb.f2Key.wasPressedThisFrame && s.Clock.Phase == NightPhase.Running) s.Clock.Tick(s.Clock.Remaining + 1f);
             if (kb.f3Key.wasPressedThisFrame)
@@ -136,8 +335,7 @@ namespace GraveyardShift.UI
                     s.Stats.AddModifier(new Core.Stats.StatModifier(Core.Stats.StatId.MinionDiggers, Core.Stats.StatOp.Add, 5, DebugStressSource));
                     s.Stats.AddModifier(new Core.Stats.StatModifier(Core.Stats.StatId.MinionHaulers, Core.Stats.StatOp.Add, 5, DebugStressSource));
                 }
-                _toast = on ? "[debug] stress ON (applies next night)" : "[debug] stress OFF";
-                _toastTimer = 2f;
+                ShowToast(on ? "[debug] stress ON (applies next night)" : "[debug] stress OFF", 2f);
             }
             // F4 unlock the next district, F5 unlock them all. The fence moves at once; graves and nodes
             // in the new ground come with the next night's generation.
@@ -162,7 +360,7 @@ namespace GraveyardShift.UI
                     }
                     if (map.UnlockedCount != before && s.Clock.Phase != NightPhase.Day) _toast += ", graves next night";
                 }
-                _toastTimer = 2f;
+                ShowToast(_toast, 2f);
             }
         }
 
@@ -194,15 +392,17 @@ namespace GraveyardShift.UI
         void DrawDay(GameSession s, float w, float h)
         {
             GUI.Label(new Rect(16, 12, 500, 40), $"Day {s.Clock.NightIndex + 1} — the workshop", _big);
-            GUI.Label(new Rect(16, 50, 600, 30), Purse(s), _label);
+            DrawWallet(s, 50);
             GUI.Label(new Rect(w * 0.5f - 6, h * 0.5f - 14, 20, 30), "+", _big);
+            DrawStaminaBar(w, h); // the same rules in the workshop (spec: keep it simple)
             if (_paused) return;
-            string hint = night != null && night.CanShop
-                ? "E — trade with the Necromancer"
-                : $"Climb the crypt stairs to start Night {s.Clock.NightIndex + 1}";
-            GUI.Label(new Rect(w * 0.5f - 220, h * 0.5f + 30, 440, 30), hint, _label);
-            if (_toastTimer > 0f) GUI.Label(new Rect(w * 0.5f - 150, h * 0.3f, 300, 40), _toast, _big);
-            GUI.Label(new Rect(16, h - 30, 600, 24), "WASD move · Shift sprint · Space jump · E trade · Esc settings", _label);
+            // At the counter the small centre hint offers the trade; elsewhere the stairs line is the top-centre prompt
+            // (OvertimePrompt, playtest 4), drawn here only as the fallback for a scene without one.
+            string hint = night != null && night.CanShop ? "E — trade with the Necromancer"
+                : prompt == null ? DayPromptLine(s.Clock.NightIndex + 1) : null;
+            if (hint != null) GUI.Label(new Rect(w * 0.5f - 220, h * 0.5f + 30, 440, 30), hint, _label);
+            DrawToast(w, h);
+            // No controls line (owner's night-6 playtest, 2026-11-21: "Controls at the bottom of the screen need to go away").
         }
 
         /// <summary>How long the "too full" line stays up after E was refused, once the crosshair is off the loot.</summary>
@@ -223,6 +423,7 @@ namespace GraveyardShift.UI
             var item = verbs.LookedAtLoot;
             if (item != null)
             {
+                if (!verbs.HandsFree) return PlayerVerbs.NeedHandsLine; // a tool in hand: loot is hands-only
                 bool refuse = verbs.WouldRefuse(item);
                 var def = item.Item.Def;
                 if (_lootHint == null || !ReferenceEquals(def, _lootHintDef) || refuse != _lootHintRefuse)
@@ -234,6 +435,7 @@ namespace GraveyardShift.UI
                 }
                 return _lootHint;
             }
+            if (Time.time - verbs.LastNeedHandsAt < RefusedLineSeconds) return PlayerVerbs.NeedHandsLine;
             return Time.time - verbs.LastRefusedAt < RefusedLineSeconds ? PlayerVerbs.TooFullLine : null;
         }
 
@@ -268,6 +470,42 @@ namespace GraveyardShift.UI
             return _purseLine;
         }
 
+        /// <summary>The wallet icon's size in the HUD's 720-high units: 17 = ~25 px at 1080p, scaled with the HUD.</summary>
+        public const float WalletIconSize = 17f;
+        const float WalletIconGap = 5f, WalletSpacing = 22f;
+        static readonly Resource[] WalletOrder = { Resource.Power, Resource.Metal, Resource.Wood };
+        readonly string[] _walletText = new string[3];
+        readonly double[] _walletValue = { double.NaN, double.NaN, double.NaN };
+        readonly float[] _walletWidth = new float[3];
+        readonly GUIContent _walletContent = new();
+
+        /// <summary>
+        /// Top left: an icon and a number per resource (owner's night-6 playtest, 2026-11-21: icons instead of the words).
+        /// Each number and its measured width are rebuilt only when that resource changes. Without icons, the old words.
+        /// </summary>
+        void DrawWallet(GameSession s, float y)
+        {
+            if (icons == null) { GUI.Label(new Rect(16, y, 600, 30), PurseLine(s), _label); return; }
+            float x = 16f;
+            for (int i = 0; i < WalletOrder.Length; i++)
+            {
+                var r = WalletOrder[i];
+                double v = s.Wallet.Get(r);
+                if (_walletText[i] == null || v != _walletValue[i])
+                {
+                    _walletValue[i] = v;
+                    _walletText[i] = NumberFormat.Short(v);
+                    _walletContent.text = _walletText[i];
+                    _walletWidth[i] = _walletLabel.CalcSize(_walletContent).x;
+                }
+                var tex = icons.Get(r);
+                if (tex != null) GUI.DrawTexture(new Rect(x, y + 3f, WalletIconSize, WalletIconSize), tex, ScaleMode.ScaleToFit, true);
+                x += WalletIconSize + WalletIconGap;
+                GUI.Label(new Rect(x, y, _walletWidth[i] + 4f, 24f), _walletText[i], _walletLabel);
+                x += _walletWidth[i] + WalletSpacing;
+            }
+        }
+
         string CarryLine()
         {
             long key = ((long)playerCarry.UsedSlots << 32) | ((long)playerCarry.Capacity << 1) | (playerCarry.IsFull ? 1L : 0L);
@@ -283,7 +521,7 @@ namespace GraveyardShift.UI
         {
             bool overtime = s.Clock.Phase == NightPhase.Overtime;
             GUI.Label(new Rect(16, 12, 500, 40), TitleLine(s, overtime), _big);
-            GUI.Label(new Rect(16, 50, 600, 30), PurseLine(s), _label);
+            DrawWallet(s, 50);
             if (playerCarry != null)
                 GUI.Label(new Rect(16, 76, 500, 30), CarryLine(), _label);
 
@@ -319,6 +557,7 @@ namespace GraveyardShift.UI
             if (verbs != null && verbs.IsPulling)
                 GUI.Label(new Rect(w * 0.5f - 90, h * 0.5f - 50, 220, 24), "<color=#7CFF9A>Necromancer's Grasp</color>", _label);
             DrawSlots(s, w, h);
+            DrawStaminaBar(w, h);
 
             // Near the smelter: what's in it and what it needs.
             var smelter = Gameplay.Smelting.Smelter.Active;
@@ -338,16 +577,15 @@ namespace GraveyardShift.UI
             }
 
             // The built scene draws the overtime prompt and its haul line in UI Toolkit (OvertimePrompt); this is the
-            // fallback for a scene without one.
+            // fallback for a scene without one. The haul line sits top right (night-6 playtest, 2026-11-21).
             if (overtime && prompt == null)
             {
                 GUI.Label(new Rect(w * 0.5f - 260, 14, 520, 30), $"<b>{OvertimePrompt.Text}</b>", _label);
-                GUI.Label(new Rect(w * 0.5f - 260, 44, 520, 26), OvertimeLine(), _label);
+                GUI.Label(new Rect(w - 16 - 520, 12, 520, 22), OvertimeLine(), _haulStyle);
             }
 
             if (_paused) return;
-            if (_toastTimer > 0f) GUI.Label(new Rect(w * 0.5f - 150, h * 0.3f, 300, 40), _toast, _big);
-            GUI.Label(new Rect(16, h - 30, 960, 24), "WASD move · Shift sprint · Space jump · hold LMB swing · E pick up / toss · F grasp · 1-4 or wheel: tool · Set loot on the portal base · Crypt stairs: end the night · Esc settings", _label);
+            DrawToast(w, h);
         }
 
         HaulLeft _haulShown = new(-1, -1);
@@ -378,7 +616,7 @@ namespace GraveyardShift.UI
             if (!night.ReportOpen)
             {
                 GUI.Label(new Rect(16, 12, 600, 40), $"Clocked off — Night {night.LastReport.Night}", _big);
-                GUI.Label(new Rect(16, 50, 600, 30), Purse(s), _label);
+                DrawWallet(s, 50);
                 GUI.Label(new Rect(w * 0.5f - 6, h * 0.5f - 14, 20, 30), "+", _big);
                 if (_paused) return;
                 string hint = night.CanTakeReport
@@ -477,7 +715,7 @@ namespace GraveyardShift.UI
             GUILayout.EndArea();
         }
 
-        /// <summary>Tool slots along the bottom: what you can switch to, the one in hand highlighted.</summary>
+        /// <summary>Tool slots in the bottom right: what you can switch to, the one in hand highlighted.</summary>
         void DrawSlots(GameSession s, float w, float h)
         {
             if (verbs == null) return;
@@ -495,13 +733,18 @@ namespace GraveyardShift.UI
                 {
                     var tool = (Equip)i;
                     if (!verbs.Has(tool)) continue;
+                    if (sb.Length > 0) sb.Append("    ");
                     string name = SlotName(s, tool);
-                    sb.Append(verbs.Equipped == tool ? $"<b>[{i + 1}] {name}</b>    " : $"<color=#9a9a9a>[{i + 1}] {name}</color>    ");
+                    sb.Append(verbs.Equipped == tool ? $"<b>[{i + 1}] {name}</b>" : $"<color=#9a9a9a>[{i + 1}] {name}</color>");
                 }
                 _slotsLine = sb.ToString();
             }
-            GUI.Label(new Rect(w * 0.5f - 220, h - 64, 440, 26), _slotsLine, _label);
+            // Bottom right, right-aligned, 16 units from the edges (owner's night-6 playtest, 2026-11-21).
+            GUI.Label(new Rect(w - SlotsMargin - SlotsWidth, h - SlotsMargin - SlotsHeight, SlotsWidth, SlotsHeight), _slotsLine, _slotsStyle);
         }
+
+        public const float SlotsMargin = 16f;
+        const float SlotsWidth = 760f, SlotsHeight = 26f;
 
         /// <summary>The tier stat a slot's name is read from (Hands has none: ToolTier stands in, harmlessly).</summary>
         static Core.Stats.StatId ToolTierStat(Equip tool) => tool switch
@@ -543,8 +786,12 @@ namespace GraveyardShift.UI
             if (_big != null) return;
             _big = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold, richText = true };
             _big.normal.textColor = new Color(0.95f, 0.92f, 0.8f);
+            _toastStyle = new GUIStyle(_big) { wordWrap = false, alignment = TextAnchor.UpperLeft };
             _label = new GUIStyle(GUI.skin.label) { fontSize = 16, richText = true, wordWrap = true };
             _label.normal.textColor = new Color(0.9f, 0.9f, 0.9f);
+            _walletLabel = new GUIStyle(_label) { wordWrap = false, alignment = TextAnchor.UpperLeft };
+            _slotsStyle = new GUIStyle(_label) { wordWrap = false, alignment = TextAnchor.MiddleRight };
+            _haulStyle = new GUIStyle(_label) { wordWrap = false, alignment = TextAnchor.UpperRight, fontSize = 13 };
             _paperTitle = new GUIStyle(GUI.skin.label) { richText = true, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             _paperTitle.normal.textColor = new Color(0.95f, 0.9f, 0.75f);
             _paperEdition = new GUIStyle(GUI.skin.label) { richText = true, alignment = TextAnchor.MiddleCenter, fontSize = 13 };
