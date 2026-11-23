@@ -5,24 +5,37 @@ using UnityEngine;
 namespace GraveyardShift.EditorTools
 {
     /// <summary>
-    /// Builds the first-person view model under the camera pivot: the lantern floating up in the top left (necro magic) and one
-    /// digging tool per ToolTier held low on the right (bare hands show nothing; then garden spade, wooden
-    /// shovel, iron shovel). No arms: the owner chose tool-only (2026-11-16). Each side hangs off an invisible
-    /// hand point that the dig stroke and walk sway move; the view model also lags a little behind turns so
-    /// the tools feel held. Tools are placed from their real model length: the blade tip sits low in front and
-    /// the shaft runs up through the hand point.
+    /// Builds the first-person view model under the camera pivot, after Can 'Em All (owner, 2026-11-23): the lantern
+    /// floating up in the top left (necro magic); a chunky gloved right hand and sleeve holding the current tool low in
+    /// the bottom-right corner (garden spade, wooden shovel, iron shovel per ToolTier; the axe; the pickaxe); and two
+    /// jab fists for bare hands, hidden until a blow. Hands and tools sit under <c>Hands</c>, which PlayerViewModel
+    /// scales so they always look as at a 60° FOV; the lantern is outside it. The holding hand pivots at the shoulder
+    /// for strokes and the view model lags a little behind turns. Tools are placed from their real model length,
+    /// their shaft through the glove. (2026-11-16 to 11-23 it was tool only, no arms.)
     ///
-    /// Camera-space metres. At 60° vertical FOV (16:9) the frame at depth z spans about ±0.58z vertically
-    /// and ±1.03z horizontally.
+    /// Camera-space metres, laid out for 60° vertical FOV (16:9): the frame at depth z spans about ±0.58z
+    /// vertically and ±1.03z horizontally.
     /// </summary>
     public static class ViewModelSetup
     {
         const string ForgeDir = "Assets/_Game/Art/Prefabs";
         const string MatDir = "Assets/_Game/Art/Materials";
 
-        // Shoulders sit just off-screen below; wrists are where the gloves show.
+        // The shoulder sits off-screen below; the glove is in the bottom-right corner (Can 'Em All: ~0.8 across, ~0.9 down).
         static readonly Vector3 RightShoulder = new(0.5f, -0.72f, 0.22f);
-        static readonly Vector3 RightWrist = new(0.36f, -0.3f, 0.72f);
+        static readonly Vector3 RightWrist = new(0.37f, -0.27f, 0.6f);
+        /// <summary>A right jab at full reach: just right of and below the crosshair (Can 'Em All: ~0.59 across, ~0.71 down).
+        /// The left jab mirrors it.</summary>
+        // Owner, 2026-11-23: the jabs were a little too close together in the middle (was x 0.115, ~0.59 across);
+        // now ~0.66 across for the right fist, ~0.34 for the left.
+        static readonly Vector3 JabReach = new(0.2f, -0.15f, 0.62f);
+        /// <summary>Where a jabbing forearm runs back to (off-screen, bottom corner).</summary>
+        static readonly Vector3 JabShoulder = new(0.4f, -0.6f, 0.05f);
+        /// <summary>Degrees the axe turns on its handle so its edge, not its flat, leads the chop.</summary>
+        const float AxeEdgeTurn = 90f;
+        /// <summary>Glove, cuff and sleeve colours (work glove leather, a dusty company-green jacket).</summary>
+        static readonly Color GloveColor = new(0.54f, 0.38f, 0.26f), CuffColor = new(0.42f, 0.29f, 0.2f),
+            SleeveColor = new(0.34f, 0.4f, 0.23f), SleeveBandColor = new(0.25f, 0.29f, 0.17f);
         /// <summary>
         /// Where the lantern floats (owner, 2026-11-18: in the top left of the screen, held up by necro magic).
         /// The player's realtime light sits just behind it.
@@ -39,8 +52,23 @@ namespace GraveyardShift.EditorTools
 
             var root = new GameObject("ViewModel").transform;
             root.SetParent(pivot, false);
-            var right = Hand(root, "RightHand", RightShoulder);
+            var hands = new GameObject("Hands").transform;
+            hands.SetParent(root, false);
+            var right = Hand(hands, "RightHand", RightShoulder);
             var left = Hand(root, "LanternFloat", LanternFloat);
+
+            var glove = Tint("M_Toon_Glove", GloveColor);
+            var cuff = Tint("M_Toon_GloveCuff", CuffColor);
+            var sleeve = Tint("M_Toon_Sleeve", SleeveColor);
+            var band = Tint("M_Toon_SleeveBand", SleeveBandColor);
+            // The holding hand: a fist round the shaft at the wrist point, the sleeve running back to the shoulder.
+            var grip = Arm(right, "Glove", RightWrist - RightShoulder, (RightShoulder - RightWrist).normalized, 1f, glove, cuff, sleeve, band);
+            // The jabs, built at full reach; PlayerViewModel pulls them back out of view and hides them at rest.
+            var rightFist = Arm(hands, "RightFist", JabReach, (JabShoulder - JabReach).normalized, 1f, glove, cuff, sleeve, band);
+            var mirror = new Vector3(-1f, 1f, 1f);
+            var leftFist = Arm(hands, "LeftFist", Vector3.Scale(JabReach, mirror), Vector3.Scale(JabShoulder - JabReach, mirror).normalized, -1f, glove, cuff, sleeve, band);
+            rightFist.gameObject.SetActive(false);
+            leftFist.gameObject.SetActive(false);
 
             // The lantern floats with its middle on the float point, wisps of green magic circling it.
             var lantern = Place("PF_Hand_Lantern", left, "Lantern");
@@ -64,30 +92,42 @@ namespace GraveyardShift.EditorTools
             var tools = new GameObject[4];
             // The trowel models its blade at the top (handle at the base), so it is held by the base, blade out front.
             tools[1] = Tool("PF_Tool_Garden_Spade", right, bladeTip: new Vector3(0.22f, -0.36f, 1.12f), grip: 0.15f, null, "GardenSpade", bladeAtTop: true);
-            tools[2] = Tool("PF_Shovel", right, bladeTip: new Vector3(0.16f, -0.4f, 1.65f), grip: 0.9f, woodShovel, "WoodenShovel");
-            tools[3] = Tool("PF_Shovel", right, bladeTip: new Vector3(0.16f, -0.4f, 1.65f), grip: 0.9f, null, "IronShovel");
-            // The axe and the pickaxe (2026-11-18), one model each for every tier: held by the end of the handle,
-            // head up and out front: the axe shows its blade side on, the pick is turned so its points run front to back.
-            var axe = Tool("PF_Goods_Axe", right, bladeTip: new Vector3(0.3f, 0.02f, 1.0f), grip: 0.1f, null, "Axe", bladeAtTop: true);
-            var pick = Tool("PF_Tool_Pickaxe", right, bladeTip: new Vector3(0.28f, 0.06f, 1.05f), grip: 0.1f, null, "Pickaxe", bladeAtTop: true);
+            tools[2] = Tool("PF_Shovel", right, bladeTip: new Vector3(0.16f, -0.42f, 1.6f), grip: 0.9f, woodShovel, "WoodenShovel");
+            tools[3] = Tool("PF_Shovel", right, bladeTip: new Vector3(0.16f, -0.42f, 1.6f), grip: 0.9f, null, "IronShovel");
+            // The axe and the pickaxe (2026-11-18), one model each for every tier: held near the end of the handle
+            // and carried upright like Can 'Em All's bat, head high on the right and leaning in a little; the axe shows
+            // its blade side on, the pick is turned so its points run front to back.
+            var axe = Tool("PF_Goods_Axe", right, bladeTip: new Vector3(0.3f, 0.38f, 0.95f), grip: 0.1f, null, "Axe", bladeAtTop: true);
+            var pick = Tool("PF_Tool_Pickaxe", right, bladeTip: new Vector3(0.32f, 0.36f, 0.95f), grip: 0.1f, null, "Pickaxe", bladeAtTop: true);
             if (pick != null) pick.transform.localRotation *= Quaternion.Euler(0f, 90f, 0f);
+            // Owner, 2026-11-23: the axe looked like it hit with its flat side. Turned a quarter on its handle so the
+            // edge faces away from you and leads the chop.
+            if (axe != null) axe.transform.localRotation *= Quaternion.Euler(0f, AxeEdgeTurn, 0f);
 
             var vm = pivot.gameObject.AddComponent<PlayerViewModel>();
             var so = new SerializedObject(vm);
+            so.FindProperty("hands").objectReferenceValue = hands;
             so.FindProperty("rightArm").objectReferenceValue = right;
             so.FindProperty("leftArm").objectReferenceValue = left;
+            so.FindProperty("rightFist").objectReferenceValue = rightFist;
+            so.FindProperty("leftFist").objectReferenceValue = leftFist;
+            // Upright tools come down through a bigger arc to land low in front, whipping in a little to the left.
+            SetMotion(so.FindProperty("chop"), new Vector3(-0.06f, -0.1f, 0.12f), new Vector3(35f, -8f, 6f));
+            SetMotion(so.FindProperty("mine"), new Vector3(-0.05f, -0.12f, 0.14f), new Vector3(40f, -6f, 0f));
             var toolsProp = so.FindProperty("tools");
             toolsProp.arraySize = tools.Length;
             for (int i = 0; i < tools.Length; i++) toolsProp.GetArrayElementAtIndex(i).objectReferenceValue = tools[i];
             so.FindProperty("axe").objectReferenceValue = axe;
             so.FindProperty("pick").objectReferenceValue = pick;
-            // Bare hands scoop (forward, down and curl); tools stab along their shaft.
+            // Tools stab along their shaft (index 0, bare hands, is unused: they jab). Arms-feel pass (2026-11-23): mostly
+            // a push down the shaft with a small tip, so the blade lands in view instead of dropping off the bottom
+            // (it used to pitch the whole arm 20-26 degrees from the shoulder).
             var motions = new (float rate, Vector3 offset, Vector3 tilt)[]
             {
                 (2.2f, new Vector3(-0.1f, -0.2f, 0.24f), new Vector3(40f, 0f, -10f)),
-                (2.8f, new Vector3(-0.05f, -0.1f, 0.3f), new Vector3(26f, 0f, 0f)),
-                (3.0f, new Vector3(-0.05f, -0.1f, 0.38f), new Vector3(20f, 0f, 0f)),
-                (3.2f, new Vector3(-0.05f, -0.1f, 0.38f), new Vector3(20f, 0f, 0f)),
+                (2.8f, new Vector3(-0.06f, -0.08f, 0.26f), new Vector3(8f, 0f, 0f)),
+                (3.0f, new Vector3(-0.05f, -0.08f, 0.32f), new Vector3(6f, 0f, 0f)),
+                (3.2f, new Vector3(-0.05f, -0.08f, 0.32f), new Vector3(6f, 0f, 0f)),
             };
             var motionProp = so.FindProperty("motions");
             motionProp.arraySize = motions.Length;
@@ -100,6 +140,38 @@ namespace GraveyardShift.EditorTools
             }
             so.ApplyModifiedPropertiesWithoutUndo();
             return vm;
+        }
+
+        static void SetMotion(SerializedProperty p, Vector3 offset, Vector3 tilt)
+        {
+            p.FindPropertyRelative("offset").vector3Value = offset;
+            p.FindPropertyRelative("tilt").vector3Value = tilt;
+        }
+
+        /// <summary>
+        /// A chunky mitten fist and sleeve (palette toon primitives): the fist centred on <paramref name="wrist"/>
+        /// (parent space), the forearm running back along <paramref name="toElbow"/>. <paramref name="side"/> is +1 for
+        /// the right hand, -1 for the left (the thumb goes on the inside). Its +Z points from the elbow to the fist.
+        /// </summary>
+        static Transform Arm(Transform parent, string name, Vector3 wrist, Vector3 toElbow, float side,
+            Material glove, Material cuff, Material sleeve, Material band)
+        {
+            var arm = new GameObject(name).transform;
+            arm.SetParent(parent, false);
+            arm.localPosition = wrist;
+            arm.localRotation = Quaternion.LookRotation(-toElbow, Vector3.up);
+            var along = Quaternion.Euler(90f, 0f, 0f); // primitives' long axis (Y) onto the forearm (Z)
+            // The fist: a rounded block, knuckles a touch wider than deep, with a thumb over the top on the inside.
+            Part(PrimitiveType.Sphere, arm, "Fist", new Vector3(0f, 0f, 0.015f), Quaternion.identity, new Vector3(0.12f, 0.105f, 0.13f), glove);
+            Part(PrimitiveType.Sphere, arm, "Knuckles", new Vector3(0f, 0.012f, 0.05f), Quaternion.identity, new Vector3(0.11f, 0.08f, 0.07f), glove);
+            Part(PrimitiveType.Capsule, arm, "Thumb", new Vector3(-0.045f * side, 0.03f, 0.03f), along * Quaternion.Euler(0f, 0f, 20f * side),
+                new Vector3(0.042f, 0.036f, 0.042f), glove);
+            // The glove's cuff, then the sleeve back to (and past) the bottom of the frame, with a band at its end.
+            Part(PrimitiveType.Cylinder, arm, "Cuff", new Vector3(0f, -0.004f, -0.065f), along, new Vector3(0.105f, 0.03f, 0.1f), cuff);
+            const float length = 0.5f;
+            Part(PrimitiveType.Cylinder, arm, "Sleeve", new Vector3(0f, -0.006f, -0.09f - length * 0.5f), along, new Vector3(0.115f, length * 0.5f, 0.11f), sleeve);
+            Part(PrimitiveType.Cylinder, arm, "SleeveBand", new Vector3(0f, -0.006f, -0.105f), along, new Vector3(0.122f, 0.018f, 0.117f), band);
+            return arm;
         }
 
         /// <summary>An invisible pivot (where a shoulder would be) that the held prop hangs off; it pivots

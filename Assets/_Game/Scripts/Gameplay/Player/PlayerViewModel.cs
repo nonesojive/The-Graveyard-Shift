@@ -4,11 +4,20 @@ using UnityEngine;
 namespace GraveyardShift.Gameplay.Player
 {
     /// <summary>
-    /// First-person props. The right hand holds the current tool (bare hands, garden spade, wooden shovel, iron
-    /// shovel from ToolTier; the axe; the pickaxe) and swings it one stroke at a time, driven by
-    /// <see cref="PlayerVerbs.StrokePhase"/> (owner, 2026-11-18): it lifts a little, thunks down hard where the blow
-    /// lands, bites for a moment and pulls back. The lantern floats up in the top left of the view on the
-    /// Necromancer's magic (owner, 2026-11-18): a slow hover, drifting behind your moves and turns.
+    /// First-person hands and props, after Can 'Em All (owner, 2026-11-23: "very close to that look and feel").
+    /// <list type="bullet">
+    /// <item>A gloved right hand (chunky mitten and sleeve, built by ViewModelSetup) holds the current tool low in the
+    /// bottom-right corner: the garden spade, wooden or iron shovel (ToolTier), the axe or the pickaxe. Each tool keeps its
+    /// own stroke, driven by <see cref="PlayerVerbs.StrokePhase"/>: it lifts a little, thunks down where the blow lands,
+    /// bites for a moment and pulls back.</item>
+    /// <item>Bare hands show nothing at rest. Each blow is a jab: a fist and sleeve pop in from the bottom corner, reach
+    /// just past the crosshair on the blow, and pull back out of view, alternating right and left. Aimed at a grave the
+    /// jab goes down into the dirt.</item>
+    /// <item>The hands are drawn at a fixed <see cref="handsFov"/> whatever the player's field of view: the hands root is
+    /// scaled across the view by tan(fov/2) / tan(handsFov/2), which projects them exactly as a camera at handsFov would.</item>
+    /// <item>The lantern floats up in the top left on the Necromancer's magic (owner, 2026-11-18): a slow hover, drifting
+    /// behind your moves and turns. It is not under the hands root, so it keeps its tuned place.</item>
+    /// </list>
     /// Presentation only: reads PlayerVerbs, the ToolTier stat and how the camera moved. Built by ViewModelSetup.
     /// </summary>
     [DefaultExecutionOrder(100)]
@@ -23,12 +32,17 @@ namespace GraveyardShift.Gameplay.Player
         }
 
         [SerializeField] PlayerVerbs verbs;
+        [Tooltip("The hands root, scaled each frame so the hands look as they would at handsFov.")]
+        [SerializeField] Transform hands;
+        [Tooltip("Vertical field of view the hands are drawn at, whatever the player's FOV setting.")]
+        [SerializeField] float handsFov = 60f;
+        [Tooltip("The holding hand (glove, sleeve and the current tool); pivots at the shoulder for strokes.")]
         [SerializeField] Transform rightArm;
         [Tooltip("The lantern's float point.")]
         [SerializeField] Transform leftArm;
         [Tooltip("One per ToolTier: index 0 = bare hands (may be empty), 1 garden spade, 2 wooden shovel, 3 iron shovel.")]
         [SerializeField] GameObject[] tools = new GameObject[0];
-        [Tooltip("Stroke per ToolTier (same indexing). Hands scoop; tools stab.")]
+        [Tooltip("Stroke per ToolTier (same indexing). Index 0 is unused since the jabs (2026-11-23).")]
         [SerializeField] DigMotion[] motions = new DigMotion[0];
         [Tooltip("The axe (one model for every AxeTier) and its chop.")]
         [SerializeField] GameObject axe;
@@ -36,10 +50,19 @@ namespace GraveyardShift.Gameplay.Player
         [Tooltip("The pickaxe (one model for every PickTier) and its swing.")]
         [SerializeField] GameObject pick;
         [SerializeField] DigMotion mine = new() { rate = 2.0f, offset = new Vector3(-0.06f, -0.24f, 0.24f), tilt = new Vector3(65f, 0f, 0f) };
-        [Tooltip("Bare-hands punch, for breaking wood.")]
-        [SerializeField] DigMotion punch = new() { rate = 3.4f, offset = new Vector3(-0.12f, 0.12f, 0.32f), tilt = new Vector3(-10f, 0f, 0f) };
         [Tooltip("How far the wind-up lifts, as a fraction of the stroke (the other way).")]
         [SerializeField] float windup = 0.45f;
+
+        [Header("Bare-hand jabs")]
+        [Tooltip("The jabbing fists, built at full reach. Hidden at rest.")]
+        [SerializeField] Transform rightFist;
+        [SerializeField] Transform leftFist;
+        [Tooltip("Where a fist waits out of view, relative to its full reach (right side; the left mirrors x).")]
+        [SerializeField] Vector3 jabRetract = new(0.16f, -0.34f, -0.3f);
+        [Tooltip("Degrees the whole jab tips down when it goes into a grave.")]
+        [SerializeField] float jabDownForGrave = 8f;
+        [Tooltip("The fist rolls in as it lands (degrees).")]
+        [SerializeField] float jabRoll = 18f;
 
         [Header("Walk sway")]
         [SerializeField] float swayRate = 7f;
@@ -60,22 +83,35 @@ namespace GraveyardShift.Gameplay.Player
         [Tooltip("The lantern trails turns more than the tool does.")]
         [SerializeField] float lanternTurnLag = 0.03f;
 
-        Vector3 _rightPos, _leftPos;
-        Quaternion _rightRot, _leftRot;
+        Camera _cam;
+        Vector3 _rightPos, _leftPos, _rightFistPos, _leftFistPos;
+        Quaternion _rightRot, _leftRot, _rightFistRot, _leftFistRot;
         Vector3 _lastPos;
         Quaternion _lastRot;
         Vector2 _lag, _lanternLag;
         Vector3 _drift;
-        float _walkPhase, _walkBlend, _hover, _pose, _jolt;
+        float _walkPhase, _walkBlend, _hover, _pose, _jab, _jolt, _lastPhase = -1f;
+        bool _leftJab = true, _rested; // the first stroke flips it: the right fist jabs first
         int _tier = -1;
 
         public int ShownTier => _tier;
+        /// <summary>True while a bare-hand jab is on screen; <see cref="JabIsLeft"/> says which fist.</summary>
+        public bool JabVisible => (rightFist != null && rightFist.gameObject.activeSelf) || (leftFist != null && leftFist.gameObject.activeSelf);
+        public bool JabIsLeft => _leftJab;
 
-        void Awake()
+        void Awake() => CacheRest();
+
+        void CacheRest()
         {
+            if (_rested) return;
+            _rested = true;
             if (verbs == null) verbs = GetComponentInParent<PlayerVerbs>();
+            _cam = GetComponent<Camera>();
+            if (_cam == null) _cam = GetComponentInParent<Camera>();
             if (rightArm != null) { _rightPos = rightArm.localPosition; _rightRot = rightArm.localRotation; }
             if (leftArm != null) { _leftPos = leftArm.localPosition; _leftRot = leftArm.localRotation; }
+            if (rightFist != null) { _rightFistPos = rightFist.localPosition; _rightFistRot = rightFist.localRotation; }
+            if (leftFist != null) { _leftFistPos = leftFist.localPosition; _leftFistRot = leftFist.localRotation; }
             _lastPos = transform.position;
             _lastRot = transform.rotation;
             ShowTier(0);
@@ -117,6 +153,29 @@ namespace GraveyardShift.Gameplay.Player
             return 1f - r * r * (3f - 2f * r);
         }
 
+        /// <summary>
+        /// How far out a bare-hand jab is: 0 out of view, 1 at full reach. The fist waits through the wind-up, shoots
+        /// out to land on the blow, holds a beat and pulls back out of view (Can 'Em All's punch is on screen ~0.3 s).
+        /// </summary>
+        public static float JabReach(float phase)
+        {
+            if (phase < 0f) return 0f;
+            const float start = StrokeTimer.WindupEnd - 0.05f, hit = StrokeTimer.Impact, hold = 0.68f, gone = 0.95f;
+            if (phase < start) return 0f;
+            if (phase < hit)
+            {
+                float t = (phase - start) / (hit - start);
+                return 1f - (1f - t) * (1f - t) * (1f - t); // snaps out, eases into the hit
+            }
+            if (phase < hold) return 1f;
+            float r = Mathf.Clamp01((phase - hold) / (gone - hold));
+            return 1f - r * r * (3f - 2f * r);
+        }
+
+        /// <summary>Scale across the view that makes the hands look as at <paramref name="handsFov"/> under a camera at <paramref name="cameraFov"/>.</summary>
+        public static float FovScale(float cameraFov, float handsFov) =>
+            Mathf.Tan(cameraFov * 0.5f * Mathf.Deg2Rad) / Mathf.Tan(Mathf.Clamp(handsFov, 1f, 179f) * 0.5f * Mathf.Deg2Rad);
+
         void Update()
         {
             float dt = Time.deltaTime;
@@ -124,21 +183,16 @@ namespace GraveyardShift.Gameplay.Player
 
             var s = GameSession.Current;
             var equipped = verbs != null ? verbs.Equipped : Equip.Hands;
-            bool hands = equipped == Equip.Hands;
             int owned = s != null && s.Stats != null ? s.Stats.GetInt(StatId.ToolTier) : 0;
-            ShowTier(equipped == Equip.Digger ? owned : 0);
-            if (axe != null && axe.activeSelf != (equipped == Equip.Axe)) axe.SetActive(equipped == Equip.Axe);
-            if (pick != null && pick.activeSelf != (equipped == Equip.Pick)) pick.SetActive(equipped == Equip.Pick);
-
-            var m = motions.Length > 0 ? motions[Mathf.Clamp(_tier, 0, motions.Length - 1)] : default;
-            if (equipped == Equip.Axe) m = chop;
-            if (equipped == Equip.Pick) m = mine;
-            if (hands && verbs != null && verbs.Target != null && verbs.Target.Kind != WorkKind.Grave) m = punch;
+            var kind = verbs != null && verbs.Target != null ? verbs.Target.Kind : WorkKind.Wood;
 
             // The stroke follows the verbs' phase exactly; when a stroke is cancelled it eases back to rest.
             float phase = verbs != null ? verbs.StrokePhase : -1f;
-            float pose = StrokePose(phase, windup);
-            _pose = phase >= 0f ? pose : Mathf.MoveTowards(_pose, 0f, dt * 5f);
+            // A new stroke (started, or carried on into the next): the other fist jabs.
+            if (phase >= 0f && (_lastPhase < 0f || phase < _lastPhase)) _leftJab = !_leftJab;
+            _lastPhase = phase;
+            _pose = phase >= 0f ? StrokePose(phase, windup) : Mathf.MoveTowards(_pose, 0f, dt * 5f);
+            _jab = phase >= 0f ? JabReach(phase) : Mathf.MoveTowards(_jab, 0f, dt * 6f);
             // The blow's shudder: a quick, dying wobble once it bites.
             _jolt = Mathf.MoveTowards(_jolt, 0f, dt * 6f);
             float shudder = _jolt * _jolt * Mathf.Sin(Time.time * 70f);
@@ -165,11 +219,7 @@ namespace GraveyardShift.Gameplay.Player
             _lag = Vector2.Lerp(_lag, target, ease);
             var lagRot = Quaternion.Euler(_lag.x * sway, _lag.y * sway, 0f);
 
-            if (rightArm != null)
-            {
-                rightArm.localPosition = _rightPos + m.offset * _pose + bob + Vector3.down * (0.006f * shudder);
-                rightArm.localRotation = lagRot * _rightRot * Quaternion.Euler(m.tilt * _pose + new Vector3(0f, 0f, 2.2f * shudder));
-            }
+            Apply(equipped, owned, kind, bob, lagRot, shudder);
 
             if (leftArm != null)
             {
@@ -187,6 +237,59 @@ namespace GraveyardShift.Gameplay.Player
                 leftArm.localRotation = _leftRot * Quaternion.Euler(_lanternLag.x * 0.8f * sway + Mathf.Sin(_hover * 0.7f) * 3f,
                     _hover * 12f % 360f, -_lanternLag.y * 1.2f * sway + Mathf.Sin(_hover * 0.9f) * 4f);
             }
+        }
+
+        /// <summary>
+        /// Poses the hands for one moment of a stroke without input, sway or lag (review captures; works in edit mode).
+        /// <paramref name="stroke"/> counts strokes since the button went down: even strokes jab with the right fist.
+        /// </summary>
+        public void PreviewPose(Equip equipped, int toolTier, WorkKind kind, float phase, int stroke)
+        {
+            CacheRest();
+            _pose = StrokePose(phase, windup);
+            _jab = JabReach(phase);
+            _leftJab = stroke % 2 == 1;
+            Apply(equipped, toolTier, kind, Vector3.zero, Quaternion.identity, 0f);
+        }
+
+        void Apply(Equip equipped, int ownedTier, WorkKind kind, Vector3 bob, Quaternion lagRot, float shudder)
+        {
+            bool bare = equipped == Equip.Hands;
+            if (hands != null && _cam != null)
+            {
+                float k = FovScale(_cam.fieldOfView, handsFov);
+                hands.localScale = new Vector3(k, k, 1f);
+            }
+
+            // The holding hand: shown with a tool, hidden with bare hands (the jabs take over).
+            ShowTier(equipped == Equip.Digger ? ownedTier : 0);
+            if (axe != null && axe.activeSelf != (equipped == Equip.Axe)) axe.SetActive(equipped == Equip.Axe);
+            if (pick != null && pick.activeSelf != (equipped == Equip.Pick)) pick.SetActive(equipped == Equip.Pick);
+            if (rightArm != null)
+            {
+                if (rightArm.gameObject.activeSelf == bare) rightArm.gameObject.SetActive(!bare);
+                var m = motions.Length > 0 ? motions[Mathf.Clamp(_tier, 0, motions.Length - 1)] : default;
+                if (equipped == Equip.Axe) m = chop;
+                if (equipped == Equip.Pick) m = mine;
+                rightArm.localPosition = _rightPos + m.offset * _pose + bob + Vector3.down * (0.006f * shudder);
+                rightArm.localRotation = lagRot * _rightRot * Quaternion.Euler(m.tilt * _pose + new Vector3(0f, 0f, 2.2f * shudder));
+            }
+
+            // The jabs: one fist on screen at a time, only while it is out.
+            bool out_ = bare && _jab > 0.001f;
+            Jab(rightFist, out_ && !_leftJab, _rightFistPos, _rightFistRot, 1f, kind, bob, lagRot);
+            Jab(leftFist, out_ && _leftJab, _leftFistPos, _leftFistRot, -1f, kind, bob, lagRot);
+        }
+
+        void Jab(Transform fist, bool show, Vector3 reachPos, Quaternion reachRot, float side, WorkKind kind, Vector3 bob, Quaternion lagRot)
+        {
+            if (fist == null) return;
+            if (fist.gameObject.activeSelf != show) fist.gameObject.SetActive(show);
+            if (!show) return;
+            var retract = new Vector3(jabRetract.x * side, jabRetract.y, jabRetract.z);
+            var down = Quaternion.Euler(kind == WorkKind.Grave ? jabDownForGrave : 0f, 0f, 0f);
+            fist.localPosition = lagRot * down * (reachPos + retract * (1f - _jab)) + bob;
+            fist.localRotation = lagRot * down * reachRot * Quaternion.Euler(0f, 0f, -side * jabRoll * (_jab - 1f));
         }
     }
 }
