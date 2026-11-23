@@ -1,5 +1,6 @@
 using GraveyardShift.Gameplay.Player;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace GraveyardShift.Tests
 {
@@ -99,6 +100,27 @@ namespace GraveyardShift.Tests
             Assert.Less(PlayerViewModel.StrokePose(StrokeTimer.WindupEnd - 0.01f, 0.45f), -0.4f); // wound up
             Assert.AreEqual(1f, PlayerViewModel.StrokePose(StrokeTimer.Impact + 0.01f, 0.45f));    // in the dirt
             Assert.AreEqual(0f, PlayerViewModel.StrokePose(1f, 0.45f), 1e-4f);                  // back at rest
+        }
+
+        [Test]
+        public void Jab_is_out_of_view_at_rest_and_lands_at_full_reach_on_the_blow()
+        {
+            Assert.AreEqual(0f, PlayerViewModel.JabReach(-1f));
+            Assert.AreEqual(0f, PlayerViewModel.JabReach(0.2f));                       // waits through the wind-up
+            Assert.AreEqual(1f, PlayerViewModel.JabReach(StrokeTimer.Impact), 1e-4f);  // full reach as the blow lands
+            Assert.AreEqual(1f, PlayerViewModel.JabReach(0.65f));                      // holds a beat
+            Assert.AreEqual(0f, PlayerViewModel.JabReach(0.97f), 1e-4f);               // gone before the next one
+        }
+
+        [Test]
+        public void Hands_fov_scale_matches_a_camera_at_the_hands_fov()
+        {
+            Assert.AreEqual(1f, PlayerViewModel.FovScale(60f, 60f), 1e-5f);
+            // At 75 degrees a point scaled across the view by k projects where it would at 60 degrees.
+            float k = PlayerViewModel.FovScale(75f, 60f);
+            float at60 = 0.3f / Mathf.Tan(30f * Mathf.Deg2Rad);
+            float at75 = 0.3f * k / Mathf.Tan(37.5f * Mathf.Deg2Rad);
+            Assert.AreEqual(at60, at75, 1e-5f);
         }
     }
 }
