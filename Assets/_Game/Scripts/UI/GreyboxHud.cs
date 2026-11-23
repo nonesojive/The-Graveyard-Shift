@@ -41,7 +41,8 @@ namespace GraveyardShift.UI
         /// spec: no timer on screen until Dawn's countdown starts; controller ruling, Task 6).
         /// </summary>
         public bool ShowsNightTitle(GameSession s) =>
-            s == null || s.Clock == null || night == null || !night.IsOnboardingNight || !s.Clock.TimerHeld;
+            (onboarding == null || !onboarding.CountingDown) // Night 0's dawn countdown has its own big centre count
+            && (s == null || s.Clock == null || night == null || !night.IsOnboardingNight || !s.Clock.TimerHeld);
 
         /// <summary>The Esc menu is up (it pauses the game and frees the cursor).</summary>
         bool Paused => menu != null && menu.IsOpen;
@@ -51,7 +52,7 @@ namespace GraveyardShift.UI
         bool _shopOpen;
         Vector2 _paperScroll;
         Vector2 _shopScroll;
-        GUIStyle _big, _toastStyle, _label, _walletLabel, _slotsStyle, _haulStyle, _box, _paperTitle, _paperEdition, _paperHeading, _paperBody;
+        GUIStyle _big, _feedStyle, _gainStyle, _keyCapStyle, _promptStyle, _carryStyle, _centreLabel, _label, _walletLabel, _slotsStyle, _haulStyle, _paperTitle, _paperEdition, _paperHeading, _paperBody;
         string _toast;
         float _toastTimer;
 
@@ -64,45 +65,80 @@ namespace GraveyardShift.UI
             ShowDeposit(gained, count);
         }
 
-        /// <summary>The deposit toast drawn as icons (night-6 spec item 8): "[gem] +12  [log] +3  (2 items)".</summary>
-        const float ToastIconSize = 24f, ToastIconGap = 4f, ToastSpacing = 14f;
-        bool _toastIcons;                       // true: draw _toastText per resource with its icon, then _toastTail
-        readonly string[] _toastText = new string[ResourceSet.Count]; // null = that resource gained nothing
+        // ───────────────────────────── the deposit feed ─────────────────────────────
+        // Playtest 2026-11-22 (owner: "should just be the resource icon + x, does not need the number of items ... move
+        // to the top left under the resources. Along with a small ... slight green flash with a little +x that floats up
+        // next to it"): a row of "[icon] +x" under the wallet that sums the deposits landing while it is up, and on each
+        // deposit the wallet entry that gained flashes green with a small "+x" floating up beside it. Strings are built
+        // once per deposit, never in OnGUI.
+
+        /// <summary>How long the feed row stays after the last deposit (it fades over the last <see cref="FeedFade"/> s).</summary>
+        public const float FeedSeconds = 2.4f, FeedFade = 0.5f;
+        /// <summary>The wallet entry's green flash and the floating "+x": how long each lasts and how far the number rises.</summary>
+        public const float FlashSeconds = 0.6f, FloatSeconds = 1.1f, FloatRise = 18f;
+        const float FeedIconSize = 18f, FeedIconGap = 4f, FeedSpacing = 16f;
+        static readonly Color GainGreen = new(0.55f, 1f, 0.6f);
+
+        bool _toastIcons;                                              // true: the feed is drawn as icons under the wallet
+        readonly double[] _feedSum = new double[ResourceSet.Count];   // summed while the feed is up
+        readonly string[] _toastText = new string[ResourceSet.Count]; // "+x" per resource; null = nothing gained
         readonly float[] _toastWidth = new float[ResourceSet.Count];
-        string _toastTail;
-        float _toastTailWidth;
         bool _toastMeasured;
         readonly GUIContent _toastContent = new();
+        // Per wallet entry: the flash and the floating "+x" of the latest deposit.
+        readonly float[] _flash = new float[ResourceSet.Count];        // seconds left
+        readonly float[] _float = new float[ResourceSet.Count];        // seconds left
+        readonly string[] _floatText = new string[ResourceSet.Count];
 
         /// <summary>True while the toast is the icon form (no resource words); false for words or a debug line.</summary>
         public bool ToastUsesIcons => _toastIcons;
-        /// <summary>The toast's text as drawn: in the icon form the numbers and the item count, never a resource word.</summary>
-        public string ToastText => _toastIcons ? string.Join(" ", _toastText) + " " + _toastTail : _toast;
+        /// <summary>The feed's text as drawn: in the icon form only the "+x" numbers, never a resource word or an item count.</summary>
+        public string ToastText
+        {
+            get
+            {
+                if (!_toastIcons) return _toast;
+                var sb = new System.Text.StringBuilder();
+                foreach (var t in _toastText) if (t != null) { if (sb.Length > 0) sb.Append(' '); sb.Append(t); }
+                return sb.ToString();
+            }
+        }
+        /// <summary>The floating "+x" beside a wallet entry (null = none showing).</summary>
+        public string FloatingGain(Resource r) => _float[(int)r] > 0f ? _floatText[(int)r] : null;
+        /// <summary>0..1: how strongly a wallet entry is flashing green.</summary>
+        public float WalletFlash(Resource r) => Mathf.Clamp01(_flash[(int)r] / FlashSeconds);
 
         /// <summary>
-        /// Sets the deposit toast. Strings are built here, once per deposit, never in OnGUI. With icons wired the words
-        /// Power / Metal / Wood are replaced by their icons; without them the old words line.
+        /// A deposit landed: add it to the feed under the wallet (summed while the feed is up) and flash the wallet
+        /// entries it paid. With icons wired the words Power / Metal / Wood are replaced by their icons; without them
+        /// the old words line (centre screen). <paramref name="count"/> is no longer shown (playtest 2026-11-22).
         /// </summary>
         public void ShowDeposit(ResourceSet gained, int count)
         {
-            _toastTail = $"({count} item{(count == 1 ? "" : "s")})";
+            if (!_toastIcons || _toastTimer <= 0f) System.Array.Clear(_feedSum, 0, _feedSum.Length);
+            for (int i = 0; i < ResourceSet.Count; i++)
+            {
+                double v = gained[(Resource)i];
+                if (v <= 0) continue;
+                _feedSum[i] += v;
+                _flash[i] = FlashSeconds;
+                _float[i] = FloatSeconds;
+                _floatText[i] = "+" + NumberFormat.Short(v);
+            }
             if (icons != null)
             {
                 _toastIcons = true;
                 for (int i = 0; i < ResourceSet.Count; i++)
-                {
-                    double v = gained[(Resource)i];
-                    _toastText[i] = v > 0 ? "+" + NumberFormat.Short(v) : null;
-                }
+                    _toastText[i] = _feedSum[i] > 0 ? "+" + NumberFormat.Short(_feedSum[i]) : null;
                 _toast = null;
                 _toastMeasured = false;
             }
             else
             {
                 _toastIcons = false;
-                _toast = $"{gained.ToGainString()}  {_toastTail}";
+                _toast = gained.ToGainString();
             }
-            _toastTimer = 2f;
+            _toastTimer = FeedSeconds;
         }
 
         /// <summary>Debug and other plain-text toasts.</summary>
@@ -113,6 +149,18 @@ namespace GraveyardShift.UI
             _toastTimer = seconds;
         }
 
+        /// <summary>Advances the feed, the flashes and the floating numbers (Update; allocates nothing).</summary>
+        void TickFeed(float dt)
+        {
+            _toastTimer -= dt;
+            for (int i = 0; i < ResourceSet.Count; i++)
+            {
+                if (_flash[i] > 0f) _flash[i] -= dt;
+                if (_float[i] > 0f) _float[i] -= dt;
+            }
+        }
+
+        /// <summary>Plain-text toasts (debug, or the words fallback) in the centre; the icon feed under the wallet.</summary>
         void DrawToast(float w, float h)
         {
             if (_toastTimer <= 0f) return;
@@ -123,27 +171,27 @@ namespace GraveyardShift.UI
                 {
                     if (_toastText[i] == null) { _toastWidth[i] = 0f; continue; }
                     _toastContent.text = _toastText[i];
-                    _toastWidth[i] = _toastStyle.CalcSize(_toastContent).x;
+                    _toastWidth[i] = _feedStyle.CalcSize(_toastContent).x;
                 }
-                _toastContent.text = _toastTail;
-                _toastTailWidth = _toastStyle.CalcSize(_toastContent).x;
                 _toastMeasured = true;
             }
-            float total = _toastTailWidth;
-            for (int i = 0; i < ResourceSet.Count; i++)
-                if (_toastText[i] != null) total += ToastIconSize + ToastIconGap + _toastWidth[i] + ToastSpacing;
-            float x = w * 0.5f - total * 0.5f, y = h * 0.3f;
+            var old = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(_toastTimer / FeedFade));
+            float x = 16f, y = FeedTop;
             for (int i = 0; i < ResourceSet.Count; i++)
             {
                 if (_toastText[i] == null) continue;
                 var tex = icons != null ? icons.Get((Resource)i) : null;
-                if (tex != null) GUI.DrawTexture(new Rect(x, y + 4f, ToastIconSize, ToastIconSize), tex, ScaleMode.ScaleToFit, true);
-                x += ToastIconSize + ToastIconGap;
-                GUI.Label(new Rect(x, y, _toastWidth[i] + 4f, 40f), _toastText[i], _toastStyle);
-                x += _toastWidth[i] + ToastSpacing;
+                if (tex != null) GUI.DrawTexture(new Rect(x, y + 2f, FeedIconSize, FeedIconSize), tex, ScaleMode.ScaleToFit, true);
+                x += FeedIconSize + FeedIconGap;
+                GUI.Label(new Rect(x, y, _toastWidth[i] + 4f, 24f), _toastText[i], _feedStyle);
+                x += _toastWidth[i] + FeedSpacing;
             }
-            GUI.Label(new Rect(x, y, _toastTailWidth + 4f, 40f), _toastTail, _toastStyle);
+            GUI.color = old;
         }
+
+        /// <summary>The feed row's top, just under the wallet.</summary>
+        const float FeedTop = WalletTop + WalletIconSize + 10f;
 
         // ───────────────────────────── the stamina bar ─────────────────────────────
         // Bottom centre, slim (spec 2026-11-21-stamina-design): shown while stamina is below full, fades out once full,
@@ -273,7 +321,7 @@ namespace GraveyardShift.UI
                 else if (onboarding != null && (onboarding.WaitingForE || onboarding.ConsumedEThisFrame)) { }
                 else if (night != null && night.CanShop) _shopOpen = true;
             }
-            _toastTimer -= Time.deltaTime;
+            TickFeed(Time.deltaTime);
             TickStaminaBar(Time.deltaTime);
 
             if (Debug.isDebugBuild && kb != null && s != null && s.Clock != null) HandleDebugKeys(kb, s);
@@ -336,13 +384,13 @@ namespace GraveyardShift.UI
             else if (menu != null) menu.Back();
         }
 
-        string _dayPrompt;
-        int _dayPromptNight = int.MinValue;
+        /// <summary>The Day's stairs line (playtest 2026-11-22: no night number).</summary>
+        public const string DayPromptText = "Climb the stairs to start your next Shift";
 
         /// <summary>
-        /// The prompt's line this frame (null = hidden): the overtime line, or in the Day the stairs line (cached per
-        /// night number, so no string is built per frame). Hidden while paused, while the shop or the report is open,
-        /// and at the counter (the centre hint offers the trade there).
+        /// The prompt's line this frame (null = hidden): the overtime line, or in the Day the stairs line. Hidden while
+        /// paused and while the shop or the report is open. At the counter it stays (playtest 2026-11-22: the "talk to
+        /// Gary" prompt used to hide it); the counter's own prompt sits at the centre.
         /// </summary>
         public string PromptLine(GameSession s, NightPhase phase)
         {
@@ -357,19 +405,89 @@ namespace GraveyardShift.UI
                 if (phase != NightPhase.Overtime) return null;
             }
             if (phase == NightPhase.Overtime) return OvertimePrompt.Text;
-            if (phase != NightPhase.Day || s == null || s.Clock == null || (night != null && night.CanShop)) return null;
-            return DayPromptLine(s.Clock.NightIndex + 1);
+            if (phase != NightPhase.Day || s == null || s.Clock == null) return null;
+            return DayPromptText;
         }
 
-        /// <summary>"Climb the crypt stairs to start Night N", rebuilt only when N changes.</summary>
-        public string DayPromptLine(int nightNumber)
+        /// <summary>The Day's stairs line (the night number is no longer part of it; kept for callers that pass one).</summary>
+        public string DayPromptLine(int nightNumber) => DayPromptText;
+
+        // ───────────────────────────── interaction prompts ─────────────────────────────
+        // Playtest 2026-11-22 (owner: "It should just show the control for the interaction say [E] for the default
+        // keybind (should show whatever the actual keybind is if the player changed it)"; "E- talk to Gary ... should be
+        // reformatted to look more like a normal npc interaction"): the Interact key drawn as a key cap, alone for loot,
+        // with "Talk to Gary" beside it at the counter. The key's name is read from the Interact action's first keyboard
+        // or mouse binding and rebuilt only when its effective path changes (a rebind), never per frame.
+
+        string _keyPath, _keyName = "E", _keyLabel = "[E]";
+
+        /// <summary>The Interact key's name as the key cap shows it ("E", or the rebound key).</summary>
+        public string InteractKeyName { get { RefreshKey(); return _keyName; } }
+        /// <summary>The Interact key in brackets ("[E]"): the loot hint.</summary>
+        public string InteractKeyLabel { get { RefreshKey(); return _keyLabel; } }
+
+        void RefreshKey()
         {
-            if (_dayPrompt == null || nightNumber != _dayPromptNight)
+            ResolveActions();
+            if (_interact == null) return;
+            var bindings = _interact.bindings;
+            for (int i = 0; i < bindings.Count; i++)
             {
-                _dayPromptNight = nightNumber;
-                _dayPrompt = $"Climb the crypt stairs to start Night {nightNumber}";
+                var b = bindings[i];
+                if (b.isComposite || b.isPartOfComposite) continue;
+                string path = b.effectivePath;
+                if (path == null || !(path.StartsWith("<Keyboard>", System.StringComparison.Ordinal) || path.StartsWith("<Mouse>", System.StringComparison.Ordinal))) continue;
+                if (ReferenceEquals(path, _keyPath)) return;
+                _keyPath = path;
+                string name = _interact.GetBindingDisplayString(i);
+                _keyName = string.IsNullOrEmpty(name) ? "E" : name.ToUpperInvariant();
+                _keyLabel = "[" + _keyName + "]";
+                _keyCapMeasured = false;
+                return;
             }
-            return _dayPrompt;
+        }
+
+        static readonly Color KeyCapFill = new(0.07f, 0.08f, 0.08f, 0.82f);
+        static readonly Color KeyCapRim = new(0.55f, 0.95f, 0.6f, 0.9f);
+        static readonly Color PromptBack = new(0.05f, 0.055f, 0.06f, 0.6f);
+        const float KeyCapHeight = 26f, KeyCapPad = 9f, PromptGap = 8f;
+        float _keyCapWidth;
+        bool _keyCapMeasured;
+        readonly GUIContent _measure = new();
+        string _promptTextMeasured;
+        float _promptTextWidth;
+
+        /// <summary>
+        /// Draws the Interact key cap centred on <paramref name="cx"/> at <paramref name="y"/>, with <paramref name="text"/>
+        /// beside it on a soft dark plate (null = the cap alone). Widths are measured only when a string changes.
+        /// </summary>
+        void DrawInteractPrompt(float cx, float y, string text)
+        {
+            RefreshKey();
+            if (!_keyCapMeasured)
+            {
+                _measure.text = _keyName;
+                _keyCapWidth = Mathf.Max(KeyCapHeight, _keyCapStyle.CalcSize(_measure).x + KeyCapPad * 2f);
+                _keyCapMeasured = true;
+            }
+            if (text != null && !ReferenceEquals(text, _promptTextMeasured))
+            {
+                _measure.text = text;
+                _promptTextWidth = _promptStyle.CalcSize(_measure).x;
+                _promptTextMeasured = text;
+            }
+            float textW = text != null ? PromptGap + _promptTextWidth : 0f;
+            float total = _keyCapWidth + textW;
+            float x = cx - total * 0.5f;
+            if (_white == null) _white = Texture2D.whiteTexture;
+            if (text != null)
+                GUI.DrawTexture(new Rect(x - 6f, y - 4f, total + 18f, KeyCapHeight + 8f), _white, ScaleMode.StretchToFill, true, 0f, PromptBack, 0f, 8f);
+            var cap = new Rect(x, y, _keyCapWidth, KeyCapHeight);
+            GUI.DrawTexture(cap, _white, ScaleMode.StretchToFill, true, 0f, KeyCapFill, 0f, 5f);
+            GUI.DrawTexture(cap, _white, ScaleMode.StretchToFill, true, 0f, KeyCapRim, 1.5f, 5f);
+            GUI.Label(cap, _keyName, _keyCapStyle);
+            if (text != null)
+                GUI.Label(new Rect(cap.xMax + PromptGap, y, _promptTextWidth + 6f, KeyCapHeight), text, _promptStyle);
         }
 
         void OnApplicationFocus(bool focused) => InputGate.NotifyFocus(focused);
@@ -443,7 +561,7 @@ namespace GraveyardShift.UI
                     break;
                 case NightPhase.Generate: // nightfall, spread over a few frames (the clock waits): the night HUD already
                 case NightPhase.Running:
-                case NightPhase.Overtime: DrawRunning(s, w, h); break;
+                case NightPhase.Overtime: DrawRunning(s, w, h, scale); break;
                 case NightPhase.Report: DrawReport(s, w, h); break;
             }
         }
@@ -451,15 +569,14 @@ namespace GraveyardShift.UI
         void DrawDay(GameSession s, float w, float h)
         {
             GUI.Label(new Rect(16, 12, 500, 40), $"Day {s.Clock.NightIndex + 1} — the workshop", _big);
-            DrawWallet(s, 50);
+            DrawWallet(s, WalletTop);
             GUI.Label(new Rect(w * 0.5f - 6, h * 0.5f - 14, 20, 30), "+", _big);
             DrawStaminaBar(w, h); // the same rules in the workshop (spec: keep it simple)
             if (Paused) return;
-            // At the counter the small centre hint offers the trade; elsewhere the stairs line is the top-centre prompt
-            // (OvertimePrompt, playtest 4), drawn here only as the fallback for a scene without one.
-            string hint = night != null && night.CanShop ? "E — talk to Gary"
-                : prompt == null ? DayPromptLine(s.Clock.NightIndex + 1) : null;
-            if (hint != null) GUI.Label(new Rect(w * 0.5f - 220, h * 0.5f + 30, 440, 30), hint, _label);
+            // At the counter an NPC prompt under the crosshair ("[E] Talk to Gary"); the stairs line stays top centre
+            // (OvertimePrompt), drawn here only as the fallback for a scene without one.
+            if (night != null && night.CanShop) DrawInteractPrompt(w * 0.5f, h * 0.5f + 30f, TalkToGaryText);
+            else if (prompt == null) GUI.Label(new Rect(w * 0.5f - 220, h * 0.5f + 30, 440, 30), DayPromptText, _label);
             DrawToast(w, h);
             // No controls line (owner's night-6 playtest, 2026-11-21: "Controls at the bottom of the screen need to go away").
         }
@@ -467,15 +584,17 @@ namespace GraveyardShift.UI
         /// <summary>How long the "too full" line stays up after E was refused, once the crosshair is off the loot.</summary>
         const float RefusedLineSeconds = 1.5f;
 
-        /// <summary>
-        /// The hint under the crosshair for loot (null = none): "Old Key — E pick up", or with no room for it
-        /// "Old Key — Too full — set your stack on the portal base" (post-playtest fix, 2026-11-21: E refuses, it no
-        /// longer tosses your top item). After a refused E the line stays a moment even when the crosshair moves off.
-        /// </summary>
-        string _lootHint;
-        object _lootHintDef;
-        bool _lootHintRefuse;
+        /// <summary>The counter's NPC prompt, beside the Interact key cap.</summary>
+        public const string TalkToGaryText = "Talk to Gary";
+        /// <summary>The mailman's prompt, beside the Interact key cap.</summary>
+        public const string TakeReportText = "Take your shift report";
 
+        /// <summary>
+        /// The hint under the crosshair for loot (null = none): the Interact key alone, "[E]" (playtest 2026-11-22: no
+        /// item name, no "pick up"; drawn as a key cap), or with no room for it "Too full — set your stack on the portal
+        /// base" (post-playtest fix, 2026-11-21: E refuses, it no longer tosses your top item). After a refused E the
+        /// line stays a moment even when the crosshair moves off.
+        /// </summary>
         public string LootHint()
         {
             if (verbs == null) return null;
@@ -483,16 +602,7 @@ namespace GraveyardShift.UI
             if (item != null)
             {
                 if (!verbs.HandsFree) return PlayerVerbs.NeedHandsLine; // a tool in hand: loot is hands-only
-                bool refuse = verbs.WouldRefuse(item);
-                var def = item.Item.Def;
-                if (_lootHint == null || !ReferenceEquals(def, _lootHintDef) || refuse != _lootHintRefuse)
-                {
-                    _lootHintDef = def;
-                    _lootHintRefuse = refuse;
-                    string name = def != null ? def.displayName : "loot";
-                    _lootHint = name + (refuse ? "  — " + PlayerVerbs.TooFullLine : "  — E pick up");
-                }
-                return _lootHint;
+                return verbs.WouldRefuse(item) ? PlayerVerbs.TooFullLine : InteractKeyLabel;
             }
             if (Time.time - verbs.LastNeedHandsAt < RefusedLineSeconds) return PlayerVerbs.NeedHandsLine;
             return Time.time - verbs.LastRefusedAt < RefusedLineSeconds ? PlayerVerbs.TooFullLine : null;
@@ -503,7 +613,6 @@ namespace GraveyardShift.UI
         string _titleLine, _purseLine, _carryLine, _slotsLine, _targetLine, _smelterLine;
         long _titleKey = long.MinValue, _carryKey = long.MinValue, _slotsKey = long.MinValue;
         double _purseP = double.NaN, _purseM = double.NaN, _purseW = double.NaN;
-        object _targetRef;
         int _targetKey = int.MinValue, _smelterKey = int.MinValue;
 
         string TitleLine(GameSession s, bool overtime)
@@ -529,9 +638,15 @@ namespace GraveyardShift.UI
             return _purseLine;
         }
 
-        /// <summary>The wallet icon's size in the HUD's 720-high units: 17 = ~25 px at 1080p, scaled with the HUD.</summary>
-        public const float WalletIconSize = 17f;
-        const float WalletIconGap = 5f, WalletSpacing = 22f;
+        /// <summary>
+        /// The wallet icon's size in the HUD's 720-high units: 21 = ~32 px at 1080p, scaled with the HUD (playtest
+        /// 2026-11-22: "slightly larger"; it was 17, with 16 pt numbers, now 19).
+        /// </summary>
+        public const float WalletIconSize = 21f;
+        public const float WalletTop = 50f;
+        const float WalletIconGap = 5f, WalletSpacing = 24f, WalletFont = 19f;
+        readonly float[] _walletX = new float[3];   // each entry's left edge and full width, for the flash and the "+x"
+        readonly float[] _walletW = new float[3];
         static readonly Resource[] WalletOrder = { Resource.Power, Resource.Metal, Resource.Wood };
         readonly string[] _walletText = new string[3];
         readonly double[] _walletValue = { double.NaN, double.NaN, double.NaN };
@@ -558,31 +673,127 @@ namespace GraveyardShift.UI
                     _walletWidth[i] = _walletLabel.CalcSize(_walletContent).x;
                 }
                 var tex = icons.Get(r);
-                if (tex != null) GUI.DrawTexture(new Rect(x, y + 3f, WalletIconSize, WalletIconSize), tex, ScaleMode.ScaleToFit, true);
+                _walletX[i] = x;
+                float flash = WalletFlash(r);
+                if (flash > 0f)
+                {
+                    // The entry that just gained flashes a soft green behind it.
+                    if (_white == null) _white = Texture2D.whiteTexture;
+                    var glow = new Color(GainGreen.r, GainGreen.g, GainGreen.b, 0.32f * flash);
+                    GUI.DrawTexture(new Rect(x - 5f, y - 2f, WalletIconSize + WalletIconGap + _walletWidth[i] + 12f, WalletIconSize + 8f),
+                        _white, ScaleMode.StretchToFill, true, 0f, glow, 0f, 6f);
+                }
+                if (tex != null) GUI.DrawTexture(new Rect(x, y + 2f, WalletIconSize, WalletIconSize), tex, ScaleMode.ScaleToFit, true);
                 x += WalletIconSize + WalletIconGap;
-                GUI.Label(new Rect(x, y, _walletWidth[i] + 4f, 24f), _walletText[i], _walletLabel);
-                x += _walletWidth[i] + WalletSpacing;
+                var old = GUI.contentColor;
+                if (flash > 0f) GUI.contentColor = Color.Lerp(Color.white, GainGreen, flash);
+                GUI.Label(new Rect(x, y, _walletWidth[i] + 4f, 28f), _walletText[i], _walletLabel);
+                GUI.contentColor = old;
+                x += _walletWidth[i];
+                _walletW[i] = x - _walletX[i];
+                // The small "+x" floats up beside the number and fades.
+                if (_float[(int)r] > 0f && _floatText[(int)r] != null)
+                {
+                    float t = 1f - _float[(int)r] / FloatSeconds;
+                    var c = GUI.color;
+                    GUI.color = new Color(GainGreen.r, GainGreen.g, GainGreen.b, 1f - t * t);
+                    GUI.Label(new Rect(x + 3f, y - 4f - t * FloatRise, 80f, 22f), _floatText[(int)r], _gainStyle);
+                    GUI.color = c;
+                }
+                x += WalletSpacing;
             }
         }
 
-        string CarryLine()
+        /// <summary>
+        /// The carry count above the tool slots, bottom right (playtest 2026-11-22: "Carrying x/3 in the top left needs to
+        /// go, once you pick something up a simple x/y above the tool selection"): "2 / 3" while anything is carried,
+        /// nothing when empty; red-tinted when full. Rebuilt only when a number changes.
+        /// </summary>
+        public string CarryLine()
         {
+            if (playerCarry == null || playerCarry.UsedSlots <= 0) return null;
             long key = ((long)playerCarry.UsedSlots << 32) | ((long)playerCarry.Capacity << 1) | (playerCarry.IsFull ? 1L : 0L);
             if (_carryLine == null || key != _carryKey)
             {
                 _carryKey = key;
-                _carryLine = $"Carrying  {playerCarry.UsedSlots} / {playerCarry.Capacity}" + (playerCarry.IsFull ? "   FULL — set it on the portal base!" : "");
+                _carryLine = $"{playerCarry.UsedSlots} / {playerCarry.Capacity}";
             }
             return _carryLine;
         }
 
-        void DrawRunning(GameSession s, float w, float h)
+        void DrawCarry(float w, float h)
+        {
+            var line = CarryLine();
+            if (line == null) return;
+            var old = GUI.contentColor;
+            if (playerCarry.IsFull) GUI.contentColor = new Color(1f, 0.62f, 0.5f);
+            GUI.Label(new Rect(w - SlotsMargin - 200f, h - SlotsMargin - SlotsHeight - 26f, 200f, 24f), line, _carryStyle);
+            GUI.contentColor = old;
+        }
+
+        // ───────────────────────────── the work bar ─────────────────────────────
+        // Playtest 2026-11-22 (owner: "The health bars for the graves/trees etc are broken that are always just showing
+        // as empty. Lets also have them float centered over the item itself"): the bar was two GUI.Boxes, the fill on a
+        // 1x1 texture under the skin's 9-slice border, so it never drew; it is now two textured quads, and it floats
+        // over the target (a point above its colliders' bounds, found once per target), shown once work has started.
+        // The "Grave — hold LMB to dig" line is gone (the tutorial teaches it, the controls are in Options); only the
+        // wrong-tool line stays, under the bar.
+
+        public const float WorkBarWidth = 120f, WorkBarHeight = 9f;
+        static readonly Color WorkBarBack = new(0.04f, 0.05f, 0.05f, 0.7f);
+        static readonly Color WorkBarFill = new(0.55f, 0.9f, 0.45f, 0.95f);
+        static readonly System.Collections.Generic.List<Collider> s_colliders = new();
+        object _anchorRef;
+        Vector3 _anchorLocal;   // in the target's local space, so a sinking mound or a summon does not leave it behind
+        Camera _cam;
+
+        /// <summary>The world point the work bar floats at for <paramref name="target"/> (cached per target).</summary>
+        public Vector3 WorkBarAnchor(IWorkTarget target)
+        {
+            var t = target.transform;
+            if (!ReferenceEquals(_anchorRef, target))
+            {
+                _anchorRef = target;
+                t.GetComponentsInChildren(false, s_colliders);
+                bool any = false;
+                var b = new Bounds(t.position, Vector3.zero);
+                foreach (var c in s_colliders)
+                {
+                    if (c == null || !c.enabled) continue;
+                    if (!any) { b = c.bounds; any = true; } else b.Encapsulate(c.bounds);
+                }
+                s_colliders.Clear();
+                // Just over the top of a grave's mound and headstone; on a tall tree, at about head height.
+                float top = any ? Mathf.Min(b.max.y + 0.3f, b.min.y + 2.1f) : t.position.y + 1f;
+                var world = new Vector3(any ? b.center.x : t.position.x, top, any ? b.center.z : t.position.z);
+                _anchorLocal = t.InverseTransformPoint(world);
+            }
+            return t.TransformPoint(_anchorLocal);
+        }
+
+        /// <summary>
+        /// The work bar's rect in HUD units for <paramref name="target"/> (false = behind the camera, not drawn):
+        /// centred on the anchor's screen point, kept on screen.
+        /// </summary>
+        public bool WorkBarRect(IWorkTarget target, float scale, float w, float h, out Rect bar)
+        {
+            bar = default;
+            if (_cam == null || !_cam.isActiveAndEnabled) _cam = Camera.main;
+            if (_cam == null) return false;
+            var sp = _cam.WorldToScreenPoint(WorkBarAnchor(target));
+            if (sp.z <= 0.05f) return false;
+            float x = sp.x / scale, y = (Screen.height - sp.y) / scale;
+            x = Mathf.Clamp(x, WorkBarWidth * 0.5f + 8f, w - WorkBarWidth * 0.5f - 8f);
+            y = Mathf.Clamp(y, 90f, h - 80f);
+            bar = new Rect(x - WorkBarWidth * 0.5f, y - WorkBarHeight * 0.5f, WorkBarWidth, WorkBarHeight);
+            return true;
+        }
+
+        void DrawRunning(GameSession s, float w, float h, float scale)
         {
             bool overtime = s.Clock.Phase == NightPhase.Overtime;
             if (ShowsNightTitle(s)) GUI.Label(new Rect(16, 12, 500, 40), TitleLine(s, overtime), _big);
-            DrawWallet(s, 50);
-            if (playerCarry != null)
-                GUI.Label(new Rect(16, 76, 500, 30), CarryLine(), _label);
+            DrawWallet(s, WalletTop);
 
             // Crosshair
             GUI.Label(new Rect(w * 0.5f - 6, h * 0.5f - 14, 20, 30), "+", _big);
@@ -590,37 +801,43 @@ namespace GraveyardShift.UI
             var target = verbs != null ? verbs.Target : null;
             if (target != null)
             {
-                var bar = new Rect(w * 0.5f - 100, h * 0.5f + 24, 200, 14);
-                GUI.Box(bar, GUIContent.none);
-                GUI.Box(new Rect(bar.x, bar.y, bar.width * target.Progress, bar.height), GUIContent.none, _box);
-                var proper = ToolRules.ToolFor(target.Kind);
-                bool wrong = verbs.WrongTool, has = verbs.Has(proper);
-                int key = (wrong ? 1 : 0) | (has ? 2 : 0) | ((int)proper << 2) | (s.Stats.GetInt(ToolTierStat(proper)) << 8);
-                if (_targetLine == null || !ReferenceEquals(_targetRef, target) || key != _targetKey)
+                bool wrong = verbs.WrongTool;
+                if ((target.Progress > 0f || wrong) && WorkBarRect(target, scale, w, h, out var bar))
                 {
-                    _targetRef = target;
-                    _targetKey = key;
-                    string verb = target.Kind == WorkKind.Grave ? "dig" : "break it";
-                    string hint = wrong
-                        ? "needs bare hands (1)" + (has ? $" or your {SlotName(s, proper)}" : "")
-                        : $"hold LMB to {verb}";
-                    _targetLine = $"{target.Label}  — {hint}";
+                    if (_white == null) _white = Texture2D.whiteTexture;
+                    GUI.DrawTexture(new Rect(bar.x - 1.5f, bar.y - 1.5f, bar.width + 3f, bar.height + 3f), _white, ScaleMode.StretchToFill, true, 0f, WorkBarBack, 0f, 4f);
+                    float fill = Mathf.Clamp01(target.Progress);
+                    if (fill > 0f) GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * fill, bar.height), _white, ScaleMode.StretchToFill, true, 0f, WorkBarFill, 0f, 3f);
                 }
-                GUI.Label(new Rect(bar.x - 60, bar.y + 16, 420, 24), _targetLine, _label);
+                if (wrong)
+                {
+                    var proper = ToolRules.ToolFor(target.Kind);
+                    bool has = verbs.Has(proper);
+                    int key = (has ? 2 : 0) | ((int)proper << 2) | (s.Stats.GetInt(ToolTierStat(proper)) << 8);
+                    if (_targetLine == null || key != _targetKey)
+                    {
+                        _targetKey = key;
+                        _targetLine = "needs bare hands (1)" + (has ? $" or your {SlotName(s, proper)}" : "");
+                    }
+                    GUI.Label(new Rect(w * 0.5f - 210, h * 0.5f + 24, 420, 24), _targetLine, _centreLabel);
+                }
             }
             else
             {
                 var line = LootHint();
-                if (line != null) GUI.Label(new Rect(w * 0.5f - 160, h * 0.5f + 24, 420, 24), line, _label);
+                if (ReferenceEquals(line, _keyLabel)) DrawInteractPrompt(w * 0.5f, h * 0.5f + 22f, null);
+                else if (line != null) GUI.Label(new Rect(w * 0.5f - 210, h * 0.5f + 24, 420, 24), line, _centreLabel);
             }
             if (verbs != null && verbs.IsPulling)
                 GUI.Label(new Rect(w * 0.5f - 90, h * 0.5f - 50, 220, 24), "<color=#7CFF9A>Necromancer's Grasp</color>", _label);
             DrawSlots(s, w, h);
+            DrawCarry(w, h);
             DrawStaminaBar(w, h);
 
             // Near the smelter: what's in it and what it needs.
             var smelter = Gameplay.Smelting.Smelter.Active;
-            if (smelter != null && playerCarry != null)
+            // Unbuilt, the site says nothing (playtest 2026-11-22: "doesnt need the explanation text").
+            if (smelter != null && smelter.Built && playerCarry != null)
             {
                 var d = playerCarry.transform.position - smelter.HearthCentre;
                 d.y = 0f;
@@ -675,13 +892,12 @@ namespace GraveyardShift.UI
             if (!night.ReportOpen)
             {
                 GUI.Label(new Rect(16, 12, 600, 40), $"Clocked off — Night {night.LastReport.Night}", _big);
-                DrawWallet(s, 50);
+                DrawWallet(s, WalletTop);
                 GUI.Label(new Rect(w * 0.5f - 6, h * 0.5f - 14, 20, 30), "+", _big);
                 if (Paused) return;
-                string hint = night.CanTakeReport
-                    ? "E — take your shift report from the postman"
-                    : "The postman is waiting in the workshop with your shift report";
-                GUI.Label(new Rect(w * 0.5f - 260, h * 0.5f + 30, 520, 30), hint, _label);
+                if (night.CanTakeReport) DrawInteractPrompt(w * 0.5f, h * 0.5f + 30f, TakeReportText);
+                else GUI.Label(new Rect(w * 0.5f - 260, h * 0.5f + 30, 520, 30), "The postman is waiting in the workshop with your shift report", _centreLabel);
+                DrawToast(w, h);
                 return;
             }
 
@@ -835,10 +1051,18 @@ namespace GraveyardShift.UI
             if (_big != null) return;
             _big = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold, richText = true };
             _big.normal.textColor = new Color(0.95f, 0.92f, 0.8f);
-            _toastStyle = new GUIStyle(_big) { wordWrap = false, alignment = TextAnchor.UpperLeft };
             _label = new GUIStyle(GUI.skin.label) { fontSize = 16, richText = true, wordWrap = true };
             _label.normal.textColor = new Color(0.9f, 0.9f, 0.9f);
-            _walletLabel = new GUIStyle(_label) { wordWrap = false, alignment = TextAnchor.UpperLeft };
+            _walletLabel = new GUIStyle(_label) { wordWrap = false, alignment = TextAnchor.UpperLeft, fontSize = (int)WalletFont };
+            _feedStyle = new GUIStyle(_label) { wordWrap = false, alignment = TextAnchor.UpperLeft, fontSize = 16 };
+            _feedStyle.normal.textColor = GainGreen;
+            _gainStyle = new GUIStyle(_label) { wordWrap = false, alignment = TextAnchor.UpperLeft, fontSize = 15, fontStyle = FontStyle.Bold };
+            _gainStyle.normal.textColor = Color.white; // tinted green by GUI.color
+            _keyCapStyle = new GUIStyle(_label) { wordWrap = false, alignment = TextAnchor.MiddleCenter, fontSize = 15, fontStyle = FontStyle.Bold };
+            _keyCapStyle.normal.textColor = new Color(0.92f, 1f, 0.92f);
+            _promptStyle = new GUIStyle(_label) { wordWrap = false, alignment = TextAnchor.MiddleLeft, fontSize = 16 };
+            _carryStyle = new GUIStyle(_label) { wordWrap = false, alignment = TextAnchor.MiddleRight, fontSize = 17, fontStyle = FontStyle.Bold };
+            _centreLabel = new GUIStyle(_label) { alignment = TextAnchor.UpperCenter };
             _slotsStyle = new GUIStyle(_label) { wordWrap = false, alignment = TextAnchor.MiddleRight };
             _haulStyle = new GUIStyle(_label) { wordWrap = false, alignment = TextAnchor.UpperRight, fontSize = 13 };
             _paperTitle = new GUIStyle(GUI.skin.label) { richText = true, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
@@ -849,11 +1073,6 @@ namespace GraveyardShift.UI
             _paperHeading.normal.textColor = new Color(0.55f, 0.95f, 0.6f);
             _paperBody = new GUIStyle(GUI.skin.label) { richText = true, wordWrap = true, fontSize = 15 };
             _paperBody.normal.textColor = new Color(0.9f, 0.9f, 0.88f);
-            _box = new GUIStyle(GUI.skin.box);
-            var tex = new Texture2D(1, 1);
-            tex.SetPixel(0, 0, new Color(0.55f, 0.9f, 0.45f));
-            tex.Apply();
-            _box.normal.background = tex;
         }
     }
 }

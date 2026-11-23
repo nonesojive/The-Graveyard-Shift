@@ -32,7 +32,15 @@ namespace GraveyardShift.UI
         public const float MaxMoteSize = 4f;
         /// <summary>The haze's opacity never goes above this (barely there).</summary>
         public const float MaxHazeOpacity = 0.3f;
-        const float PulseHz = 0.55f;   // a slow breath
+        // Playtest 2026-11-22 (owner: "should have more of a pulse. Maybe some green dropshadow or a bit of a glow (... the
+        // old one was too obstructive/aggressive)"): a quicker, deeper breath and a soft green drop shadow under the
+        // text that swells with it. The shadow is small and below the glyphs, never a halo round them.
+        const float PulseHz = 0.8f;
+        /// <summary>How far the box scales up at the top of a breath (1 + this).</summary>
+        public const float PulseScale = 0.07f;
+        /// <summary>The drop shadow's green at the top of a breath; its alpha never goes above <see cref="MaxShadowAlpha"/>.</summary>
+        public static readonly Color ShadowGreen = new(0.36f, 0.92f, 0.46f);
+        public const float MaxShadowAlpha = 0.6f;
         const float BoxWidth = 420f, BoxHeight = 52f;
         const float HazeWidth = 460f, HazeHeight = 84f; // wider than the box: its feathered edges spill past the text
         const float HaulFont = 13f, HaulMargin = 16f;
@@ -142,9 +150,12 @@ namespace GraveyardShift.UI
             if (_root == null) return;
             _time += dt;
             float breath = 0.5f + 0.5f * Mathf.Sin(_time * PulseHz * Mathf.PI * 2f);
-            float s = 1f + 0.03f * breath;
+            float s = 1f + PulseScale * breath;
             _pulse.style.scale = new StyleScale(new Scale(new Vector3(s, s, 1f)));
-            _label.style.opacity = 0.8f + 0.2f * breath;
+            _label.style.opacity = 0.72f + 0.28f * breath;
+            var shadow = ShadowGreen;
+            shadow.a = Mathf.Lerp(0.3f, MaxShadowAlpha, breath);
+            _label.style.textShadow = new TextShadow { color = shadow, offset = new Vector2(0f, 2f), blurRadius = 3f + 3f * breath };
             _haze.style.opacity = MaxHazeOpacity - 0.06f * breath; // 0.24-0.3: breathes against the text, barely
             for (int i = 0; i < MoteCount; i++)
             {

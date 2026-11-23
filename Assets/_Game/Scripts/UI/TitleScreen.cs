@@ -107,6 +107,7 @@ namespace GraveyardShift.UI
             Active = null;
             SceneLoader = null;
             ForceWebGL = null;
+            ResetPlateTextures();
         }
 
         void Awake() => _doc = GetComponent<UIDocument>();
@@ -366,7 +367,20 @@ namespace GraveyardShift.UI
         static Button Item(VisualElement parent, string text, string name, Action click)
         {
             var b = new Button(click) { name = name, text = "" };
+            // Playtest 2026-11-22 (owner: "hover highlight ... currently just a grey/white box. Maybe like a gravestone
+            // textured backplate with a slight green glow"): the theme's own button look (its grey hover and focus box)
+            // is dropped, and a carved stone plate with a soft green glow behind it shows on the focused item (hover
+            // focuses, so it is the same item). Both fade in through the theme (gs-title-plate, gs-title-glow).
+            b.RemoveFromClassList(Button.ussClassName);
             b.AddToClassList("gs-title-item");
+            var glow = new VisualElement { name = "Glow", pickingMode = PickingMode.Ignore };
+            glow.AddToClassList("gs-title-glow");
+            glow.style.backgroundImage = Background.FromTexture2D(GlowTexture);
+            b.Add(glow);
+            var plate = new VisualElement { name = "Plate", pickingMode = PickingMode.Ignore };
+            plate.AddToClassList("gs-title-plate");
+            plate.style.backgroundImage = Background.FromTexture2D(PlateTexture);
+            b.Add(plate);
             var left = new VisualElement { pickingMode = PickingMode.Ignore };
             left.AddToClassList("gs-title-mark");
             var label = new Label(text) { pickingMode = PickingMode.Ignore };
@@ -379,6 +393,116 @@ namespace GraveyardShift.UI
             b.RegisterCallback<PointerEnterEvent>(_ => { if (b.enabledInHierarchy) b.Focus(); });
             parent.Add(b);
             return b;
+        }
+
+        static Texture2D s_plate, s_glow;
+
+        /// <summary>The code-made plate and glow textures, rebuilt on demand (from <see cref="ResetStatics"/>).</summary>
+        static void ResetPlateTextures()
+        {
+            if (s_plate != null) UnityEngine.Object.DestroyImmediate(s_plate);
+            if (s_glow != null) UnityEngine.Object.DestroyImmediate(s_glow);
+            s_plate = s_glow = null;
+        }
+
+        /// <summary>The focused item's backplate: a carved headstone slab (made once, in code).</summary>
+        public static Texture2D PlateTexture => s_plate != null ? s_plate : s_plate = MakePlate(384, 72);
+        /// <summary>The soft green glow behind the plate (made once, in code; tinted by the theme).</summary>
+        public static Texture2D GlowTexture => s_glow != null ? s_glow : s_glow = MakeGlow(256, 64);
+
+        static float Hash(int x, int y, int seed)
+        {
+            unchecked
+            {
+                uint h = (uint)(x * 374761393 + y * 668265263 + seed * 2147483647);
+                h = (h ^ (h >> 13)) * 1274126177u;
+                return ((h ^ (h >> 16)) & 0xFFFF) / 65535f;
+            }
+        }
+
+        /// <summary>Smooth value noise at (x, y) with cells of <paramref name="cell"/> pixels.</summary>
+        static float Noise(float x, float y, float cell, int seed)
+        {
+            x /= cell; y /= cell;
+            int xi = Mathf.FloorToInt(x), yi = Mathf.FloorToInt(y);
+            float fx = x - xi, fy = y - yi;
+            fx = fx * fx * (3f - 2f * fx); fy = fy * fy * (3f - 2f * fy);
+            float a = Mathf.Lerp(Hash(xi, yi, seed), Hash(xi + 1, yi, seed), fx);
+            float b = Mathf.Lerp(Hash(xi, yi + 1, seed), Hash(xi + 1, yi + 1, seed), fx);
+            return Mathf.Lerp(a, b, fy);
+        }
+
+        /// <summary>
+        /// A weathered grey-violet stone slab: a low arch along the top like a headstone's shoulder, chamfered lower
+        /// corners, a lit upper bevel and a shadowed lower one, mottling, specks, two hairline cracks and moss at the
+        /// foot. Transparent outside the slab. Deterministic (hashed noise, no RNG).
+        /// </summary>
+        static Texture2D MakePlate(int w, int h)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            {
+                name = "TitlePlate", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave,
+            };
+            var px = new Color32[w * h];
+            var stone = new Color(0.33f, 0.32f, 0.37f);
+            var light = new Color(0.52f, 0.5f, 0.56f);
+            var dark = new Color(0.17f, 0.16f, 0.2f);
+            var moss = new Color(0.27f, 0.36f, 0.22f);
+            const float chamfer = 9f, bevel = 4f, arch = 7f;
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                // y = 0 is the bottom row. Distance inside the slab's outline (top edge arched).
+                float u = (x + 0.5f) / w * 2f - 1f;
+                float top = h - 1 - arch * (u * u);               // the shoulder: highest in the middle
+                float dTop = top - y, dBottom = y, dLeft = x, dRight = w - 1 - x;
+                float dCornerL = (x + y) - chamfer, dCornerR = ((w - 1 - x) + y) - chamfer;
+                float inside = Mathf.Min(Mathf.Min(dTop, dBottom), Mathf.Min(Mathf.Min(dLeft, dRight), Mathf.Min(dCornerL, dCornerR) * 0.7071f));
+                if (inside < -0.5f) { px[y * w + x] = new Color32(0, 0, 0, 0); continue; }
+                float alpha = Mathf.Clamp01(inside + 0.5f);
+
+                float mottle = Noise(x, y, 22f, 3) * 0.6f + Noise(x, y, 7f, 5) * 0.4f;
+                var c = Color.Lerp(stone * 0.85f, stone * 1.12f, mottle);
+                float speck = Hash(x, y, 9);
+                if (speck > 0.985f) c = Color.Lerp(c, light, 0.5f);
+                else if (speck < 0.012f) c = Color.Lerp(c, dark, 0.6f);
+                // Bevel: lit along the arched top and the left, shadowed along the bottom and the right.
+                if (dTop < bevel || dLeft < bevel) c = Color.Lerp(c, light, 0.55f * (1f - Mathf.Min(dTop, dLeft) / bevel));
+                if (dBottom < bevel || dRight < bevel) c = Color.Lerp(c, dark, 0.6f * (1f - Mathf.Min(dBottom, dRight) / bevel));
+                // Two hairline cracks (fixed polylines).
+                float crack1 = Mathf.Abs(y - (h * 0.62f - (x - w * 0.12f) * 0.35f + Mathf.Sin(x * 0.4f) * 1.2f));
+                if (x > w * 0.08f && x < w * 0.2f && crack1 < 0.8f) c = Color.Lerp(c, dark, 0.7f);
+                float crack2 = Mathf.Abs(y - (h * 0.3f + (x - w * 0.8f) * 0.5f + Mathf.Sin(x * 0.5f) * 1f));
+                if (x > w * 0.8f && x < w * 0.9f && crack2 < 0.7f) c = Color.Lerp(c, dark, 0.65f);
+                // Moss creeping along the foot.
+                float m = Noise(x, y, 9f, 11) - y / (h * 0.45f);
+                if (m > 0.2f) c = Color.Lerp(c, moss, Mathf.Clamp01((m - 0.2f) * 2.2f) * 0.75f);
+                c.a = alpha;
+                px[y * w + x] = c;
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return tex;
+        }
+
+        /// <summary>A soft feathered ellipse, white (the theme tints it green).</summary>
+        static Texture2D MakeGlow(int w, int h)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            {
+                name = "TitleGlow", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave,
+            };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float u = (x + 0.5f) / w * 2f - 1f, v = (y + 0.5f) / h * 2f - 1f;
+                float d = Mathf.Clamp01(1f - Mathf.Sqrt(u * u + v * v));
+                px[y * w + x] = new Color32(255, 255, 255, (byte)(d * d * 255f));
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return tex;
         }
 
         /// <summary>A horizontal ramp, clear on the left half, darkening toward the right edge (made once).</summary>

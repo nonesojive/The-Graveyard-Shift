@@ -1,0 +1,230 @@
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+
+namespace GraveyardShift.Gameplay
+{
+    /// <summary>
+    /// Life for the workshop's standing characters (playtest 2026-11-22, owner: "Gary and the Minion in the workshop feel
+    /// completely lifeless, they should move around a bit"). Purely cosmetic: an idle loop, a gesture now and then, an
+    /// optional walk between a few stops (each with a point to face), and an optional slow turn toward a nearby player.
+    /// Clips play through a small PlayableGraph on the character's own Animator (Humanoid KayKit clips retarget onto
+    /// Gary and the skeleton), so no controller asset is needed; <c>CryptWorkshop</c> wires the clips and stops when
+    /// it builds the scene. Its own xorshift seeded from the object's name picks the timings (no <c>UnityEngine.Random</c>,
+    /// nothing from the run's RNG streams). Scaled time, so the Esc menu freezes it. Nothing allocates per frame.
+    /// </summary>
+    public sealed class WorkshopIdle : MonoBehaviour
+    {
+        [SerializeField] Animator animator;
+        [SerializeField] AnimationClip idle;
+        [Tooltip("Played once now and then, from idle (and at each stop).")]
+        [SerializeField] AnimationClip[] gestures;
+        [Tooltip("In-place walk cycle; with no walk or fewer than two stops it stays where it stands.")]
+        [SerializeField] AnimationClip walk;
+        [Tooltip("Positions it walks between, in its parent's space (y is ignored: it keeps its height).")]
+        [SerializeField] Vector3[] stops;
+        [Tooltip("For each stop, the point (parent space) it faces once there.")]
+        [SerializeField] Vector3[] faceAt;
+        [SerializeField] float walkSpeed = 0.85f;
+        [Tooltip("Seconds between gestures (each wait is this +/- 40%).")]
+        [SerializeField] float gestureEvery = 7f;
+        [Tooltip("How many idle-and-gesture rounds it spends at a stop before walking on.")]
+        [SerializeField] int roundsPerStop = 2;
+        [Tooltip("At most this many degrees it turns from its rest facing toward the player in the workshop (0 = never).")]
+        [SerializeField] float lookAtPlayer;
+        [SerializeField] float lookRange = 7f;
+
+        const float Blend = 0.25f, TurnSpeed = 140f, LookTurnSpeed = 45f, ArriveDistance = 0.04f;
+
+        enum Mode { Idle, Gesture, Walk }
+
+        PlayableGraph _graph;
+        AnimationMixerPlayable _mixer;
+        AnimationClipPlayable[] _clips;    // 0 idle, 1 walk (if any), then the gestures
+        int _gestureBase;
+        Mode _mode;
+        int _gesture = -1, _stop, _rounds;
+        float _wait, _clipTime, _idleTime, _walkTime;
+        float _restYaw, _lookYaw;
+        uint _rng;
+        Transform _player;
+
+        public bool IsWalking => _mode == Mode.Walk;
+        public bool IsGesturing => _mode == Mode.Gesture;
+        public bool HasGraph => _graph.IsValid();
+
+        /// <summary>Wires the character (the scene builder, edit mode).</summary>
+        public void Configure(Animator anim, AnimationClip idleClip, AnimationClip[] gestureClips, AnimationClip walkClip,
+            Vector3[] stopPoints, Vector3[] facePoints, float lookDegrees, float gestureSeconds)
+        {
+            animator = anim;
+            idle = idleClip;
+            gestures = gestureClips;
+            walk = walkClip;
+            stops = stopPoints;
+            faceAt = facePoints;
+            lookAtPlayer = lookDegrees;
+            gestureEvery = gestureSeconds;
+        }
+
+        bool Walks => walk != null && stops != null && stops.Length >= 2;
+
+        /// <summary>A stop or face point (parent space) in world space.</summary>
+        Vector3 Local(Vector3 p) => transform.parent != null ? transform.parent.TransformPoint(p) : p;
+
+        void OnEnable()
+        {
+            if (animator == null) animator = GetComponentInChildren<Animator>();
+            if (animator == null || idle == null) return;
+            animator.applyRootMotion = false;
+            // A culled Animator ignores the graph's output; these are two characters in one room, so always animate.
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            animator.enabled = true;
+            int n = 1 + 1 + (gestures?.Length ?? 0);
+            _graph = PlayableGraph.Create(name + ".WorkshopIdle");
+            _graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            _mixer = AnimationMixerPlayable.Create(_graph, n);
+            _clips = new AnimationClipPlayable[n];
+            _clips[0] = AnimationClipPlayable.Create(_graph, idle);
+            _clips[1] = AnimationClipPlayable.Create(_graph, walk != null ? walk : idle);
+            _gestureBase = 2;
+            for (int i = 0; i < (gestures?.Length ?? 0); i++)
+                _clips[_gestureBase + i] = AnimationClipPlayable.Create(_graph, gestures[i] != null ? gestures[i] : idle);
+            for (int i = 0; i < n; i++)
+            {
+                _clips[i].SetApplyFootIK(false);
+                _clips[i].Pause(); // time is set by hand each frame (loops wrap, gestures play once)
+                _graph.Connect(_clips[i], 0, _mixer, i);
+                _mixer.SetInputWeight(i, i == 0 ? 1f : 0f);
+            }
+            var output = AnimationPlayableOutput.Create(_graph, "Workshop", animator);
+            output.SetSourcePlayable(_mixer);
+            _graph.Play();
+
+            _rng = (uint)name.GetHashCode() | 1u;
+            _restYaw = transform.eulerAngles.y;
+            _lookYaw = 0f;
+            _mode = Mode.Idle;
+            _stop = 0;
+            _rounds = 0;
+            _wait = NextWait() * 0.5f;
+            if (Walks) _restYaw = FaceYaw(0, _restYaw);
+        }
+
+        void OnDisable()
+        {
+            if (_graph.IsValid()) _graph.Destroy();
+        }
+
+        void Start()
+        {
+            var motor = FindAnyObjectByType<Player.FirstPersonMotor>();
+            if (motor != null) _player = motor.transform;
+        }
+
+        float Next01()
+        {
+            _rng ^= _rng << 13; _rng ^= _rng >> 17; _rng ^= _rng << 5;
+            return (_rng & 0xFFFFFF) / (float)0x1000000;
+        }
+
+        float NextWait() => gestureEvery * (0.6f + 0.8f * Next01());
+
+        float FaceYaw(int stop, float fallback)
+        {
+            if (faceAt == null || stop >= faceAt.Length) return fallback;
+            var d = Local(faceAt[stop]) - Local(stops[stop]);
+            d.y = 0f;
+            return d.sqrMagnitude < 1e-4f ? fallback : Quaternion.LookRotation(d).eulerAngles.y;
+        }
+
+        void Update()
+        {
+            if (!_graph.IsValid()) return;
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+
+            switch (_mode)
+            {
+                case Mode.Idle:
+                    _wait -= dt;
+                    if (_wait <= 0f)
+                    {
+                        _rounds++;
+                        if (Walks && _rounds > roundsPerStop) { _rounds = 0; _stop = (_stop + 1) % stops.Length; _mode = Mode.Walk; }
+                        else if (gestures != null && gestures.Length > 0)
+                        {
+                            _gesture = (int)(Next01() * gestures.Length) % gestures.Length;
+                            _clipTime = 0f;
+                            _mode = Mode.Gesture;
+                        }
+                        else _wait = NextWait();
+                    }
+                    break;
+                case Mode.Gesture:
+                    _clipTime += dt;
+                    float len = gestures[_gesture] != null ? gestures[_gesture].length : 0f;
+                    if (_clipTime >= len - Blend) { _mode = Mode.Idle; _wait = NextWait(); }
+                    break;
+                case Mode.Walk:
+                    WalkTowards(Local(stops[_stop]), dt);
+                    break;
+            }
+
+            // Weights: ease toward the current clip.
+            float k = Mathf.Clamp01(dt / Blend);
+            int want = _mode == Mode.Walk ? 1 : _mode == Mode.Gesture ? _gestureBase + _gesture : 0;
+            for (int i = 0; i < _clips.Length; i++)
+                _mixer.SetInputWeight(i, Mathf.MoveTowards(_mixer.GetInputWeight(i), i == want ? 1f : 0f, k));
+
+            _idleTime += dt;
+            if (_mode == Mode.Walk) _walkTime += dt;
+            _clips[0].SetTime(Mathf.Repeat(_idleTime, Mathf.Max(0.01f, idle.length)));
+            if (walk != null) _clips[1].SetTime(Mathf.Repeat(_walkTime, Mathf.Max(0.01f, walk.length)));
+            if (_gesture >= 0 && gestures[_gesture] != null)
+                _clips[_gestureBase + _gesture].SetTime(Mathf.Min(_clipTime, gestures[_gesture].length));
+
+            if (_mode != Mode.Walk) TurnToRest(dt);
+            _graph.Evaluate(dt);
+        }
+
+        void WalkTowards(Vector3 target, float dt)
+        {
+            var pos = transform.position;
+            var to = target - pos;
+            to.y = 0f;
+            float dist = to.magnitude;
+            if (dist <= ArriveDistance)
+            {
+                _restYaw = FaceYaw(_stop, transform.eulerAngles.y);
+                _lookYaw = 0f;
+                _mode = Mode.Idle;
+                _wait = NextWait() * 0.5f;
+                return;
+            }
+            var dir = to / dist;
+            float yaw = Quaternion.LookRotation(dir).eulerAngles.y;
+            float now = Mathf.MoveTowardsAngle(transform.eulerAngles.y, yaw, TurnSpeed * dt);
+            transform.rotation = Quaternion.Euler(0f, now, 0f);
+            // Turn first, then walk: no moonwalking sideways.
+            if (Mathf.Abs(Mathf.DeltaAngle(now, yaw)) < 30f)
+                transform.position = pos + dir * Mathf.Min(dist, walkSpeed * dt);
+        }
+
+        void TurnToRest(float dt)
+        {
+            float target = 0f;
+            if (lookAtPlayer > 0f && _player != null && _player.position.y < -1.5f)
+            {
+                var d = _player.position - transform.position;
+                d.y = 0f;
+                if (d.sqrMagnitude < lookRange * lookRange && d.sqrMagnitude > 0.01f)
+                    target = Mathf.Clamp(Mathf.DeltaAngle(_restYaw, Quaternion.LookRotation(d).eulerAngles.y), -lookAtPlayer, lookAtPlayer);
+            }
+            _lookYaw = Mathf.MoveTowards(_lookYaw, target, LookTurnSpeed * dt);
+            float want = _restYaw + _lookYaw;
+            float now = Mathf.MoveTowardsAngle(transform.eulerAngles.y, want, TurnSpeed * dt);
+            transform.rotation = Quaternion.Euler(0f, now, 0f);
+        }
+    }
+}

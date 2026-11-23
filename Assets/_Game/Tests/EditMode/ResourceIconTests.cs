@@ -63,7 +63,16 @@ namespace GraveyardShift.Tests
                     StringAssert.DoesNotContain(word, hud.ToastText, "the toast still names " + word);
                 StringAssert.Contains("+12", hud.ToastText);
                 StringAssert.Contains("+3", hud.ToastText);
-                StringAssert.Contains("(2 items)", hud.ToastText);
+                // Playtest 2026-11-22: icon + x only, no item count; the feed sums deposits while it is up, and each
+                // deposit flashes its wallet entries with a floating "+x" of that deposit alone.
+                StringAssert.DoesNotContain("item", hud.ToastText, "no item count");
+                Assert.AreEqual("+12", hud.FloatingGain(Resource.Power));
+                Assert.AreEqual(1f, hud.WalletFlash(Resource.Power), 1e-4f, "Power flashes");
+                Assert.IsNull(hud.FloatingGain(Resource.Metal), "Metal gained nothing: no +x, no flash");
+                Assert.AreEqual(0f, hud.WalletFlash(Resource.Metal));
+                hud.ShowDeposit(new ResourceSet(5, 0, 0), 1);
+                StringAssert.Contains("+17", hud.ToastText, "the feed sums the deposits landing while it is up");
+                Assert.AreEqual("+5", hud.FloatingGain(Resource.Power), "the floating number is this deposit's");
             }
             finally { Object.DestroyImmediate(go); }
         }

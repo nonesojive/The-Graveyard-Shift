@@ -175,6 +175,35 @@ namespace GraveyardShift.EditorTools
                 new Vector3(2.4f, -0.4f - ceilY, WallHalf * 2f), PitWallStone);
         }
 
+        const string MinionClips = "Assets/_Game/Art/Animations/KayKit/Skeleton_Minion.fbx";
+        const string ToolsClips = "Assets/_Game/Art/Animations/KayKit/Rig_Medium_Tools.fbx";
+
+        static AnimationClip Clip(string name)
+        {
+            foreach (var path in new[] { MinionClips, ToolsClips })
+                foreach (var a in UnityEditor.AssetDatabase.LoadAllAssetsAtPath(path))
+                    if (a is AnimationClip c && c.name == name) return c;
+            Debug.LogWarning($"CryptWorkshop: no clip '{name}' in the KayKit animation files; the workshop character skips it.");
+            return null;
+        }
+
+        /// <summary>Adds <see cref="WorkshopIdle"/> to a workshop character (playtest 2026-11-22: they felt lifeless).</summary>
+        static void Liven(GameObject who, string idle, string[] gestures, string walk, Vector3[] stops, Vector3[] faceAt,
+            float lookDegrees, float gestureSeconds)
+        {
+            var anim = who.GetComponentInChildren<Animator>();
+            var idleClip = Clip(idle);
+            if (anim == null || idleClip == null)
+            {
+                Debug.LogWarning($"CryptWorkshop: {who.name} has no Animator or idle clip; it stays still.");
+                return;
+            }
+            var list = new System.Collections.Generic.List<AnimationClip>();
+            foreach (var g in gestures) { var c = Clip(g); if (c != null) list.Add(c); }
+            var life = who.AddComponent<WorkshopIdle>();
+            life.Configure(anim, idleClip, list.ToArray(), walk != null ? Clip(walk) : null, stops, faceAt, lookDegrees, gestureSeconds);
+        }
+
         static void DressWorkshop(Transform shop, float footZ, ref Result r)
         {
             float y = FloorY, back = footZ - RoomDepth; // south wall centreline; its brick face is WallFace north of it
@@ -184,7 +213,10 @@ namespace GraveyardShift.EditorTools
             const float tableTop = 0.75f;
 
             // The Necromancer behind his counter at the far end, facing the stairs.
-            YardDressing.AddTrunk(Put("PF_Necromancer", P(0f, 1.7f), 0f, "Necromancer", 1.35f), 0.35f); // a head taller than his minions
+            var gary = Put("PF_Necromancer", P(0f, 1.7f), 0f, "Necromancer", 1.35f);
+            YardDressing.AddTrunk(gary, 0.35f); // a head taller than his minions
+            // Playtest 2026-11-22: he breathes, shifts his weight, casts now and then and turns to watch you.
+            Liven(gary, "Idle", new[] { "Idle_B", "Spellcasting", "Interact", "Use_Item" }, null, null, null, 35f, 6.5f);
             YardDressing.AddBox(Put("PF_Dungeon_Table_Long", P(0f, 3.0f), 90f, "Counter"));
             Put("PF_Loot_Skull", P(-0.9f, 3.0f, tableTop), 160f, "CounterSkull");
             Put("PF_Dungeon_Candle_Triple", P(1.0f, 3.1f, tableTop), 0f, "CounterCandles");
@@ -223,7 +255,13 @@ namespace GraveyardShift.EditorTools
                 Put(i == 1 ? "PF_Gravestone" : "PF_Grave_A", P(5.6f, 5.9f + i * 0.9f), -90f, "StockHeadstone");
             YardDressing.AddBox(Put("PF_Dungeon_Barrel_Large", P(5.1f, 11.2f), 0f, "Barrel"));
             YardDressing.AddBox(Put("PF_Dungeon_Barrel_Stack", P(3.5f, 12.0f), 0f, "BarrelStack"));
-            YardDressing.AddTrunk(Put("PF_SkeletonMinion", P(4.3f, 9.2f), -110f, "Skeleton"), 0.3f);
+            var skeleton = Put("PF_SkeletonMinion", P(4.0f, 8.9f), -110f, "Skeleton");
+            YardDressing.AddTrunk(skeleton, 0.3f);
+            // Playtest 2026-11-22: it potters between stirring the cauldron and sorting the spare headstones, along the
+            // clear lane at x 4.0-4.7 (the cauldron's rim ends at x 3.3, the headstones start at 5.1).
+            Liven(skeleton, "Idle", new[] { "Working_A", "Interact", "PickUp", "Idle_B" }, "Walking_D_Skeletons",
+                new[] { P(4.0f, 8.9f), P(4.6f, 6.7f) },
+                new[] { P(2.6f, 8.0f), P(5.6f, 6.8f) }, 0f, 4.5f);
 
             // A bubbling cauldron (greybox; no cauldron in the free pack): iron pot, glowing green surface (emission only).
             var pot = GameObject.CreatePrimitive(PrimitiveType.Cylinder);

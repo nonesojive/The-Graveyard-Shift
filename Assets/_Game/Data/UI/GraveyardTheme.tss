@@ -189,6 +189,29 @@
     visibility: hidden;
 }
 .gs-title-item:focus .gs-title-mark { visibility: visible; }
+
+/* Playtest 2026-11-22: the focused (or hovered: hover focuses) item sits on a carved stone plate with a soft green
+   glow behind it, instead of the theme's grey box. The plate and glow textures are made in TitleScreen. */
+.gs-title-plate {
+    position: absolute;
+    left: 6%; right: 6%; top: 3px; bottom: 3px;
+    opacity: 0;
+    -unity-background-scale-mode: stretch-to-fill;
+    transition-property: opacity;
+    transition-duration: 0.14s;
+}
+.gs-title-glow {
+    position: absolute;
+    left: -2%; right: -2%; top: -14px; bottom: -14px;
+    opacity: 0;
+    -unity-background-image-tint-color: rgb(140, 235, 120);
+    -unity-background-scale-mode: stretch-to-fill;
+    transition-property: opacity;
+    transition-duration: 0.2s;
+}
+.gs-title-item:focus .gs-title-plate { opacity: 0.94; }
+.gs-title-item:focus .gs-title-glow { opacity: 0.38; }
+.gs-title-item:active .gs-title-plate { opacity: 1; }
 .gs-title-item:disabled { opacity: 0.45; }
 
 .gs-title-line {

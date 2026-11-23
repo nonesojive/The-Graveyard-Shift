@@ -204,7 +204,7 @@ namespace GraveyardShift.Tests
             // ShopLockedWhileLindaIsDownstairs checks it shows after). The next night is numbered 1.
             Assert.AreEqual(OnboardingStep.MeetGary, Director.Flow.Current);
             Assert.IsNull(hud.PromptLine(s, s.Clock.Phase), "no stairs line during Meet Gary");
-            Assert.AreEqual("Climb the crypt stairs to start Night 1", hud.DayPromptLine(s.Clock.NightIndex + 1));
+            Assert.AreEqual(GreyboxHud.DayPromptText, hud.DayPromptLine(s.Clock.NightIndex + 1));
 
             // The next night is Night 1, on Night 1's own streams (as a skipped run). A night begun before the shop steps
             // ends the onboarding with Your Apprenticeship bought for whatever is held (the director's fallback).

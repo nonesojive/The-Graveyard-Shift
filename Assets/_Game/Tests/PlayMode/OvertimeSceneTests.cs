@@ -289,8 +289,13 @@ namespace GraveyardShift.Tests
             Assert.LessOrEqual(haze.style.opacity.value, OvertimePrompt.MaxHazeOpacity + 1e-4f, "and very light");
             Assert.IsNull(prompt.Box.Q("MistA"), "the green mist is gone");
             Assert.IsNull(prompt.Box.Q("MistB"));
-            Color.RGBToHSV(prompt.Label.style.textShadow.value.color, out _, out float shadowSat, out _);
-            Assert.Less(shadowSat, 0.2f, "no green glow round the text");
+            // Playtest 2026-11-22: a soft green drop shadow under the text (not the old glow round it), breathing.
+            var shadow = prompt.Label.style.textShadow.value;
+            Color.RGBToHSV(shadow.color, out float shadowHue, out float shadowSat, out _);
+            Assert.Greater(shadowSat, 0.3f, "the drop shadow is green");
+            Assert.That(shadowHue, Is.InRange(0.25f, 0.45f), "green, not yellow or teal");
+            Assert.LessOrEqual(shadow.color.a, OvertimePrompt.MaxShadowAlpha + 1e-4f, "and soft");
+            Assert.Greater(shadow.offset.y, 0f, "below the glyphs: a drop shadow, not a halo");
             Assert.AreEqual(OvertimePrompt.MoteCount, prompt.Motes.Length);
             foreach (var m in prompt.Motes)
                 Assert.LessOrEqual(m.style.width.value.value, OvertimePrompt.MaxMoteSize, "small motes");
@@ -303,11 +308,12 @@ namespace GraveyardShift.Tests
         /// <summary>
         /// Playtest 4 (owner, 2026-11-21: "Climb stairs to start night message should be same as the message to go down
         /// the stairs, top middle pulsing w/ effects"): in the Day, away from the counter, the same top-centre prompt says
-        /// "Climb the crypt stairs to start Night N" (no haul line); at the counter, with the shop open or paused it is
-        /// hidden; and showing it allocates nothing per frame.
+        /// "Climb the stairs to start your next Shift" (playtest 2026-11-22; no haul line), at the counter too (the
+        /// "talk to Gary" prompt no longer hides it); with the shop open or paused it is hidden; and showing it
+        /// allocates nothing per frame.
         /// </summary>
         [UnityTest]
-        public IEnumerator Prompt_ShowsTheStairsLineInTheDay_HiddenAtTheCounterAndInTheShop()
+        public IEnumerator Prompt_ShowsTheStairsLineInTheDay_AtTheCounterToo_HiddenInTheShop()
         {
             yield return ClockOffTests.LoadScene();
             var s = GameSession.Current;
@@ -321,7 +327,7 @@ namespace GraveyardShift.Tests
             for (int i = 0; i < 4; i++) yield return null;
             Assert.IsFalse(night.CanShop, "the middle of the workshop is not the counter");
             Assert.IsTrue(prompt.IsShown, "the Day shows the prompt");
-            string expected = $"Climb the crypt stairs to start Night {s.Clock.NightIndex + 1}";
+            string expected = GreyboxHud.DayPromptText;
             Assert.AreEqual(expected, prompt.Label.text);
             Assert.AreEqual("", prompt.HaulLabel.text, "no haul line in the Day");
             var screen = prompt.Box.panel.visualTree.worldBound;
@@ -334,12 +340,12 @@ namespace GraveyardShift.Tests
             for (int i = 0; i < 300; i++) { prompt.Tick(1f / 60f); prompt.Show(true, hud.PromptLine(s, NightPhase.Day), null); }
             Assert.AreEqual(0, System.GC.GetAllocatedBytesForCurrentThread() - before, "the Day prompt allocates nothing per frame");
 
-            // At the counter: hidden (the small centre hint offers the trade).
+            // At the counter: still shown (playtest 2026-11-22: "E- talk to gary removes the Climb the stairs message").
             var counter = GameObject.Find("ShopZone").transform.position;
             player.Teleport(new Vector3(counter.x, middle.y, counter.z), Quaternion.identity);
             for (int i = 0; i < 3; i++) yield return null;
             Assert.IsTrue(night.CanShop, "at the counter");
-            Assert.IsFalse(prompt.IsShown, "hidden at the counter");
+            Assert.IsTrue(prompt.IsShown, "still shown at the counter");
 
             // The shop open (as the E key does): hidden, even away from the counter.
             var shopOpen = typeof(GreyboxHud).GetField("_shopOpen", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);

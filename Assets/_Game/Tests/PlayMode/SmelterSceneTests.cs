@@ -861,7 +861,7 @@ namespace GraveyardShift.Tests
             Assert.AreSame(ninth, verbs.LookedAtLoot, "the crosshair is on the refused ore");
             Assert.AreEqual(0, carry.Count);
             Assert.IsFalse(verbs.WouldRefuse(ninth));
-            StringAssert.Contains("E pick up", hud.LootHint());
+            Assert.AreEqual(hud.InteractKeyLabel, hud.LootHint(), "the Interact key, as a key cap");
             Assert.IsTrue(verbs.Interact(), "E picks it up");
             Assert.AreEqual(1, carry.Count);
             Assert.AreSame(ninth, carry.Top, "the refused ore is in your arms, not tossed");
