@@ -25,7 +25,17 @@ MonoBehaviour:
   prerequisites:
   - upgrade: {fileID: 11400000, guid: a8594c6c4924c33468f087c6c1e43c1e, type: 2}
     minLevel: 1
-  treePosition: {x: -588.56274, y: 41.15636}
+  links:
+  - {fileID: 11400000, guid: a8594c6c4924c33468f087c6c1e43c1e, type: 2}
+  - {fileID: 11400000, guid: 226257181765f4b4998c1eb80f94f2d1, type: 2}
+  - {fileID: 11400000, guid: 3a0cdd616888d034b9eee9bdbd1f17cf, type: 2}
+  - {fileID: 11400000, guid: b7fe00c7ff72af144ae80adcda92b4b3, type: 2}
+  treePosition: {x: -460, y: 0}
+  area: 6
+  family: 
+  big: 1
+  icon: Goods_Axe
+  badge: 0
   modifiersPerLevel:
   - stat: 5
     op: 0

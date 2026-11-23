@@ -198,13 +198,19 @@ namespace GraveyardShift.Tests
         [Test]
         public void Content_TheFiveRootsStayRoots()
         {
-            // The roots keep no prerequisites (they still link to the centre on the tree): Your Apprenticeship is not
-            // their prerequisite, so the demo's depths and the sim's opening are unchanged.
+            // The web (tree revamp, 2026-11-23): five area roots link to the centre (the Wilds start beside the Tools),
+            // none with a hard requirement; Your Apprenticeship has no links of its own (always open).
             var config = Config();
-            int roots = 0;
+            var app = config.Apprenticeship;
+            Assert.IsEmpty(app.links);
+            var roots = new System.Collections.Generic.List<string>();
             foreach (var u in config.upgrades)
-                if (u != null && !u.costsEverythingHeld && (u.prerequisites == null || u.prerequisites.Length == 0)) roots++;
-            Assert.AreEqual(5, roots, "Skeleton Intern I, Bone Appetit I, Slow Dawn I, More Plots I, Garden Spade");
+                if (u != null && u != app && System.Array.IndexOf(u.links, app) >= 0)
+                {
+                    roots.Add(u.name);
+                    Assert.IsEmpty(u.prerequisites, u.name);
+                }
+            Assert.AreEqual(5, roots.Count, string.Join(", ", roots));
         }
 
         [Test]

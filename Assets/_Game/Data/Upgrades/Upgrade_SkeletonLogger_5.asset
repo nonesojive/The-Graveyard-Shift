@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_SkeletonLogger_5
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Skeleton Logger V
+  displayName: Skeleton Logger
   description: A skeleton that only chops trees. It leaves the wood for the zombies.
   branch: 2
   maxLevel: 1
@@ -23,9 +23,16 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: b080d6edfc861af4e9e6ec15a03ed86a, type: 2}
+  - upgrade: {fileID: 11400000, guid: 1244044a03349b64daf4c87b791084b8, type: 2}
     minLevel: 1
-  treePosition: {x: 230, y: -1040}
+  links:
+  - {fileID: 11400000, guid: b080d6edfc861af4e9e6ec15a03ed86a, type: 2}
+  treePosition: {x: -276, y: 736}
+  area: 5
+  family: Skeleton Logger
+  big: 0
+  icon: Logger
+  badge: 3
   modifiersPerLevel:
   - stat: 46
     op: 0

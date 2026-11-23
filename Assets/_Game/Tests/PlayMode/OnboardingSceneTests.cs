@@ -1324,7 +1324,8 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(NodeState.Affordable, tree.ShownState(app));
             Assert.AreEqual(UpgradeTreeView.ApprenticeshipLabel, UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Label>(centre, "Name").text);
             Assert.IsNull(Greeting(tree), "no header greeting: Gary says it in his box");
-            var roots = s.Config.upgrades.Where(u => u != null && u != app && u.prerequisites.Length == 0).ToList();
+            // The web (tree revamp, 2026-11-23): the area roots are the nodes linked to the centre.
+            var roots = s.Config.upgrades.Where(u => u != null && u != app && u.links.Contains(app)).ToList();
             Assert.AreEqual(5, roots.Count, "the five roots");
             foreach (var r in roots)
             {

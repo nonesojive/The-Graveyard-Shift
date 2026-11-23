@@ -25,7 +25,16 @@ MonoBehaviour:
   prerequisites:
   - upgrade: {fileID: 11400000, guid: 3334b187102a5b24ea57d90815147f80, type: 2}
     minLevel: 1
-  treePosition: {x: -561.12335, y: 182.32008}
+  links:
+  - {fileID: 11400000, guid: fbdbcdd334624d84dad6bf1d621330bb, type: 2}
+  - {fileID: 11400000, guid: 9a8acf277e65a4a44bf259cf5d33cffb, type: 2}
+  - {fileID: 11400000, guid: a811ed3793b63b744b488f8061c356ee, type: 2}
+  treePosition: {x: -368, y: -184}
+  area: 6
+  family: 
+  big: 1
+  icon: Tool_Pickaxe
+  badge: 0
   modifiersPerLevel:
   - stat: 7
     op: 0

@@ -22,6 +22,30 @@ namespace GraveyardShift.Data
         Tier = 3,   // its graves are districtAmount grave tiers better
     }
 
+    /// <summary>The upgrade tree's six areas round the centre (tree revamp, 2026-11-23), clockwise from north.</summary>
+    public enum TreeArea
+    {
+        Centre = 0,
+        Minions = 1,
+        Night = 2,
+        Portal = 3,
+        Graveyard = 4,
+        Wilds = 5,
+        Tools = 6,
+    }
+
+    /// <summary>The small corner badge on a tree node: what kind of upgrade it is.</summary>
+    public enum NodeBadge
+    {
+        None = 0,
+        Speed = 1,   // chevrons: walking or drawing faster
+        Swing = 2,   // spark: swinging faster
+        Plus = 3,    // more of something
+        Percent = 4, // a multiplier
+        Reach = 5,   // a ring: further
+        Time = 6,    // a clock: longer
+    }
+
     [Serializable]
     public struct UpgradePrerequisite
     {
@@ -52,11 +76,26 @@ namespace GraveyardShift.Data
         [Tooltip("Optional name per level, e.g. Garden Spade / Wooden Shovel / Iron Shovel. Index 0 = level 1.")]
         public string[] levelNames = Array.Empty<string>();
 
+        [Tooltip("Hard requirements: every one must be owned (a minion's boosts need the minion, tool tiers in order, a district's plots need it open).")]
         public UpgradePrerequisite[] prerequisites = Array.Empty<UpgradePrerequisite>();
 
-        [Tooltip("Where the node sits on the upgrade tree (UI units; the Necromancer's seal is at 0,0, +y is down). " +
-                 "Links come from the prerequisites; a node without any links to the seal.")]
+        [Tooltip("Web links to neighbouring nodes (tree revamp, 2026-11-23), written on both ends: the node opens when any " +
+                 "linked node is owned (and every prerequisite is). Empty only for the centre.")]
+        public UpgradeDef[] links = Array.Empty<UpgradeDef>();
+
+        [Tooltip("Where the node sits on the upgrade tree (UI units; Your Apprenticeship is at 0,0, +y is down). " +
+                 "Lines are drawn along the links.")]
         public Vector2 treePosition;
+
+        [Header("Tree look (tree revamp, 2026-11-23)")]
+        public TreeArea area;
+        [Tooltip("The family the node belongs to (\"Bone Appetit\"): the popup says how many of it are owned. Empty = none.")]
+        public string family = "";
+        [Tooltip("A big moment: drawn as a diamond.")]
+        public bool big;
+        [Tooltip("Icon key: a prefab name without PF_ (rendered as a white silhouette), or glyph:moon|wind|boot|sack.")]
+        public string icon = "";
+        public NodeBadge badge;
         public StatModifierSpec[] modifiersPerLevel = Array.Empty<StatModifierSpec>();
 
         [Header("District branch (leave None for ordinary upgrades)")]

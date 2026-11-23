@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_BriskInterns_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Brisk Interns II
+  displayName: Brisk Interns
   description: +10% intern walking speed.
   branch: 2
   maxLevel: 1
@@ -23,9 +23,20 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 9f2e6a3a34ec21c4184436566e8d39fe, type: 2}
+  - upgrade: {fileID: 11400000, guid: 05eb2eba8e171d34b831ddbf53526ad1, type: 2}
     minLevel: 1
-  treePosition: {x: -100, y: -380}
+  links:
+  - {fileID: 11400000, guid: 2e1a41dcf9a9d024cb8eb90bd6e8e818, type: 2}
+  - {fileID: 11400000, guid: 6ef0abffd877c9b479d82cf30e1dddfa, type: 2}
+  - {fileID: 11400000, guid: acdc1b34bc11d9f4e816d4cad1e0093d, type: 2}
+  - {fileID: 11400000, guid: 243ad6ec77e60bb408c3ca4067b11545, type: 2}
+  - {fileID: 11400000, guid: 38307d489264ca24fb360c2022d2d03f, type: 2}
+  treePosition: {x: -184, y: -460}
+  area: 1
+  family: Brisk Interns
+  big: 0
+  icon: Intern
+  badge: 1
   modifiersPerLevel:
   - stat: 49
     op: 1

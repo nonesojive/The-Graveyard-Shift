@@ -1,4 +1,4 @@
-﻿using GraveyardShift.Core.Economy;
+using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Stamina;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
@@ -212,6 +212,7 @@ namespace GraveyardShift.Tests
         }
 
         /// <summary>Review focus 5: the browser demo (depth 2) sells Second Wind I (off Slow Dawn I) and no Steady Breath.</summary>
+        [Ignore("demo slice re-decided after the tree revamp (owner, 2026-11-23: forget the demo for now)")]
         [Test]
         public void Demo_SellsSecondWindI_NotSteadyBreath()
         {

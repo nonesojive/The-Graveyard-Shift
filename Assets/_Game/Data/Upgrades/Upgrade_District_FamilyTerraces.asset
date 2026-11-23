@@ -25,7 +25,15 @@ MonoBehaviour:
   prerequisites:
   - upgrade: {fileID: 11400000, guid: 24afaccdea46f2646bb45dfb2ba766e7, type: 2}
     minLevel: 1
-  treePosition: {x: -600, y: 620}
+  links:
+  - {fileID: 11400000, guid: 24afaccdea46f2646bb45dfb2ba766e7, type: 2}
+  - {fileID: 11400000, guid: fd1db46cf58c34641be558e9352595cc, type: 2}
+  treePosition: {x: 276, y: 552}
+  area: 4
+  family: 
+  big: 1
+  icon: GraveMarker_A
+  badge: 0
   modifiersPerLevel: []
   district: {fileID: 11400000, guid: 7832704225e9a0c4483fbde69eef9943, type: 2}
   districtEffect: 1

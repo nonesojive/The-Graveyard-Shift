@@ -22,10 +22,18 @@ MonoBehaviour:
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
-  prerequisites:
-  - upgrade: {fileID: 11400000, guid: 9520ca91fa4c495479ec62dc828b9134, type: 2}
-    minLevel: 1
-  treePosition: {x: -379.07434, y: 26.507486}
+  prerequisites: []
+  links:
+  - {fileID: 11400000, guid: 957f7fec03a5adc48a6c0d9b4157eb46, type: 2}
+  - {fileID: 11400000, guid: 1244044a03349b64daf4c87b791084b8, type: 2}
+  - {fileID: 11400000, guid: d543d40eb5908ec45b79f08ad26c1055, type: 2}
+  - {fileID: 11400000, guid: 3334b187102a5b24ea57d90815147f80, type: 2}
+  treePosition: {x: -184, y: 0}
+  area: 6
+  family: 
+  big: 1
+  icon: Goods_Axe
+  badge: 0
   modifiersPerLevel:
   - stat: 5
     op: 0

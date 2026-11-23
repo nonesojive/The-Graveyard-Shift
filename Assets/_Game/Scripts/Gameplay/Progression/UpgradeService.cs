@@ -72,6 +72,7 @@ namespace GraveyardShift.Gameplay.Progression
                 foreach (var p in def.prerequisites)
                     if (p.upgrade != null && LevelOf(p.upgrade) < Math.Max(1, p.minLevel))
                         return PurchaseCheck.Locked;
+            if (!AnyLinkOwned(def)) return PurchaseCheck.Locked;
             if (OnlyBuyable != null && def != OnlyBuyable) return PurchaseCheck.Locked;
             // Your Apprenticeship is sold only in the onboarding's lesson (OnlyBuyable == it): anywhere else it would be
             // an always-affordable node that empties the wallet, and a buy-everything or greedy loop would take it first.
@@ -80,6 +81,20 @@ namespace GraveyardShift.Gameplay.Progression
             if (def.costsEverythingHeld) return PurchaseCheck.Ok; // it costs what you have: always affordable
             if (!_wallet.CanAfford(def.costResource, NextCost(def))) return PurchaseCheck.TooExpensive;
             return PurchaseCheck.Ok;
+        }
+
+        /// <summary>
+        /// The web rule (tree revamp, 2026-11-23): a node opens through any owned node it is linked to. A node without
+        /// links (only the centre, Your Apprenticeship) needs none, and a link to it counts as owned: the area roots
+        /// show round the centre from the first look at the tree (the onboarding's shop keeps them locked with
+        /// <see cref="OnlyBuyable"/>), and a save from before the centre was a node still opens them.
+        /// </summary>
+        public bool AnyLinkOwned(UpgradeDef def)
+        {
+            if (def.links == null || def.links.Length == 0) return true;
+            foreach (var l in def.links)
+                if (l != null && (LevelOf(l) > 0 || l.links == null || l.links.Length == 0)) return true;
+            return false;
         }
 
         public bool TryPurchase(UpgradeDef def)

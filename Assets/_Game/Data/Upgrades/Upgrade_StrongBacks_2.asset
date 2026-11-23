@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_StrongBacks_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Strong Backs II
+  displayName: Strong Backs
   description: +1 zombie carry slot.
   branch: 2
   maxLevel: 1
@@ -23,9 +23,19 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 4ced55fcfa9cba24db402a39e3070783, type: 2}
+  - upgrade: {fileID: 11400000, guid: 202f2f0c62b4b34448502b6cfa3698a9, type: 2}
     minLevel: 1
-  treePosition: {x: -115, y: -830}
+  links:
+  - {fileID: 11400000, guid: 9c8dbc6fd1f741a45a41f0cb2d2496f1, type: 2}
+  - {fileID: 11400000, guid: acdc1b34bc11d9f4e816d4cad1e0093d, type: 2}
+  - {fileID: 11400000, guid: 4ced55fcfa9cba24db402a39e3070783, type: 2}
+  - {fileID: 11400000, guid: cae272aa87f936a44ab38598652a4769, type: 2}
+  treePosition: {x: 0, y: -460}
+  area: 1
+  family: Strong Backs
+  big: 0
+  icon: Zombie
+  badge: 3
   modifiersPerLevel:
   - stat: 43
     op: 0

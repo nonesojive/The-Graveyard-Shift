@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_LongerNight
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Slow Dawn I
+  displayName: Slow Dawn
   description: +15 s night length.
   branch: 4
   maxLevel: 1
@@ -23,7 +23,16 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites: []
-  treePosition: {x: 99.923485, y: 137.5329}
+  links:
+  - {fileID: 11400000, guid: d523383eea619bc45bd73c153c0ece53, type: 2}
+  - {fileID: 11400000, guid: 81a5f5612745cbc4086dcb97286b5973, type: 2}
+  - {fileID: 11400000, guid: 72b3173189447ef46ac03a539fa25293, type: 2}
+  treePosition: {x: 184, y: -184}
+  area: 2
+  family: Slow Dawn
+  big: 0
+  icon: glyph:moon
+  badge: 6
   modifiersPerLevel:
   - stat: 10
     op: 0

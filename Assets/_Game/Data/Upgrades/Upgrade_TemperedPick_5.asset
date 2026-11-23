@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_TemperedPick_5
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Tempered Pick V
+  displayName: Tempered Pick
   description: +20% pickaxe swing speed.
   branch: 1
   maxLevel: 1
@@ -23,9 +23,17 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 76d9c0e05ddc03749857ca28d2ff5d6d, type: 2}
+  - upgrade: {fileID: 11400000, guid: a811ed3793b63b744b488f8061c356ee, type: 2}
     minLevel: 1
-  treePosition: {x: -1160.289, y: 377.00085}
+  links:
+  - {fileID: 11400000, guid: 7775994af4cd749439fb3b530e79b53f, type: 2}
+  - {fileID: 11400000, guid: 76d9c0e05ddc03749857ca28d2ff5d6d, type: 2}
+  treePosition: {x: -460, y: -552}
+  area: 6
+  family: Tempered Pick
+  big: 0
+  icon: Tool_Pickaxe
+  badge: 2
   modifiersPerLevel:
   - stat: 12
     op: 1

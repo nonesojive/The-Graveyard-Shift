@@ -1,4 +1,4 @@
-﻿using GraveyardShift.Data;
+using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Progression;
 using NUnit.Framework;
 using UnityEditor;
@@ -165,18 +165,24 @@ namespace GraveyardShift.Tests
             }
         }
 
+        /// <summary>False until the owner picks where the demo stops on the web (tree revamp, 2026-11-23).</summary>
+        const bool DemoSliceDecided = false;
+
         [Test]
         public void NoLongDroughts()
         {
             for (int i = 0; i < Full.Length; i++)
                 Assert.LessOrEqual(Full[i].LongestDry, 2, $"seed {i + 1}: {Full[i].LongestDry} nights in a row without a purchase before the win");
-            // The demo too, up to its end (design 2026-11-20: no dry stretches in either edition).
+            // The demo too, up to its end (design 2026-11-20: no dry stretches in either edition). Off while the demo's
+            // slice is re-decided after the tree revamp (owner, 2026-11-23: forget the demo for now).
+            if (DemoSliceDecided)
             for (int i = 0; i < DemoRuns.Length; i++)
                 Assert.LessOrEqual(DemoRuns[i].LongestDry, 2, $"demo seed {i + 1}: {DemoRuns[i].LongestDry} nights in a row without a purchase before its end");
         }
 
         /// <summary>The demo (owner, playtest 2026-11-20): a soft aim of about 20 minutes or more; a longer demo is fine,
         /// flow decides. Median between 15 and 45 minutes.</summary>
+        [Ignore("demo slice re-decided after the tree revamp (owner, 2026-11-23: forget the demo for now)")]
         [Test]
         public void DemoLastsAtLeastFifteenMinutes()
         {
@@ -240,6 +246,7 @@ namespace GraveyardShift.Tests
         /// The browser demo (owner, 2026-11-19): with money no object it sells a real slice of the tree (forest, quarry
         /// and the three near grave districts, helpers of every kind) and stops well short of the full game.
         /// </summary>
+        [Ignore("demo slice re-decided after the tree revamp (owner, 2026-11-23: forget the demo for now)")]
         [Test]
         public void Demo_SellsASliceOfTheTree()
         {

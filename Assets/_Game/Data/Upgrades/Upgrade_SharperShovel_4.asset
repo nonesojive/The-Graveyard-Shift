@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_SharperShovel_4
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Sharper Shovel IV
+  displayName: Sharper Shovel
   description: +20% shovel swing speed.
   branch: 1
   maxLevel: 1
@@ -23,9 +23,17 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: cbbaeda2f54bbca47a0de816a63c7313, type: 2}
+  - upgrade: {fileID: 11400000, guid: 9d7898e93063efb43b9c8cbea4a17275, type: 2}
     minLevel: 1
-  treePosition: {x: -760.8452, y: -247.2137}
+  links:
+  - {fileID: 11400000, guid: e6d56b18c86acde4ca6dd4dc8b883965, type: 2}
+  - {fileID: 11400000, guid: cbbaeda2f54bbca47a0de816a63c7313, type: 2}
+  treePosition: {x: -460, y: -460}
+  area: 6
+  family: Sharper Shovel
+  big: 0
+  icon: Shovel
+  badge: 2
   modifiersPerLevel:
   - stat: 9
     op: 1

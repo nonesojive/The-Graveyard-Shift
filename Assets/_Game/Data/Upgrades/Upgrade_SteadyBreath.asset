@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_SteadyBreath
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Steady Breath I
+  displayName: Steady Breath
   description: Sprinting and every blow cost 15% less stamina.
   branch: 4
   maxLevel: 1
@@ -22,10 +22,15 @@ MonoBehaviour:
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
-  prerequisites:
-  - upgrade: {fileID: 11400000, guid: 72b3173189447ef46ac03a539fa25293, type: 2}
-    minLevel: 1
-  treePosition: {x: -52.88578, y: 376.30185}
+  prerequisites: []
+  links:
+  - {fileID: 11400000, guid: fa432e07b7f9acf4296ec38bd48c2f8f, type: 2}
+  treePosition: {x: 276, y: -368}
+  area: 2
+  family: Steady Breath
+  big: 0
+  icon: glyph:wind
+  badge: 1
   modifiersPerLevel:
   - stat: 66
     op: 1

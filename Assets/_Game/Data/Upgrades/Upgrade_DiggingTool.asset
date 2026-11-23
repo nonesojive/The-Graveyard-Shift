@@ -23,7 +23,18 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites: []
-  treePosition: {x: -161.6796, y: -52.53291}
+  links:
+  - {fileID: 11400000, guid: d523383eea619bc45bd73c153c0ece53, type: 2}
+  - {fileID: 11400000, guid: 957f7fec03a5adc48a6c0d9b4157eb46, type: 2}
+  - {fileID: 11400000, guid: 264cd376d4ce5eb42b3e91edec480dc8, type: 2}
+  - {fileID: 11400000, guid: fbdbcdd334624d84dad6bf1d621330bb, type: 2}
+  - {fileID: 11400000, guid: d543d40eb5908ec45b79f08ad26c1055, type: 2}
+  treePosition: {x: -184, y: -184}
+  area: 6
+  family: 
+  big: 1
+  icon: Tool_Garden_Spade
+  badge: 0
   modifiersPerLevel:
   - stat: 3
     op: 0

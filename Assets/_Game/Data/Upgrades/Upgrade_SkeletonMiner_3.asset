@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_SkeletonMiner_3
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Skeleton Miner III
+  displayName: Skeleton Miner
   description: A skeleton that only mines ore. It leaves the ore for the zombies.
   branch: 2
   maxLevel: 1
@@ -23,9 +23,19 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: a75611680b7192e45b7cdf4c60809291, type: 2}
+  - upgrade: {fileID: 11400000, guid: 7456f0001b03cdb42b0bec8ac06a9f45, type: 2}
     minLevel: 1
-  treePosition: {x: 690, y: -830}
+  links:
+  - {fileID: 11400000, guid: f6a4532921affdd4190490c8d792a625, type: 2}
+  - {fileID: 11400000, guid: 88b568d63bb8f444cad5dcbcc97588e2, type: 2}
+  - {fileID: 11400000, guid: a75611680b7192e45b7cdf4c60809291, type: 2}
+  - {fileID: 11400000, guid: cac262539d8f7b044b2807a0f3b589c1, type: 2}
+  treePosition: {x: -368, y: 460}
+  area: 5
+  family: Skeleton Miner
+  big: 0
+  icon: Miner
+  badge: 3
   modifiersPerLevel:
   - stat: 47
     op: 0

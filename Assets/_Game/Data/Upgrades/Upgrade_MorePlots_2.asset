@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_MorePlots_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: More Plots II
+  displayName: More Plots
   description: +2 graves each night.
   branch: 0
   maxLevel: 1
@@ -22,10 +22,15 @@ MonoBehaviour:
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
-  prerequisites:
-  - upgrade: {fileID: 11400000, guid: 51548ef545b531e48aed497498c39ded, type: 2}
-    minLevel: 1
-  treePosition: {x: -161.64091, y: 222.47969}
+  prerequisites: []
+  links:
+  - {fileID: 11400000, guid: 51548ef545b531e48aed497498c39ded, type: 2}
+  treePosition: {x: 184, y: 92}
+  area: 4
+  family: More Plots
+  big: 0
+  icon: Gravestone
+  badge: 3
   modifiersPerLevel:
   - stat: 20
     op: 0

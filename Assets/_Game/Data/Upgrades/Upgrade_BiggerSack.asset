@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_BiggerSack
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Bigger Sack I
+  displayName: Bigger Sack
   description: +1 carry slot.
   branch: 1
   maxLevel: 1
@@ -22,10 +22,17 @@ MonoBehaviour:
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
-  prerequisites:
-  - upgrade: {fileID: 11400000, guid: 9520ca91fa4c495479ec62dc828b9134, type: 2}
-    minLevel: 1
-  treePosition: {x: -210.66223, y: -176.76657}
+  prerequisites: []
+  links:
+  - {fileID: 11400000, guid: 0ae2e6b2433a09e499044cd25ffd53c9, type: 2}
+  - {fileID: 11400000, guid: 9520ca91fa4c495479ec62dc828b9134, type: 2}
+  - {fileID: 11400000, guid: d543d40eb5908ec45b79f08ad26c1055, type: 2}
+  treePosition: {x: -184, y: -92}
+  area: 6
+  family: Bigger Sack
+  big: 0
+  icon: glyph:sack
+  badge: 3
   modifiersPerLevel:
   - stat: 1
     op: 0

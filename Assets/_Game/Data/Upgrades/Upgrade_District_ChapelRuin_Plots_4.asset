@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_District_ChapelRuin_Plots_4
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Plots IV
+  displayName: 'Chapel Ruin: More Plots'
   description: Opens 3 more plots in Chapel Ruin.
   branch: 0
   maxLevel: 1
@@ -23,9 +23,19 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: a8534c63e94aad54c9001019adef829e, type: 2}
+  - upgrade: {fileID: 11400000, guid: 24afaccdea46f2646bb45dfb2ba766e7, type: 2}
     minLevel: 1
-  treePosition: {x: -545, y: 1230}
+  links:
+  - {fileID: 11400000, guid: a8534c63e94aad54c9001019adef829e, type: 2}
+  - {fileID: 11400000, guid: 4c0414dd8975d2d45af99658ef3b794e, type: 2}
+  - {fileID: 11400000, guid: 11b04bfee19c09a4ea603e16dc7fb67b, type: 2}
+  - {fileID: 11400000, guid: 8d6e022fae2667a448162416a661d2df, type: 2}
+  treePosition: {x: 460, y: 276}
+  area: 4
+  family: 'Chapel Ruin: Plots'
+  big: 0
+  icon: Gravestone
+  badge: 3
   modifiersPerLevel: []
   district: {fileID: 11400000, guid: 7473f02e1cc274849bfb8476dd4fb9ef, type: 2}
   districtEffect: 2

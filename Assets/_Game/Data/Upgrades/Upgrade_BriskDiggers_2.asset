@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_BriskDiggers_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Brisk Diggers II
+  displayName: Brisk Diggers
   description: +10% digger walking speed.
   branch: 2
   maxLevel: 1
@@ -23,9 +23,16 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 94a82c506d437d545bab35062ba0837b, type: 2}
+  - upgrade: {fileID: 11400000, guid: b05d5f2d986b51345a23269715cba933, type: 2}
     minLevel: 1
-  treePosition: {x: -805, y: -830}
+  links:
+  - {fileID: 11400000, guid: 94a82c506d437d545bab35062ba0837b, type: 2}
+  treePosition: {x: 276, y: -460}
+  area: 1
+  family: Brisk Diggers
+  big: 0
+  icon: Digger
+  badge: 1
   modifiersPerLevel:
   - stat: 44
     op: 1

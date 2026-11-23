@@ -23,11 +23,18 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 8852aad769acccf4296daaabcd868c1b, type: 2}
+  - upgrade: {fileID: 11400000, guid: 8e4c47f10b17bd4458cf51dfcbac0f59, type: 2}
     minLevel: 1
-  - upgrade: {fileID: 11400000, guid: 202f2f0c62b4b34448502b6cfa3698a9, type: 2}
-    minLevel: 1
-  treePosition: {x: -767.48346, y: 479.57706}
+  links:
+  - {fileID: 11400000, guid: 4c84725ecee263d47931acf9785f3708, type: 2}
+  - {fileID: 11400000, guid: aad8a5a8a76b249499c1950f969b5fd0, type: 2}
+  - {fileID: 11400000, guid: b9aa475da5ce80c4194b88de2f7eb74d, type: 2}
+  treePosition: {x: -644, y: 276}
+  area: 5
+  family: 
+  big: 0
+  icon: Zombie
+  badge: 3
   modifiersPerLevel:
   - stat: 62
     op: 0

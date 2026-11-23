@@ -23,7 +23,7 @@ namespace GraveyardShift.Gameplay
             {
                 if (def == null || !s.Upgrades.InEdition(def)) continue;
                 bool owned = s.Upgrades.LevelOf(def) > 0;
-                bool reachable = !owned && PrerequisitesMet(s, def);
+                bool reachable = !owned && Reachable(s.Upgrades, def);
                 Note(def, StatId.PullRange, owned, reachable, ref grasp, ref graspOwned);
                 Note(def, StatId.SmelterBuilt, owned, reachable, ref smelter, ref smelterOwned);
                 Note(def, StatId.ToolTier, owned, reachable, ref dig, ref digOwned);
@@ -61,13 +61,16 @@ namespace GraveyardShift.Gameplay
             }
         }
 
-        static bool PrerequisitesMet(GameSession s, UpgradeDef def)
+        /// <summary>
+        /// Whether the tip may pitch the node: its hard prerequisites owned and, on the web (tree revamp, 2026-11-23),
+        /// a linked node owned, so it is open on the tree now rather than somewhere deep in it.
+        /// </summary>
+        public static bool Reachable(Progression.UpgradeService svc, UpgradeDef def)
         {
-            var reqs = def.prerequisites;
-            if (reqs == null) return true;
-            foreach (var r in reqs)
-                if (r.upgrade != null && s.Upgrades.LevelOf(r.upgrade) < r.minLevel) return false;
-            return true;
+            foreach (var r in def.prerequisites ?? System.Array.Empty<UpgradePrerequisite>())
+                if (r.upgrade != null && svc.LevelOf(r.upgrade) < r.minLevel) return false;
+            return svc.AnyLinkOwned(def);
         }
+
     }
 }

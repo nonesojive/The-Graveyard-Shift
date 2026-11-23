@@ -25,7 +25,17 @@ MonoBehaviour:
   prerequisites:
   - upgrade: {fileID: 11400000, guid: 7456f0001b03cdb42b0bec8ac06a9f45, type: 2}
     minLevel: 1
-  treePosition: {x: 300, y: 1650}
+  links:
+  - {fileID: 11400000, guid: 97edc9f83b358754b89d72bc5fce5e8a, type: 2}
+  - {fileID: 11400000, guid: 8852aad769acccf4296daaabcd868c1b, type: 2}
+  - {fileID: 11400000, guid: 4c84725ecee263d47931acf9785f3708, type: 2}
+  - {fileID: 11400000, guid: b9aa475da5ce80c4194b88de2f7eb74d, type: 2}
+  treePosition: {x: -552, y: 184}
+  area: 5
+  family: 
+  big: 1
+  icon: Node_IronVein
+  badge: 0
   modifiersPerLevel: []
   district: {fileID: 11400000, guid: 64f7c1dbdcaa3b046972e0239a7714fe, type: 2}
   districtEffect: 1

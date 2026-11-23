@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_SkeletonIntern_3
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Skeleton Intern III
+  displayName: Skeleton Intern
   description: A skeleton that does every job, a bit slower, and carries what it
     frees.
   branch: 2
@@ -23,10 +23,18 @@ MonoBehaviour:
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
-  prerequisites:
-  - upgrade: {fileID: 11400000, guid: 469192e660418de42bfbab968abb0995, type: 2}
-    minLevel: 1
-  treePosition: {x: 0, y: -380}
+  prerequisites: []
+  links:
+  - {fileID: 11400000, guid: 94a82c506d437d545bab35062ba0837b, type: 2}
+  - {fileID: 11400000, guid: e689c41a40b31214d961f7b4a296bd26, type: 2}
+  - {fileID: 11400000, guid: b3d75da9656aad245835cd9f715378ed, type: 2}
+  - {fileID: 11400000, guid: a0e0e42ddaf5ebc4bb9049366b6f6bd9, type: 2}
+  treePosition: {x: 92, y: -460}
+  area: 1
+  family: Skeleton Intern
+  big: 0
+  icon: Intern
+  badge: 3
   modifiersPerLevel:
   - stat: 45
     op: 0

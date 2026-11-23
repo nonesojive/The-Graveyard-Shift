@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_District_OssuaryGarden_Plots_1
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Plots I
+  displayName: 'The Ossuary Garden: More Plots'
   description: Opens 3 more plots in The Ossuary Garden.
   branch: 0
   maxLevel: 1
@@ -25,7 +25,17 @@ MonoBehaviour:
   prerequisites:
   - upgrade: {fileID: 11400000, guid: c2927e58ad445e44082789c6bd82a9d3, type: 2}
     minLevel: 1
-  treePosition: {x: -655, y: 1525}
+  links:
+  - {fileID: 11400000, guid: c0d58bcca9056f142b9b92610a08bee5, type: 2}
+  - {fileID: 11400000, guid: 2c31c7ed041f0154bad99e244104ae13, type: 2}
+  - {fileID: 11400000, guid: c2927e58ad445e44082789c6bd82a9d3, type: 2}
+  - {fileID: 11400000, guid: 714f2194926ccaf4b8ca5b9ca8dd0f9c, type: 2}
+  treePosition: {x: 0, y: 552}
+  area: 4
+  family: 'The Ossuary Garden: Plots'
+  big: 0
+  icon: Gravestone
+  badge: 3
   modifiersPerLevel: []
   district: {fileID: 11400000, guid: 86461a06388547b4ab84bfe435866c94, type: 2}
   districtEffect: 2

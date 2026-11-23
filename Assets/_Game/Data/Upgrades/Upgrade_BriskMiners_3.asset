@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_BriskMiners_3
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Brisk Miners III
+  displayName: Brisk Miners
   description: +10% miner walking speed.
   branch: 2
   maxLevel: 1
@@ -23,9 +23,18 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: f6a4532921affdd4190490c8d792a625, type: 2}
+  - upgrade: {fileID: 11400000, guid: cc5b15dca1b60834b967a571f21fe43a, type: 2}
     minLevel: 1
-  treePosition: {x: 575, y: -935}
+  links:
+  - {fileID: 11400000, guid: f6a4532921affdd4190490c8d792a625, type: 2}
+  - {fileID: 11400000, guid: b14315327e8e9174bbe53a40e252554b, type: 2}
+  - {fileID: 11400000, guid: 493ef7ff81c174a45b37d445cbf2e668, type: 2}
+  treePosition: {x: -460, y: 460}
+  area: 5
+  family: Brisk Miners
+  big: 0
+  icon: Miner
+  badge: 1
   modifiersPerLevel:
   - stat: 55
     op: 1

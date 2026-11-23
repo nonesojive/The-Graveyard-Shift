@@ -25,7 +25,16 @@ MonoBehaviour:
   prerequisites:
   - upgrade: {fileID: 11400000, guid: ab7d2052234e2bc419e7ebed40d8ba01, type: 2}
     minLevel: 1
-  treePosition: {x: 180, y: 850}
+  links:
+  - {fileID: 11400000, guid: ab7d2052234e2bc419e7ebed40d8ba01, type: 2}
+  - {fileID: 11400000, guid: ae112333c353a414394617e21f4daf87, type: 2}
+  - {fileID: 11400000, guid: a75611680b7192e45b7cdf4c60809291, type: 2}
+  treePosition: {x: -184, y: 368}
+  area: 5
+  family: 
+  big: 1
+  icon: Tree_Dead_Large
+  badge: 0
   modifiersPerLevel: []
   district: {fileID: 11400000, guid: 7b25127d7b271b348b6b5ce83bbaa8b1, type: 2}
   districtEffect: 1

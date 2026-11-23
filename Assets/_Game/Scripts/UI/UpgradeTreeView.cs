@@ -23,10 +23,11 @@ namespace GraveyardShift.UI
     [RequireComponent(typeof(UIDocument))]
     public sealed class UpgradeTreeView : MonoBehaviour
     {
-        const float NodeSize = 82f, SealSize = 120f;
-        const float StartZoom = 0.72f;
-        static readonly Vector2 StartPan = new(0f, 36f);
-        const float MinZoom = 0.45f, MaxZoom = 1.8f;
+        // Tree revamp (2026-11-23): nodes on a 92-unit grid; a diamond is a rotated square of DiamondSide x its box.
+        const float NodeSize = 60f, BigSize = 70f, SealSize = 120f, BadgeSize = 22f, DiamondSide = 0.72f;
+        const float StartZoom = 0.8f;
+        static readonly Vector2 StartPan = new(0f, 30f);
+        const float MinZoom = 0.3f, MaxZoom = 1.8f;
 
         static readonly Color Ink = new(0.05f, 0.04f, 0.07f, 0.94f);
         static readonly Color Paper = new(0.92f, 0.9f, 0.82f);
@@ -38,6 +39,8 @@ namespace GraveyardShift.UI
 
         [Tooltip("Resource icons for the purse and the costs (owner, 2026-11-21: icons instead of the words). Without them the words are shown.")]
         [SerializeField] ResourceIconSet icons;
+        [Tooltip("The node icons: white silhouettes of our own models (tree revamp, 2026-11-23). Without them the glyphs alone are drawn.")]
+        [SerializeField] TreeIconSet treeIcons;
         [Tooltip("Night 0's director: told when the shop opens and closes (the onboarding's Your Apprenticeship steps).")]
         [SerializeField] OnboardingDirector onboarding;
 
@@ -70,6 +73,16 @@ namespace GraveyardShift.UI
         public bool IsOpen { get; private set; }
         /// <summary>The tooltip's cost line as shown (tests).</summary>
         public string TooltipCost => _tipCost != null ? _tipCost.text : null;
+        /// <summary>Pan and zoom the open tree (review shots; the pointer does the same).</summary>
+        public void SetView(Vector2 pan, float zoom)
+        {
+            _pan = pan;
+            _zoom = Mathf.Clamp(zoom, MinZoom, MaxZoom);
+            if (_canvas != null) ApplyView();
+        }
+        /// <summary>The tooltip's title and body as shown (tests).</summary>
+        public string TooltipTitle => _tipTitle != null ? _tipTitle.text : null;
+        public string TooltipBody => _tipBody != null ? _tipBody.text : null;
         /// <summary>The node's element on the open tree (named "Node_" + its id), or null.</summary>
         public VisualElement NodeOf(UpgradeDef def) => def != null && _nodes.TryGetValue(def, out var n) ? n : null;
         /// <summary>The state the open tree shows for the node (Hidden when it is not on the tree).</summary>
@@ -165,25 +178,7 @@ namespace GraveyardShift.UI
             foreach (var def in S.Config.upgrades)
             {
                 if (def == null) continue;
-                bool centre = def == _apprenticeship;
-                float size = centre ? SealSize : NodeSize;
-                var node = Circle(size, centre ? Gold : Dim, new Color(0.1f, 0.09f, 0.13f));
-                node.name = "Node_" + def.Id;
-                node.style.left = def.treePosition.x - size * 0.5f;
-                node.style.top = def.treePosition.y - size * 0.5f;
-                var name = new Label { name = "Name" };
-                Style(name, centre ? 11 : 12, Paper, true);
-                name.style.unityTextAlign = TextAnchor.MiddleCenter;
-                name.style.whiteSpace = WhiteSpace.Normal;
-                name.style.width = size - 10;
-                node.Add(name);
-                var pips = new Label { name = "Pips" };
-                Style(pips, 11, Paper, false);
-                pips.style.position = Position.Absolute;
-                pips.style.top = NodeSize + 4;
-                pips.style.left = -20; pips.style.right = -20;
-                pips.style.unityTextAlign = TextAnchor.UpperCenter;
-                node.Add(pips);
+                var node = def == _apprenticeship ? BuildSeal(def) : BuildNode(def);
                 var captured = def;
                 node.RegisterCallback<PointerEnterEvent>(_ => { _hover = captured; ShowTip(captured); Gameplay.Audio.GameAudio.Play(Core.Audio.SoundId.NodeHover); });
                 node.RegisterCallback<PointerLeaveEvent>(_ => { if (_hover == captured) { _hover = null; ShowTip(null); } });
@@ -191,11 +186,14 @@ namespace GraveyardShift.UI
                 _canvas.Add(node);
                 _nodes[def] = node;
             }
-
             // Header: the purse and how to use it.
             var header = new VisualElement();
             header.style.position = Position.Absolute;
-            header.style.left = 24; header.style.top = 18; header.style.right = 24;
+            // A dark card behind the header so the web can pan under it and stay readable (tree revamp, 2026-11-23).
+            header.style.left = 0; header.style.top = 0;
+            header.style.paddingLeft = 24; header.style.paddingRight = 28; header.style.paddingTop = 18; header.style.paddingBottom = 12;
+            header.style.backgroundColor = new Color(0.05f, 0.04f, 0.07f, 0.9f);
+            header.style.borderBottomRightRadius = 14;
             var title = new Label("THE NECROMANCER'S COUNTER");
             Style(title, 26, Paper, true);
             header.Add(title);
@@ -298,6 +296,7 @@ namespace GraveyardShift.UI
                 e.StopPropagation();
             });
             ApplyView();
+            _root.schedule.Execute(Pulse).Every(33);
         }
 
         void ApplyView()
@@ -333,52 +332,159 @@ namespace GraveyardShift.UI
                 var node = pair.Value;
                 var state = UpgradeTree.StateOf(def, svc);
                 _states[def] = state;
-                int level = svc.LevelOf(def);
-                var name = node.Q<Label>("Name");
-                var pips = node.Q<Label>("Pips");
                 node.style.display = state == NodeState.Hidden ? DisplayStyle.None : DisplayStyle.Flex;
-                var colour = ColourOf(def.costResource);
-                switch (state)
-                {
-                    case NodeState.Mystery:
-                        name.text = "?";
-                        name.style.fontSize = 30;
-                        SetBorder(node, 2, new Color(0.44f, 0.43f, 0.48f), NodeSize * 0.5f);
-                        node.style.backgroundColor = new Color(0.08f, 0.07f, 0.1f);
-                        name.style.color = Dim;
-                        pips.text = "";
-                        break;
-                    default:
-                        if (def == _apprenticeship)
-                        {
-                            // The seal: gold always, glowing green until bought.
-                            name.text = ApprenticeshipLabel;
-                            name.style.fontSize = 11;
-                            name.style.color = Gold;
-                            pips.text = "";
-                            bool buy = state == NodeState.Affordable;
-                            SetBorder(node, buy ? 6 : 3, Gold, SealSize * 0.5f);
-                            node.style.backgroundColor = buy ? new Color(0.16f, 0.36f, 0.18f) : new Color(0.12f, 0.2f, 0.12f);
-                            break;
-                        }
-                        name.text = Title(def, level);
-                        name.style.fontSize = 12;
-                        pips.text = Pips(level, def.maxLevel);
-                        float bright = state == NodeState.Locked || state == NodeState.FullGame ? 0.45f : state == NodeState.TooExpensive ? 0.75f : 1f;
-                        name.style.color = Color.Lerp(Ink, Paper, bright);
-                        var edge = state == NodeState.Maxed ? Gold : state == NodeState.FullGame ? FullGameEdge : colour;
-                        SetBorder(node, state == NodeState.Affordable ? 5 : 3,
-                            new Color(edge.r * bright, edge.g * bright, edge.b * bright), NodeSize * 0.5f);
-                        node.style.backgroundColor = state == NodeState.Affordable
-                            ? new Color(colour.r * 0.3f, colour.g * 0.3f, colour.b * 0.3f)
-                            : new Color(0.1f, 0.09f, 0.13f);
-                        break;
-                }
+                if (def == _apprenticeship) { StyleSeal(node, state); continue; }
+                StyleNode(def, node, state);
             }
             _lines.MarkDirtyRepaint();
             if (_hover != null) ShowTip(_hover);
         }
 
+        // ---- Nodes (tree revamp, 2026-11-23): a disc (or a diamond for a big moment) in the area's colour, a white
+        // silhouette icon from our own models (or a glyph drawn in code), a small badge for the kind of upgrade. No text
+        // but the "?" of a node not yet known; everything else is in the popup.
+
+        VisualElement BuildSeal(UpgradeDef def)
+        {
+            var seal = Circle(SealSize, Gold, new Color(0.12f, 0.2f, 0.12f));
+            seal.name = "Node_" + def.Id;
+            seal.style.left = def.treePosition.x - SealSize * 0.5f;
+            seal.style.top = def.treePosition.y - SealSize * 0.5f;
+            var name = new Label(ApprenticeshipLabel) { name = "Name" };
+            Style(name, 11, Gold, true);
+            name.style.unityTextAlign = TextAnchor.MiddleCenter;
+            name.style.whiteSpace = WhiteSpace.Normal;
+            name.style.width = SealSize - 10;
+            seal.Add(name);
+            return seal;
+        }
+
+        void StyleSeal(VisualElement node, NodeState state)
+        {
+            // The seal: gold always, glowing green until bought.
+            bool buy = state == NodeState.Affordable;
+            SetBorder(node, buy ? 6 : 3, Gold, SealSize * 0.5f);
+            node.style.backgroundColor = buy ? new Color(0.16f, 0.36f, 0.18f) : new Color(0.12f, 0.2f, 0.12f);
+        }
+
+        VisualElement BuildNode(UpgradeDef def)
+        {
+            float size = def.big ? BigSize : NodeSize;
+            var node = new VisualElement { name = "Node_" + def.Id };
+            node.style.position = Position.Absolute;
+            node.style.width = size; node.style.height = size;
+            node.style.left = def.treePosition.x - size * 0.5f;
+            node.style.top = def.treePosition.y - size * 0.5f;
+            node.style.alignItems = Align.Center;
+            node.style.justifyContent = Justify.Center;
+
+            var shape = new VisualElement { name = "Shape", pickingMode = PickingMode.Ignore };
+            shape.style.position = Position.Absolute;
+            if (def.big)
+            {
+                float side = size * DiamondSide;
+                shape.style.width = side; shape.style.height = side;
+                shape.style.left = (size - side) * 0.5f; shape.style.top = (size - side) * 0.5f;
+                shape.style.rotate = new Rotate(45f);
+            }
+            else { shape.style.left = 0; shape.style.top = 0; shape.style.right = 0; shape.style.bottom = 0; }
+            node.Add(shape);
+
+            float iconSize = size * (def.big ? 0.62f : 0.7f);
+            VisualElement icon;
+            var tex = treeIcons != null ? treeIcons.Get(def.icon) : null;
+            if (tex != null) icon = new Image { image = tex, scaleMode = ScaleMode.ScaleToFit };
+            else icon = new TreeGlyph(def.icon);
+            icon.name = "Icon";
+            icon.pickingMode = PickingMode.Ignore;
+            icon.style.width = iconSize; icon.style.height = iconSize;
+            node.Add(icon);
+
+            var badge = new TreeGlyph(null, def.badge) { name = "Badge" };
+            badge.style.position = Position.Absolute;
+            badge.style.width = BadgeSize; badge.style.height = BadgeSize;
+            badge.style.right = def.big ? -2 : -4; badge.style.bottom = def.big ? -2 : -4;
+            badge.style.backgroundColor = new Color(0.08f, 0.07f, 0.1f, 0.95f);
+            SetBorder(badge, 1.5f, Dim, BadgeSize * 0.5f);
+            badge.style.paddingLeft = 2; badge.style.paddingRight = 2; badge.style.paddingTop = 2; badge.style.paddingBottom = 2;
+            node.Add(badge);
+
+            var mystery = new Label("?") { name = "Mystery" };
+            Style(mystery, 26, Dim, true);
+            mystery.style.position = Position.Absolute;
+            mystery.style.left = 0; mystery.style.right = 0; mystery.style.top = 0; mystery.style.bottom = 0;
+            mystery.style.unityTextAlign = TextAnchor.MiddleCenter;
+            node.Add(mystery);
+            return node;
+        }
+
+        void StyleNode(UpgradeDef def, VisualElement node, NodeState state)
+        {
+            var colour = AreaColour(def.area);
+            var shape = node.Q("Shape");
+            var icon = node.Q("Icon");
+            var badge = node.Q<TreeGlyph>("Badge");
+            var mystery = node.Q("Mystery");
+            float size = def.big ? BigSize * DiamondSide : NodeSize;
+            float radius = def.big ? 7f : size * 0.5f;
+            bool known = state != NodeState.Mystery;
+            icon.style.display = known ? DisplayStyle.Flex : DisplayStyle.None;
+            mystery.style.display = known ? DisplayStyle.None : DisplayStyle.Flex;
+            NodeBadge shownBadge = state == NodeState.Locked || state == NodeState.FullGame ? TreeGlyph.Padlock : known ? def.badge : NodeBadge.None;
+            badge.SetBadge(shownBadge);
+            badge.style.display = shownBadge == NodeBadge.None ? DisplayStyle.None : DisplayStyle.Flex;
+            Color fill, edge, ink;
+            float width;
+            switch (state)
+            {
+                case NodeState.Mystery:
+                    fill = new Color(0.08f, 0.07f, 0.1f); edge = new Color(0.36f, 0.35f, 0.4f); ink = Dim; width = 2; break;
+                case NodeState.Locked:
+                case NodeState.FullGame:
+                    fill = new Color(0.14f, 0.13f, 0.16f); edge = state == NodeState.FullGame ? FullGameEdge : new Color(0.38f, 0.37f, 0.42f);
+                    ink = new Color(1f, 1f, 1f, 0.3f); width = 2; break;
+                case NodeState.TooExpensive:
+                    fill = new Color(0.1f, 0.09f, 0.13f); edge = colour * 0.85f; ink = new Color(1f, 1f, 1f, 0.5f); width = 3; break;
+                case NodeState.Affordable:
+                    fill = new Color(colour.r * 0.38f, colour.g * 0.38f, colour.b * 0.38f); edge = colour; ink = Color.white; width = 4; break;
+                default: // owned
+                    fill = colour; edge = Gold; ink = Color.white; width = 3; break;
+            }
+            edge.a = 1f;
+            shape.style.backgroundColor = fill;
+            SetBorder(shape, width, edge, radius);
+            if (icon is Image img) img.tintColor = ink; else if (icon is TreeGlyph g) g.SetColour(ink);
+            badge.SetColour(state == NodeState.Locked || state == NodeState.FullGame ? new Color(0.8f, 0.78f, 0.84f) : Color.white);
+            SetBorder(badge, 1.5f, state == NodeState.Maxed ? Gold : edge, BadgeSize * 0.5f);
+            if (state != NodeState.Affordable) { shape.style.scale = new Scale(Vector2.one); icon.style.scale = new Scale(Vector2.one); }
+        }
+
+        /// <summary>
+        /// Affordable nodes breathe a little (scale), so what you can buy now catches the eye. No allocation. Only the
+        /// shape and icon inside (children 0 and 1) scale, never the picked node, so its hover area stays still (a pointer
+        /// on the rim would otherwise enter and leave every pulse, replaying the hover sound; review fix).
+        /// </summary>
+        void Pulse()
+        {
+            if (!IsOpen) return;
+            float k = 1f + 0.06f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3.2f));
+            var sc = new Scale(new Vector2(k, k));
+            foreach (var pair in _nodes)
+                if (pair.Key != _apprenticeship && _states.TryGetValue(pair.Key, out var st) && st == NodeState.Affordable)
+                { pair.Value.ElementAt(0).style.scale = sc; pair.Value.ElementAt(1).style.scale = sc; }
+        }
+
+        /// <summary>The six areas' colours (spec 2026-11-23): Minions purple, Night blue, Portal green, Graveyard brown, the Wilds moss, Tools steel.</summary>
+        public static Color AreaColour(TreeArea a) => a switch
+        {
+            TreeArea.Minions => new Color32(0xA0, 0x6E, 0xE1, 0xFF),
+            TreeArea.Night => new Color32(0x50, 0x7D, 0xE1, 0xFF),
+            TreeArea.Portal => new Color32(0x3C, 0xC3, 0x73, 0xFF),
+            TreeArea.Graveyard => new Color32(0xCD, 0x8C, 0x4B, 0xFF),
+            TreeArea.Wilds => new Color32(0x78, 0xAF, 0x3C, 0xFF),
+            TreeArea.Tools => new Color32(0x8C, 0xA0, 0xBE, 0xFF),
+            _ => Gold,
+        };
         void ShowTip(UpgradeDef def)
         {
             if (_tooltip == null) return;
@@ -399,7 +505,13 @@ namespace GraveyardShift.UI
             }
             int level = svc.LevelOf(def);
             _tipTitle.text = def.maxLevel > 1 ? $"{Title(def, level)}   {level}/{def.maxLevel}" : Title(def, level);
-            _tipBody.text = def.description;
+            // A family's nodes share a name (tree revamp, 2026-11-23): say how many of it are owned.
+            if (!string.IsNullOrEmpty(def.family))
+            {
+                var (owned, total) = UpgradeTree.FamilyCount(def, svc, S.Config.upgrades);
+                _tipBody.text = $"{owned} of {total} owned. {def.description}";
+            }
+            else _tipBody.text = def.description;
             if (def.costsEverythingHeld)
             {
                 if (state == NodeState.Maxed) { SetCost("Owned", null, null); return; }
@@ -530,10 +642,31 @@ namespace GraveyardShift.UI
                 var p = ctx.painter2D;
                 p.lineWidth = 4f;
                 p.lineCap = LineCap.Round;
+                var svc = S.Upgrades;
                 foreach (var pair in _view._states)
                 {
                     var def = pair.Key;
                     if (pair.Value == NodeState.Hidden || def == _view._apprenticeship) continue;
+                    if (def.links != null && def.links.Length > 0)
+                    {
+                        // The web (tree revamp, 2026-11-23): each link once, in the area's colour, lit when either end
+                        // is owned; a link to the centre always (lit once the centre is owned).
+                        foreach (var l in def.links)
+                        {
+                            if (l == null) continue;
+                            bool toCentre = l.links == null || l.links.Length == 0;
+                            if (!toCentre)
+                            {
+                                // Drawn once: by the shown end of a "?" link, else by the end with the smaller id.
+                                if (!_view._states.TryGetValue(l, out var ls) || ls == NodeState.Hidden) continue;
+                                if (pair.Value == NodeState.Mystery) continue;
+                                if (ls != NodeState.Mystery && string.CompareOrdinal(def.Id, l.Id) > 0) continue;
+                            }
+                            bool lit = svc.LevelOf(def) > 0 || svc.LevelOf(l) > 0;
+                            WebLine(p, l.treePosition, def.treePosition, lit, def.area);
+                        }
+                        continue;
+                    }
                     bool any = false;
                     foreach (var req in def.prerequisites)
                     {
@@ -545,6 +678,16 @@ namespace GraveyardShift.UI
                     var centre = _view._apprenticeship;
                     if (!any) Line(p, Vector2.zero, def.treePosition, centre == null || S.Upgrades.LevelOf(centre) > 0, def.costResource);
                 }
+            }
+
+            static void WebLine(Painter2D p, Vector2 from, Vector2 to, bool lit, TreeArea area)
+            {
+                var c = AreaColour(area);
+                p.strokeColor = lit ? new Color(c.r, c.g, c.b, 0.9f) : new Color(c.r * 0.45f, c.g * 0.45f, c.b * 0.45f, 0.55f);
+                p.BeginPath();
+                p.MoveTo(from);
+                p.LineTo(to);
+                p.Stroke();
             }
 
             static void Line(Painter2D p, Vector2 from, Vector2 to, bool lit, Resource r)

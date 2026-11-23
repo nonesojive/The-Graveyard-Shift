@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_District_OverflowRows_Plots_3
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Plots III
+  displayName: 'Overflow Rows: More Plots'
   description: Opens 3 more plots in Overflow Rows.
   branch: 0
   maxLevel: 1
@@ -23,9 +23,19 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 99f8965f55c9e2e43880a5b0ca623390, type: 2}
+  - upgrade: {fileID: 11400000, guid: 32c8a00d134818a4e87b883c54a0b6b8, type: 2}
     minLevel: 1
-  treePosition: {x: -355, y: 1430}
+  links:
+  - {fileID: 11400000, guid: 24afaccdea46f2646bb45dfb2ba766e7, type: 2}
+  - {fileID: 11400000, guid: 99f8965f55c9e2e43880a5b0ca623390, type: 2}
+  - {fileID: 11400000, guid: b15858bcbb803424188f10772d2919e1, type: 2}
+  - {fileID: 11400000, guid: dc0ae5e3de891ec4ab82fd0dc95ad7be, type: 2}
+  treePosition: {x: 276, y: 368}
+  area: 4
+  family: 'Overflow Rows: Plots'
+  big: 0
+  icon: Gravestone
+  badge: 3
   modifiersPerLevel: []
   district: {fileID: 11400000, guid: 58106931b44387647b85e81be24fe6b4, type: 2}
   districtEffect: 2

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_Bellows
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Bellows I
+  displayName: Bellows
   description: +35% smelting speed.
   branch: 1
   maxLevel: 1
@@ -25,7 +25,16 @@ MonoBehaviour:
   prerequisites:
   - upgrade: {fileID: 11400000, guid: 8e4c47f10b17bd4458cf51dfcbac0f59, type: 2}
     minLevel: 1
-  treePosition: {x: -500.34833, y: 312.65244}
+  links:
+  - {fileID: 11400000, guid: 4c84725ecee263d47931acf9785f3708, type: 2}
+  - {fileID: 11400000, guid: 8e4c47f10b17bd4458cf51dfcbac0f59, type: 2}
+  - {fileID: 11400000, guid: 3936b13161cea614283c2ab1c4ce4d43, type: 2}
+  treePosition: {x: -460, y: 184}
+  area: 5
+  family: Bellows
+  big: 0
+  icon: Smelter
+  badge: 2
   modifiersPerLevel:
   - stat: 60
     op: 1

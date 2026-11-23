@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_BoneAppetit_6
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Bone Appetit VI
+  displayName: Bone Appetit
   description: x1.5 Power from remains.
   branch: 3
   maxLevel: 1
@@ -22,10 +22,17 @@ MonoBehaviour:
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
-  prerequisites:
-  - upgrade: {fileID: 11400000, guid: e8f3d26f10689e64cbcf3d7e29ee58c8, type: 2}
-    minLevel: 1
-  treePosition: {x: 660.9843, y: -214.7668}
+  prerequisites: []
+  links:
+  - {fileID: 11400000, guid: e8f3d26f10689e64cbcf3d7e29ee58c8, type: 2}
+  - {fileID: 11400000, guid: d27a38ee65e4cb64da5c32177b0a75ba, type: 2}
+  - {fileID: 11400000, guid: d4ad43c4511d6fb44b1b12009fd9882a, type: 2}
+  treePosition: {x: 644, y: -184}
+  area: 3
+  family: Bone Appetit
+  big: 0
+  icon: Loot_Skull
+  badge: 4
   modifiersPerLevel:
   - stat: 31
     op: 2

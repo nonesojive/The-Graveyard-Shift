@@ -24,7 +24,13 @@ MonoBehaviour:
   costsEverythingHeld: 1
   levelNames: []
   prerequisites: []
+  links: []
   treePosition: {x: 0, y: 0}
+  area: 0
+  family: 
+  big: 1
+  icon: 
+  badge: 0
   modifiersPerLevel: []
   district: {fileID: 0}
   districtEffect: 0

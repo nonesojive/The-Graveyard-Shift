@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_BriskLoggers_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Brisk Loggers II
+  displayName: Brisk Loggers
   description: +10% logger walking speed.
   branch: 2
   maxLevel: 1
@@ -23,9 +23,18 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 39b9068b492c9534881031b77c73c3b7, type: 2}
+  - upgrade: {fileID: 11400000, guid: 7f7d2cda9e144d446a03bf7a0fab5b6e, type: 2}
     minLevel: 1
-  treePosition: {x: 115, y: -830}
+  links:
+  - {fileID: 11400000, guid: 39b9068b492c9534881031b77c73c3b7, type: 2}
+  - {fileID: 11400000, guid: f6a4532921affdd4190490c8d792a625, type: 2}
+  - {fileID: 11400000, guid: a75611680b7192e45b7cdf4c60809291, type: 2}
+  treePosition: {x: -276, y: 368}
+  area: 5
+  family: Brisk Loggers
+  big: 0
+  icon: Logger
+  badge: 1
   modifiersPerLevel:
   - stat: 53
     op: 1

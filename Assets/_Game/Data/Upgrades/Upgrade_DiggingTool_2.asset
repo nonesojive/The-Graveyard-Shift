@@ -25,7 +25,17 @@ MonoBehaviour:
   prerequisites:
   - upgrade: {fileID: 11400000, guid: 9520ca91fa4c495479ec62dc828b9134, type: 2}
     minLevel: 1
-  treePosition: {x: -261.54053, y: -84.979706}
+  links:
+  - {fileID: 11400000, guid: 9520ca91fa4c495479ec62dc828b9134, type: 2}
+  - {fileID: 11400000, guid: 9d7898e93063efb43b9c8cbea4a17275, type: 2}
+  - {fileID: 11400000, guid: 226257181765f4b4998c1eb80f94f2d1, type: 2}
+  - {fileID: 11400000, guid: 4e6ab41af6cfc084ea5f20a1f823e1c0, type: 2}
+  treePosition: {x: -276, y: -184}
+  area: 6
+  family: 
+  big: 1
+  icon: Shovel
+  badge: 0
   modifiersPerLevel:
   - stat: 3
     op: 0

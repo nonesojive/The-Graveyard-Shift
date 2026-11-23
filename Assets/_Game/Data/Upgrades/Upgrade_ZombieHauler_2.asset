@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_ZombieHauler_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Zombie Hauler II
+  displayName: Zombie Hauler
   description: A zombie that carries loose loot to the portal.
   branch: 2
   maxLevel: 1
@@ -22,10 +22,17 @@ MonoBehaviour:
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
-  prerequisites:
-  - upgrade: {fileID: 11400000, guid: 202f2f0c62b4b34448502b6cfa3698a9, type: 2}
-    minLevel: 1
-  treePosition: {x: -230, y: -725}
+  prerequisites: []
+  links:
+  - {fileID: 11400000, guid: 94a82c506d437d545bab35062ba0837b, type: 2}
+  - {fileID: 11400000, guid: e689c41a40b31214d961f7b4a296bd26, type: 2}
+  - {fileID: 11400000, guid: e104d4a06aadbfd40894c361c50e8fe3, type: 2}
+  treePosition: {x: 184, y: -368}
+  area: 1
+  family: Zombie Hauler
+  big: 0
+  icon: Zombie
+  badge: 3
   modifiersPerLevel:
   - stat: 41
     op: 0

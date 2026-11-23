@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_NewGraveTypes_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Deeper Records II
+  displayName: Deeper Records
   description: Unlocks the next grave type.
   branch: 0
   maxLevel: 1
@@ -22,10 +22,15 @@ MonoBehaviour:
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
-  prerequisites:
-  - upgrade: {fileID: 11400000, guid: 96c61d8e8584ee54ebd70896f15bcfab, type: 2}
-    minLevel: 1
-  treePosition: {x: -322.25824, y: 201.36937}
+  prerequisites: []
+  links:
+  - {fileID: 11400000, guid: 96c61d8e8584ee54ebd70896f15bcfab, type: 2}
+  treePosition: {x: 0, y: 184}
+  area: 4
+  family: Deeper Records
+  big: 0
+  icon: Coffin
+  badge: 0
   modifiersPerLevel:
   - stat: 21
     op: 0

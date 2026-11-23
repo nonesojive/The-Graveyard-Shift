@@ -236,81 +236,22 @@ namespace GraveyardShift.EditorTools
             // Balance targets (owner, 2026-11-11): something to buy after night 1 (Slow Dawn, 3 Power), and a
             // helper (Skeleton Intern, 5 Power) or the first tool (Garden Spade, 2 Metal) by the end of night 2,
             // and More Plots I (5 Wood) by night 2. BalanceTests checks them against the progression sim.
-            // The upgrade tree (2026-11-16): the Necromancer's seal in the middle, five branches radiating out.
-            // A chain's first node hangs off the seal or off another chain; cross-links are just more prerequisites.
-            Requires(interns[0]);
-            Requires(internWalk[0], (interns[0], 1));
-            Requires(internSwing[0], (interns[0], 1));
-            foreach (var (count, a, b) in new[] { (diggers, diggerWalk, diggerSwing), (zombies, zombieWalk, zombieBack),
-                         (loggers, loggerWalk, loggerSwing), (miners, minerWalk, minerSwing) })
-            {
-                Requires(count[0], (interns[0], 1));
-                Requires(a[0], (count[0], 1));
-                Requires(b[0], (count[0], 1));
-            }
-            Requires(overtimePay[0], (zombies[0], 1));
-            Requires(ledger[0], (night[night.Length - 1], 1)); // after Slow Dawn IV
-            Requires(secondWind[0], (night[0], 1));            // depth 2: in the demo
-            Requires(steadyBreath[0], (secondWind[0], 1));     // depth 3: full game
-            Requires(axeTool[0], (tool[0], 1));
-            Requires(pickTool[0], (tool[0], 1));
-            Requires(buildSmelter[0], (pickTool[0], 1));
-            Requires(bankedCoals[0], (buildSmelter[0], 1));
-            Requires(bellows[0], (buildSmelter[0], 1));
-            Requires(secondCrucible[0], (bellows[0], 1));
-            Requires(stoker[0], (bellows[0], 1), (zombies[0], 1)); // Bellows I keeps it out of the demo
-            Requires(edge[0], (axeTool[2], 1));   // sharpen the iron axe
-            Requires(temper[0], (pickTool[2], 1)); // temper the steel pick
-            Requires(boneApp[0]);
-            Requires(pull[0], (boneApp[0], 1));
-            Requires(hunger[0], (boneApp[0], 1));
-            Requires(grasp[0], (boneApp[0], 1));
-            Requires(reach[0], (grasp[0], 1));
-            Requires(firm[0], (grasp[0], 1));
-            Requires(night[0]);
-            Requires(plots[0]);
-            Requires(tier[0], (plots[0], 1));
-            Requires(tool[0]);
-            Requires(shovel[0], (tool[2], 1)); // sharpen the iron shovel
-            Requires(sack[0], (tool[0], 1));
-            Requires(boots[0], (sack[0], 1));
-            // Branch angles clockwise from straight up: Minions 0, Portal 72, Night 144, Graveyard 216, Tools 288.
-            // Chains run outward from the seal; side chains start one step out, a little round the circle.
-            // Minions (straight up) is a web: the interns in the middle, the four specialists in a row above, each
-            // with its two boost chains beside it.
-            Column(interns, 0f, -170f);
-            Column(internWalk, -100f, -275f);
-            Column(internSwing, 100f, -275f);
-            // Spread wider (overtime redesign, 2026-11-21) to fit Overtime Pay between the diggers and the zombies.
-            float[] groupX = { -690f, -230f, 230f, 690f };
-            var groups = new[] { (diggers, diggerWalk, diggerSwing), (zombies, zombieWalk, zombieBack),
-                (loggers, loggerWalk, loggerSwing), (miners, minerWalk, minerSwing) };
-            for (int gi = 0; gi < groups.Length; gi++)
-            {
-                Column(groups[gi].Item1, groupX[gi], -620f);
-                Column(groups[gi].Item2, groupX[gi] - 115f, -620f - ChainStep);
-                Column(groups[gi].Item3, groupX[gi] + 115f, -620f - ChainStep);
-            }
-            // Overtime Pay runs up between the diggers' swing chain and the zombies' walk chain, off Zombie Hauler I.
-            Column(overtimePay, (groupX[0] + 115f + groupX[1] - 115f) * 0.5f, -620f - ChainStep);
-            PlaceChain(boneApp, 72f, 170f);  PlaceChain(pull, 94f, 275f);  PlaceChain(hunger, 116f, 275f);
-            PlaceChain(grasp, 48f, 380f);    PlaceChain(reach, 40f, 485f);  PlaceChain(firm, 56f, 485f);
-            PlaceChain(night, 144f, 170f);
-            Place(ledger[0], 144f, 170f + ChainStep * night.Length); // one step past Slow Dawn IV
-            // Stamina beside Slow Dawn, toward the Graveyard branch (216): Second Wind one step out from Slow Dawn I,
-            // Steady Breath one step further and a little further round.
-            PlaceChain(secondWind, 166f, 275f);
-            PlaceChain(steadyBreath, 188f, 380f);
-            PlaceChain(plots, 216f, 170f);   PlaceChain(tier, 238f, 275f);
-            PlaceChain(tool, 288f, 170f);    PlaceChain(shovel, 288f, 170f + ChainStep * 3f);
-            PlaceChain(sack, 310f, 275f);    PlaceChain(boots, 332f, 380f);
-            PlaceChain(axeTool, 266f, 380f);     PlaceChain(edge, 266f, 380f + ChainStep * 3f);
-            PlaceChain(pickTool, 252f, 485f);    PlaceChain(temper, 252f, 485f + ChainStep * 3f);
-            // The smelter branch sits between the pick chain and Deeper Records, off the pick's first node.
-            PlaceChain(buildSmelter, 238f, 485f);  PlaceChain(bankedCoals, 227f, 590f);
-            PlaceChain(bellows, 238f, 590f);       PlaceChain(secondCrucible, 230f, 695f);
-            PlaceChain(stoker, 238f, 905f); // one step past Bellows III
-
+            // The upgrade tree is a web (tree revamp, 2026-11-23, spec 2026-11-23-upgrade-tree-web-design): a node opens
+            // through any owned node it is linked to (TreeWebLayout makes the links, WireTheWeb below). These are the only
+            // hard requirements: a minion's boosts need the minion, the Grasp's need the Grasp, tool tiers in order (each
+            // changes the tool in hand), the sharpening needs the best tool. The districts' are in DistrictBranch.
+            foreach (var (hub, boosts) in new[] { (interns[0], new[] { internWalk, internSwing }), (diggers[0], new[] { diggerWalk, diggerSwing }),
+                         (zombies[0], new[] { zombieWalk, zombieBack }), (loggers[0], new[] { loggerWalk, loggerSwing }),
+                         (miners[0], new[] { minerWalk, minerSwing }), (grasp[0], new[] { reach, firm }) })
+                foreach (var chain in boosts)
+                    foreach (var node in chain) Requires(node, (hub, 1));
+            foreach (var tiers in new[] { tool, axeTool, pickTool })
+                for (int k = 1; k < tiers.Length; k++) Requires(tiers[k], (tiers[k - 1], 1));
+            foreach (var node in shovel) Requires(node, (tool[2], 1));    // sharpen the iron shovel
+            foreach (var node in edge) Requires(node, (axeTool[2], 1));   // sharpen the iron axe
+            foreach (var node in temper) Requires(node, (pickTool[2], 1)); // temper the steel pick
+            foreach (var node in new[] { bankedCoals[0], bellows[0], bellows[1], bellows[2], secondCrucible[0], stoker[0] })
+                Requires(node, (buildSmelter[0], 1));
             var configPath = $"{DataRoot}/GameConfig.asset";
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>(configPath);
             if (config == null)
@@ -400,7 +341,81 @@ namespace GraveyardShift.EditorTools
             // Skeleton haulers became zombies (2026-11-18): their old node assets go.
             foreach (var guid in AssetDatabase.FindAssets("Upgrade_SkeletonHauler t:UpgradeDef", new[] { $"{DataRoot}/Upgrades" }))
                 AssetDatabase.DeleteAsset(AssetDatabase.GUIDToAssetPath(guid));
-            all.AddRange(DistrictBranch(plots[0]));
+            var districtNodes = DistrictBranch(plots[1], tier[0], axeTool[0], pickTool[0]);
+            all.AddRange(districtNodes);
+            // The Wilds' minions and the smelter wait for their first forest / mine (tree revamp, 2026-11-23).
+            UpgradeDef OpenOf(string id) => districtNodes.Find(d => d.name == $"Upgrade_District_{id}");
+            var deadwood = OpenOf("DeadwoodThicket"); var quarry = OpenOf("OpenQuarry");
+            // Every Logger / Miner node, not just the first: a web link must never sell a miner with no mine (review fix).
+            if (deadwood != null) foreach (var n in loggers) Requires(n, (deadwood, 1));
+            if (quarry != null) { foreach (var n in miners) Requires(n, (quarry, 1)); Requires(buildSmelter[0], (quarry, 1)); }
+
+            // Areas, diamonds, icons and badges (the spec's mapping table), then the layout and links.
+            var look = new System.Collections.Generic.Dictionary<UpgradeDef, (TreeArea area, string icon, NodeBadge badge)>();
+            void Look(TreeArea area, string icon, NodeBadge badge, params UpgradeDef[][] chainsOf)
+            {
+                foreach (var c in chainsOf) foreach (var d in c) look[d] = (area, icon, badge);
+            }
+            Look(TreeArea.Minions, "Intern", NodeBadge.Plus, interns);
+            Look(TreeArea.Minions, "Intern", NodeBadge.Speed, internWalk);
+            Look(TreeArea.Minions, "Intern", NodeBadge.Swing, internSwing);
+            Look(TreeArea.Minions, "Digger", NodeBadge.Plus, diggers);
+            Look(TreeArea.Minions, "Digger", NodeBadge.Speed, diggerWalk);
+            Look(TreeArea.Minions, "Digger", NodeBadge.Swing, diggerSwing);
+            Look(TreeArea.Minions, "Zombie", NodeBadge.Plus, zombies);
+            Look(TreeArea.Minions, "Zombie", NodeBadge.Speed, zombieWalk);
+            Look(TreeArea.Minions, "Zombie", NodeBadge.Plus, zombieBack);
+            Look(TreeArea.Night, "glyph:moon", NodeBadge.Time, night);
+            Look(TreeArea.Night, "Lantern", NodeBadge.None, ledger);
+            Look(TreeArea.Night, "Goods_Coin_Stack", NodeBadge.Time, overtimePay);
+            Look(TreeArea.Night, "glyph:wind", NodeBadge.Plus, secondWind);
+            Look(TreeArea.Night, "glyph:wind", NodeBadge.Speed, steadyBreath);
+            Look(TreeArea.Portal, "Loot_Skull", NodeBadge.Percent, boneApp);
+            Look(TreeArea.Portal, "PortalFrame", NodeBadge.Reach, pull);
+            Look(TreeArea.Portal, "PortalFrame", NodeBadge.Speed, hunger);
+            Look(TreeArea.Portal, "PortalLogo", NodeBadge.None, grasp);
+            Look(TreeArea.Portal, "PortalLogo", NodeBadge.Reach, reach);
+            Look(TreeArea.Portal, "PortalLogo", NodeBadge.Speed, firm);
+            Look(TreeArea.Graveyard, "Gravestone", NodeBadge.Plus, plots);
+            Look(TreeArea.Graveyard, "Coffin", NodeBadge.None, tier);
+            Look(TreeArea.Tools, "Tool_Garden_Spade", NodeBadge.None, new[] { tool[0] });
+            Look(TreeArea.Tools, "Shovel", NodeBadge.None, new[] { tool[1], tool[2] });
+            Look(TreeArea.Tools, "Shovel", NodeBadge.Swing, shovel);
+            Look(TreeArea.Tools, "glyph:sack", NodeBadge.Plus, sack);
+            Look(TreeArea.Tools, "glyph:boot", NodeBadge.Speed, boots);
+            Look(TreeArea.Tools, "Goods_Axe", NodeBadge.None, axeTool);
+            Look(TreeArea.Tools, "Goods_Axe", NodeBadge.Swing, edge);
+            Look(TreeArea.Tools, "Tool_Pickaxe", NodeBadge.None, pickTool);
+            Look(TreeArea.Tools, "Tool_Pickaxe", NodeBadge.Swing, temper);
+            Look(TreeArea.Wilds, "Logger", NodeBadge.Plus, loggers);
+            Look(TreeArea.Wilds, "Logger", NodeBadge.Speed, loggerWalk);
+            Look(TreeArea.Wilds, "Logger", NodeBadge.Swing, loggerSwing);
+            Look(TreeArea.Wilds, "Miner", NodeBadge.Plus, miners);
+            Look(TreeArea.Wilds, "Miner", NodeBadge.Speed, minerWalk);
+            Look(TreeArea.Wilds, "Miner", NodeBadge.Swing, minerSwing);
+            Look(TreeArea.Wilds, "Smelter", NodeBadge.None, buildSmelter);
+            Look(TreeArea.Wilds, "IronIngot", NodeBadge.None, bankedCoals);
+            Look(TreeArea.Wilds, "Smelter", NodeBadge.Swing, bellows);
+            Look(TreeArea.Wilds, "IronIngot", NodeBadge.Plus, secondCrucible);
+            Look(TreeArea.Wilds, "Zombie", NodeBadge.Plus, stoker);
+            foreach (var d in districtNodes)
+            {
+                bool graves = d.district == null || d.district.kind == DistrictKind.Graves;
+                var area = graves ? TreeArea.Graveyard : TreeArea.Wilds;
+                string icon = d.districtEffect switch
+                {
+                    DistrictUpgrade.Unlock => d.district != null && d.district.kind == DistrictKind.Forest ? "Tree_Dead_Large"
+                        : d.district != null && d.district.kind == DistrictKind.Mine ? "Node_IronVein" : "GraveMarker_A",
+                    DistrictUpgrade.Plots => "Gravestone",
+                    _ => "Coffin",
+                };
+                look[d] = (area, icon, d.districtEffect == DistrictUpgrade.Plots ? NodeBadge.Plus : NodeBadge.None);
+            }
+            var bigs = new System.Collections.Generic.List<UpgradeDef> { interns[0], diggers[0], zombies[0], loggers[0], miners[0],
+                grasp[0], ledger[0], buildSmelter[0] };
+            bigs.AddRange(tool); bigs.AddRange(axeTool); bigs.AddRange(pickTool);
+            bigs.AddRange(districtNodes.FindAll(d => d.districtEffect == DistrictUpgrade.Unlock));
+            WireTheWeb(apprenticeship, all, look, bigs, axeTool[0]);
             config.upgrades = all.ToArray();
             // A chain that got shorter (More Plots, balance pass 2026-11-20) leaves its old tail nodes behind: they go.
             // Only a chain's own tail (Upgrade_{X}_N past its length) is ever deleted, never "whatever isn't in the
@@ -534,7 +549,8 @@ namespace GraveyardShift.EditorTools
         /// district then has four plot nodes (+3 each, up to 15) and a tier node (its graves a tier better).
         /// Costs are Wood, from <see cref="DistrictCosts"/>. Needs the district kit built first.
         /// </summary>
-        static System.Collections.Generic.List<UpgradeDef> DistrictBranch(UpgradeDef root)
+        static System.Collections.Generic.List<UpgradeDef> DistrictBranch(UpgradeDef yardPlots, UpgradeDef yardRecords,
+            UpgradeDef hatchet, UpgradeDef oldPick)
         {
             var nodes = new System.Collections.Generic.List<UpgradeDef>();
             var unlocks = new System.Collections.Generic.Dictionary<string, UpgradeDef>();
@@ -559,8 +575,14 @@ namespace GraveyardShift.EditorTools
                     graves ? $"Opens {def.displayName} with {PlotsOnUnlock} of its {def.plotCount} plots." : $"Opens {def.displayName}.",
                     UpgradeBranch.Graveyard, Resource.Wood, 1, price.unlock, 1f);
                 SetDistrict(open, def, DistrictUpgrade.Unlock, graves ? PlotsOnUnlock : 0);
+                // Districts open once the yard is full (tree revamp, 2026-11-23; owner: "districts available way too
+                // early"): a first district needs More Plots II and Deeper Records I, the first forest the Hatchet too, the
+                // first mine the Old Pick; the rest need the district they are reached through (DistrictVia).
                 DistrictVia.TryGetValue(defName, out var via);
-                Requires(open, (via != null && unlocks.TryGetValue(via, out var parent) ? parent : root, 1));
+                if (via != null && unlocks.TryGetValue(via, out var parent)) Requires(open, (parent, 1));
+                else if (def.kind == DistrictKind.Forest) Requires(open, (yardPlots, 1), (yardRecords, 1), (hatchet, 1));
+                else if (def.kind == DistrictKind.Mine) Requires(open, (yardPlots, 1), (yardRecords, 1), (oldPick, 1));
+                else Requires(open, (yardPlots, 1), (yardRecords, 1));
                 unlocks[defName] = open;
                 nodes.Add(open);
 
@@ -580,7 +602,9 @@ namespace GraveyardShift.EditorTools
                         $"Opens {PlotsPerNode} more plots in {def.displayName}.",
                         UpgradeBranch.Graveyard, Resource.Wood, 1, price.plots[k - 1], 1f);
                     SetDistrict(more, def, DistrictUpgrade.Plots, PlotsPerNode);
-                    Requires(more, (prev, 1));
+                    Requires(more, (open, 1));
+                    more.family = $"{def.displayName}: Plots";
+                    more.displayName = $"{def.displayName}: More Plots";
                     more.treePosition = centre + spots[k];
                     nodes.Add(more);
                     prev = more;
@@ -589,7 +613,8 @@ namespace GraveyardShift.EditorTools
                     $"{def.displayName}'s graves are a grave tier better.",
                     UpgradeBranch.Graveyard, Resource.Wood, 1, price.tier, 1f);
                 SetDistrict(older, def, DistrictUpgrade.Tier, 1);
-                Requires(older, (prev, 1));
+                Requires(older, (open, 1));
+                older.displayName = $"{def.displayName}: Older Dead";
                 older.treePosition = centre + spots[PlotNodes + 1];
                 nodes.Add(older);
             }
@@ -666,7 +691,6 @@ namespace GraveyardShift.EditorTools
             return ps;
         }
 
-        const float ChainStep = 105f;
 
         /// <summary>
         /// The upgrade assets past the end of a chain: Upgrade_{X}_N with N greater than chain X's length, given each
@@ -723,14 +747,19 @@ namespace GraveyardShift.EditorTools
         static UpgradeDef[] Chain(string file, string display, string desc, UpgradeBranch branch, Resource costResource,
             int count, double baseCost, float growth, string[] names, params (StatId stat, StatOp op, float value)[] mods)
         {
+            // The web (tree revamp, 2026-11-23): a numbered chain is a family of same-named nodes ("Bone Appetit", the
+            // popup says "2 of 7 owned") bought in any order the web allows, so no node needs the one before; named
+            // chains (the tools) are separate names. Hard requirements and links are set afterwards (WireTheWeb).
             var chain = new UpgradeDef[count];
+            bool named = names != null;
             for (int k = 0; k < count; k++)
             {
                 string node = k == 0 ? file : $"{file}_{k + 1}";
-                var def = Upgrade(node, names != null && k < names.Length ? names[k] : count > 1 ? $"{display} {Roman(k + 1)}" : display,
+                var def = Upgrade(node, named && k < names.Length ? names[k] : display,
                     desc, branch, costResource, 1, System.Math.Round(baseCost * System.Math.Pow(growth, k)), 1f, mods);
                 def.levelNames = System.Array.Empty<string>();
-                if (k > 0) Requires(def, (chain[k - 1], 1));
+                def.family = !named && count > 1 ? display : "";
+                def.prerequisites = System.Array.Empty<UpgradePrerequisite>();
                 chain[k] = def;
             }
             return chain;
@@ -754,19 +783,61 @@ namespace GraveyardShift.EditorTools
 
         static string Roman(int n) => n switch { 1 => "I", 2 => "II", 3 => "III", 4 => "IV", 5 => "V", 6 => "VI", 7 => "VII", 8 => "VIII", _ => n.ToString() };
 
-        /// <summary>A chain running straight up the tree (toward -y) from (<paramref name="x"/>, <paramref name="y"/>).</summary>
-        static void Column(UpgradeDef[] chain, float x, float y)
-        {
-            for (int k = 0; k < chain.Length; k++)
-            {
-                chain[k].treePosition = new Vector2(x, y - ChainStep * k);
-                EditorUtility.SetDirty(chain[k]);
-            }
-        }
 
-        static void PlaceChain(UpgradeDef[] chain, float degrees, float radius)
+        /// <summary>Tree units per grid cell on the web (tree revamp, 2026-11-23).</summary>
+        public const float CellSize = 92f;
+
+        /// <summary>
+        /// Lays the tree out as a web (tree revamp, 2026-11-23): sets each node's area, icon, badge and diamond, places it
+        /// on the grid with <see cref="TreeWebLayout"/> (areas clockwise from north: Minions, Night, Portal, Graveyard,
+        /// the Wilds, Tools; the Wilds start at ring 3 beside the Tools, gated on the Hatchet), and writes the links on
+        /// both ends. The centre gets no links of its own (it is always open); the area roots link to it.
+        /// </summary>
+        static void WireTheWeb(UpgradeDef centre, System.Collections.Generic.List<UpgradeDef> all,
+            System.Collections.Generic.Dictionary<UpgradeDef, (TreeArea area, string icon, NodeBadge badge)> look,
+            System.Collections.Generic.List<UpgradeDef> bigs, UpgradeDef wildsGate)
         {
-            for (int k = 0; k < chain.Length; k++) Place(chain[k], degrees, radius + ChainStep * k);
+            centre.area = TreeArea.Centre;
+            centre.big = true;
+            var nodes = new System.Collections.Generic.List<GraveyardShift.Core.Progression.WebNode>();
+            var byName = new System.Collections.Generic.Dictionary<string, UpgradeDef> { [centre.name] = centre };
+            foreach (var d in all)
+            {
+                if (d == centre) continue;
+                if (!look.TryGetValue(d, out var l)) throw new System.InvalidOperationException($"{d.name} has no area/icon (WireTheWeb's look table)");
+                d.area = l.area; d.icon = l.icon; d.badge = l.badge; d.big = bigs.Contains(d);
+                byName[d.name] = d;
+                double factor = d.costResource == Resource.Power ? 1 : 8;
+                if (d.area == TreeArea.Wilds && d.costResource == Resource.Power) factor = 4; // Logger, Miner, Stoker: after their district
+                bool late = d.area == TreeArea.Wilds || d.district != null;                    // districts after the yard
+                var hard = new string[d.prerequisites.Length];
+                for (int i = 0; i < hard.Length; i++) hard[i] = d.prerequisites[i].upgrade.name;
+                nodes.Add(new GraveyardShift.Core.Progression.WebNode
+                {
+                    Id = d.name, Area = (int)d.area, Order = d.baseCost * factor + (late ? 300 : 0), Hard = hard,
+                    Family = d.district != null ? d.district.displayName : !string.IsNullOrEmpty(d.family) ? d.family : d.name,
+                    Gate = d.area == TreeArea.Wilds ? wildsGate.name : null,
+                });
+            }
+            var result = GraveyardShift.Core.Progression.TreeWebLayout.Build(centre.name, nodes,
+                new[] { (int)TreeArea.Minions, (int)TreeArea.Night, (int)TreeArea.Portal, (int)TreeArea.Graveyard, (int)TreeArea.Wilds, (int)TreeArea.Tools },
+                new System.Collections.Generic.Dictionary<int, int> { [(int)TreeArea.Wilds] = 3 },
+                new System.Collections.Generic.Dictionary<int, double> { [(int)TreeArea.Graveyard] = 3.0, [(int)TreeArea.Wilds] = 2.6 });
+            var links = new System.Collections.Generic.Dictionary<UpgradeDef, System.Collections.Generic.List<UpgradeDef>>();
+            foreach (var d in all) links[d] = new System.Collections.Generic.List<UpgradeDef>();
+            foreach (var (a, b) in result.Links)
+            {
+                var da = byName[a]; var db = byName[b];
+                if (da != centre) links[da].Add(db);
+                if (db != centre) links[db].Add(da);
+            }
+            foreach (var d in all)
+            {
+                var (x, y) = result.Cells[d.name];
+                d.treePosition = new Vector2(x * CellSize, y * CellSize);
+                d.links = links[d].ToArray();
+                EditorUtility.SetDirty(d);
+            }
         }
 
         static void Requires(UpgradeDef def, params (UpgradeDef upgrade, int level)[] reqs)
@@ -777,13 +848,6 @@ namespace GraveyardShift.EditorTools
             EditorUtility.SetDirty(def);
         }
 
-        /// <summary>Tree position from an angle (degrees clockwise from up) and a distance from the seal.</summary>
-        static void Place(UpgradeDef def, float degrees, float radius)
-        {
-            float a = degrees * Mathf.Deg2Rad;
-            def.treePosition = new Vector2(Mathf.Sin(a) * radius, -Mathf.Cos(a) * radius);
-            EditorUtility.SetDirty(def);
-        }
 
         static StatBaseValue Base(StatId id, float v) => new() { stat = id, value = v };
 
@@ -849,6 +913,13 @@ namespace GraveyardShift.EditorTools
             def.modifiersPerLevel = new StatModifierSpec[mods.Length];
             for (int i = 0; i < mods.Length; i++)
                 def.modifiersPerLevel[i] = new StatModifierSpec { stat = mods[i].stat, op = mods[i].op, valuePerLevel = mods[i].value };
+            // The web's fields start clean every build; WireTheWeb fills them in.
+            def.links = System.Array.Empty<UpgradeDef>();
+            def.family = "";
+            def.big = false;
+            def.icon = "";
+            def.badge = NodeBadge.None;
+            def.area = TreeArea.Centre;
             EditorUtility.SetDirty(def);
             return def;
         }
@@ -881,6 +952,7 @@ namespace GraveyardShift.EditorTools
             PortalSetup.Build();
             // The HUD's and the tree's resource icons from the forge models (owner's night-6 playtest, 2026-11-21).
             ResourceIcons.Render();
+            TreeIcons.Render(); // the upgrade tree's node icons (tree revamp, 2026-11-23)
 
             EnsureFolder("Assets/_Game/Scenes");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -1065,6 +1137,8 @@ namespace GraveyardShift.EditorTools
             var resourceIcons = AssetDatabase.LoadAssetAtPath<GraveyardShift.UI.ResourceIconSet>(ResourceIcons.AssetPath);
             SetRef(hud, "icons", resourceIcons);
             SetRef(treeView, "icons", resourceIcons);
+            // The node icons: white silhouettes of our own models (tree revamp, 2026-11-23).
+            SetRef(treeView, "treeIcons", AssetDatabase.LoadAssetAtPath<GraveyardShift.UI.TreeIconSet>(TreeIcons.AssetPath));
             // The Daily Grind as a sheet of paper (playtest, 2026-11-20), on the same panel as the tree.
             var paperGo = new GameObject("ReportPaper");
             paperGo.transform.SetParent(systems.transform, false);

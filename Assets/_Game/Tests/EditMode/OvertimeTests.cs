@@ -86,22 +86,30 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(10f, stats.Get(StatId.MinionOvertime), 1e-4f);
             float[] expect = { 20f, 35f, 55f, 85f, 130f };
             string[] names = { "Upgrade_OvertimePay", "Upgrade_OvertimePay_2", "Upgrade_OvertimePay_3", "Upgrade_OvertimePay_4", "Upgrade_OvertimePay_5" };
-            Assert.IsTrue(svc.TryPurchase(Node(config, "Upgrade_SkeletonIntern")));
-            Assert.IsTrue(svc.TryPurchase(Node(config, "Upgrade_ZombieHauler")));
-            for (int k = 0; k < names.Length; k++)
+            // The web (tree revamp, 2026-11-23): Overtime Pay sits in the Night area, opened by its neighbours; own
+            // them (not the Overtime Pay nodes) so each Overtime Pay node can be bought in turn.
+            foreach (var u in config.upgrades)
+                if (u != null && u.family != "Overtime Pay" && u.modifiersPerLevel.Length > 0 &&
+                    System.Array.TrueForAll(u.modifiersPerLevel, m => m.stat != StatId.MinionOvertime)) svc.SetLevel(u, 1);
+            // In whatever order the web opens them, each adds its own seconds (+10, +15, +20, +30, +45: 130 s in all).
+            float[] adds = { 10f, 15f, 20f, 30f, 45f };
+            var left = new System.Collections.Generic.List<int> { 0, 1, 2, 3, 4 };
+            float grace = 10f;
+            while (left.Count > 0)
             {
+                int k = left.Find(i => svc.Check(Node(config, names[i])) == PurchaseCheck.Ok);
+                Assert.IsTrue(left.Contains(k) && svc.Check(Node(config, names[k])) == PurchaseCheck.Ok, "an Overtime Pay node is open");
                 var node = Node(config, names[k]);
                 Assert.AreEqual(1, node.maxLevel, "single-buy nodes");
                 Assert.AreEqual(Resource.Power, node.costResource);
                 Assert.IsTrue(svc.TryPurchase(node), $"{names[k]} buys");
-                Assert.AreEqual(expect[k], stats.Get(StatId.MinionOvertime), 1e-4f, $"after {node.displayName}");
+                grace += adds[k];
+                Assert.AreEqual(grace, stats.Get(StatId.MinionOvertime), 1e-4f, $"after {names[k]}");
+                left.Remove(k);
             }
-            // It hangs off Zombie Hauler I, a third step from the seal: the demo (depth 2) sells none of it.
-            var first = Node(config, "Upgrade_OvertimePay");
-            Assert.AreEqual(Node(config, "Upgrade_ZombieHauler"), first.prerequisites[0].upgrade);
-            var demo = EditionCap.For(EditionKind.Demo, config);
-            Assert.AreEqual(3, demo.Depth(first));
-            Assert.IsFalse(demo.Allows(first), "Overtime Pay is full game only");
+            Assert.AreEqual(expect[4], stats.Get(StatId.MinionOvertime), 1e-4f);
+            // Where the demo stops on the web is re-decided after the revamp (owner, 2026-11-23); it sits in Night now.
+            Assert.AreEqual(TreeArea.Night, Node(config, "Upgrade_OvertimePay").area);
         }
 
         [Test]
@@ -112,9 +120,9 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(1, ledger.maxLevel);
             Assert.AreEqual(Resource.Power, ledger.costResource);
             Assert.AreEqual(StatId.LootPersists, ledger.modifiersPerLevel[0].stat);
-            var demo = EditionCap.For(EditionKind.Demo, config);
-            Assert.IsFalse(demo.Allows(ledger), "full game only");
-            Assert.GreaterOrEqual(demo.Depth(ledger), 5, "deep in the tree");
+            // "Full game only" waits for the demo's new slice (owner, 2026-11-23: forget the demo for now); on the web it
+            // sits at the Night area's far edge.
+            Assert.AreEqual(TreeArea.Night, ledger.area);
             double priciest = 0;
             foreach (var u in config.upgrades)
                 if (u != null && u.costResource == Resource.Power && u != ledger) priciest = System.Math.Max(priciest, u.baseCost);

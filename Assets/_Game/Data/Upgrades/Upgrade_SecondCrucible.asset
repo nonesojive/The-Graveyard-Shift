@@ -23,9 +23,16 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 8852aad769acccf4296daaabcd868c1b, type: 2}
+  - upgrade: {fileID: 11400000, guid: 8e4c47f10b17bd4458cf51dfcbac0f59, type: 2}
     minLevel: 1
-  treePosition: {x: -532.40094, y: 446.73734}
+  links:
+  - {fileID: 11400000, guid: 97edc9f83b358754b89d72bc5fce5e8a, type: 2}
+  treePosition: {x: -644, y: 92}
+  area: 5
+  family: 
+  big: 0
+  icon: IronIngot
+  badge: 3
   modifiersPerLevel:
   - stat: 61
     op: 0

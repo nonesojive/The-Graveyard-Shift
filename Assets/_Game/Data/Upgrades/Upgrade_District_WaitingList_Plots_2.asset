@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_District_WaitingList_Plots_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Plots II
+  displayName: 'The Waiting List: More Plots'
   description: Opens 3 more plots in The Waiting List.
   branch: 0
   maxLevel: 1
@@ -23,9 +23,20 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 786279be394b8dc478649d57f8f7dd84, type: 2}
+  - upgrade: {fileID: 11400000, guid: dc0ae5e3de891ec4ab82fd0dc95ad7be, type: 2}
     minLevel: 1
-  treePosition: {x: -200, y: 1050}
+  links:
+  - {fileID: 11400000, guid: dc0ae5e3de891ec4ab82fd0dc95ad7be, type: 2}
+  - {fileID: 11400000, guid: 786279be394b8dc478649d57f8f7dd84, type: 2}
+  - {fileID: 11400000, guid: 815fae85b2a545d408db459682d2f01f, type: 2}
+  - {fileID: 11400000, guid: a0a3bcd71ef8b1d498d61397ee013865, type: 2}
+  - {fileID: 11400000, guid: 51548ef545b531e48aed497498c39ded, type: 2}
+  treePosition: {x: 276, y: 184}
+  area: 4
+  family: 'The Waiting List: Plots'
+  big: 0
+  icon: Gravestone
+  badge: 3
   modifiersPerLevel: []
   district: {fileID: 11400000, guid: 04553074a1da12c41ad9c7dd16d96de1, type: 2}
   districtEffect: 2

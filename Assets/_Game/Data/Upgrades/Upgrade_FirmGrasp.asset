@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_FirmGrasp
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Firm Grasp I
+  displayName: Firm Grasp
   description: Loot flies to you 40% faster.
   branch: 3
   maxLevel: 1
@@ -25,7 +25,15 @@ MonoBehaviour:
   prerequisites:
   - upgrade: {fileID: 11400000, guid: 550270d152d6fec4cbdef7391921a05f, type: 2}
     minLevel: 1
-  treePosition: {x: 402.08322, y: -271.20856}
+  links:
+  - {fileID: 11400000, guid: c503caed58c64ed418da63a82f193f25, type: 2}
+  - {fileID: 11400000, guid: 5b8e91eba60f7da418d6bc02727a47af, type: 2}
+  treePosition: {x: 368, y: -184}
+  area: 3
+  family: Firm Grasp
+  big: 0
+  icon: PortalLogo
+  badge: 1
   modifiersPerLevel:
   - stat: 57
     op: 0

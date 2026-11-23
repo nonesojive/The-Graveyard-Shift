@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_SkeletonDigger_4
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Skeleton Digger IV
+  displayName: Skeleton Digger
   description: A skeleton that only digs graves. It leaves the loot for the zombies.
   branch: 2
   maxLevel: 1
@@ -22,10 +22,16 @@ MonoBehaviour:
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
-  prerequisites:
-  - upgrade: {fileID: 11400000, guid: b3d75da9656aad245835cd9f715378ed, type: 2}
-    minLevel: 1
-  treePosition: {x: -690, y: -935}
+  prerequisites: []
+  links:
+  - {fileID: 11400000, guid: b3d75da9656aad245835cd9f715378ed, type: 2}
+  - {fileID: 11400000, guid: 9691372f7e162a74a9e4e8e1156583da, type: 2}
+  treePosition: {x: 92, y: -644}
+  area: 1
+  family: Skeleton Digger
+  big: 0
+  icon: Digger
+  badge: 3
   modifiersPerLevel:
   - stat: 40
     op: 0

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_LongGrasp_3
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Long Grasp III
+  displayName: Long Grasp
   description: +1.5 m Grasp range.
   branch: 3
   maxLevel: 1
@@ -23,9 +23,16 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: a0bb3fc83913aa74c98d146c8e89e804, type: 2}
+  - upgrade: {fileID: 11400000, guid: 550270d152d6fec4cbdef7391921a05f, type: 2}
     minLevel: 1
-  treePosition: {x: 446.73737, y: -532.4009}
+  links:
+  - {fileID: 11400000, guid: 17db16ce13479544b88eb10eb25e89eb, type: 2}
+  treePosition: {x: 644, y: 92}
+  area: 3
+  family: Long Grasp
+  big: 0
+  icon: PortalLogo
+  badge: 5
   modifiersPerLevel:
   - stat: 56
     op: 0

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_KeenMiners_3
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Keen Miners III
+  displayName: Keen Miners
   description: +20% miner swing speed.
   branch: 2
   maxLevel: 1
@@ -23,9 +23,19 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 4e6ef263468deb641822ba65db3801c5, type: 2}
+  - upgrade: {fileID: 11400000, guid: cc5b15dca1b60834b967a571f21fe43a, type: 2}
     minLevel: 1
-  treePosition: {x: 805, y: -935}
+  links:
+  - {fileID: 11400000, guid: 4c84725ecee263d47931acf9785f3708, type: 2}
+  - {fileID: 11400000, guid: b14315327e8e9174bbe53a40e252554b, type: 2}
+  - {fileID: 11400000, guid: 4e6ef263468deb641822ba65db3801c5, type: 2}
+  - {fileID: 11400000, guid: 7147b10b2beb0f844af403df41b03a72, type: 2}
+  treePosition: {x: -552, y: 368}
+  area: 5
+  family: Keen Miners
+  big: 0
+  icon: Miner
+  badge: 2
   modifiersPerLevel:
   - stat: 54
     op: 1

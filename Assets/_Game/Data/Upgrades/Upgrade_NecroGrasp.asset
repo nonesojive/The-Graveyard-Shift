@@ -22,10 +22,18 @@ MonoBehaviour:
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
-  prerequisites:
-  - upgrade: {fileID: 11400000, guid: 66aad898891760b41955800f74379e25, type: 2}
-    minLevel: 1
-  treePosition: {x: 282.39505, y: -254.2696}
+  prerequisites: []
+  links:
+  - {fileID: 11400000, guid: d523383eea619bc45bd73c153c0ece53, type: 2}
+  - {fileID: 11400000, guid: 66aad898891760b41955800f74379e25, type: 2}
+  - {fileID: 11400000, guid: 223edd6d1d094294cb41b30aef4eb576, type: 2}
+  - {fileID: 11400000, guid: ee4762a077f7dca4a9de81f8b2347736, type: 2}
+  treePosition: {x: 184, y: -92}
+  area: 3
+  family: 
+  big: 1
+  icon: PortalLogo
+  badge: 0
   modifiersPerLevel:
   - stat: 56
     op: 0

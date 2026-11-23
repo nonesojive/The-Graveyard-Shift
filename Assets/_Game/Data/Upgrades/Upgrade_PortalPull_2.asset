@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_PortalPull_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Portal Pull II
+  displayName: Portal Pull
   description: +0.75 m reach round the portal's base.
   branch: 3
   maxLevel: 1
@@ -22,10 +22,20 @@ MonoBehaviour:
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
-  prerequisites:
-  - upgrade: {fileID: 11400000, guid: ee4762a077f7dca4a9de81f8b2347736, type: 2}
-    minLevel: 1
-  treePosition: {x: 379.07434, y: 26.507462}
+  prerequisites: []
+  links:
+  - {fileID: 11400000, guid: c503caed58c64ed418da63a82f193f25, type: 2}
+  - {fileID: 11400000, guid: d9c06bf5109af74408b3ea6b2744d299, type: 2}
+  - {fileID: 11400000, guid: 5b8e91eba60f7da418d6bc02727a47af, type: 2}
+  - {fileID: 11400000, guid: 337d6d7d122c0054e8e1a6ec202bf50a, type: 2}
+  - {fileID: 11400000, guid: 28e7dd620904f7d43857e245f868251b, type: 2}
+  - {fileID: 11400000, guid: 31f382790c2214c4cb55f90f0926b2c3, type: 2}
+  treePosition: {x: 460, y: -92}
+  area: 3
+  family: Portal Pull
+  big: 0
+  icon: PortalFrame
+  badge: 5
   modifiersPerLevel:
   - stat: 30
     op: 0

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_BriskZombies_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Brisk Zombies II
+  displayName: Brisk Zombies
   description: +10% zombie walking speed.
   branch: 2
   maxLevel: 1
@@ -23,9 +23,18 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 9c8dbc6fd1f741a45a41f0cb2d2496f1, type: 2}
+  - upgrade: {fileID: 11400000, guid: 202f2f0c62b4b34448502b6cfa3698a9, type: 2}
     minLevel: 1
-  treePosition: {x: -345, y: -830}
+  links:
+  - {fileID: 11400000, guid: e9b0d779538a9b84190fec089169e959, type: 2}
+  - {fileID: 11400000, guid: 9c8dbc6fd1f741a45a41f0cb2d2496f1, type: 2}
+  - {fileID: 11400000, guid: acdc1b34bc11d9f4e816d4cad1e0093d, type: 2}
+  treePosition: {x: -184, y: -368}
+  area: 1
+  family: Brisk Zombies
+  big: 0
+  icon: Zombie
+  badge: 1
   modifiersPerLevel:
   - stat: 51
     op: 1

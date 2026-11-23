@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_District_FamilyTerraces_Plots_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Plots II
+  displayName: 'Family Crypt Terraces: More Plots'
   description: Opens 3 more plots in Family Crypt Terraces.
   branch: 0
   maxLevel: 1
@@ -23,9 +23,18 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: fd1db46cf58c34641be558e9352595cc, type: 2}
+  - upgrade: {fileID: 11400000, guid: 4660c815e70c64d43955e50fe2c0bf5c, type: 2}
     minLevel: 1
-  treePosition: {x: -545, y: 725}
+  links:
+  - {fileID: 11400000, guid: ea01d8829c4670443a460301e66ccaa1, type: 2}
+  - {fileID: 11400000, guid: fd1db46cf58c34641be558e9352595cc, type: 2}
+  - {fileID: 11400000, guid: d0cb2d55f988253489dd7ec26886b0c2, type: 2}
+  treePosition: {x: 460, y: 552}
+  area: 4
+  family: 'Family Crypt Terraces: Plots'
+  big: 0
+  icon: Gravestone
+  badge: 3
   modifiersPerLevel: []
   district: {fileID: 11400000, guid: 7832704225e9a0c4483fbde69eef9943, type: 2}
   districtEffect: 2

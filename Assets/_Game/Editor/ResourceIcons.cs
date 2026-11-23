@@ -153,9 +153,9 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>Padding round the drawn model: its longer side spans 1 / Fill of the icon.</summary>
-        const float Fill = 1.06f;
+        internal const float Fill = 1.06f;
 
-        static Texture2D Read(Camera cam, RenderTexture rt)
+        internal static Texture2D Read(Camera cam, RenderTexture rt)
         {
             cam.Render();
             var prev = RenderTexture.active;
@@ -168,7 +168,7 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>The pixel rectangle holding everything with any alpha.</summary>
-        static bool OpaqueBox(Texture2D tex, out Rect box)
+        internal static bool OpaqueBox(Texture2D tex, out Rect box)
         {
             var px = tex.GetPixels32();
             int w = tex.width, h = tex.height, x0 = w, y0 = h, x1 = -1, y1 = -1;
@@ -184,7 +184,7 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>Half the larger of the bounds' width and height as the camera sees them (orthographic size).</summary>
-        static float FitSize(Camera cam, Bounds b)
+        internal static float FitSize(Camera cam, Bounds b)
         {
             var t = cam.transform;
             float maxX = 0f, maxY = 0f;
@@ -199,7 +199,7 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>Box filter, alpha-weighted so the transparent background never darkens the edges.</summary>
-        static Texture2D Downsample(Texture2D src, int k)
+        internal static Texture2D Downsample(Texture2D src, int k)
         {
             int w = src.width / k, h = src.height / k;
             var px = src.GetPixels();
@@ -223,7 +223,7 @@ namespace GraveyardShift.EditorTools
             return tex;
         }
 
-        static void SetImporter(string path)
+        internal static void SetImporter(string path)
         {
             var imp = (TextureImporter)AssetImporter.GetAtPath(path);
             imp.textureType = TextureImporterType.Default;
@@ -239,7 +239,7 @@ namespace GraveyardShift.EditorTools
             imp.SaveAndReimport();
         }
 
-        static Bounds BoundsOf(GameObject go)
+        internal static Bounds BoundsOf(GameObject go)
         {
             var rs = go.GetComponentsInChildren<Renderer>();
             if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.one * 0.3f);
@@ -248,7 +248,7 @@ namespace GraveyardShift.EditorTools
             return b;
         }
 
-        static void EnsureFolder(string path)
+        internal static void EnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path)) return;
             int slash = path.LastIndexOf('/');

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_KeenDiggers_4
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Keen Diggers IV
+  displayName: Keen Diggers
   description: +20% digger swing speed.
   branch: 2
   maxLevel: 1
@@ -23,9 +23,16 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 87fcc030cbe9360498b2170b1b9c0060, type: 2}
+  - upgrade: {fileID: 11400000, guid: b05d5f2d986b51345a23269715cba933, type: 2}
     minLevel: 1
-  treePosition: {x: -575, y: -1040}
+  links:
+  - {fileID: 11400000, guid: 87fcc030cbe9360498b2170b1b9c0060, type: 2}
+  treePosition: {x: -92, y: -736}
+  area: 1
+  family: Keen Diggers
+  big: 0
+  icon: Digger
+  badge: 2
   modifiersPerLevel:
   - stat: 42
     op: 1

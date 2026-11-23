@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Upgrade_KeenerEdge
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Keener Edge I
+  displayName: Keener Edge
   description: +20% axe swing speed.
   branch: 1
   maxLevel: 1
@@ -25,7 +25,15 @@ MonoBehaviour:
   prerequisites:
   - upgrade: {fileID: 11400000, guid: 771255f5ac543504990830bcaf234e9d, type: 2}
     minLevel: 1
-  treePosition: {x: -693.307, y: 48.4808}
+  links:
+  - {fileID: 11400000, guid: 771255f5ac543504990830bcaf234e9d, type: 2}
+  - {fileID: 11400000, guid: 7022d01a4c63b4348869296af628d3bb, type: 2}
+  treePosition: {x: -552, y: 0}
+  area: 6
+  family: Keener Edge
+  big: 0
+  icon: Goods_Axe
+  badge: 2
   modifiersPerLevel:
   - stat: 11
     op: 1
