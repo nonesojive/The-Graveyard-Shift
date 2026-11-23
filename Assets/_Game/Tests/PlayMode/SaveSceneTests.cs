@@ -202,7 +202,9 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(1, d.nextNight);
             Assert.AreEqual(Edition.Current.ToString(), d.edition);
             Assert.AreEqual(GameSession.Current.Run.Seed, d.Seed);
-            Assert.AreEqual(0, d.nodes.Count);
+            // Nothing bought but Your Apprenticeship, which a run that skips the onboarding owns from the start (2026-11-22).
+            Assert.AreEqual(1, d.nodes.Count);
+            Assert.AreEqual(GameSession.Current.Config.Apprenticeship.Id, d.nodes[0].id);
         }
 
         [UnityTest]
@@ -216,6 +218,9 @@ namespace GraveyardShift.Tests
             var d = ReadSave();
             Assert.IsTrue(d.tutorialDone, "quitting mid-Night 0 then Continue equals Skip");
             Assert.AreEqual(1, d.nextNight);
+            Assert.AreEqual(1, d.nodes.Count, "a Skip save owns Your Apprenticeship");
+            Assert.AreEqual(s.Config.Apprenticeship.Id, d.nodes[0].id);
+            Assert.AreEqual(0, s.Upgrades.LevelOf(s.Config.Apprenticeship), "the live onboarding run has not bought it yet");
             Assert.AreEqual(GraveyardShift.Core.Onboarding.PlayerName.Default, d.playerName);
         }
 

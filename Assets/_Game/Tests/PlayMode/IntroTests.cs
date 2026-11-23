@@ -104,27 +104,36 @@ namespace GraveyardShift.Tests
         [Test]
         public void Beats_FollowTheSpecTable()
         {
-            Assert.That(IntroSequence.Length, Is.InRange(24f, 26f), "about 25 s");
+            Assert.That(IntroSequence.Length, Is.InRange(24f, 25f), "about 25 s, or a little shorter");
             Assert.AreEqual(IntroBeat.FadeIn, IntroBeats.At(1f));
             Assert.AreEqual(IntroBeat.Radio, IntroBeats.At(5f));
             Assert.AreEqual(IntroBeat.Squirrel, IntroBeats.At(9f));
             Assert.AreEqual(IntroBeat.Surprise, IntroBeats.At(10.5f));
-            Assert.AreEqual(IntroBeat.Swerve, IntroBeats.At(12f));
-            Assert.AreEqual(IntroBeat.Black, IntroBeats.At(13f));
-            Assert.AreEqual(IntroBeat.Pinpoint, IntroBeats.At(17f));
-            Assert.AreEqual(IntroBeat.Tunnel, IntroBeats.At(21f));
-            Assert.AreEqual(IntroBeat.Flash, IntroBeats.At(24f));
-            Assert.AreEqual(12.5f, IntroBeats.CutTime, "the load starts at the black cut");
+            Assert.AreEqual(IntroBeat.Swerve, IntroBeats.At(11.5f));
+            Assert.AreEqual(IntroBeat.Black, IntroBeats.At(12.5f));
+            Assert.AreEqual(IntroBeat.Pinpoint, IntroBeats.At(16.5f));
+            Assert.AreEqual(IntroBeat.Tunnel, IntroBeats.At(20.5f));
+            Assert.AreEqual(IntroBeat.Flash, IntroBeats.At(23.5f));
+            Assert.AreEqual(12f, IntroBeats.CutTime, "the cut (and the load) on the impact frame, a second after the swerve starts");
 
             Assert.AreEqual(1f, IntroBeats.Black(0f), 1e-4, "fades in from black");
             Assert.AreEqual(0f, IntroBeats.Black(5f), 1e-4, "the drive is clear");
-            Assert.AreEqual(1f, IntroBeats.Black(13f), 1e-4, "cut to black at the crash");
-            Assert.AreEqual(0f, IntroBeats.LightRadius(14f), 1e-4, "no light in the black hold");
-            Assert.That(IntroBeats.LightRadius(15.2f), Is.InRange(0.001f, 0.02f), "a pinpoint");
-            Assert.That(IntroBeats.LightRadius(19f), Is.GreaterThan(1.05f), "the light fills a 16:9 screen by 19 s");
-            Assert.AreEqual(1f, IntroBeats.Tunnel(21f), 1e-4);
-            Assert.AreEqual(0f, IntroBeats.Flash(22f), 1e-4);
+            Assert.AreEqual(0f, IntroBeats.Black(IntroBeats.CutTime - 0.01f), 1e-4, "no black before the impact");
+            Assert.AreEqual(1f, IntroBeats.Black(IntroBeats.CutTime), 1e-4, "cut to black at the crash");
+            Assert.AreEqual(0f, IntroBeats.LightRadius(13.5f), 1e-4, "no light in the black hold");
+            Assert.That(IntroBeats.LightRadius(14.7f), Is.InRange(0.001f, 0.02f), "a pinpoint");
+            Assert.That(IntroBeats.LightRadius(18.5f), Is.GreaterThan(1.05f), "the light fills a 16:9 screen by 18.5 s");
+            Assert.AreEqual(1f, IntroBeats.Tunnel(20.5f), 1e-4);
+            Assert.AreEqual(0f, IntroBeats.Flash(21.5f), 1e-4);
             Assert.AreEqual(1f, IntroBeats.Flash(IntroBeats.ActivateAt), 1e-4, "full white when the yard activates");
+
+            // Only the beat after the impact went: the black hold, the light, the tunnel and the flash keep their lengths.
+            Assert.AreEqual(2.5f, IntroBeats.PinpointStart - IntroBeats.CutTime, 1e-4, "the black hold");
+            Assert.AreEqual(4f, IntroBeats.TunnelStart - IntroBeats.PinpointStart, 1e-4, "the light grows");
+            Assert.AreEqual(1f, IntroBeats.TunnelLoopStart - IntroBeats.TunnelStart, 1e-4);
+            Assert.AreEqual(4f, IntroBeats.FlashStart - IntroBeats.TunnelStart, 1e-4, "the tunnel");
+            Assert.AreEqual(0.4f, IntroBeats.ActivateAt - IntroBeats.FlashStart, 1e-4, "the flash");
+            Assert.AreEqual(2f, IntroBeats.Length - IntroBeats.FlashStart, 1e-4, "the tail after the flash");
         }
 
         [Test]
@@ -236,6 +245,59 @@ namespace GraveyardShift.Tests
             for (int i = 0; i < 5; i++) yield return null; // its Update runs without a white layer
         }
 
+        /// <summary>
+        /// Owner playtest 2026-11-22 ("takes a beat and feels off"): the screen cuts to black on the frame the car's nose
+        /// meets the trunk, with the crash cue on that frame. Before it the car is still closing fast (no creep up to the
+        /// tree in the dark) and the headlight is still on (it no longer dies a beat early).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Crash_CutsToBlackOnTheImpactFrame()
+        {
+            Time.captureDeltaTime = 1f / 30f;
+            yield return LoadIntro();
+            var s = IntroSequence.Active;
+            var car = GameObject.Find("Car");
+            var tree = GameObject.Find("CrashTree");
+            Assert.IsNotNull(car, "the intro's car");
+            Assert.IsNotNull(tree, "the crash tree");
+            Light beam = null;
+            foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (l.type == LightType.Spot) beam = l;
+            Assert.IsNotNull(beam, "the headlight");
+
+            // The nose: the front edge of the hood (SM_Intro_Cabin), against the trunk's axis at that height.
+            float Gap()
+            {
+                var nose = car.transform.TransformPoint(new Vector3(0f, 0.64f, 1.78f));
+                var trunk = tree.transform.TransformPoint(TrunkCentre);
+                return Vector2.Distance(new Vector2(nose.x, nose.z), new Vector2(trunk.x, trunk.z));
+            }
+
+            s.Seek(IntroBeats.CutTime - 0.3f);
+            float on = beam.intensity;
+            s.Seek(IntroBeats.CutTime - 0.25f);
+            float early = Gap();
+            s.Seek(IntroBeats.CutTime - 1f / 30f);
+            float last = Gap();
+            Assert.That(on, Is.GreaterThan(35f), "the headlight is still on 0.3 s before the impact");
+            Assert.That(early, Is.GreaterThan(TrunkRadius + 0.75f), $"0.25 s out the car is still well short of the tree (gap {early:0.00} m)");
+            Assert.That(last, Is.LessThan(TrunkRadius + 0.3f), $"the frame before the cut the nose is at the trunk (gap {last:0.00} m)");
+            Assert.That(last, Is.GreaterThan(TrunkRadius - 0.25f), $"and not inside it (gap {last:0.00} m)");
+            Assert.AreEqual(IntroBeat.Swerve, s.Beat, "still the ride on the last frame before the impact");
+
+            s.Seek(IntroBeats.CutTime - 0.02f);
+            int before = s.Cues.Count;
+            yield return null; // one 1/30 s frame: over the impact
+            Assert.That(s.Time, Is.GreaterThanOrEqualTo(IntroBeats.CutTime));
+            Assert.AreEqual(IntroBeat.Black, s.Beat, "black on the impact frame");
+            Assert.That(s.Cues.Count, Is.GreaterThan(before));
+            Assert.AreEqual(IntroCue.Crash, s.Cues.Last, "the crash cue on that frame");
+        }
+
+        /// <summary>PF_City_Tree's trunk axis in the model's own units (it is off the pivot), and its radius at hood height once scaled 1.8x (IntroSetup).</summary>
+        static readonly Vector3 TrunkCentre = new(-0.18f, 0.3f, 0.26f);
+        const float TrunkRadius = 0.58f;
+
         /// <summary>Final review 4: one long frame (a WebGL hitch) does not skip the white's fade-out.</summary>
         [UnityTest]
         public IEnumerator Fade_OneLongFrame_DoesNotSkipTheFadeOut()
@@ -293,7 +355,7 @@ namespace GraveyardShift.Tests
             var s = IntroSequence.Active;
             var all = Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             Assert.That(all.Length, Is.InRange(1, 2), "one or two Light components in the whole scene");
-            foreach (float t in new[] { 0.5f, 5f, 9.5f, 12f, 14f, 17f, 21f })
+            foreach (float t in new[] { 0.5f, 5f, 9.5f, 11.8f, 13.5f, 16.5f, 20.5f })
             {
                 s.Seek(t);
                 yield return null;

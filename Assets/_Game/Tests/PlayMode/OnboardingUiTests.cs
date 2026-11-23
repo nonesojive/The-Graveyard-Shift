@@ -55,7 +55,15 @@ namespace GraveyardShift.Tests
         // ───────────────────────────── helpers ─────────────────────────────
 
         static OnboardingDirector Director => Object.FindFirstObjectByType<OnboardingDirector>();
-        static LindaDialogue Dialogue => Object.FindFirstObjectByType<LindaDialogue>();
+        /// <summary>Linda's box (the scene also has Gary's, the same component named "Gary", since 2026-11-22).</summary>
+        internal static LindaDialogue Dialogue => DialogueOf("Linda");
+
+        internal static LindaDialogue DialogueOf(string speaker)
+        {
+            foreach (var d in Object.FindObjectsByType<LindaDialogue>(FindObjectsSortMode.None))
+                if (d.SpeakerName == speaker) return d;
+            return null;
+        }
         static NameSticker Sticker => Object.FindFirstObjectByType<NameSticker>();
         static FirstPersonMotor Player => Object.FindFirstObjectByType<FirstPersonMotor>();
         static PlayerInputAdapter Adapter => Player.GetComponent<PlayerInputAdapter>();
@@ -98,7 +106,7 @@ namespace GraveyardShift.Tests
         public IEnumerator Near_ShowsBubble_Away_ShowsBox_WithHysteresis()
         {
             yield return Ready();
-            var d = Dialogue;
+            var d = OnboardingUiTests.Dialogue;
             yield return StandAt(4f);
             Assert.AreEqual(DialogueMode.Bubble, d.Mode, $"4 m and on screen: the bubble ({d.Distance:F2} m)");
             yield return StandAt(5.5f);
@@ -118,7 +126,7 @@ namespace GraveyardShift.Tests
         public IEnumerator OffScreen_ShowsBox()
         {
             yield return Ready();
-            var d = Dialogue;
+            var d = OnboardingUiTests.Dialogue;
             yield return StandAt(3f, facing: false);
             Assert.AreEqual(DialogueMode.Box, d.Mode, "near but behind the player: the box");
             yield return StandAt(3f, facing: true);
@@ -129,7 +137,7 @@ namespace GraveyardShift.Tests
         public IEnumerator Typing_Finishes_OnE()
         {
             yield return Ready();
-            var d = Dialogue;
+            var d = OnboardingUiTests.Dialogue;
             var dir = Director;
             var carry = Object.FindFirstObjectByType<NightController>().PlayerStack;
             // Something in the player's hands: E with nothing aimed at would toss it.
@@ -169,7 +177,7 @@ namespace GraveyardShift.Tests
         public IEnumerator E_AfterAnInterjectionHasTyped_IsThePlayers()
         {
             yield return Ready();
-            var d = Dialogue;
+            var d = OnboardingUiTests.Dialogue;
             var dir = Director;
             var carry = Object.FindFirstObjectByType<NightController>().PlayerStack;
             var boneDef = UnityEditor.AssetDatabase.LoadAssetAtPath<LootDef>("Assets/_Game/Data/Loot/Loot_Bones.asset");
@@ -216,7 +224,7 @@ namespace GraveyardShift.Tests
         public IEnumerator StepLine_AutoAdvances()
         {
             yield return Ready();
-            var d = Dialogue;
+            var d = OnboardingUiTests.Dialogue;
             var step = new DialogueLine("test.step", "Short line.");
             d.Say(step, "Ada");
             TickFor(d, step.Text.Length / LindaDialogue.CharsPerSecond + 0.05f);
@@ -248,7 +256,7 @@ namespace GraveyardShift.Tests
         public IEnumerator NameSticker_SanitizesAndSetsTheName()
         {
             yield return Ready();
-            var d = Dialogue;
+            var d = OnboardingUiTests.Dialogue;
             var dir = Director;
             d.FinishTyping();
             Assert.IsTrue(dir.WaitingForE);
@@ -326,7 +334,7 @@ namespace GraveyardShift.Tests
         public IEnumerator Text_IsSetOnlyOnChange_NoAllocPerFrame()
         {
             yield return Ready();
-            var d = Dialogue;
+            var d = OnboardingUiTests.Dialogue;
             yield return StandAt(4f);
             Assert.AreEqual(DialogueMode.Bubble, d.Mode);
             var line = new DialogueLine("test.alloc", "Forty characters of text, give or take.");
@@ -375,7 +383,7 @@ namespace GraveyardShift.Tests
             var night = Object.FindFirstObjectByType<NightController>();
             yield return night.UntilNightReady();
             var dir = Object.FindFirstObjectByType<OnboardingDirector>();
-            var d = Object.FindFirstObjectByType<LindaDialogue>();
+            var d = OnboardingUiTests.Dialogue;
             var sticker = Object.FindFirstObjectByType<NameSticker>();
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
             player.GetComponent<PlayerInputAdapter>().enabled = false;

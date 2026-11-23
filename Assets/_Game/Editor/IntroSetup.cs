@@ -54,6 +54,16 @@ namespace GraveyardShift.EditorTools
         // ── the drive (see Route) ──
         const float Cruise = 9f, BrakeTo = 4f, BrakeStart = 9.4f, BrakeEnd = 10.6f;
         const float SwerveYaw = 40f, SwerveLen = 6f;
+        /// <summary>The swerve's length in time: from <see cref="IntroBeats.SwerveStart"/> to the impact, which is the cut.</summary>
+        const float SwerveSeconds = IntroBeats.CutTime - IntroBeats.SwerveStart;
+        /// <summary>The hood's front edge, car-local (SM_Intro_Cabin's hood ends at z 1.78, 0.64 up).</summary>
+        static readonly Vector3 NoseLocal = new(0f, 0.64f, 1.78f);
+        /// <summary>
+        /// PF_City_Tree's trunk: its axis in model units (off the pivot) and its radius at hood height once scaled by
+        /// <see cref="CrashTreeScale"/> (sliced from SM_City_Tree: 0.24-0.41 model units at 0.3 m up).
+        /// </summary>
+        static readonly Vector3 TrunkAxisModel = new(-0.18f, 0.3f, 0.26f);
+        const float TrunkRadius = 0.58f;
         /// <summary>Where the swerve ends, relative to where it starts (x absolute, z ahead).</summary>
         static readonly Vector2 SwerveEnd = new(4.0f, 5.0f);
         static readonly Vector3 HeadLocal = new(-0.38f, 1.12f, 0.1f);
@@ -346,18 +356,26 @@ namespace GraveyardShift.EditorTools
             return t;
         }
 
+        /// <summary>
+        /// Where the crash tree stands: its trunk's surface meets the hood's front edge on the cut (owner playtest
+        /// 2026-11-22: cut to black on the impact frame, no beat after it), so the frame before the cut is the impact.
+        /// </summary>
         static Vector3 CrashTreePosition()
         {
             Route(IntroBeats.CutTime, out var pos, out float yaw, out _, out _);
-            var head = pos + Quaternion.Euler(0f, yaw, 0f) * new Vector3(HeadLocal.x, 0f, HeadLocal.z);
-            float view = (yaw + HeadSwerveYaw) * Mathf.Deg2Rad;
-            var at = head + new Vector3(Mathf.Sin(view), 0f, Mathf.Cos(view)) * CrashDistance;
+            var rot = Quaternion.Euler(0f, yaw, 0f);
+            var nose = pos + rot * new Vector3(NoseLocal.x, 0f, NoseLocal.z);
+            var trunk = nose + rot * Vector3.forward * TrunkRadius;
+            var axis = Quaternion.Euler(0f, CrashTreeYaw, 0f) * new Vector3(TrunkAxisModel.x, 0f, TrunkAxisModel.z) * CrashTreeScale;
+            var at = trunk - axis;
             return new Vector3(at.x, KerbY, at.z);
         }
 
+        const float CrashTreeYaw = 15f;
+
         static void CrashTree(Transform world)
         {
-            var t = Place("PF_City_Tree", world, CrashTreePosition(), 15f, Vector3.one * CrashTreeScale);
+            var t = Place("PF_City_Tree", world, CrashTreePosition(), CrashTreeYaw, Vector3.one * CrashTreeScale);
             if (t != null) t.name = "CrashTree";
         }
 
@@ -752,7 +770,9 @@ namespace GraveyardShift.EditorTools
 
         /// <summary>
         /// The car at time t: cruise at 9 m/s, brake to 4 m/s over 9.4-10.6 s as the squirrel freezes, then a Hermite
-        /// swerve right (11-12.5 s) that ends nose-first at the kerb tree. Pitch dives under braking, roll leans out.
+        /// swerve right (11 s to the cut, 1 s) that leaves the lane at 4 m/s and hits the kerb tree nose-first at 6 m/s
+        /// on the cut (owner playtest 2026-11-22: it used to creep the last half second). Pitch dives under braking,
+        /// roll leans out.
         /// </summary>
         static void Route(float t, out Vector3 pos, out float yaw, out float pitch, out float roll)
         {
@@ -765,12 +785,12 @@ namespace GraveyardShift.EditorTools
                 yaw = 0f;
                 return;
             }
-            float s = Mathf.Clamp01((t - 11f) / (IntroBeats.CutTime - 11f));
+            float s = Mathf.Clamp01((t - 11f) / SwerveSeconds);
             var p0 = new Vector2(LaneX, z11);
-            var m0 = new Vector2(0f, SwerveLen);
+            var m0 = new Vector2(0f, BrakeTo * SwerveSeconds);
             var p1 = new Vector2(SwerveEnd.x, z11 + SwerveEnd.y);
             float yr = SwerveYaw * Mathf.Deg2Rad;
-            var m1 = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * SwerveLen;
+            var m1 = new Vector2(Mathf.Sin(yr), Mathf.Cos(yr)) * (SwerveLen * SwerveSeconds);
             float s2 = s * s, s3 = s2 * s;
             var p = (2 * s3 - 3 * s2 + 1) * p0 + (s3 - 2 * s2 + s) * m0 + (-2 * s3 + 3 * s2) * p1 + (s3 - s2) * m1;
             var d = (6 * s2 - 6 * s) * p0 + (3 * s2 - 4 * s + 1) * m0 + (-6 * s2 + 6 * s) * p1 + (3 * s2 - 2 * s) * m1;
@@ -794,12 +814,12 @@ namespace GraveyardShift.EditorTools
         {
             float glance = SmoothStep(2.6f, 3.2f, t) * (1f - SmoothStep(6.6f, 7.4f, t));
             float swerve = SmoothStep(11f, 11.6f, t);
-            float pitch = 3f + 16f * glance + 2f * SmoothStep(9f, 9.9f, t) * (1f - swerve) - 4f * SmoothStep(12f, 12.45f, t);
+            float pitch = 3f + 16f * glance + 2f * SmoothStep(9f, 9.9f, t) * (1f - swerve) - 4f * SmoothStep(IntroBeats.CutTime - 0.4f, IntroBeats.CutTime, t);
             float yaw = 21f * glance + HeadSwerveYaw * swerve;
             float roll = -5f * swerve;
             pitch += 0.25f * Mathf.Sin(2f * Mathf.PI * 3.1f * t) + 0.15f * Mathf.Sin(2f * Mathf.PI * 5.3f * t + 1f);
             yaw += 0.15f * Mathf.Sin(2f * Mathf.PI * 2.3f * t);
-            float shake = (1.2f * SmoothStep(11f, 11.3f, t) + 1.8f * SmoothStep(12f, 12.45f, t)) * (t < IntroBeats.CutTime ? 1f : 0f);
+            float shake = (1.2f * SmoothStep(11f, 11.3f, t) + 1.8f * SmoothStep(IntroBeats.CutTime - 0.3f, IntroBeats.CutTime, t)) * (t < IntroBeats.CutTime ? 1f : 0f);
             pitch += shake * Mathf.Sin(2f * Mathf.PI * 11f * t);
             yaw += shake * 0.7f * Mathf.Sin(2f * Mathf.PI * 9f * t + 2f);
             return new Vector3(pitch, yaw, roll);
@@ -808,10 +828,10 @@ namespace GraveyardShift.EditorTools
         const float HeadlightOn = 70f, HeadlightPitch = 5f, HeadPoolAhead = 9.5f, HeadPoolLift = 0.1f;
         static readonly Vector3 HeadPoolSize = new(5.5f, 14f, 1f);
 
-        /// <summary>The headlight dies as the car meets the tree (it would otherwise blaze on the trunk from 0.4 m).</summary>
+        /// <summary>The headlight flickers out in the last frames as the car meets the tree, never a beat before it.</summary>
         static float HeadlightIntensity(float t)
         {
-            float die = SmoothStep(11.85f, 12.2f, t);
+            float die = SmoothStep(IntroBeats.CutTime - 0.1f, IntroBeats.CutTime - 0.02f, t);
             float flicker = 0.75f + 0.25f * Mathf.Sin(2f * Mathf.PI * 17f * t);
             return Mathf.Lerp(HeadlightOn, 0f, die) * (die > 0f && die < 1f ? flicker : 1f);
         }

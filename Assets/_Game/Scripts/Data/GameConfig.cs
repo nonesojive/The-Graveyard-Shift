@@ -44,6 +44,21 @@ namespace GraveyardShift.Data
         public LootDef smelterIngot;
         [Tooltip("The yard's dead trees, as YardDressing.DressYard configures their Breakables (they stay broken for the run).")]
         public YardTree[] yardTrees = Array.Empty<YardTree>();
+
+        /// <summary>
+        /// Your Apprenticeship (owner, 2026-11-22): the tree's centre node, the one whose price is everything held
+        /// (<see cref="UpgradeDef.costsEverythingHeld"/>), or null when the content has none. Scans the tree (no cache:
+        /// never per frame).
+        /// </summary>
+        public UpgradeDef Apprenticeship
+        {
+            get
+            {
+                if (upgrades == null) return null;
+                foreach (var u in upgrades) if (u != null && u.costsEverythingHeld) return u;
+                return null;
+            }
+        }
     }
 
     /// <summary>One of the yard's dead trees: the same label, work and drops its scene Breakable is configured with.</summary>

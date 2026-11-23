@@ -84,7 +84,11 @@ namespace GraveyardShift.Core.Onboarding
             [OnboardingStep.MeetGary] = new[]
             {
                 new DialogueLine("linda.meetgary.01", "That over there is Gary. He'll help you grow your abilities. Go back up the stairs when you're ready for your next shift.", true),
-                new DialogueLine("linda.meetgary.02", "Oh, and tonight's haul? Training bones, hon. Company property.", true),
+            },
+            // Your Apprenticeship (owner, 2026-11-22): she stays while you buy it, and says this once the shop has closed.
+            // The id is the old third Meet Gary line's (kept for voice); "training bones" (meetgary.02) is gone.
+            [OnboardingStep.Farewell] = new[]
+            {
                 new DialogueLine("linda.meetgary.03", "And that completes your onboarding. Congratulations! We look forward to our future together.", true),
             },
         };
@@ -108,12 +112,32 @@ namespace GraveyardShift.Core.Onboarding
                 case OnboardingStep.DepositWood: return "Take the wood to the portal";
                 case OnboardingStep.CleanUp: return "Clean up after yourself: take the last branch to the portal";
                 case OnboardingStep.ClockOff: return "Return to the crypt to end your shift";
+                case OnboardingStep.TalkToGary: return "Talk to Gary";
+                case OnboardingStep.BuyApprenticeship: return "Buy Your Apprenticeship from Gary";
                 default: return null;
             }
         }
 
-        /// <summary>Gary's one-time shop greeting, the header line of the upgrade tree the first time the shop opens in a run.</summary>
+        /// <summary>
+        /// Gary's one-time shop greeting, the header line of the upgrade tree the first time the shop opens in a run (the
+        /// Skip path); on the onboarding path it is his first line in the dialog box instead (<see cref="GaryTree"/>).
+        /// </summary>
         public const string GaryGreeting = "Ah. {name}. Linda's new one.";
+
+        /// <summary>His name on the dialog box.</summary>
+        public const string GaryName = "Gary";
+
+        /// <summary>
+        /// Gary explains the tree (owner, 2026-11-22) in the dialog box over the shop, on the onboarding path only: one
+        /// after another on a timer (E closes the shop, so none waits for it); the last stays up. ASCII only.
+        /// </summary>
+        public static readonly IReadOnlyList<DialogueLine> GaryTree = System.Array.AsReadOnly(new[]
+        {
+            new DialogueLine("gary.tree.01", GaryGreeting),
+            new DialogueLine("gary.tree.02", "This is the tree. Everything you can become, if you keep showing up."),
+            new DialogueLine("gary.tree.03", "You pay in Power, Metal and Wood. The portal pays you; I take it back."),
+            new DialogueLine("gary.tree.04", "Start with this one. Your Apprenticeship. It costs everything you have. Fitting."),
+        });
 
         /// <summary>Replaces {name} with the sanitized player name.</summary>
         public static string Format(string text, string name) =>

@@ -30,6 +30,13 @@ namespace GraveyardShift.Gameplay.Progression
 
         public event Action<UpgradeDef, int> Purchased;
 
+        /// <summary>
+        /// While set, the only node that can be bought (the onboarding's shop, owner 2026-11-22: every node but Your
+        /// Apprenticeship is locked while Gary explains the tree). Every other node not yet owned checks as Locked. A
+        /// <see cref="UpgradeDef.costsEverythingHeld"/> node is buyable only while it is this one.
+        /// </summary>
+        public UpgradeDef OnlyBuyable { get; set; }
+
         public UpgradeService(StatSheet stats, Wallet wallet, EditionCap cap = null)
         {
             _stats = stats;
@@ -42,7 +49,21 @@ namespace GraveyardShift.Gameplay.Progression
 
         public int LevelOf(UpgradeDef def) => _levels.TryGetValue(def.Id, out var l) ? l : 0;
 
+        /// <summary>The next level's price in the node's one resource (not used for <see cref="UpgradeDef.costsEverythingHeld"/>: see <see cref="PriceOf"/>).</summary>
         public double NextCost(UpgradeDef def) => def.CostForLevel(LevelOf(def));
+
+        /// <summary>
+        /// The next level's price in all three resources. Your Apprenticeship's (<see cref="UpgradeDef.costsEverythingHeld"/>)
+        /// is exactly what is held now, so buying it always leaves zero of everything, whatever Night 0 paid; any other
+        /// node's is <see cref="NextCost"/> in its own resource.
+        /// </summary>
+        public ResourceSet PriceOf(UpgradeDef def)
+        {
+            if (def.costsEverythingHeld) return _wallet.Current;
+            var price = default(ResourceSet);
+            price[def.costResource] = NextCost(def);
+            return price;
+        }
 
         public PurchaseCheck Check(UpgradeDef def)
         {
@@ -51,7 +72,12 @@ namespace GraveyardShift.Gameplay.Progression
                 foreach (var p in def.prerequisites)
                     if (p.upgrade != null && LevelOf(p.upgrade) < Math.Max(1, p.minLevel))
                         return PurchaseCheck.Locked;
+            if (OnlyBuyable != null && def != OnlyBuyable) return PurchaseCheck.Locked;
+            // Your Apprenticeship is sold only in the onboarding's lesson (OnlyBuyable == it): anywhere else it would be
+            // an always-affordable node that empties the wallet, and a buy-everything or greedy loop would take it first.
+            if (def.costsEverythingHeld && OnlyBuyable != def) return PurchaseCheck.Locked;
             if (!InEdition(def)) return PurchaseCheck.NotInEdition;
+            if (def.costsEverythingHeld) return PurchaseCheck.Ok; // it costs what you have: always affordable
             if (!_wallet.CanAfford(def.costResource, NextCost(def))) return PurchaseCheck.TooExpensive;
             return PurchaseCheck.Ok;
         }
@@ -59,7 +85,8 @@ namespace GraveyardShift.Gameplay.Progression
         public bool TryPurchase(UpgradeDef def)
         {
             if (Check(def) != PurchaseCheck.Ok) return false;
-            if (!_wallet.TrySpend(def.costResource, NextCost(def))) return false;
+            if (def.costsEverythingHeld) _wallet.ResetAll(); // spends all three, and the run's earnings start from here
+            else if (!_wallet.TrySpend(def.costResource, NextCost(def))) return false;
             int level = LevelOf(def) + 1;
             SetLevel(def, level);
             Purchased?.Invoke(def, level);

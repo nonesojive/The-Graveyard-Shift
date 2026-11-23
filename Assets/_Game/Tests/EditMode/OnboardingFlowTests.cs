@@ -26,9 +26,13 @@ namespace GraveyardShift.Tests
                 Assert.IsTrue(f.IsDone(s));
             }
             Assert.AreEqual(OnboardingStep.Done, f.Current);
-            Assert.AreEqual(14, seen.Count);
+            Assert.AreEqual(17, seen.Count);
             Assert.AreEqual((OnboardingStep.Arrival, OnboardingStep.Terms), seen[0]);
-            Assert.AreEqual((OnboardingStep.MeetGary, OnboardingStep.Done), seen[13]);
+            // Your Apprenticeship (owner, 2026-11-22): after Meet Gary, talk to him, buy it, Linda's farewell, then Done.
+            Assert.AreEqual((OnboardingStep.MeetGary, OnboardingStep.TalkToGary), seen[13]);
+            Assert.AreEqual((OnboardingStep.TalkToGary, OnboardingStep.BuyApprenticeship), seen[14]);
+            Assert.AreEqual((OnboardingStep.BuyApprenticeship, OnboardingStep.Farewell), seen[15]);
+            Assert.AreEqual((OnboardingStep.Farewell, OnboardingStep.Done), seen[16]);
         }
 
         [Test]
@@ -66,7 +70,12 @@ namespace GraveyardShift.Tests
             f.Complete(OnboardingStep.Dawn);
             f.Complete(OnboardingStep.ClockOff);
             f.Complete(OnboardingStep.MeetGary);
+            f.Complete(OnboardingStep.TalkToGary);
+            f.Complete(OnboardingStep.BuyApprenticeship);
+            f.Complete(OnboardingStep.Farewell);
             Assert.AreEqual(OnboardingStep.Dig, f.Current);
+            Assert.IsFalse(f.IsDone(OnboardingStep.BuyApprenticeship));
+            Assert.IsFalse(f.IsDone(OnboardingStep.Farewell));
             Assert.IsFalse(f.IsDone(OnboardingStep.Dawn));
             Assert.IsFalse(f.IsDone(OnboardingStep.ClockOff));
             Assert.IsFalse(f.IsDone(OnboardingStep.MeetGary));
@@ -121,11 +130,53 @@ namespace GraveyardShift.Tests
         {
             for (var s = OnboardingStep.Arrival; s <= OnboardingStep.Done; s++)
             {
-                bool expect = s == OnboardingStep.Arrival || s == OnboardingStep.Terms || s == OnboardingStep.MeetGary;
+                bool expect = s == OnboardingStep.Arrival || s == OnboardingStep.Terms || s == OnboardingStep.MeetGary || s == OnboardingStep.Farewell;
                 foreach (var l in OnboardingLines.For(s)) Assert.AreEqual(expect, l.WaitsForE, l.Id);
             }
             Assert.IsFalse(OnboardingLines.NotYet.WaitsForE);
             Assert.IsFalse(OnboardingLines.Keen.WaitsForE);
+        }
+
+        /// <summary>Owner, 2026-11-22: Linda stays for the purchase and says her closing line after the shop closes.</summary>
+        [Test]
+        public void MeetGary_HasNoTrainingBones_AndTheFarewellComesLast()
+        {
+            var meet = OnboardingLines.For(OnboardingStep.MeetGary);
+            Assert.AreEqual(1, meet.Count, "only her introduction of Gary");
+            Assert.AreEqual("linda.meetgary.01", meet[0].Id);
+            for (var s = OnboardingStep.Arrival; s <= OnboardingStep.Done; s++)
+                foreach (var l in OnboardingLines.For(s))
+                    StringAssert.DoesNotContain("Training bones", l.Text, l.Id);
+            var bye = OnboardingLines.For(OnboardingStep.Farewell);
+            Assert.AreEqual(1, bye.Count);
+            Assert.AreEqual("linda.meetgary.03", bye[0].Id, "the old id, kept for voice");
+            Assert.AreEqual("And that completes your onboarding. Congratulations! We look forward to our future together.", bye[0].Text);
+            Assert.AreEqual(0, OnboardingLines.For(OnboardingStep.TalkToGary).Count);
+            Assert.AreEqual(0, OnboardingLines.For(OnboardingStep.BuyApprenticeship).Count);
+            Assert.AreEqual("Talk to Gary", OnboardingLines.Objective(OnboardingStep.TalkToGary));
+            Assert.IsNotNull(OnboardingLines.Objective(OnboardingStep.BuyApprenticeship));
+            Assert.IsNull(OnboardingLines.Objective(OnboardingStep.Farewell));
+        }
+
+        /// <summary>Gary explains the tree: four lines, ids gary.tree.nn, the greeting first, none waiting for E, ASCII.</summary>
+        [Test]
+        public void GaryTreeLines_GreetFirst_IdsAndAscii()
+        {
+            var lines = OnboardingLines.GaryTree;
+            Assert.AreEqual(4, lines.Count);
+            var ids = new HashSet<string>();
+            for (int i = 0; i < lines.Count; i++)
+            {
+                Assert.AreEqual($"gary.tree.{i + 1:00}", lines[i].Id);
+                Assert.IsTrue(ids.Add(lines[i].Id));
+                Assert.IsFalse(lines[i].WaitsForE, "E closes the shop: his lines run on a timer");
+                Assert.LessOrEqual(lines[i].Text.Length, 160, lines[i].Id);
+                foreach (char c in lines[i].Text) Assert.Less(c, 128, lines[i].Id);
+            }
+            Assert.AreEqual(OnboardingLines.GaryGreeting, lines[0].Text, "his greeting is his first line on this path");
+            Assert.AreEqual("Ah. Sam. Linda's new one.", OnboardingLines.Format(lines[0].Text, "Sam"));
+            StringAssert.Contains("Your Apprenticeship", lines[3].Text);
+            Assert.AreEqual("Gary", OnboardingLines.GaryName);
         }
 
         [Test]

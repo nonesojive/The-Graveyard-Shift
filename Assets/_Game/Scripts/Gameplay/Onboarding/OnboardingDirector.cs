@@ -32,6 +32,12 @@ namespace GraveyardShift.Gameplay
         void FinishTyping();
     }
 
+    /// <summary>A speaker whose line can be taken down (the real dialogue box; a test's fake need not be).</summary>
+    public interface IOnboardingQuiet
+    {
+        void Hush();
+    }
+
     /// <summary>
     /// Runs Night 0 (intro/onboarding Task 6) on the real systems, step by step (<see cref="OnboardingFlow"/>): Linda's
     /// lines, the top-centre objective (<see cref="Objective"/>, read by the HUD), a marker over each step's target,
@@ -40,7 +46,11 @@ namespace GraveyardShift.Gameplay
     /// the player's stack changing, a tracked pickup going onto the portal's base (<see cref="LootPickup.IsOffered"/>),
     /// the clock reaching overtime, <see cref="HaulLeft"/>, the night ending. A step's condition is checked every frame
     /// while it is current (latched facts for what may happen early), so nothing done out of order soft-locks it.
-    /// Timers run on scaled time (they stop while the Esc menu pauses). Nothing allocates per frame.
+    /// After Night 0, downstairs (owner, 2026-11-22, "Your Apprenticeship"): Linda introduces Gary and stays; the player
+    /// talks to Gary (opens the shop: <see cref="OnShopOpened"/>), where Gary explains the tree in his own dialog box and
+    /// every node but Your Apprenticeship is locked (<see cref="UpgradeService.OnlyBuyable"/>); the player buys it (its
+    /// price is everything held) and closes the shop; Linda says goodbye and vanishes. That is the end of the onboarding:
+    /// <c>TutorialDone</c> and a save. Timers run on scaled time (they stop while the Esc menu pauses). Nothing allocates per frame.
     /// </summary>
     public sealed class OnboardingDirector : MonoBehaviour
     {
@@ -52,6 +62,8 @@ namespace GraveyardShift.Gameplay
         [SerializeField] Transform linda;
         [Tooltip("A component implementing IOnboardingSpeaker (the scene's LindaDialogue). Without one the lines go nowhere and the name is the default.")]
         [SerializeField] MonoBehaviour speakerSource;
+        [Tooltip("Gary's dialog box over the shop (a second LindaDialogue named Gary). Without one his lines go nowhere.")]
+        [SerializeField] MonoBehaviour garySource;
         [Tooltip("The green summon magic (Linda's teleports, the graves' material).")]
         [SerializeField] Material summonMaterial;
         [Tooltip("Linda's fixed spots: in front of the stair top, beside the portal's base, beside the counter (outside the shop zone).")]
@@ -76,10 +88,31 @@ namespace GraveyardShift.Gameplay
         public bool WaitingForE => Active && _eLines != null && _speaker != null && _speaker.WaitingForE;
         /// <summary>The voice the director speaks through (the scene's LindaDialogue, a test's fake, or the silent fallback).</summary>
         public IOnboardingSpeaker Speaker => _speaker;
+        /// <summary>Gary's voice over the shop (the scene's Gary box, a test's fake, or nothing).</summary>
+        public IOnboardingSpeaker Gary => _gary;
+        /// <summary>The upgrade tree is open (the tree view tells the director: <see cref="OnShopOpened"/>, <see cref="OnShopClosed"/>).</summary>
+        public bool ShopOpen { get; private set; }
+        /// <summary>
+        /// The shop is Gary's lesson right now (talking to him, buying Your Apprenticeship): his lines are in the box, so
+        /// the tree leaves out its one-time header greeting (his first line is that greeting).
+        /// </summary>
+        public bool GaryExplainsTheTree => Active && (Flow.Current == OnboardingStep.TalkToGary || Flow.Current == OnboardingStep.BuyApprenticeship);
         /// <summary>E went to Linda this frame (the HUD then leaves it alone: no shop on the press that ends her lines).</summary>
         public bool ConsumedEThisFrame => _eFrame == Time.frameCount;
 
+        /// <summary>
+        /// The Dawn countdown is on screen (owner playtest 2026-11-22): true from the Dawn step's <c>StartCountdown</c>
+        /// through 5-4-3-2-1 and "DAWN" while the graves sink, until DAWN has faded (<see cref="DawnCountdownBeat"/>).
+        /// The HUD hides its small timer while it is true.
+        /// </summary>
+        public bool CountingDown { get; private set; }
+        /// <summary>While <see cref="CountingDown"/>: what the big centre text shows (an index into <see cref="DawnCountdownBeat.Texts"/>), its scale and alpha.</summary>
+        public int CountdownText { get; private set; } = DawnCountdownBeat.Dawn;
+        public float CountdownScale { get; private set; } = 1f;
+        public float CountdownAlpha { get; private set; }
+
         int _eFrame = -1;
+        bool _countdownStarted;
 
         /// <summary>
         /// The E press (Task 7; <c>PlayerInputAdapter</c> calls it before pick-up or toss). A line that waits for E: while
@@ -127,7 +160,11 @@ namespace GraveyardShift.Gameplay
 
         enum Spot { None = -1, Arrival, Grave, Portal, Tree, Counter }
 
-        IOnboardingSpeaker _speaker;
+        IOnboardingSpeaker _speaker, _gary;
+        int _garyLine;
+        float _garyIn;
+        UpgradeDef _apprenticeship;
+        bool _apprenticeshipResolved;
         bool _initialized, _begun, _gated, _fastForward;
         Grave _grave;
         Breakable _cross, _tree;
@@ -187,6 +224,8 @@ namespace GraveyardShift.Gameplay
                 night.OnboardingNightEnded -= OnNightEnded;
             }
             Ungate();
+            // The lesson's lock never outlives the director (a scene unload mid-lesson, a test that disables it).
+            if (S != null && S.Upgrades != null && Active && S.Upgrades.OnlyBuyable != null) S.Upgrades.OnlyBuyable = null;
         }
 
         void Start()
@@ -194,7 +233,15 @@ namespace GraveyardShift.Gameplay
             // The built scene wires Linda's dialogue (Task 7) as speakerSource, so she speaks from her first line. Only a
             // scene without one falls back to the silent speaker (no text; the sticker confirms the default at once).
             // Init from a test swaps in another speaker without restarting anything.
+            if (_gary == null) _gary = garySource as IOnboardingSpeaker;
             if (!_initialized) Init(speakerSource as IOnboardingSpeaker ?? new SilentSpeaker(), linda);
+        }
+
+        /// <summary>Gives Gary's lines another voice (tests); null keeps them silent.</summary>
+        public void InitGary(IOnboardingSpeaker gary)
+        {
+            _gary = gary;
+            if (Active && ShopOpen && Flow.Current == OnboardingStep.BuyApprenticeship) SayGary();
         }
 
         /// <summary>
@@ -236,6 +283,10 @@ namespace GraveyardShift.Gameplay
             _nameConfirmed = _linesRead = _graveOpened = _crossBroken = _treeBroken = _bonePicked = _nightEnded = _keenDone = false;
             _left = -1;
             _hasLast = _askingName = false;
+            _countdownStarted = false;
+            CountingDown = false;
+            _garyLine = 0;
+            _garyIn = 0f;
             for (int i = 0; i < _items.Length; i++) { ClearGuided(_items[i]); _items[i].Reset(); }
             _items[Bone].Def = boneLoot;
             _items[Coin].Def = coinLoot;
@@ -302,17 +353,63 @@ namespace GraveyardShift.Gameplay
             // (never entered: no line, no teleport); then the current step completes if its condition holds.
             for (var ahead = Flow.Current + 1; ahead <= OnboardingStep.DepositWood; ahead++)
                 if (!Flow.IsDone(ahead) && Met(ahead)) Flow.Complete(ahead);
+            // The downstairs steps belong to the Day: a night started some other way (a test's BeginNight) ends them, with
+            // Your Apprenticeship bought for whatever is held (never a night with the onboarding half done).
+            if (Flow.Current >= OnboardingStep.MeetGary && Flow.Current < OnboardingStep.Done && S != null && S.Clock.Phase != NightPhase.Day)
+                SkipToDone();
             for (int guard = 0; guard < 16 && Active && Flow.Current != OnboardingStep.Done && Met(Flow.Current); guard++)
                 Flow.Complete(Flow.Current);
             PlayQueued(dt);
+            TickGary(dt);
             if (_leaving)
             {
                 _leaveIn -= dt;
                 if (_leaveIn <= 0f) { _leaving = false; _lindaWant = Spot.None; }
             }
             UpdateMarkers();
+            UpdateCountdown();
             _keenThisFrame = false;
             MoveLinda();
+        }
+
+        void UpdateCountdown()
+        {
+            bool on = false;
+            if (_countdownStarted && S != null)
+            {
+                var clock = S.Clock;
+                if (clock.Phase == NightPhase.Running && !clock.TimerHeld)
+                    on = DawnCountdownBeat.Frame(false, clock.Remaining, 0f, out _cdText, out _cdScale, out _cdAlpha);
+                else if (clock.Phase == NightPhase.Overtime)
+                    on = DawnCountdownBeat.Frame(true, 0f, clock.OvertimeElapsed, out _cdText, out _cdScale, out _cdAlpha);
+                if (!on && clock.Phase != NightPhase.Running) _countdownStarted = false; // it has run its course
+            }
+            CountingDown = on;
+            if (!on) return;
+            CountdownText = _cdText;
+            CountdownScale = _cdScale;
+            CountdownAlpha = _cdAlpha;
+        }
+
+        int _cdText;
+        float _cdScale, _cdAlpha;
+
+        /// <summary>
+        /// Where the current objective is (the first marker that is up, at its arrow), for the edge chevron; false when
+        /// no marker is up (Linda's lines, Meet Gary) or the onboarding is over.
+        /// </summary>
+        public bool TryGetObjectiveTarget(out Vector3 point)
+        {
+            point = default;
+            if (!Active) return false;
+            for (int i = 0; i < markers.Length; i++)
+            {
+                var m = markers[i];
+                if (m == null || !m.Showing) continue;
+                point = m.ArrowPosition;
+                return true;
+            }
+            return false;
         }
 
         bool Met(OnboardingStep step)
@@ -333,8 +430,11 @@ namespace GraveyardShift.Gameplay
                 case OnboardingStep.CleanUp:
                     return (_left >= 0 && _items[_left].Deposited) || HaulLeft.Count().Nothing;
                 case OnboardingStep.ClockOff: return _nightEnded;
-                // Up the stairs before her last line: she is done (the shop must never stay locked into a night).
-                case OnboardingStep.MeetGary: return _linesRead || (S != null && S.Clock.Phase != NightPhase.Day);
+                case OnboardingStep.MeetGary: return _linesRead;
+                case OnboardingStep.TalkToGary: return ShopOpen || Apprenticeship == null;
+                // Bought, and the shop closed again (Linda's farewell comes once you are back at the counter).
+                case OnboardingStep.BuyApprenticeship: return !ShopOpen && (Apprenticeship == null || S == null || S.Upgrades.LevelOf(Apprenticeship) > 0);
+                case OnboardingStep.Farewell: return _linesRead;
                 default: return false;
             }
         }
@@ -384,7 +484,12 @@ namespace GraveyardShift.Gameplay
                     break;
                 case OnboardingStep.Dawn:
                     _lindaWant = Spot.Grave;
-                    if (S != null && S.Clock.Phase == NightPhase.Running) S.Clock.StartCountdown(DawnCountdown);
+                    if (S != null && S.Clock.Phase == NightPhase.Running)
+                    {
+                        S.Clock.StartCountdown(DawnCountdown);
+                        _countdownStarted = true;
+                        UpdateCountdown();
+                    }
                     // "Now watch this." (her second Dawn line comes with the graves going, at Clean up). After "Oh,
                     // keen" said this same frame, it waits its turn.
                     if (lines.Count > 0)
@@ -413,6 +518,29 @@ namespace GraveyardShift.Gameplay
                     break;
                 case OnboardingStep.MeetGary:
                     _lindaWant = Spot.Counter;
+                    // The counter shut while she talks; the stairs shut until she has said goodbye (the Day's stairs line
+                    // is hidden meanwhile too: following it would leave the onboarding half done).
+                    if (night != null) { night.ShopLocked = true; night.StairsLocked = true; }
+                    break;
+                case OnboardingStep.TalkToGary:
+                    // She stays by the counter; her line comes down so the objective ("Talk to Gary") is what shows.
+                    _lindaWant = Spot.Counter;
+                    if (_speaker is IOnboardingQuiet quiet) quiet.Hush();
+                    _hasLast = false;
+                    if (night != null) night.ShopLocked = false;
+                    if (S != null && Apprenticeship != null) S.Upgrades.OnlyBuyable = Apprenticeship;
+                    break;
+                case OnboardingStep.BuyApprenticeship:
+                    _lindaWant = Spot.Counter;
+                    if (night != null) night.ShopLocked = false;
+                    if (S != null && Apprenticeship != null) S.Upgrades.OnlyBuyable = Apprenticeship;
+                    _garyLine = 0;
+                    if (ShopOpen) SayGary();
+                    break;
+                case OnboardingStep.Farewell:
+                    _lindaWant = Spot.Counter;
+                    HushGary();
+                    if (S != null) S.Upgrades.OnlyBuyable = null;
                     if (night != null) night.ShopLocked = true;
                     break;
                 case OnboardingStep.Done:
@@ -432,7 +560,17 @@ namespace GraveyardShift.Gameplay
 
         void Finish()
         {
+            HushGary();
+            if (S != null)
+            {
+                S.Upgrades.OnlyBuyable = null;
+                // The official end of the onboarding (owner, 2026-11-22): from here a save is a normal one, the Day before Night 1.
+                S.TutorialDone = true;
+            }
+            Save.RunSaver.Save();
             Objective = null;
+            CountingDown = false;
+            _countdownStarted = false;
             Active = false;
             _lindaWant = Spot.None;
             MoveLinda();
@@ -440,6 +578,78 @@ namespace GraveyardShift.Gameplay
             for (int i = 0; i < _items.Length; i++) ClearGuided(_items[i]);
             if (night != null) { night.ShopLocked = false; night.StairsLocked = false; }
             Ungate();
+        }
+
+        // ───────────────────────────── the shop and Gary ─────────────────────────────
+
+        /// <summary>Your Apprenticeship in the session's content (looked up once), or null.</summary>
+        UpgradeDef Apprenticeship
+        {
+            get
+            {
+                if (!_apprenticeshipResolved && S != null && S.Config != null)
+                {
+                    _apprenticeship = S.Config.Apprenticeship;
+                    _apprenticeshipResolved = true;
+                }
+                return _apprenticeship;
+            }
+        }
+
+        /// <summary>The upgrade tree opened (UpgradeTreeView.Open). Talking to Gary: his lesson starts.</summary>
+        public void OnShopOpened()
+        {
+            ShopOpen = true;
+            if (!Active) return;
+            if (Flow.Current == OnboardingStep.TalkToGary) Flow.Complete(OnboardingStep.TalkToGary); // enters Buy: Gary speaks
+            else if (Flow.Current == OnboardingStep.BuyApprenticeship) SayGary(); // back again: the line he was on
+        }
+
+        /// <summary>The upgrade tree closed (UpgradeTreeView.Close): Gary's box goes with it.</summary>
+        public void OnShopClosed()
+        {
+            ShopOpen = false;
+            HushGary();
+        }
+
+        void SayGary()
+        {
+            var lines = OnboardingLines.GaryTree;
+            if (_garyLine >= lines.Count) _garyLine = lines.Count - 1;
+            if (_garyLine < 0) return;
+            _garyIn = HoldFor(lines[_garyLine]);
+            if (_gary != null) _gary.Say(lines[_garyLine], Name);
+        }
+
+        void HushGary()
+        {
+            if (_gary is IOnboardingQuiet quiet) quiet.Hush();
+        }
+
+        /// <summary>Gary's lines one after another while the shop is open (none waits for E: E closes the shop); the last stays.</summary>
+        void TickGary(float dt)
+        {
+            if (!ShopOpen || Flow.Current != OnboardingStep.BuyApprenticeship) return;
+            if (_garyLine >= OnboardingLines.GaryTree.Count - 1) return;
+            _garyIn -= dt;
+            if (_garyIn > 0f) return;
+            _garyLine++;
+            SayGary();
+        }
+
+        /// <summary>Every step to Done at once (a night began before the onboarding's end): Your Apprenticeship bought first.</summary>
+        void SkipToDone()
+        {
+            var app = Apprenticeship;
+            if (S != null && app != null && S.Upgrades.LevelOf(app) == 0)
+            {
+                S.Upgrades.OnlyBuyable = app; // the only way it is sold
+                S.Upgrades.TryPurchase(app);
+            }
+            _fastForward = true;
+            for (int guard = 0; guard < 16 && Flow.Current < OnboardingStep.Done; guard++) Flow.Complete(Flow.Current);
+            _fastForward = false;
+            EnterStep(OnboardingStep.Done);
         }
 
         /// <summary>E on a line that waits for it: the next line, the name sticker after the nametag line, or the step's end.</summary>

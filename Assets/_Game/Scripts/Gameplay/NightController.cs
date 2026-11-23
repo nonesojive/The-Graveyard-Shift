@@ -106,12 +106,13 @@ namespace GraveyardShift.Gameplay
         bool _stairsLocked;
         float _lastRefusedAt = float.NegativeInfinity;
 
-        /// <summary>An onboarding run that has not finished Night 0 (only then can the stairs be locked).</summary>
+        /// <summary>An onboarding run whose onboarding is not over yet (Night 0, then the shop steps downstairs; only then can the stairs be locked).</summary>
         static bool OnboardingOpen => S != null && S.Onboarding && !S.TutorialDone;
 
         /// <summary>
-        /// The director's lock on the way down (Night 0, until the Clock off step): switches the invisible wall at the
-        /// stair top on, and the stair foot no longer ends the night. Always false outside an unfinished onboarding.
+        /// The director's stair lock (Night 0 until the Clock off step, and again downstairs from Meet Gary until Linda's
+        /// farewell): switches the invisible wall at the stair top on; the stair foot no longer ends the night and the
+        /// top step starts none. Always false outside an unfinished onboarding.
         /// </summary>
         public bool StairsLocked
         {
@@ -136,7 +137,7 @@ namespace GraveyardShift.Gameplay
 
         /// <summary>The player is at the Necromancer's counter during the day.</summary>
         public bool CanShop => S != null && S.Clock.Phase == NightPhase.Day && !ShopLocked && InZone(shopZone);
-        /// <summary>The onboarding director keeps the counter shut while Linda is downstairs (Meet Gary).</summary>
+        /// <summary>The onboarding director keeps the counter shut while Linda talks downstairs (Meet Gary, her farewell).</summary>
         public bool ShopLocked { get; set; }
         /// <summary>The player's own carry stack (what "dropped on the stairs" counts).</summary>
         public CarryStack PlayerStack => player != null ? player.GetComponentInChildren<CarryStack>() : null;
@@ -237,7 +238,8 @@ namespace GraveyardShift.Gameplay
             if (s == null || s.Clock == null) return;
             s.Clock.Tick(Time.deltaTime);
 
-            if (s.Clock.Phase == NightPhase.Day && InZone(surfaceZone)) BeginNight();
+            // The director's stair lock holds by day too (the onboarding's shop steps): the top step starts no night.
+            if (s.Clock.Phase == NightPhase.Day && !_stairsLocked && InZone(surfaceZone)) BeginNight();
             else if ((s.Clock.Phase == NightPhase.Running || s.Clock.Phase == NightPhase.Overtime) && !_stairsLocked && InZone(workshopZone)) EndNight();
             if (_stairsLocked) CheckStairsRefused();
 
@@ -405,7 +407,7 @@ namespace GraveyardShift.Gameplay
             NightReady?.Invoke();
         }
 
-        /// <summary>Night 0's clock-off: no report, no newsletter, no mailman; the wallet is zeroed and the run saved.</summary>
+        /// <summary>Night 0's clock-off: no report, no newsletter, no mailman; the wallet is kept (it buys Your Apprenticeship) and the run saved.</summary>
         void EndOnboardingNight(GameSession s)
         {
             if (Portal.Active != null) Portal.Active.FlushOffered();
@@ -418,10 +420,10 @@ namespace GraveyardShift.Gameplay
             s.Clock.EndNight();
             s.Clock.EnterDay();
             IsOnboardingNight = false;
-            // The tutorial's gifts are not the run's (training bones, company property); then Night 0 is over, so the
-            // save below is a normal one: the Day before Night 1, as a skipped run starts.
-            s.Wallet.ResetAll();
-            s.TutorialDone = true;
+            // Night 0's haul stays in the wallet (owner, 2026-11-22): downstairs it buys Your Apprenticeship, whose price is
+            // exactly what is held, so the onboarding still ends at zero. The onboarding is not over until then
+            // (TutorialDone is set by the director once Linda has said goodbye), so the save below is a Skip save
+            // (RunSaver.MakeSkipSave): a quit before the purchase continues as a Skip run.
             StairsLocked = false;
             Save.RunSaver.Save();
             OnboardingNightEnded?.Invoke();

@@ -45,6 +45,9 @@ namespace GraveyardShift.Data
         [Min(0)] public double baseCost = 10;
         [Tooltip("Cost multiplier per level owned. cost = baseCost × growth^level")]
         [Min(1)] public float costGrowth = 1.6f;
+        [Tooltip("Your Apprenticeship only (owner, 2026-11-22): the price is everything held, Power, Metal and Wood, " +
+                 "whatever that is; buying it also zeroes lifetime earnings. costResource and baseCost are then unused.")]
+        public bool costsEverythingHeld;
 
         [Tooltip("Optional name per level, e.g. Garden Spade / Wooden Shovel / Iron Shovel. Index 0 = level 1.")]
         public string[] levelNames = Array.Empty<string>();

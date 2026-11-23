@@ -20,7 +20,9 @@ namespace GraveyardShift.UI
     /// <c>PlayerInputAdapter</c>) or a click finishes the typing. A line that waits for E then waits
     /// (<see cref="WaitingForE"/>); any other line settles <see cref="AutoAdvanceAfter"/> s after it has typed (an
     /// interjection, <see cref="SayOnce"/>, then gives the step's line back, whole) and a step's line stays up until the
-    /// director says another. Hidden once the director is done.
+    /// director says another. Hidden once the director is done. The same box speaks for Gary over the shop (owner,
+    /// 2026-11-22: a second instance, <see cref="speakerName"/> "Gary", <see cref="boxOnly"/>, <see cref="boxTopRight"/>,
+    /// on a document above the tree's).
     /// UI Toolkit, built once in code on the upgrade tree's panel (like <see cref="OvertimePrompt"/>), text in the menu
     /// font (<see cref="MenuStyle.UseMenuFont"/>, IM Fell English). Typing never builds a string per frame: every step of a
     /// line (the typed part, then the rest at alpha 0 so the layout never moves) is made once when the line changes, and a
@@ -28,13 +30,15 @@ namespace GraveyardShift.UI
     /// (<see cref="voiceClips"/>, empty for now) and a per-letter blip (<see cref="letterBlip"/>, silent until assigned).
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
-    public sealed class LindaDialogue : MonoBehaviour, IOnboardingSpeaker, IOnboardingTypist
+    public sealed class LindaDialogue : MonoBehaviour, IOnboardingSpeaker, IOnboardingTypist, IOnboardingQuiet
     {
         public const float NearDistance = 5f, FarDistance = 6f, CharsPerSecond = 40f, AutoAdvanceAfter = 2.5f;
         /// <summary>Where the bubble's tail points above her feet when she has no <see cref="Gameplay.Linda"/> model on her
         /// (PF_Linda says its own, from the top of her bun: <see cref="HeadOf"/>).</summary>
         public const float HeadHeight = 2.15f;
         const float BubbleWidth = 360f, BoxWidth = 760f, BoxBottom = 58f;
+        /// <summary>The top-right box (Gary's over the shop): clear of the tree's header (top left) and its tooltip (bottom centre).</summary>
+        public const float CornerBoxWidth = 500f, CornerTop = 18f, CornerRight = 24f;
 
         static readonly Color Paper = new(0.925f, 0.905f, 0.824f, 0.97f);
         static readonly Color Ink = new(0.13f, 0.1f, 0.14f);
@@ -52,6 +56,12 @@ namespace GraveyardShift.UI
             public AudioClip clip;
         }
 
+        [Tooltip("The name on the box (Creepster): Linda, or Gary over the shop.")]
+        [SerializeField] string speakerName = "Linda";
+        [Tooltip("Always the box, never a bubble over Linda (Gary, who speaks over the shop screen).")]
+        [SerializeField] bool boxOnly;
+        [Tooltip("The box in the top-right corner instead of the bottom centre (Gary: the tree's tooltip is at the bottom).")]
+        [SerializeField] bool boxTopRight;
         [Tooltip("Night 0's director: Linda (moved by her teleports) and whether the onboarding is still running.")]
         [SerializeField] OnboardingDirector director;
         [Tooltip("The player's camera (the bubble's placement and the on-screen check). Camera.main when unset.")]
@@ -86,7 +96,7 @@ namespace GraveyardShift.UI
         }
 
         Shown _cur, _main;
-        bool _hasLine, _once;
+        bool _hasLine, _once, _mainEmpty;
         DialogueMode _mode = DialogueMode.Hidden;
         bool _hintShown;
         string _applied;
@@ -132,8 +142,10 @@ namespace GraveyardShift.UI
 
         public void SayOnce(DialogueLine line, string name)
         {
-            if (_hasLine && !_once) _main = _cur;
-            _once = _hasLine || _once;
+            if (_hasLine && !_once) { _main = _cur; _mainEmpty = false; }
+            // Over no line at all (her line hushed, the shop steps): the interjection goes once it has settled.
+            else if (!_hasLine) _mainEmpty = true;
+            _once = true;
             _cur = Make(line, name);
             _hasLine = true;
             Begin();
@@ -145,6 +157,23 @@ namespace GraveyardShift.UI
             if (sticker != null) sticker.Open(onConfirmed);
             else onConfirmed?.Invoke("");
         }
+
+        /// <summary>Takes the line down (IOnboardingQuiet): nothing shows until the next <see cref="Say"/>.</summary>
+        public void Hush()
+        {
+            _hasLine = false;
+            _once = false;
+            if (_root == null) return;
+            SetMode(DialogueMode.Hidden);
+            if (_hintShown)
+            {
+                _hintShown = false;
+                _bubbleHint.style.display = DisplayStyle.None;
+                _boxHint.style.display = DisplayStyle.None;
+            }
+        }
+
+        public string SpeakerName => speakerName;
 
         public void FinishTyping()
         {
@@ -249,7 +278,7 @@ namespace GraveyardShift.UI
         {
             var linda = Linda;
             var cam = viewCamera != null ? viewCamera : Camera.main;
-            if (linda == null || cam == null || !linda.gameObject.activeInHierarchy) { Distance = float.PositiveInfinity; return DialogueMode.Box; }
+            if (boxOnly || linda == null || cam == null || !linda.gameObject.activeInHierarchy) { Distance = float.PositiveInfinity; return DialogueMode.Box; }
             var flat = linda.position - cam.transform.position;
             flat.y = 0f;
             Distance = flat.magnitude;
@@ -316,6 +345,7 @@ namespace GraveyardShift.UI
         void Restore()
         {
             _once = false;
+            if (_mainEmpty) { Hush(); return; }
             _cur = _main;
             ApplyText();
         }
@@ -419,12 +449,20 @@ namespace GraveyardShift.UI
             // The box: bottom centre, her name, the line.
             var row = new VisualElement { name = "BoxRow", pickingMode = PickingMode.Ignore };
             row.style.position = Position.Absolute;
-            row.style.left = 0; row.style.right = 0; row.style.bottom = BoxBottom;
-            row.style.alignItems = Align.Center;
+            if (boxTopRight)
+            {
+                row.style.top = CornerTop; row.style.right = CornerRight;
+                row.style.alignItems = Align.FlexEnd;
+            }
+            else
+            {
+                row.style.left = 0; row.style.right = 0; row.style.bottom = BoxBottom;
+                row.style.alignItems = Align.Center;
+            }
             _root.Add(row);
 
             _box = new VisualElement { name = "Box", pickingMode = PickingMode.Ignore };
-            _box.style.width = BoxWidth;
+            _box.style.width = boxTopRight ? CornerBoxWidth : BoxWidth;
             _box.style.maxWidth = Length.Percent(92);
             _box.style.minHeight = 92;
             _box.style.backgroundColor = BoxBack;
@@ -433,7 +471,7 @@ namespace GraveyardShift.UI
             _box.style.paddingTop = 8; _box.style.paddingBottom = 12;
             row.Add(_box);
 
-            _name = new Label("Linda") { name = "Name", pickingMode = PickingMode.Ignore };
+            _name = new Label(string.IsNullOrEmpty(speakerName) ? "Linda" : speakerName) { name = "Name", pickingMode = PickingMode.Ignore };
             if (nameFont != null) _name.style.unityFontDefinition = new StyleFontDefinition(FontDefinition.FromSDFFont(nameFont));
             _name.style.fontSize = 26;
             _name.style.color = NameGreen;

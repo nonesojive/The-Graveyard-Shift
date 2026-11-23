@@ -8,26 +8,31 @@ namespace GraveyardShift.Intro
     /// <summary>
     /// The intro's clock as plain logic (intro/onboarding Task 10): which beat a time is in, what the full-screen effect
     /// shows (black, the light's radius, the tunnel, the white flash), which radio station is on, and how the clock
-    /// advances: the tunnel (19-23 s) loops back to 20 s until the Graveyard's load is ready, and the yard activates
+    /// advances: the tunnel (18.5-22.5 s) loops back to 19.5 s until the Graveyard's load is ready, and the yard activates
     /// under full white at <see cref="ActivateAt"/>. <see cref="IntroSequence"/> drives the scene from these.
     /// </summary>
     public static class IntroBeats
     {
-        public const float Length = 25f;
+        /// <summary>
+        /// The beat that used to sit between the car meeting the tree and the cut (owner playtest 2026-11-22: "takes a
+        /// beat and feels off"). The cut is now on the impact frame and everything after it plays this much earlier.
+        /// </summary>
+        public const float RemovedBeat = 0.5f;
+        public const float Length = 25f - RemovedBeat;
         public const float FadeEnd = 2f;
         public const float RadioStart = 2f;
         public const float SquirrelStart = 8f;
         public const float SurpriseStart = 10f;
         public const float SwerveStart = 11f;
-        /// <summary>The crash: cut to black, and the Graveyard starts loading.</summary>
-        public const float CutTime = 12.5f;
-        public const float PinpointStart = 15f;
-        public const float TunnelStart = 19f;
+        /// <summary>The crash: the car's nose meets the tree on this frame; cut to black, the crash cue, and the Graveyard starts loading.</summary>
+        public const float CutTime = 12.5f - RemovedBeat;
+        public const float PinpointStart = 15f - RemovedBeat;
+        public const float TunnelStart = 19f - RemovedBeat;
         /// <summary>Where a tunnel that is still waiting for the load loops back to (past the light's blend into it).</summary>
-        public const float TunnelLoopStart = 20f;
-        public const float FlashStart = 23f;
+        public const float TunnelLoopStart = 20f - RemovedBeat;
+        public const float FlashStart = 23f - RemovedBeat;
         /// <summary>The flash is full white here; the yard activates under it.</summary>
-        public const float ActivateAt = 23.4f;
+        public const float ActivateAt = 23.4f - RemovedBeat;
 
         /// <summary>The station flips (2-8 s): <see cref="RadioDisplay.Stations"/> index by time.</summary>
         public const float Flip1 = 3.0f, Flip2 = 3.6f, Flip3 = 6.4f;
@@ -55,14 +60,14 @@ namespace GraveyardShift.Intro
             return 3;
         }
 
-        /// <summary>How much of the screen is black outside the light: the fade in, then the crash from 12.5 s on.</summary>
+        /// <summary>How much of the screen is black outside the light: the fade in, then the crash from <see cref="CutTime"/> on.</summary>
         public static float Black(float t)
         {
             if (t < FadeEnd) return 1f - Mathf.SmoothStep(0f, 1f, t / FadeEnd);
             return t < CutTime ? 0f : 1f;
         }
 
-        /// <summary>The light's radius in screen heights: a pinpoint at 15 s growing (exponentially) to fill the screen by 19 s.</summary>
+        /// <summary>The light's radius in screen heights: a pinpoint at <see cref="PinpointStart"/> growing (exponentially) to fill the screen by <see cref="TunnelStart"/>.</summary>
         public static float LightRadius(float t)
         {
             if (t < PinpointStart) return 0f;
@@ -71,11 +76,11 @@ namespace GraveyardShift.Intro
             return PinpointRadius * Mathf.Pow(FullRadius / PinpointRadius, u);
         }
 
-        /// <summary>How much of the light is the tunnel (it opens inside the light from 18 s).</summary>
-        public static float Tunnel(float t) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(18f, 19.6f, t));
+        /// <summary>How much of the light is the tunnel (it opens inside the light from 1 s before <see cref="TunnelStart"/>).</summary>
+        public static float Tunnel(float t) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(TunnelStart - 1f, TunnelStart + 0.6f, t));
 
         /// <summary>The tunnel's speed, as a factor of its full rush (it gathers pace as the light opens).</summary>
-        public static float TunnelSpeed(float t) => Mathf.Lerp(0.15f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(17f, 19.5f, t)));
+        public static float TunnelSpeed(float t) => Mathf.Lerp(0.15f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(TunnelStart - 2f, TunnelStart + 0.5f, t)));
 
         public static float Flash(float t)
         {

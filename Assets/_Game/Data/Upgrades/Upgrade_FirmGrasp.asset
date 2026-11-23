@@ -20,6 +20,7 @@ MonoBehaviour:
   costResource: 0
   baseCost: 84
   costGrowth: 1
+  costsEverythingHeld: 0
   levelNames: []
   prerequisites:
   - upgrade: {fileID: 11400000, guid: 550270d152d6fec4cbdef7391921a05f, type: 2}

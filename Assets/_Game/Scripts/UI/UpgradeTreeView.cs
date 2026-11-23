@@ -15,6 +15,10 @@ namespace GraveyardShift.UI
     /// pips, glow when you can afford them, go gold when maxed, and show "?" one step past what you can see.
     /// Drag to pan, wheel to zoom, hover for details, click to buy. Built in code (no UXML); the rules for
     /// what's visible live in UpgradeTree so they can be tested.
+    /// The centre is Your Apprenticeship (owner, 2026-11-22; it was the seal "THE NECROMANCER"): a real node, drawn as
+    /// the seal, whose price is everything held (<see cref="UpgradeService.PriceOf"/>); the five roots link to it. On
+    /// the onboarding path the tree tells the director it opened and closed, Gary explains it in his own box (so the
+    /// one-time header greeting is left out) and every other node is locked (<see cref="UpgradeService.OnlyBuyable"/>).
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class UpgradeTreeView : MonoBehaviour
@@ -34,6 +38,13 @@ namespace GraveyardShift.UI
 
         [Tooltip("Resource icons for the purse and the costs (owner, 2026-11-21: icons instead of the words). Without them the words are shown.")]
         [SerializeField] ResourceIconSet icons;
+        [Tooltip("Night 0's director: told when the shop opens and closes (the onboarding's Your Apprenticeship steps).")]
+        [SerializeField] OnboardingDirector onboarding;
+
+        /// <summary>The centre node's label (two lines, inside the seal).</summary>
+        public const string ApprenticeshipLabel = "YOUR\nAPPRENTICESHIP";
+        /// <summary>Another node's tooltip while only Your Apprenticeship can be bought (the onboarding's shop).</summary>
+        public const string OnlyApprenticeshipLine = "Not yet. Your Apprenticeship first.";
 
         /// <summary>Icon size in the panel's 720-high units, next to 16 px text (purse) and 14 px text (costs).</summary>
         public const float PurseIconSize = 20f, CostIconSize = 18f;
@@ -43,6 +54,9 @@ namespace GraveyardShift.UI
         TreeLines _lines;
         Label _purse, _tipTitle, _tipBody, _tipCost, _tipCostAfter;
         Image _tipIcon;
+        VisualElement _tipPrice; // Your Apprenticeship's price: what is held of all three
+        readonly Label[] _tipPriceAmounts = new Label[3];
+        UpgradeDef _apprenticeship;
         readonly Label[] _purseAmounts = new Label[3];
         static readonly Resource[] PurseOrder = { Resource.Power, Resource.Metal, Resource.Wood };
         readonly Dictionary<UpgradeDef, VisualElement> _nodes = new();
@@ -54,6 +68,16 @@ namespace GraveyardShift.UI
         UpgradeDef _hover;
 
         public bool IsOpen { get; private set; }
+        /// <summary>The tooltip's cost line as shown (tests).</summary>
+        public string TooltipCost => _tipCost != null ? _tipCost.text : null;
+        /// <summary>The node's element on the open tree (named "Node_" + its id), or null.</summary>
+        public VisualElement NodeOf(UpgradeDef def) => def != null && _nodes.TryGetValue(def, out var n) ? n : null;
+        /// <summary>The state the open tree shows for the node (Hidden when it is not on the tree).</summary>
+        public NodeState ShownState(UpgradeDef def) => def != null && _states.TryGetValue(def, out var st) ? st : NodeState.Hidden;
+        /// <summary>A click on the node (tests; the pointer does the same).</summary>
+        public void Click(UpgradeDef def) { if (IsOpen && def != null && _nodes.ContainsKey(def)) Buy(def); }
+        /// <summary>The pointer over the node (tests; the pointer does the same).</summary>
+        public void Hover(UpgradeDef def) { _hover = def; ShowTip(def); }
 
         static GameSession S => GameSession.Current;
 
@@ -68,6 +92,8 @@ namespace GraveyardShift.UI
             IsOpen = true;
             _pan = StartPan;
             _zoom = StartZoom;
+            // First, so the onboarding's step is Gary's lesson before the header is built (no greeting line then).
+            if (onboarding != null) onboarding.OnShopOpened();
             Build();
             Refresh();
         }
@@ -76,7 +102,8 @@ namespace GraveyardShift.UI
         {
             if (!IsOpen) return;
             IsOpen = false;
-            if (S != null) S.GaryGreeted = true; // the greeting was on the screen for this visit; saved by the next save
+            if (S != null) S.GaryGreeted = true; // the greeting (header, or Gary's first line in his box) was up this visit; saved by the next save
+            if (onboarding != null) onboarding.OnShopClosed();
             _dragging = false;
             ReleasePointerAndFocus(_doc.rootVisualElement);
             _doc.rootVisualElement.Clear();
@@ -120,25 +147,33 @@ namespace GraveyardShift.UI
             _lines = new TreeLines(this) { pickingMode = PickingMode.Ignore };
             _canvas.Add(_lines);
 
-            var seal = Circle(SealSize, Gold, new Color(0.12f, 0.2f, 0.12f));
-            seal.style.left = -SealSize * 0.5f; seal.style.top = -SealSize * 0.5f;
-            var sealLabel = new Label("THE\nNECROMANCER");
-            Style(sealLabel, 11, Gold, true);
-            sealLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
-            seal.Add(sealLabel);
-            _canvas.Add(seal);
+            _apprenticeship = S.Config.Apprenticeship;
+            if (_apprenticeship == null)
+            {
+                // Content without the centre node: the old seal.
+                var seal = Circle(SealSize, Gold, new Color(0.12f, 0.2f, 0.12f));
+                seal.style.left = -SealSize * 0.5f; seal.style.top = -SealSize * 0.5f;
+                var sealLabel = new Label("THE\nNECROMANCER");
+                Style(sealLabel, 11, Gold, true);
+                sealLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+                seal.Add(sealLabel);
+                _canvas.Add(seal);
+            }
 
             foreach (var def in S.Config.upgrades)
             {
                 if (def == null) continue;
-                var node = Circle(NodeSize, Dim, new Color(0.1f, 0.09f, 0.13f));
-                node.style.left = def.treePosition.x - NodeSize * 0.5f;
-                node.style.top = def.treePosition.y - NodeSize * 0.5f;
+                bool centre = def == _apprenticeship;
+                float size = centre ? SealSize : NodeSize;
+                var node = Circle(size, centre ? Gold : Dim, new Color(0.1f, 0.09f, 0.13f));
+                node.name = "Node_" + def.Id;
+                node.style.left = def.treePosition.x - size * 0.5f;
+                node.style.top = def.treePosition.y - size * 0.5f;
                 var name = new Label { name = "Name" };
-                Style(name, 12, Paper, true);
+                Style(name, centre ? 11 : 12, Paper, true);
                 name.style.unityTextAlign = TextAnchor.MiddleCenter;
                 name.style.whiteSpace = WhiteSpace.Normal;
-                name.style.width = NodeSize - 10;
+                name.style.width = size - 10;
                 node.Add(name);
                 var pips = new Label { name = "Pips" };
                 Style(pips, 11, Paper, false);
@@ -190,8 +225,9 @@ namespace GraveyardShift.UI
             Style(help, 13, Dim, false);
             header.Add(help);
             header.pickingMode = PickingMode.Ignore;
-            // Gary's one-time greeting (intro Task 11): shown until the shop closes, then never again in this run.
-            if (!S.GaryGreeted)
+            // Gary's one-time greeting (intro Task 11): shown until the shop closes, then never again in this run. On the
+            // onboarding path it is his first line in the dialog box instead (owner, 2026-11-22).
+            if (!S.GaryGreeted && (onboarding == null || !onboarding.GaryExplainsTheTree))
             {
                 var hello = new Label(Core.Onboarding.OnboardingLines.Format(Core.Onboarding.OnboardingLines.GaryGreeting, S.PlayerName)) { name = "GaryGreeting", pickingMode = PickingMode.Ignore };
                 Style(hello, 18, Gold, true);
@@ -224,7 +260,27 @@ namespace GraveyardShift.UI
             _tipCost.style.whiteSpace = WhiteSpace.Normal;
             _tipCost.style.flexShrink = 1;
             costRow.Add(_tipCost); costRow.Add(_tipIcon); costRow.Add(_tipCostAfter);
-            _tooltip.Add(_tipTitle); _tooltip.Add(_tipBody); _tooltip.Add(costRow);
+            // Your Apprenticeship's price: icon + amount for each resource held (only shown on that node).
+            _tipPrice = new VisualElement { name = "PriceRow", pickingMode = PickingMode.Ignore };
+            _tipPrice.style.flexDirection = FlexDirection.Row;
+            _tipPrice.style.alignItems = Align.Center;
+            _tipPrice.style.marginTop = 2;
+            for (int i = 0; i < PurseOrder.Length; i++)
+            {
+                if (icons != null)
+                {
+                    var icon = Icon(PurseOrder[i], CostIconSize);
+                    icon.style.marginRight = 3;
+                    if (i > 0) icon.style.marginLeft = 14;
+                    _tipPrice.Add(icon);
+                }
+                var amount = new Label { name = "Price" + PurseOrder[i] };
+                Style(amount, 14, Gold, true);
+                _tipPriceAmounts[i] = amount;
+                _tipPrice.Add(amount);
+            }
+            _tipPrice.style.display = DisplayStyle.None;
+            _tooltip.Add(_tipTitle); _tooltip.Add(_tipBody); _tooltip.Add(costRow); _tooltip.Add(_tipPrice);
             _tooltip.pickingMode = PickingMode.Ignore;
             _root.Add(_tooltip);
             ShowTip(null);
@@ -286,6 +342,18 @@ namespace GraveyardShift.UI
                         pips.text = "";
                         break;
                     default:
+                        if (def == _apprenticeship)
+                        {
+                            // The seal: gold always, glowing green until bought.
+                            name.text = ApprenticeshipLabel;
+                            name.style.fontSize = 11;
+                            name.style.color = Gold;
+                            pips.text = "";
+                            bool buy = state == NodeState.Affordable;
+                            SetBorder(node, buy ? 6 : 3, Gold, SealSize * 0.5f);
+                            node.style.backgroundColor = buy ? new Color(0.16f, 0.36f, 0.18f) : new Color(0.12f, 0.2f, 0.12f);
+                            break;
+                        }
                         name.text = Title(def, level);
                         name.style.fontSize = 12;
                         pips.text = Pips(level, def.maxLevel);
@@ -313,6 +381,7 @@ namespace GraveyardShift.UI
                 return;
             }
             _tooltip.style.display = DisplayStyle.Flex;
+            _tipPrice.style.display = DisplayStyle.None;
             var svc = S.Upgrades;
             if (state == NodeState.Mystery)
             {
@@ -324,6 +393,26 @@ namespace GraveyardShift.UI
             int level = svc.LevelOf(def);
             _tipTitle.text = def.maxLevel > 1 ? $"{Title(def, level)}   {level}/{def.maxLevel}" : Title(def, level);
             _tipBody.text = def.description;
+            if (def.costsEverythingHeld)
+            {
+                if (state == NodeState.Maxed) { SetCost("Owned", null, null); return; }
+                if (state != NodeState.Affordable) { SetCost("Gary sells this one at the end of your onboarding.", null, null); return; }
+                // It costs exactly what you hold, all three (whatever Night 0 paid): you end on zero of everything.
+                var price = svc.PriceOf(def);
+                SetCost(icons != null ? "Click to buy: everything you hold" :
+                    $"Click to buy: everything you hold ({NumberFormat.Short(price.power)} Power, {NumberFormat.Short(price.metal)} Metal, {NumberFormat.Short(price.wood)} Wood)", null, null);
+                if (icons != null)
+                {
+                    for (int i = 0; i < PurseOrder.Length; i++) _tipPriceAmounts[i].text = NumberFormat.Short(price[PurseOrder[i]]);
+                    _tipPrice.style.display = DisplayStyle.Flex;
+                }
+                return;
+            }
+            if (state == NodeState.Locked && svc.OnlyBuyable != null && def != svc.OnlyBuyable)
+            {
+                SetCost(OnlyApprenticeshipLine, null, null);
+                return;
+            }
             var r = def.costResource;
             string cost = NumberFormat.Short(svc.NextCost(def));
             switch (state)
@@ -437,7 +526,7 @@ namespace GraveyardShift.UI
                 foreach (var pair in _view._states)
                 {
                     var def = pair.Key;
-                    if (pair.Value == NodeState.Hidden) continue;
+                    if (pair.Value == NodeState.Hidden || def == _view._apprenticeship) continue;
                     bool any = false;
                     foreach (var req in def.prerequisites)
                     {
@@ -445,7 +534,9 @@ namespace GraveyardShift.UI
                         any = true;
                         Line(p, req.upgrade.treePosition, def.treePosition, S.Upgrades.LevelOf(req.upgrade) > 0, def.costResource);
                     }
-                    if (!any) Line(p, Vector2.zero, def.treePosition, true, def.costResource);
+                    // A root hangs off the centre: Your Apprenticeship (lit once it is owned) or the old seal.
+                    var centre = _view._apprenticeship;
+                    if (!any) Line(p, Vector2.zero, def.treePosition, centre == null || S.Upgrades.LevelOf(centre) > 0, def.costResource);
                 }
             }
 

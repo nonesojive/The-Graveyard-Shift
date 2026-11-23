@@ -50,7 +50,7 @@ namespace GraveyardShift.Core.Economy
             Changed?.Invoke();
         }
 
-        /// <summary>Zeroes what is held, what was ever earned and this night's earnings (the tutorial's gifts are not the run's). Raises Changed once.</summary>
+        /// <summary>Zeroes what is held, what was ever earned and this night's earnings (Your Apprenticeship's price: Night 0's haul is spent and the run's earnings start from zero). Raises Changed once.</summary>
         public void ResetAll()
         {
             _current = default;

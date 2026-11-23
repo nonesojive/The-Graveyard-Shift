@@ -91,21 +91,24 @@ namespace GraveyardShift.Gameplay.Save
             else d.lastTip = -1;
             // Night 0 is not over: a save written now (the New-at-once one) must read as a Skip run, so quitting
             // mid-Night 0 and pressing Continue lands on the same Night 1 a Skip would.
-            if (s.Onboarding && !s.TutorialDone) MakeSkipSave(d);
+            if (s.Onboarding && !s.TutorialDone) MakeSkipSave(d, s.Config.Apprenticeship);
             return d;
         }
 
         /// <summary>
-        /// Rewrites a capture as the run that skipped the tutorial: done, nothing earned, nothing bought, night 1 next
-        /// (the player name, Gary's greeting, seed and edition stay as captured).
+        /// Rewrites a capture as the run that skipped the tutorial: done, nothing earned, night 1 next, and nothing
+        /// bought but Your Apprenticeship (<paramref name="apprenticeship"/>; a Skip run owns it from the start, owner
+        /// 2026-11-22), so a quit any time before the onboarding's end continues as a Skip run. The player name, Gary's
+        /// greeting, seed and edition stay as captured.
         /// </summary>
-        public static void MakeSkipSave(SaveData d)
+        public static void MakeSkipSave(SaveData d, UpgradeDef apprenticeship = null)
         {
             d.tutorialDone = true;
             d.nextNight = 1;
             d.walletCurrent = new double[ResourceSet.Count];
             d.walletLifetime = new double[ResourceSet.Count];
             d.nodes.Clear();
+            if (apprenticeship != null) d.nodes.Add(new OwnedNode { id = apprenticeship.Id, level = 1 });
         }
 
         /// <summary>

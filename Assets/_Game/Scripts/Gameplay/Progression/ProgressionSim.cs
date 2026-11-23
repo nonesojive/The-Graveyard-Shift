@@ -219,6 +219,10 @@ namespace GraveyardShift.Gameplay.Progression
             foreach (var b in config.baseStats) Stats.SetBase(b.stat, b.value);
             Wallet = new Wallet();
             Upgrades = new UpgradeService(Stats, Wallet, EditionCap.For(settings.edition, config));
+            // Your Apprenticeship (owner, 2026-11-22) is bought with Night 0's haul before Night 1, which the sim does not
+            // play: it is owned from the start, as on every run's Night 1 (no stat effect, so pacing is unchanged).
+            var apprenticeship = config.Apprenticeship;
+            if (apprenticeship != null) Upgrades.SetLevel(apprenticeship, 1);
             _yardTreeFelled = new bool[config.yardTrees != null ? config.yardTrees.Length : 0];
         }
 

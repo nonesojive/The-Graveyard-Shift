@@ -109,6 +109,12 @@ namespace GraveyardShift.Gameplay
                 TutorialDone = !Onboarding;
                 PlayerName = Core.Onboarding.PlayerName.Default;
             }
+            // Your Apprenticeship (owner, 2026-11-22): bought at the end of the onboarding, so every other run owns it from
+            // the start (Skip, a Continue, an older save without it, the scene opened directly). Set directly: no money
+            // spent, no Purchased, no save.
+            var apprenticeship = config.Apprenticeship;
+            if (apprenticeship != null && !(Onboarding && !TutorialDone) && Upgrades.LevelOf(apprenticeship) == 0)
+                Upgrades.SetLevel(apprenticeship, 1);
             // After every purchase by day (restoring levels above never fires Purchased, so it never saves).
             Upgrades.Purchased += (_, _) =>
             {

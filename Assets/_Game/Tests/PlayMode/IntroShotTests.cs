@@ -93,10 +93,16 @@ namespace GraveyardShift.Tests
                 {
                     ("01_fadein", 1.0f, 0f), ("02_drive", 2.4f, 1.6f), ("03_dashboard_radio", 4.8f, 4.0f),
                     ("04_static", 6.8f, 6.2f), ("05_squirrel_runs", 8.5f, 7.6f), ("06_squirrel_frozen", 9.8f, 8.0f),
-                    ("07_squirrel_bang", 10.4f, 8.0f), ("08_swerve", 11.6f, 10.5f), ("09_tree", 12.4f, 11.0f),
-                    ("10_black", 13.5f, 13.0f), ("11_pinpoint", 16.0f, 15.0f), ("12_pinpoint_grows", 17.8f, 15.0f),
-                    ("13_light_fills", 18.9f, 15.0f), ("14_tunnel", 20.6f, 19.0f), ("15_tunnel_late", 22.4f, 19.0f),
-                    ("16_flash", 23.25f, 22.8f),
+                    ("07_squirrel_bang", 10.4f, 8.0f), ("08_swerve", 11.45f, 10.5f),
+                    // The impact frame: the last frame before the cut (playtest 2026-11-22: no beat after it).
+                    ("09_tree", IntroBeats.CutTime - 1f / 30f, 11.0f),
+                    ("10_black", IntroBeats.CutTime + 1f, IntroBeats.CutTime + 0.5f),
+                    ("11_pinpoint", IntroBeats.PinpointStart + 1f, IntroBeats.PinpointStart),
+                    ("12_pinpoint_grows", IntroBeats.PinpointStart + 2.8f, IntroBeats.PinpointStart),
+                    ("13_light_fills", IntroBeats.TunnelStart - 0.1f, IntroBeats.PinpointStart),
+                    ("14_tunnel", IntroBeats.TunnelStart + 1.6f, IntroBeats.TunnelStart),
+                    ("15_tunnel_late", IntroBeats.TunnelStart + 3.4f, IntroBeats.TunnelStart),
+                    ("16_flash", IntroBeats.FlashStart + 0.25f, IntroBeats.FlashStart - 0.2f),
                 };
                 foreach (var (name, t, from) in shots)
                 {
@@ -176,7 +182,7 @@ namespace GraveyardShift.Tests
                 // (a build ships them compiled); then a fresh load is measured from its first frame.
                 yield return LoadIntro();
                 var s = IntroSequence.Active;
-                foreach (float t in new[] { 0.5f, 3f, 9.5f, 10.5f, 12f, 13f, 16f, 18.5f, 21f, 23.2f })
+                foreach (float t in new[] { 0.5f, 3f, 9.5f, 10.5f, 11.8f, 12.5f, 15.5f, 18f, 20.5f, 22.7f })
                 {
                     s.Seek(t);
                     var c0 = s.Camera; var p0 = c0.targetTexture; c0.targetTexture = rt; c0.Render(); c0.targetTexture = p0;

@@ -2,11 +2,16 @@ using System;
 
 namespace GraveyardShift.Core.Onboarding
 {
-    /// <summary>The Night 0 steps, in order. Done is terminal.</summary>
+    /// <summary>
+    /// The Night 0 steps, in order. Done is terminal (always last; nothing stores a step's number). After Meet Gary
+    /// (owner, 2026-11-22, "Your Apprenticeship"): talk to Gary (open the shop), buy Your Apprenticeship and close the
+    /// shop, then Linda's farewell; Done is the official end of the onboarding (tutorialDone).
+    /// </summary>
     public enum OnboardingStep
     {
         Arrival, Terms, WalkOver, Dig, PickUpBone, DepositBone, DepositCoin,
-        BreakCross, BreakTree, DepositWood, Dawn, CleanUp, ClockOff, MeetGary, Done
+        BreakCross, BreakTree, DepositWood, Dawn, CleanUp, ClockOff, MeetGary,
+        TalkToGary, BuyApprenticeship, Farewell, Done
     }
 
     /// <summary>

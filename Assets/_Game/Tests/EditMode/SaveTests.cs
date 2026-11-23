@@ -135,6 +135,30 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(ResourceSet.Count, d.walletCurrent.Length);
         }
 
+        /// <summary>Owner, 2026-11-22: a Skip run owns Your Apprenticeship, so a Skip save holds it and nothing else.</summary>
+        [Test]
+        public void SkipSave_OwnsYourApprenticeship_AndNothingElse()
+        {
+            var app = UnityEngine.ScriptableObject.CreateInstance<GraveyardShift.Data.UpgradeDef>();
+            app.name = "Upgrade_Apprenticeship";
+            app.costsEverythingHeld = true;
+            try
+            {
+                var d = Full();
+                d.tutorialDone = false;
+                Assert.Greater(d.nodes.Count, 0);
+                GraveyardShift.Gameplay.Save.RunSaver.MakeSkipSave(d, app);
+                Assert.IsTrue(d.tutorialDone);
+                Assert.AreEqual(1, d.nextNight);
+                Assert.AreEqual(1, d.nodes.Count, "only Your Apprenticeship");
+                Assert.AreEqual("Upgrade_Apprenticeship", d.nodes[0].id);
+                Assert.AreEqual(1, d.nodes[0].level);
+                foreach (double v in d.walletCurrent) Assert.AreEqual(0.0, v, "wallet zero");
+                foreach (double v in d.walletLifetime) Assert.AreEqual(0.0, v, "lifetime zero");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(app); }
+        }
+
         [Test]
         public void Missing_IsNone()
         {

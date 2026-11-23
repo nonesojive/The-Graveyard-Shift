@@ -220,7 +220,8 @@ namespace GraveyardShift.Tests
             double highest = 0;
             foreach (var u in config.upgrades)
             {
-                if (u == null) continue;
+                // Your Apprenticeship's price is everything held (UpgradeService.PriceOf), not a cost of its own.
+                if (u == null || u.costsEverythingHeld) continue;
                 for (int level = 0; level < u.maxLevel; level++)
                 {
                     svc.SetLevel(u, level);
@@ -246,7 +247,12 @@ namespace GraveyardShift.Tests
             var wallet = new Core.Economy.Wallet();
             foreach (Core.Economy.Resource r in System.Enum.GetValues(typeof(Core.Economy.Resource))) wallet.Add(r, 1e15);
             var svc = new UpgradeService(new Core.Stats.StatSheet(), wallet, EditionCap.For(EditionKind.Demo, config));
-            int bought = 0, districts = 0;
+            // Your Apprenticeship (owner, 2026-11-22) is sold in the demo too, but its price is the whole wallet: owned
+            // first, as on every run's Night 1, and counted among the nodes the demo sells.
+            Assert.IsNotNull(config.Apprenticeship);
+            Assert.IsTrue(svc.InEdition(config.Apprenticeship), "Your Apprenticeship is in the demo");
+            svc.SetLevel(config.Apprenticeship, 1);
+            int bought = 1, districts = 0;
             for (bool any = true; any;)
             {
                 any = false;
@@ -266,11 +272,12 @@ namespace GraveyardShift.Tests
             // The owner's cap of 2 steps from the seal (playtest 2026-11-20; it was 4, which sold 89) sells 29 nodes (28 before Second Wind I, 2026-11-21):
             // the five roots, everything one step past them, and the five demo districts' Open nodes. Was "> 40".
             // 29 since the stamina spec (owner-approved 2026-11-21) put Second Wind I one step past Slow Dawn I.
+            // 30 since Your Apprenticeship (owner, 2026-11-22) became a real node at the centre, where the seal was.
             Assert.GreaterOrEqual(bought, 28, "the demo is a real game, not a teaser");
             // Pinned (final fix wave): the cap is the owner's call, so a change to it or to the tree's shape near the
             // seal must show up here, not slip through the bounds above.
             Assert.AreEqual(2, config.demoMaxDepth, "the owner's demo cap: 2 steps from the seal");
-            Assert.AreEqual(29, bought, "at depth 2 the demo sells exactly 29 nodes");
+            Assert.AreEqual(30, bought, "at depth 2 the demo sells exactly 30 nodes (29 + Your Apprenticeship)");
 
             // The demo plays the same opening as the full game: nothing the first two nights buy is past the cap.
             for (ulong seed = 1; seed <= 10; seed++)

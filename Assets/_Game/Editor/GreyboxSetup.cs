@@ -379,6 +379,18 @@ namespace GraveyardShift.EditorTools
                 Base(StatId.MinerMoveSpeed, 3f),
             };
             var all = new System.Collections.Generic.List<UpgradeDef>();
+            // Your Apprenticeship (owner, 2026-11-22): the centre of the tree, where the seal was, in both editions (no
+            // prerequisites: depth 1). No effect; its price is everything held (UpgradeService.PriceOf), bought at the
+            // end of the onboarding with Night 0's haul, owned from the start on every other run.
+            var apprenticeship = Upgrade("Apprenticeship", "Your Apprenticeship",
+                "The World Takeover Apprenticeship, signed and stamped. It does nothing; it proves you showed up. It costs everything you hold.",
+                UpgradeBranch.Night, Resource.Power, 1, 0, 1f);
+            apprenticeship.costsEverythingHeld = true;
+            apprenticeship.levelNames = System.Array.Empty<string>();
+            apprenticeship.prerequisites = System.Array.Empty<UpgradePrerequisite>();
+            apprenticeship.treePosition = Vector2.zero;
+            EditorUtility.SetDirty(apprenticeship);
+            all.Add(apprenticeship);
             var chains = new[] { plots, tier, tool, sack, shovel, boots, axeTool, pickTool, edge, temper,
                 buildSmelter, bankedCoals, bellows, secondCrucible, stoker,
                 interns, internWalk, internSwing, diggers, diggerWalk, diggerSwing, zombies, zombieWalk, zombieBack, overtimePay,
@@ -1095,8 +1107,43 @@ namespace GraveyardShift.EditorTools
             SetRef(dialogue, "nameFont", AssetDatabase.LoadAssetAtPath<UnityEngine.TextCore.Text.FontAsset>(TitleSetup.CreepsterAsset));
             SetRef(dialogue, "sticker", sticker);
             SetRef(onboardingDirector, "speakerSource", dialogue);
+            // Gary's dialog box (owner, 2026-11-22, Your Apprenticeship): the same box with his name, top right over the
+            // shop, its own document just above the tree's (sorting 0.5: over the tree at 0, under the paper at 1).
+            var garyGo = new GameObject("GaryDialogue");
+            garyGo.transform.SetParent(systems.transform, false);
+            var garyDoc = garyGo.AddComponent<UnityEngine.UIElements.UIDocument>();
+            garyDoc.panelSettings = treeDoc.panelSettings;
+            garyDoc.sortingOrder = 0.5f;
+            var garyBox = garyGo.AddComponent<GraveyardShift.UI.LindaDialogue>();
+            SetRef(garyBox, "director", onboardingDirector);
+            SetRef(garyBox, "nameFont", AssetDatabase.LoadAssetAtPath<UnityEngine.TextCore.Text.FontAsset>(TitleSetup.CreepsterAsset));
+            var garySo = new SerializedObject(garyBox);
+            garySo.FindProperty("speakerName").stringValue = Core.Onboarding.OnboardingLines.GaryName;
+            garySo.FindProperty("boxOnly").boolValue = true;
+            garySo.FindProperty("boxTopRight").boolValue = true;
+            garySo.ApplyModifiedPropertiesWithoutUndo();
+            SetRef(onboardingDirector, "garySource", garyBox);
+            SetRef(treeView, "onboarding", onboardingDirector);
             SetRef(hud, "nameSticker", sticker);
             SetRef(player.GetComponent<PlayerInputAdapter>(), "onboarding", onboardingDirector);
+            // Night 0's polish (owner playtest 2026-11-22): the edge chevron toward an off-screen objective and the big
+            // Dawn countdown, each its own document on the tree's panel, under Linda's dialogue, over the top prompt.
+            var chevronGo = new GameObject("ObjectiveChevron");
+            chevronGo.transform.SetParent(systems.transform, false);
+            var chevronDoc = chevronGo.AddComponent<UnityEngine.UIElements.UIDocument>();
+            chevronDoc.panelSettings = treeDoc.panelSettings;
+            chevronDoc.sortingOrder = -0.6f;
+            var chevron = chevronGo.AddComponent<GraveyardShift.UI.ObjectiveChevron>();
+            SetRef(chevron, "director", onboardingDirector);
+            SetRef(chevron, "viewCamera", player.GetComponentInChildren<Camera>());
+            var countdownGo = new GameObject("DawnCountdown");
+            countdownGo.transform.SetParent(systems.transform, false);
+            var countdownDoc = countdownGo.AddComponent<UnityEngine.UIElements.UIDocument>();
+            countdownDoc.panelSettings = treeDoc.panelSettings;
+            countdownDoc.sortingOrder = -0.7f;
+            var countdown = countdownGo.AddComponent<GraveyardShift.UI.DawnCountdownView>();
+            SetRef(countdown, "director", onboardingDirector);
+            SetRef(countdown, "font", AssetDatabase.LoadAssetAtPath<UnityEngine.TextCore.Text.FontAsset>(TitleSetup.CreepsterAsset));
             // The loot cue's shared glints (playtest, 2026-11-20): one particle system for every loose item.
             NecroVfx.LootGlints(systems.transform);
 
@@ -1166,14 +1213,21 @@ namespace GraveyardShift.EditorTools
             SetRef(director, "counterSpot", Spot(onboarding.transform, "LindaSpot_Counter", counter, fwd));
             SetRef(director, "stairsSpot", crypt.StairTop);
 
+            // Owner playtest 2026-11-22: bone-white in a green rim (the green arrow vanished into the portal's green),
+            // 1.5x the size. Cell 6 is plain white on the variant; the marker tints it bone through a property block.
             var arrowMesh = OnboardingArrowMesh();
-            var arrowMat = Atmosphere.PaletteVariant("Marker", (6, Atmosphere.H("#5CFF7A"), Atmosphere.H("#5CFF7A")));
+            var rimMesh = OnboardingArrowRimMesh();
+            var arrowMat = Atmosphere.PaletteVariant("Marker", (6, Color.white, Color.white));
+            arrowMat.SetColor("_OutlineColor", Atmosphere.H("#1E5A2C"));
+            arrowMat.SetFloat("_RimStrength", 0f);
+            EditorUtility.SetDirty(arrowMat);
+            var rimMat = MarkerRimMaterial();
             var poolMat = MarkerGlowMaterial();
             var markersSo = new SerializedObject(director);
             var markers = markersSo.FindProperty("markers");
             markers.arraySize = 2;
             for (int i = 0; i < 2; i++)
-                markers.GetArrayElementAtIndex(i).objectReferenceValue = BuildMarker(onboarding.transform, "Marker_" + i, arrowMesh, arrowMat, poolMat);
+                markers.GetArrayElementAtIndex(i).objectReferenceValue = BuildMarker(onboarding.transform, "Marker_" + i, arrowMesh, arrowMat, rimMesh, rimMat, poolMat);
             markersSo.ApplyModifiedPropertiesWithoutUndo();
 
             SetRef(director, "boneLoot", AssetDatabase.LoadAssetAtPath<LootDef>($"{DataRoot}/Loot/Loot_Bones.asset"));
@@ -1207,7 +1261,7 @@ namespace GraveyardShift.EditorTools
             return go.transform;
         }
 
-        static OnboardingMarker BuildMarker(Transform parent, string name, Mesh arrowMesh, Material arrowMat, Material poolMat)
+        static OnboardingMarker BuildMarker(Transform parent, string name, Mesh arrowMesh, Material arrowMat, Mesh rimMesh, Material rimMat, Material poolMat)
         {
             var root = new GameObject(name);
             root.transform.SetParent(parent, false);
@@ -1217,6 +1271,14 @@ namespace GraveyardShift.EditorTools
             var ar = arrow.GetComponent<MeshRenderer>();
             ar.sharedMaterial = arrowMat;
             ar.shadowCastingMode = ShadowCastingMode.Off;
+            // The green rim: a shell round the arrow drawn back faces only, so it shows as an edge round the body.
+            var rim = new GameObject("Rim", typeof(MeshFilter), typeof(MeshRenderer));
+            rim.transform.SetParent(arrow.transform, false);
+            rim.GetComponent<MeshFilter>().sharedMesh = rimMesh;
+            var rr = rim.GetComponent<MeshRenderer>();
+            rr.sharedMaterial = rimMat;
+            rr.shadowCastingMode = ShadowCastingMode.Off;
+            rr.receiveShadows = false;
             var pool = GameObject.CreatePrimitive(PrimitiveType.Quad);
             pool.name = "GlowPool";
             Object.DestroyImmediate(pool.GetComponent<Collider>());
@@ -1231,28 +1293,47 @@ namespace GraveyardShift.EditorTools
             var marker = root.AddComponent<OnboardingMarker>();
             SetRef(marker, "arrow", arrow.transform);
             SetRef(marker, "pool", pool.transform);
+            SetRef(marker, "body", ar);
+            SetRef(marker, "rim", rr);
             root.SetActive(false);
             return marker;
         }
 
+        /// <summary>The marker arrow's size (owner playtest 2026-11-22: 1.5x the first 0.8 m arrow).</summary>
+        public const float MarkerArrowScale = 1.5f;
+        /// <summary>How far the green rim's shell stands off the arrow (m, before the pulse).</summary>
+        const float MarkerRimThickness = 0.055f;
+
         /// <summary>
-        /// The marker arrow (<c>SM_OnboardingArrow</c>): a four-sided head pointing down under a square shaft, 0.8 m,
-        /// flat-shaded, every UV on palette cell 6 (the marker variant makes that cell glow green).
+        /// The marker arrow (<c>SM_OnboardingArrow</c>): a four-sided head pointing down under a square shaft, 1.2 m
+        /// (0.8 m x <see cref="MarkerArrowScale"/>), flat-shaded, every UV on palette cell 6 (white on the marker variant).
         /// </summary>
-        static Mesh OnboardingArrowMesh()
+        static Mesh OnboardingArrowMesh() => ArrowMesh("SM_OnboardingArrow", 0f);
+
+        /// <summary>
+        /// The arrow's rim shell (<c>SM_OnboardingArrowRim</c>): the same arrow grown by <see cref="MarkerRimThickness"/>
+        /// on every side (the apex pushed down along the head's slope), drawn back faces only by
+        /// <c>M_OnboardingArrowRim</c>, so it shows as a green edge round the body.
+        /// </summary>
+        static Mesh OnboardingArrowRimMesh() => ArrowMesh("SM_OnboardingArrowRim", MarkerRimThickness);
+
+        static Mesh ArrowMesh(string name, float grow)
         {
-            const string path = "Assets/_Game/Art/Atmosphere/SM_OnboardingArrow.asset";
+            string path = $"Assets/_Game/Art/Atmosphere/{name}.asset";
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             bool create = mesh == null;
-            if (create) mesh = new Mesh { name = "SM_OnboardingArrow" };
+            if (create) mesh = new Mesh { name = name };
             mesh.Clear();
             var verts = new System.Collections.Generic.List<Vector3>();
             var tris = new System.Collections.Generic.List<int>();
             void Tri(Vector3 a, Vector3 b, Vector3 c) { int i = verts.Count; verts.Add(a); verts.Add(b); verts.Add(c); tris.Add(i); tris.Add(i + 1); tris.Add(i + 2); }
             // Unity front faces wind clockwise: the quads below are listed anticlockwise from outside, so flipped here.
             void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d) { Tri(a, c, b); Tri(a, d, c); }
-            const float hw = 0.24f, head = 0.38f, sw = 0.085f, top = 0.82f;
-            var apex = Vector3.zero;
+            const float k = MarkerArrowScale;
+            float hw = 0.24f * k + grow, head = 0.38f * k, sw = 0.085f * k + grow, top = 0.82f * k + grow, under = head - grow;
+            // The head's faces slope at atan(head / half-width): pushed out by `grow`, the apex drops by grow / cos.
+            float slope = Mathf.Atan2(0.38f, 0.24f);
+            var apex = new Vector3(0f, -grow / Mathf.Cos(slope), 0f);
             Vector3 H(float x, float z) => new(x, head, z);
             Vector3 S(float x, float y, float z) => new(x, y, z);
             // Head: four faces down to the apex, and its top (wound so faces point outward).
@@ -1261,11 +1342,11 @@ namespace GraveyardShift.EditorTools
             Tri(apex, H(hw, hw), H(-hw, hw));
             Tri(apex, H(-hw, hw), H(-hw, -hw));
             Quad(H(-hw, -hw), H(hw, -hw), H(hw, hw), H(-hw, hw));
-            // Shaft: four sides and a cap.
-            Quad(S(-sw, head, -sw), S(sw, head, -sw), S(sw, top, -sw), S(-sw, top, -sw));
-            Quad(S(sw, head, -sw), S(sw, head, sw), S(sw, top, sw), S(sw, top, -sw));
-            Quad(S(sw, head, sw), S(-sw, head, sw), S(-sw, top, sw), S(sw, top, sw));
-            Quad(S(-sw, head, sw), S(-sw, head, -sw), S(-sw, top, -sw), S(-sw, top, sw));
+            // Shaft: four sides and a cap (the shell's shaft starts inside the head, so no gap shows at the neck).
+            Quad(S(-sw, under, -sw), S(sw, under, -sw), S(sw, top, -sw), S(-sw, top, -sw));
+            Quad(S(sw, under, -sw), S(sw, under, sw), S(sw, top, sw), S(sw, top, -sw));
+            Quad(S(sw, under, sw), S(-sw, under, sw), S(-sw, top, sw), S(sw, top, sw));
+            Quad(S(-sw, under, sw), S(-sw, under, -sw), S(-sw, top, -sw), S(-sw, top, sw));
             Quad(S(-sw, top, -sw), S(sw, top, -sw), S(sw, top, sw), S(-sw, top, sw));
             mesh.SetVertices(verts);
             mesh.SetTriangles(tris, 0);
@@ -1277,6 +1358,24 @@ namespace GraveyardShift.EditorTools
             if (create) AssetDatabase.CreateAsset(mesh, path);
             else EditorUtility.SetDirty(mesh);
             return mesh;
+        }
+
+        /// <summary>
+        /// <c>M_OnboardingArrowRim</c>: URP Unlit, opaque, front faces culled (so only the shell's inside shows, round
+        /// the body), in an HDR green the marker scales with its pulse (bloom softens its edge). No light.
+        /// </summary>
+        static Material MarkerRimMaterial()
+        {
+            const string path = "Assets/_Game/Art/Atmosphere/M_OnboardingArrowRim.mat";
+            var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(shader); AssetDatabase.CreateAsset(m, path); }
+            else if (m.shader != shader) m.shader = shader;
+            m.SetColor("_BaseColor", new Color(0.3f, 1.9f, 0.55f, 1f));
+            m.SetFloat("_Cull", (float)CullMode.Front);
+            m.SetFloat("_Surface", 0f);
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         /// <summary><c>M_GlowPool_Marker</c>: the marker's additive GlowDecal pool, in the summon magic's green.</summary>

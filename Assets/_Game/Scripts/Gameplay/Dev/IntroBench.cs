@@ -93,7 +93,7 @@ namespace GraveyardShift.Gameplay.Dev
                 s.Gpu = _timing[0].gpuFrameTime;
             }
             if (scene == "Intro" || scene == "Title")
-                s.Tag = introT < 0f ? "intro_load" : introT < 12.5f ? "intro_0_12.5" : introT < 23f ? "intro_12.5_23_async_load" : "intro_23_end";
+                s.Tag = introT < 0f ? "intro_load" : introT < IntroBeats.CutTime ? "intro_0_cut" : introT < IntroBeats.FlashStart ? "intro_cut_flash_async_load" : "intro_flash_end";
             else s.Tag = ready ? "night0_after_ready" : "night0_nightfall";
             _frames.Add(s);
         }
@@ -107,7 +107,7 @@ namespace GraveyardShift.Gameplay.Dev
                 Screen.width, Screen.height, Screen.fullScreenMode, QualitySettings.names[QualitySettings.GetQualityLevel()], QualitySettings.vSyncCount));
             sb.AppendLine(string.Format(Inv, "frames {0}; Graveyard active at {1:F2} s; Night 0 ready at {2:F2} s (wall clock from the Intro load)", _frames.Count, _activatedAt, _readyAt));
             sb.AppendLine("window | frames | p50 / p95 / p99 / max ms | frames over 16.67 ms | worst: t s (intro t) main/render/gpu");
-            foreach (var tag in new[] { "intro_load", "intro_0_12.5", "intro_12.5_23_async_load", "intro_23_end", "night0_nightfall", "night0_after_ready" })
+            foreach (var tag in new[] { "intro_load", "intro_0_cut", "intro_cut_flash_async_load", "intro_flash_end", "night0_nightfall", "night0_after_ready" })
             {
                 var ms = new List<double>();
                 int over = 0, worst = -1;

@@ -21,6 +21,7 @@ MonoBehaviour:
   costResource: 0
   baseCost: 5
   costGrowth: 1
+  costsEverythingHeld: 0
   levelNames: []
   prerequisites: []
   treePosition: {x: 0, y: -170}

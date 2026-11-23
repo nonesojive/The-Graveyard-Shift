@@ -9,6 +9,7 @@ using GraveyardShift.Core.Save;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay;
 using GraveyardShift.Gameplay.Player;
+using GraveyardShift.Gameplay.Progression;
 using GraveyardShift.Gameplay.Save;
 using GraveyardShift.UI;
 using NUnit.Framework;
@@ -20,8 +21,9 @@ namespace GraveyardShift.Tests
     /// <summary>
     /// Night 0 in the real scene (intro/onboarding Task 5): a New Shift that asked for the onboarding plays an
     /// uncounted, untimed night with one fixed shallow grave (a bone and a coin), no report or mailman after it, the
-    /// wallet zeroed at clock-off, and an invisible wall at the stair top the director can lock. With no request the
-    /// scene starts as today.
+    /// haul kept at clock-off (owner, 2026-11-22: downstairs it buys Your Apprenticeship, whose price is everything held,
+    /// and that purchase, the shop closing and Linda's farewell are the end of the onboarding), and an invisible wall at
+    /// the stair top the director can lock. With no request the scene starts as today.
     /// </summary>
     public class OnboardingSceneTests
     {
@@ -195,7 +197,7 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(NightPhase.Day, s.Clock.Phase, "straight to the Day");
             Assert.AreEqual(0, s.Clock.NightIndex);
             Assert.IsFalse(night.IsOnboardingNight);
-            Assert.IsTrue(s.TutorialDone);
+            Assert.IsFalse(s.TutorialDone, "the onboarding ends downstairs, after Your Apprenticeship (owner, 2026-11-22)");
             yield return null;
             var hud = Object.FindFirstObjectByType<GreyboxHud>();
             // Linda's Gary lines are up (Meet Gary): the stairs line waits until she has vanished (final review 1;
@@ -204,13 +206,17 @@ namespace GraveyardShift.Tests
             Assert.IsNull(hud.PromptLine(s, s.Clock.Phase), "no stairs line during Meet Gary");
             Assert.AreEqual("Climb the crypt stairs to start Night 1", hud.DayPromptLine(s.Clock.NightIndex + 1));
 
-            // The next night is Night 1, on Night 1's own streams (as a skipped run).
+            // The next night is Night 1, on Night 1's own streams (as a skipped run). A night begun before the shop steps
+            // ends the onboarding with Your Apprenticeship bought for whatever is held (the director's fallback).
             night.BeginNight();
             Assert.AreEqual(1, s.Clock.NightIndex);
             Assert.AreEqual(s.Run.ForNight(1).Seed, s.NightRng.Seed);
             Assert.IsFalse(night.IsOnboardingNight);
             yield return night.UntilNightReady();
             Assert.Greater(Object.FindFirstObjectByType<GraveyardGenerator>().Spawned.Count, 1, "Night 1 lays out the yard as usual");
+            Assert.AreEqual(OnboardingStep.Done, Director.Flow.Current, "the onboarding never runs into a night");
+            Assert.IsTrue(s.TutorialDone);
+            Assert.AreEqual(1, s.Upgrades.LevelOf(s.Config.Apprenticeship), "Your Apprenticeship bought on the way");
         }
 
         [UnityTest]
@@ -234,8 +240,12 @@ namespace GraveyardShift.Tests
             Assert.IsFalse(night.MailmanWaiting);
         }
 
+        /// <summary>
+        /// Owner, 2026-11-22: clock-off no longer zeroes the wallet ("training bones"): the haul buys Your Apprenticeship
+        /// downstairs. The save written at clock-off is a Skip save (the onboarding is not over until the purchase).
+        /// </summary>
         [UnityTest]
-        public IEnumerator NightZero_ZeroesTheWallet()
+        public IEnumerator NightZero_KeepsTheHaul_ForYourApprenticeship()
         {
             yield return LoadNightZero();
             var s = GameSession.Current;
@@ -249,19 +259,22 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(2, portal.FlushOffered(), "both are on the base");
             Assert.Greater(s.Wallet.Get(Resource.Power) + s.Wallet.Get(Resource.Metal) + s.Wallet.Get(Resource.Wood), 0.0, "the deposit paid");
 
+            var held = s.Wallet.Current;
             night.EndNight();
-            for (int i = 0; i < ResourceSet.Count; i++)
-            {
-                Assert.AreEqual(0.0, s.Wallet.Get((Resource)i), $"{(Resource)i} held is zero");
-                Assert.AreEqual(0.0, s.Wallet.LifetimeEarned((Resource)i), $"{(Resource)i} lifetime is zero");
-                Assert.AreEqual(0.0, s.Wallet.EarnedThisNight[(Resource)i], $"{(Resource)i} tonight is zero");
-            }
-            // The save is the Day before Night 1, a normal (not skip-rewritten) save.
+            Assert.AreEqual(NightPhase.Day, s.Clock.Phase);
+            Assert.AreEqual(held.power, s.Wallet.Get(Resource.Power), "Power kept");
+            Assert.AreEqual(held.metal, s.Wallet.Get(Resource.Metal), "Metal kept");
+            Assert.AreEqual(held.wood, s.Wallet.Get(Resource.Wood), "Wood kept");
+            Assert.Greater(s.Wallet.LifetimeEarned(Resource.Power) + s.Wallet.LifetimeEarned(Resource.Metal), 0.0, "lifetime kept until the purchase");
+            Assert.IsFalse(s.TutorialDone, "not over until Your Apprenticeship");
+            Assert.AreEqual(0, s.Upgrades.LevelOf(s.Config.Apprenticeship), "not bought yet");
+            // The save is a Skip save: quitting now continues as a Skip run (Your Apprenticeship owned, nothing held).
             Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var d));
             Assert.AreEqual(1, d.nextNight);
             Assert.IsTrue(d.tutorialDone);
             Assert.IsTrue(d.walletLifetime.All(v => v == 0.0));
             Assert.IsTrue(d.walletCurrent.All(v => v == 0.0));
+            CollectionAssert.AreEqual(new[] { s.Config.Apprenticeship.Id }, d.nodes.Select(n => n.id).ToArray());
         }
 
         [UnityTest]
@@ -531,15 +544,33 @@ namespace GraveyardShift.Tests
             yield return null;
         }
 
+        static UpgradeTreeView Tree => Object.FindFirstObjectByType<UpgradeTreeView>();
+
+        /// <summary>
+        /// Owner, 2026-11-22: Meet Gary's line (E), talk to Gary (the shop opens: Gary's lesson), buy Your Apprenticeship,
+        /// close the shop, Linda's farewell (E): the onboarding is done. The tree is driven directly within one frame (the
+        /// HUD closes a tree it did not open itself on its next frame, so Open, Click and Close happen in one go).
+        /// </summary>
         static IEnumerator ReadGary(OnboardingDirector d)
         {
             Assert.AreEqual(OnboardingStep.MeetGary, d.Flow.Current);
-            for (int i = 0; i < 3; i++)
-            {
-                Assert.IsTrue(d.WaitingForE, "Gary's lines wait for E");
-                d.Advance();
-                yield return null;
-            }
+            Assert.IsTrue(d.WaitingForE, "her Gary line waits for E");
+            d.Advance();
+            yield return null;
+            Assert.AreEqual(OnboardingStep.TalkToGary, d.Flow.Current);
+            var s = GameSession.Current;
+            var app = s.Config.Apprenticeship;
+            var tree = Tree;
+            tree.Open();
+            Assert.AreEqual(OnboardingStep.BuyApprenticeship, d.Flow.Current, "opening the shop is talking to Gary");
+            tree.Click(app);
+            Assert.AreEqual(1, s.Upgrades.LevelOf(app), "Your Apprenticeship bought");
+            tree.Close();
+            yield return null;
+            Assert.AreEqual(OnboardingStep.Farewell, d.Flow.Current, "the shop closed: Linda's farewell");
+            Assert.IsTrue(d.WaitingForE, "her farewell waits for E");
+            d.Advance();
+            yield return null;
         }
 
         static Zone ShopZone => GameObject.Find("ShopZone").GetComponent<Zone>();
@@ -621,6 +652,8 @@ namespace GraveyardShift.Tests
             yield return DownTheStairs();
             Assert.AreEqual(NightPhase.Day, s.Clock.Phase);
             Assert.AreEqual(OnboardingStep.MeetGary, d.Flow.Current);
+            Assert.Greater(s.Wallet.Get(Resource.Power), 0.0, "the haul is kept for Your Apprenticeship");
+            Assert.IsFalse(s.TutorialDone);
             for (int i = 0; i < 3; i++) yield return null;
             Assert.IsTrue(d.Linda.gameObject.activeSelf, "she is beside the counter");
             yield return ReadGary(d);
@@ -630,8 +663,9 @@ namespace GraveyardShift.Tests
                 OnboardingStep.Terms, OnboardingStep.WalkOver, OnboardingStep.Dig, OnboardingStep.PickUpBone,
                 OnboardingStep.DepositBone, OnboardingStep.DepositCoin, OnboardingStep.BreakCross, OnboardingStep.BreakTree,
                 OnboardingStep.DepositWood, OnboardingStep.Dawn, OnboardingStep.CleanUp, OnboardingStep.ClockOff,
-                OnboardingStep.MeetGary, OnboardingStep.Done,
-            }, steps, "all 14 steps, in order");
+                OnboardingStep.MeetGary, OnboardingStep.TalkToGary, OnboardingStep.BuyApprenticeship, OnboardingStep.Farewell,
+                OnboardingStep.Done,
+            }, steps, "all 17 steps, in order");
             Assert.AreEqual(NightPhase.Day, s.Clock.Phase, "the Day before Night 1");
             Assert.AreEqual(0, s.Clock.NightIndex);
             Assert.IsTrue(s.TutorialDone);
@@ -642,9 +676,18 @@ namespace GraveyardShift.Tests
             }
             Assert.IsFalse(d.Active, "the director is done");
             Assert.IsNull(d.Objective);
+            Assert.AreEqual(1, s.Upgrades.LevelOf(s.Config.Apprenticeship), "Your Apprenticeship owned");
+            Assert.IsNull(s.Upgrades.OnlyBuyable, "the tree is open again");
             for (int i = 0; i < 3; i++) yield return null;
             Assert.IsFalse(d.Linda.gameObject.activeSelf, "Linda is gone");
             CollectionAssert.Contains(fake.Said, "linda.meetgary.03");
+            CollectionAssert.DoesNotContain(fake.Said, "linda.meetgary.02", "no training bones");
+            // The save is a normal one now: the Day before Night 1, Your Apprenticeship owned, nothing held.
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var saved));
+            Assert.IsTrue(saved.tutorialDone);
+            Assert.AreEqual(1, saved.nextNight);
+            Assert.IsTrue(saved.nodes.Any(n => n.id == s.Config.Apprenticeship.Id));
+            Assert.IsTrue(saved.walletCurrent.All(v => v == 0.0) && saved.walletLifetime.All(v => v == 0.0));
         }
 
         /// <summary>Waits until the portal has swallowed these and handed them back to the shared pool.</summary>
@@ -969,10 +1012,28 @@ namespace GraveyardShift.Tests
             var z = ShopZone.transform.position;
             Player.Teleport(new Vector3(z.x, z.y - 1.15f, z.z), Quaternion.Euler(0f, 180f, 0f));
             yield return null;
-            Assert.IsFalse(night.CanShop, "the shop is locked while she is downstairs");
-            yield return ReadGary(d);
+            Assert.IsFalse(night.CanShop, "the shop is locked while she introduces Gary");
+            Assert.IsTrue(night.StairsLocked, "and the stairs until she has said goodbye");
+            d.Advance();
+            yield return null;
+            Assert.AreEqual(OnboardingStep.TalkToGary, d.Flow.Current);
+            Assert.IsTrue(night.CanShop, "talk to Gary: the counter opens");
+            Assert.AreEqual("Talk to Gary", hud.PromptLine(s, s.Clock.Phase), "the objective, not the stairs line");
+            Assert.IsTrue(d.Linda.gameObject.activeSelf, "she stays for the purchase");
+            var tree = Tree;
+            tree.Open();
+            tree.Click(s.Config.Apprenticeship);
+            tree.Close();
+            yield return null;
+            Assert.AreEqual(OnboardingStep.Farewell, d.Flow.Current);
+            Assert.IsFalse(night.CanShop, "shut while she says goodbye");
+            Assert.IsNull(hud.PromptLine(s, s.Clock.Phase), "no stairs line until she has gone");
+            Assert.IsTrue(d.Linda.gameObject.activeSelf);
+            d.Advance();
+            yield return null;
             yield return null;
             Assert.IsTrue(night.CanShop, "she vanished: the counter is open");
+            Assert.IsFalse(night.StairsLocked);
             Assert.AreEqual(OnboardingStep.Done, d.Flow.Current);
             Player.Teleport(spawn.position, spawn.rotation);
             yield return null;
@@ -1110,7 +1171,8 @@ namespace GraveyardShift.Tests
         /// <summary>
         /// Plan Task 12: a New Shift that skips the onboarding and one that plays Night 0 through all 14 steps land on the
         /// same Day before Night 1 (wallet, owned nodes, night index, pity) and play the same Night 1 (layout, dug loot).
-        /// The only allowed differences are the broken OnboardingTree and the player's name.
+        /// The only allowed differences are the broken OnboardingTree, the player's name and, since Your Apprenticeship
+        /// (2026-11-22), Gary's one-time greeting (used up in his box on the onboarding path).
         /// </summary>
         [UnityTest]
         public IEnumerator SkipAndOnboarding_StartNight1Identically()
@@ -1122,6 +1184,7 @@ namespace GraveyardShift.Tests
             var night = Night;
             Assert.IsFalse(night.IsOnboardingNight, "a skipped run has no Night 0");
             Assert.AreEqual(NightPhase.Day, s.Clock.Phase);
+            Assert.AreEqual(1, s.Upgrades.LevelOf(s.Config.Apprenticeship), "Skip starts with Your Apprenticeship owned");
             var dayA = DayState(s, night);
             var fpA = new List<string>();
             yield return SaveSceneTests.Fingerprint(night, fpA);
@@ -1147,6 +1210,10 @@ namespace GraveyardShift.Tests
                 if (dayA[i] == dayB[i]) continue;
                 if (dayA[i] == "brokenTrees " && dayB[i] == "brokenTrees " + treeId) continue;
                 if (dayA[i].StartsWith("playerName ") && dayB[i] == "playerName " + fake.NameToGive) continue;
+                // Your Apprenticeship (owner, 2026-11-22): Gary's greeting is his first line in the box on the onboarding
+                // path, so it is used up there; the Skip run still gets it as the tree's header on its first visit.
+                // Cosmetic only (no night reads it): the third allowed difference.
+                if (dayA[i] == "garyGreeted False" && dayB[i] == "garyGreeted True") continue;
                 dayDiff.Add($"skip: {dayA[i]}  |  onboarding: {dayB[i]}");
             }
             Assert.IsEmpty(dayDiff, "the Day before Night 1 differs:\n" + string.Join("\n", dayDiff));
@@ -1187,6 +1254,7 @@ namespace GraveyardShift.Tests
             Assert.AreEqual("Ada Lovelace", saved.playerName, "confirming the name rewrote the save");
             Assert.IsTrue(saved.tutorialDone, "still a Skip save");
             Assert.AreEqual(1, saved.nextNight);
+            CollectionAssert.AreEqual(new[] { "Upgrade_Apprenticeship" }, saved.nodes.Select(n => n.id).ToArray(), "Your Apprenticeship owned, as a Skip run");
             Assert.IsTrue(RunSaver.Matches(saved));
 
             // The title's Continue.
@@ -1203,6 +1271,295 @@ namespace GraveyardShift.Tests
             yield return SaveSceneTests.Fingerprint(night, fpContinue);
             CollectionAssert.AreEqual(fpSkip, fpContinue,
                 "Night 1 after Continue:\n" + string.Join("\n", fpContinue) + "\n\nSkip:\n" + string.Join("\n", fpSkip));
+        }
+
+        // ═════════════════════ Your Apprenticeship (owner, 2026-11-22) ═════════════════════
+
+        /// <summary>Records Gary's lines (the real box is checked in GarysLines_ShowInHisBox).</summary>
+        sealed class FakeGary : IOnboardingSpeaker, IOnboardingQuiet
+        {
+            public readonly List<string> Said = new();
+            public int Hushed;
+            public void Say(DialogueLine line, string name) => Said.Add(line.Id);
+            public void SayOnce(DialogueLine line, string name) { }
+            public bool WaitingForE => false;
+            public void AskName(System.Action<string> onConfirmed) => onConfirmed?.Invoke("");
+            public void Hush() => Hushed++;
+        }
+
+        /// <summary>Night 0 cut short at clock-off with something deposited, Linda's Gary line read: Talk to Gary is up.</summary>
+        static IEnumerator ToTalkToGary(FakeSpeaker fake)
+        {
+            yield return Directed(fake);
+            var s = GameSession.Current;
+            s.Wallet.Add(Resource.Power, 3);
+            s.Wallet.Add(Resource.Metal, 2);
+            var night = Night;
+            night.EndNight();
+            for (int i = 0; i < 3; i++) yield return null;
+            var d = Director;
+            Assert.AreEqual(OnboardingStep.MeetGary, d.Flow.Current);
+            d.Advance();
+            yield return null;
+            Assert.AreEqual(OnboardingStep.TalkToGary, d.Flow.Current);
+            // The tree is driven directly from here: the HUD would close a tree it did not open itself.
+            Object.FindFirstObjectByType<GreyboxHud>().enabled = false;
+        }
+
+        /// <summary>While Gary explains the tree only Your Apprenticeship can be bought; it costs exactly what is held.</summary>
+        [UnityTest]
+        public IEnumerator Shop_DuringOnboarding_LocksEverythingButYourApprenticeship()
+        {
+            var fake = new FakeSpeaker();
+            yield return ToTalkToGary(fake);
+            var s = GameSession.Current;
+            var d = Director;
+            var app = s.Config.Apprenticeship;
+            Assert.AreSame(app, s.Upgrades.OnlyBuyable, "only Your Apprenticeship from Talk to Gary on");
+            var tree = Tree;
+            tree.Open();
+            Assert.AreEqual(OnboardingStep.BuyApprenticeship, d.Flow.Current);
+            var centre = tree.NodeOf(app);
+            Assert.IsNotNull(centre, "Your Apprenticeship is on the tree");
+            Assert.AreEqual(NodeState.Affordable, tree.ShownState(app));
+            Assert.AreEqual(UpgradeTreeView.ApprenticeshipLabel, UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Label>(centre, "Name").text);
+            Assert.IsNull(Greeting(tree), "no header greeting: Gary says it in his box");
+            var roots = s.Config.upgrades.Where(u => u != null && u != app && u.prerequisites.Length == 0).ToList();
+            Assert.AreEqual(5, roots.Count, "the five roots");
+            foreach (var r in roots)
+            {
+                Assert.AreEqual(NodeState.Locked, tree.ShownState(r), $"{r.name} shows, locked");
+                Assert.IsNotNull(tree.NodeOf(r));
+                Assert.AreEqual(UnityEngine.UIElements.DisplayStyle.Flex, tree.NodeOf(r).style.display.value, $"{r.name} visible");
+                tree.Click(r);
+                Assert.AreEqual(0, s.Upgrades.LevelOf(r), $"{r.name} cannot be bought now");
+            }
+            tree.Hover(roots[0]);
+            Assert.AreEqual(UpgradeTreeView.OnlyApprenticeshipLine, tree.TooltipCost);
+            tree.Hover(app);
+            StringAssert.StartsWith("Click to buy: everything you hold", tree.TooltipCost);
+            Assert.AreEqual(3.0, s.Upgrades.PriceOf(app).power);
+            Assert.AreEqual(2.0, s.Upgrades.PriceOf(app).metal);
+
+            tree.Click(app);
+            Assert.AreEqual(1, s.Upgrades.LevelOf(app));
+            for (int i = 0; i < ResourceSet.Count; i++)
+            {
+                Assert.AreEqual(0.0, s.Wallet.Get((Resource)i), $"{(Resource)i} held");
+                Assert.AreEqual(0.0, s.Wallet.LifetimeEarned((Resource)i), $"{(Resource)i} lifetime");
+            }
+            Assert.AreEqual(NodeState.Maxed, tree.ShownState(app));
+            Assert.AreEqual(OnboardingStep.BuyApprenticeship, d.Flow.Current, "the step ends when the shop closes");
+            tree.Close();
+            yield return null;
+            Assert.AreEqual(OnboardingStep.Farewell, d.Flow.Current);
+            Assert.IsNull(s.Upgrades.OnlyBuyable, "the lock goes with the lesson");
+            Assert.IsFalse(s.TutorialDone, "done only after her farewell");
+            d.Advance();
+            yield return null;
+            Assert.AreEqual(OnboardingStep.Done, d.Flow.Current);
+            Assert.IsTrue(s.TutorialDone);
+            tree.Open();
+            Assert.AreNotEqual(NodeState.Locked, tree.ShownState(roots[0]), "after the onboarding the roots are buyable again");
+            tree.Close();
+        }
+
+        /// <summary>Closing the shop before buying keeps the lesson going: back to the counter, Gary picks up where he was.</summary>
+        [UnityTest]
+        public IEnumerator Shop_ClosedBeforeBuying_StaysOnTheLesson()
+        {
+            var fake = new FakeSpeaker();
+            yield return ToTalkToGary(fake);
+            var d = Director;
+            var gary = new FakeGary();
+            d.InitGary(gary);
+            var tree = Tree;
+            tree.Open();
+            Assert.AreEqual(new[] { "gary.tree.01" }, gary.Said.ToArray());
+            tree.Close();
+            Assert.Greater(gary.Hushed, 0, "his box goes with the shop");
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.AreEqual(OnboardingStep.BuyApprenticeship, d.Flow.Current, "not bought: still the lesson");
+            Assert.AreEqual(OnboardingLines.Objective(OnboardingStep.BuyApprenticeship), d.Objective);
+            tree.Open();
+            Assert.AreEqual("gary.tree.01", gary.Said.Last(), "he says his line again");
+            tree.Click(GameSession.Current.Config.Apprenticeship);
+            tree.Close();
+            yield return null;
+            Assert.AreEqual(OnboardingStep.Farewell, d.Flow.Current);
+        }
+
+        /// <summary>Gary's lines in the dialog box, his name on it, one after another, above the tree's panel.</summary>
+        [UnityTest]
+        public IEnumerator GarysLines_ShowInHisBox()
+        {
+            var fake = new FakeSpeaker();
+            yield return ToTalkToGary(fake);
+            var d = Director;
+            var box = OnboardingUiTests.DialogueOf(OnboardingLines.GaryName);
+            Assert.IsNotNull(box, "the scene has Gary's dialog box");
+            Assert.AreSame(box, d.Gary, "the director speaks for Gary through it");
+            var treeDoc = Tree.GetComponent<UnityEngine.UIElements.UIDocument>();
+            var boxDoc = box.GetComponent<UnityEngine.UIElements.UIDocument>();
+            Assert.Greater(boxDoc.sortingOrder, treeDoc.sortingOrder, "above the tree");
+            Assert.AreSame(treeDoc.panelSettings, boxDoc.panelSettings, "on the tree's panel");
+            Assert.Less(boxDoc.sortingOrder, Object.FindFirstObjectByType<ReportPaper>().GetComponent<UnityEngine.UIElements.UIDocument>().sortingOrder, "under the paper");
+            yield return null;
+            Assert.AreEqual(DialogueMode.Hidden, box.Mode, "nothing before the shop opens");
+
+            var tree = Tree;
+            tree.Open();
+            Assert.AreEqual("gary.tree.01", box.CurrentId);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(DialogueMode.Box, box.Mode, "always the box");
+            Assert.AreEqual("Gary", box.NameLabel.text);
+            box.FinishTyping();
+            Assert.AreEqual("Ah. " + GameSession.Current.PlayerName + ". Linda's new one.", box.FullText, "his greeting first");
+            var seen = new List<string> { box.CurrentId };
+            Time.captureDeltaTime = 0.1f;
+            for (int i = 0; i < 300 && box.CurrentId != "gary.tree.04"; i++)
+            {
+                yield return null;
+                Assert.IsTrue(tree.IsOpen);
+                if (seen[seen.Count - 1] != box.CurrentId) seen.Add(box.CurrentId);
+            }
+            Time.captureDeltaTime = 0f;
+            CollectionAssert.IsSubsetOf(new[] { "gary.tree.01", "gary.tree.04" }, seen);
+            Assert.AreEqual("gary.tree.04", box.CurrentId, "his lines run on to the last, which stays");
+            tree.Close();
+            yield return null;
+            Assert.AreEqual(DialogueMode.Hidden, box.Mode, "his box goes with the shop");
+        }
+
+        /// <summary>A quit after Night 0 but before the purchase continues as a Skip run: owned, nothing held, done.</summary>
+        [UnityTest]
+        public IEnumerator QuitBeforeThePurchase_Continue_IsASkipRun()
+        {
+            RunRequest.StartNew(seed: 7, onboard: false);
+            yield return ClockOffTests.LoadScene();
+            var fpSkip = new List<string>();
+            yield return SaveSceneTests.Fingerprint(Night, fpSkip);
+
+            var fake = new FakeSpeaker();
+            yield return ToTalkToGary(fake);
+            var s = GameSession.Current;
+            Assert.Greater(s.Wallet.Get(Resource.Power), 0.0);
+            RunSaver.Save(); // Return to Menu in the Day saves first
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var saved));
+            Assert.IsTrue(saved.tutorialDone, "a Skip save");
+            Assert.AreEqual(1, saved.nextNight);
+            CollectionAssert.AreEqual(new[] { "Upgrade_Apprenticeship" }, saved.nodes.Select(n => n.id).ToArray());
+            Assert.IsTrue(saved.walletCurrent.All(v => v == 0.0) && saved.walletLifetime.All(v => v == 0.0));
+
+            RunRequest.Continue(saved);
+            yield return ClockOffTests.LoadScene();
+            s = GameSession.Current;
+            var night = Night;
+            Assert.AreEqual(NightPhase.Day, s.Clock.Phase);
+            Assert.IsFalse(night.IsOnboardingNight);
+            Assert.IsTrue(s.TutorialDone);
+            Assert.IsFalse(Director.Active, "no onboarding on a Continue");
+            Assert.AreEqual(1, s.Upgrades.LevelOf(s.Config.Apprenticeship));
+            Assert.AreEqual(0.0, s.Wallet.Get(Resource.Power));
+            var fp = new List<string>();
+            yield return SaveSceneTests.Fingerprint(night, fp);
+            CollectionAssert.AreEqual(fpSkip, fp, "the Skip Night 1");
+        }
+
+        /// <summary>A quit during Linda's farewell (bought, goodbye not said) continues as a Skip-equivalent run.</summary>
+        [UnityTest]
+        public IEnumerator QuitDuringTheFarewell_Continue_IsASkipRun()
+        {
+            RunRequest.StartNew(seed: 7, onboard: false);
+            yield return ClockOffTests.LoadScene();
+            var fpSkip = new List<string>();
+            yield return SaveSceneTests.Fingerprint(Night, fpSkip);
+
+            var fake = new FakeSpeaker { NameToGive = "Ada" };
+            yield return ToTalkToGary(fake);
+            var s = GameSession.Current;
+            var d = Director;
+            var tree = Tree;
+            tree.Open();
+            tree.Click(s.Config.Apprenticeship);
+            tree.Close();
+            yield return null;
+            Assert.AreEqual(OnboardingStep.Farewell, d.Flow.Current, "bought, the shop closed, her goodbye up");
+            Assert.IsFalse(s.TutorialDone);
+            RunSaver.Save(); // Return to Menu in the Day saves first
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var saved));
+            Assert.IsTrue(saved.tutorialDone, "a Skip save");
+            Assert.AreEqual(1, saved.nextNight);
+            CollectionAssert.AreEqual(new[] { "Upgrade_Apprenticeship" }, saved.nodes.Select(n => n.id).ToArray());
+            Assert.IsTrue(saved.walletCurrent.All(v => v == 0.0) && saved.walletLifetime.All(v => v == 0.0));
+
+            RunRequest.Continue(saved);
+            yield return ClockOffTests.LoadScene();
+            s = GameSession.Current;
+            Assert.AreEqual(NightPhase.Day, s.Clock.Phase);
+            Assert.IsTrue(s.TutorialDone);
+            Assert.IsFalse(Director.Active, "no onboarding on a Continue");
+            Assert.AreEqual(1, s.Upgrades.LevelOf(s.Config.Apprenticeship));
+            Assert.IsNull(s.Upgrades.OnlyBuyable);
+            var fp = new List<string>();
+            yield return SaveSceneTests.Fingerprint(Night, fp);
+            CollectionAssert.AreEqual(fpSkip, fp, "the Skip Night 1");
+        }
+
+        /// <summary>A Continue of an older save (from before Your Apprenticeship: its nodes lack it) gets the node, spending nothing.</summary>
+        [UnityTest]
+        public IEnumerator Continue_OfAnOlderSaveWithoutTheNode_GetsIt()
+        {
+            RunRequest.StartNew(seed: 7, onboard: false);
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var saved));
+            saved.nodes.RemoveAll(n => n.id == "Upgrade_Apprenticeship");
+            saved.nodes.Add(new OwnedNode { id = "Upgrade_LongerNight", level = 1 });
+            saved.walletCurrent = new[] { 7.0, 3.0, 2.0 };
+            saved.walletLifetime = new[] { 20.0, 5.0, 4.0 };
+            Assert.IsTrue(SaveStore.Write(saved));
+
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var older));
+            Assert.IsFalse(older.nodes.Any(n => n.id == "Upgrade_Apprenticeship"), "an older save");
+            RunRequest.Continue(older);
+            yield return ClockOffTests.LoadScene();
+            s = GameSession.Current;
+            var app = s.Config.Apprenticeship;
+            Assert.AreEqual(1, s.Upgrades.LevelOf(app), "granted on load");
+            Assert.AreEqual(1, s.Upgrades.LevelOf(s.Config.upgrades.First(u => u != null && u.name == "Upgrade_LongerNight")), "its own nodes kept");
+            Assert.AreEqual(7.0, s.Wallet.Get(Resource.Power), "nothing spent");
+            Assert.AreEqual(3.0, s.Wallet.Get(Resource.Metal));
+            Assert.AreEqual(20.0, s.Wallet.LifetimeEarned(Resource.Power), "lifetime untouched");
+            Assert.IsFalse(Director.Active);
+            RunSaver.Save();
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var resaved));
+            Assert.IsTrue(resaved.nodes.Any(n => n.id == app.Id), "and it is in the next save");
+        }
+
+        /// <summary>Skip (and a run with no request) owns Your Apprenticeship from the start; its first save holds it.</summary>
+        [UnityTest]
+        public IEnumerator Skip_OwnsYourApprenticeship_FromTheStart()
+        {
+            RunRequest.StartNew(seed: 7, onboard: false);
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            var app = s.Config.Apprenticeship;
+            Assert.IsNotNull(app);
+            Assert.AreEqual(1, s.Upgrades.LevelOf(app));
+            Assert.AreEqual(0.0, s.Wallet.Get(Resource.Power) + s.Wallet.Get(Resource.Metal) + s.Wallet.Get(Resource.Wood));
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var d));
+            CollectionAssert.AreEqual(new[] { app.Id }, d.nodes.Select(n => n.id).ToArray());
+            var tree = Tree;
+            tree.Open();
+            Assert.AreEqual(NodeState.Maxed, tree.ShownState(app), "owned at the centre");
+            Assert.IsNotNull(Greeting(tree), "Skip keeps the header greeting");
+            tree.Close();
+
+            RunRequest.Clear();
+            yield return ClockOffTests.LoadScene();
+            Assert.AreEqual(1, GameSession.Current.Upgrades.LevelOf(app), "the scene opened directly owns it too");
         }
 
         [Test]
