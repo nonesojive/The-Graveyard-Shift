@@ -651,6 +651,8 @@ namespace GraveyardShift.EditorTools
             foreach (float x in new[] { -12.5f, -7.6f, 7.6f, 12.5f })
             {
                 if (Mathf.Abs(x) > yardW * 0.5f) continue;
+                // The crypt front (CryptFacade) covers the wall round the portal and hangs its own banners on its towers.
+                if (walls.parent != null && walls.parent.Find("PortalCrypt") != null && Mathf.Abs(x) < CryptFacade.HalfWidth + 2.4f) continue;
                 var b = YardDressing.Nest("PF_Dungeon_Banner_Green", walls, Vector3.zero, 0f, Vector3.one * 1.4f, "WallBanner");
                 if (b == null) continue;
                 b.transform.position = new Vector3(x, 0f, face - 0.1f);

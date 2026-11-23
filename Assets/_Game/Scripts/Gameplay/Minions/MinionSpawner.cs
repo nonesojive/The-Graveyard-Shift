@@ -85,6 +85,7 @@ namespace GraveyardShift.Gameplay.Minions
                 : BuildGreybox(role, hit.position);
             brain.name = MinionJobs.Title(role);
             brain.Init(role, portal, stats);
+            Audio.GameAudio.Play(Core.Audio.SoundId.SkeletonRises, hit.position);
             _active.Add(brain);
             _spawnPoints.Add(hit.position);
         }

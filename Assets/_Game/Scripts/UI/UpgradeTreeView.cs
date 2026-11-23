@@ -96,12 +96,14 @@ namespace GraveyardShift.UI
             if (onboarding != null) onboarding.OnShopOpened();
             Build();
             Refresh();
+            Gameplay.Audio.GameAudio.Play(Core.Audio.SoundId.TreeOpen);
         }
 
         public void Close()
         {
             if (!IsOpen) return;
             IsOpen = false;
+            Gameplay.Audio.GameAudio.Play(Core.Audio.SoundId.TreeClose);
             if (S != null) S.GaryGreeted = true; // the greeting (header, or Gary's first line in his box) was up this visit; saved by the next save
             if (onboarding != null) onboarding.OnShopClosed();
             _dragging = false;
@@ -183,7 +185,7 @@ namespace GraveyardShift.UI
                 pips.style.unityTextAlign = TextAnchor.UpperCenter;
                 node.Add(pips);
                 var captured = def;
-                node.RegisterCallback<PointerEnterEvent>(_ => { _hover = captured; ShowTip(captured); });
+                node.RegisterCallback<PointerEnterEvent>(_ => { _hover = captured; ShowTip(captured); Gameplay.Audio.GameAudio.Play(Core.Audio.SoundId.NodeHover); });
                 node.RegisterCallback<PointerLeaveEvent>(_ => { if (_hover == captured) { _hover = null; ShowTip(null); } });
                 node.RegisterCallback<PointerDownEvent>(e => { e.StopPropagation(); Buy(captured); });
                 _canvas.Add(node);
@@ -306,7 +308,12 @@ namespace GraveyardShift.UI
 
         void Buy(UpgradeDef def)
         {
-            if (S.Upgrades.TryPurchase(def)) Refresh();
+            if (S.Upgrades.TryPurchase(def))
+            {
+                Refresh();
+                Gameplay.Audio.GameAudio.Play(Core.Audio.SoundId.Buy);
+            }
+            else Gameplay.Audio.GameAudio.Play(Core.Audio.SoundId.CantAfford);
             ShowTip(def);
         }
 

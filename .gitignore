@@ -136,3 +136,12 @@ InitTestScene*.unity*
 
 # Visual review shots (Graveyard Shift/Dev/Visual Review Shots)
 /Review/
+
+# Ovani Sound audio (bought packs): their licence forbids sharing the raw files and Ovani's FAQ asks open-source
+# projects to git-ignore them, so the clips (and their .meta files) stay local. Back this folder up yourself.
+# A fresh clone plays silent where these clips are used; builds made here have the sound.
+# Every audio pack folder is local-only (bought or no-redistribution licences: Ovani, Polarsound, Catastic...),
+# except the CC0 one, which is tracked with its SOURCES.md.
+/Assets/_Game/Audio/*
+!/Assets/_Game/Audio/CC0/
+!/Assets/_Game/Audio/CC0.meta

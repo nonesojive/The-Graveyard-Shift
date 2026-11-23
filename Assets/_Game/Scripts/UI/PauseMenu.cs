@@ -213,7 +213,7 @@ namespace GraveyardShift.UI
             _root = _doc != null ? _doc.rootVisualElement : null;
             if (_root == null) return;
             _root.Clear();
-            MenuStyle.UseMenuFont(_root); // the menu, Options and the question in the menus' font (IM Fell English)
+            MenuStyle.UseMenuFont(_root); MenuStyle.UseMenuSounds(_root); // the menu, Options and the question in the menus' font (IM Fell English)
             _root.pickingMode = PickingMode.Ignore;
             _root.style.position = Position.Absolute;
             _root.style.left = 0; _root.style.right = 0; _root.style.top = 0; _root.style.bottom = 0;

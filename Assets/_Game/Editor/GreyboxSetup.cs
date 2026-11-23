@@ -993,6 +993,9 @@ namespace GraveyardShift.EditorTools
             portalSo.FindProperty("trailMaterial").objectReferenceValue = vfx.Trail;
             portalSo.ApplyModifiedPropertiesWithoutUndo();
 
+            // The portal's wall as the front of a big crypt (playtest 2026-11-23).
+            CryptFacade.Build(yard.transform, portalGo.transform, l);
+
             // The smelter's pad (2026-11-19): yard dressing from night 1, by the portal toward the mines.
             SmelterSetup.Build(yard.transform, decor, portalGo.transform);
 

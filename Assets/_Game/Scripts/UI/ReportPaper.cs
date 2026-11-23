@@ -53,12 +53,15 @@ namespace GraveyardShift.UI
             _fileItAway = fileItAway;
             Build(issue, extras);
             IsOpen = true;
+            Gameplay.Audio.GameAudio.Play(Core.Audio.SoundId.PaperUnfold);
+            Gameplay.Audio.GameAudio.Play(Core.Audio.SoundId.StampThunk, default, 0.8f);
         }
 
         public void Close()
         {
             if (!IsOpen) return;
             IsOpen = false;
+            Gameplay.Audio.GameAudio.Play(Core.Audio.SoundId.PaperFold);
             if (_doc != null && _doc.rootVisualElement != null)
             {
                 UpgradeTreeView.ReleasePointerAndFocus(_doc.rootVisualElement);

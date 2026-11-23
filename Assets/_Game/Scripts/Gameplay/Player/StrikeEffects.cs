@@ -32,6 +32,7 @@ namespace GraveyardShift.Gameplay.Player
         void OnStruck(IWorkTarget target, Vector3 point, WorkKind kind)
         {
             if (motor != null) motor.Kick(kind == WorkKind.Grave ? kick : kick * 0.7f);
+            if (verbs != null) Audio.GameAudio.Strike(verbs.Equipped, kind, point);
             // Spray back toward the player, off the face that was hit.
             var back = transform.position + Vector3.up * 1.2f - point;
             var facing = back.sqrMagnitude > 0.001f ? Quaternion.LookRotation(back.normalized + Vector3.up * 0.8f) : Quaternion.identity;

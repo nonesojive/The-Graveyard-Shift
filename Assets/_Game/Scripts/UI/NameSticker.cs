@@ -47,9 +47,40 @@ namespace GraveyardShift.UI
             IsOpen = true;
             InputGate.Blocked = true; // the HUD keeps it so while the sticker is up
             if (_root == null) return;
-            _field.SetValueWithoutNotify("");
+            // Playtest 2026-11-23: it starts with HR's number (the name a skipped tutorial gets), all selected, so
+            // "That's me" keeps it and typing replaces it.
+            _field.SetValueWithoutNotify(PlayerName.Default);
+            _openedAt = Time.unscaledTime;
+            ShowRefused(false);
             _root.style.display = DisplayStyle.Flex;
             _field.schedule.Execute(FocusField);
+        }
+
+        /// <summary>
+        /// Seconds after opening in which typing is ignored: the E press that opened the sticker would otherwise land
+        /// in the field as an "e" (playtest 2026-11-23). Nobody types a name that fast.
+        /// </summary>
+        public const float SwallowSeconds = 0.3f;
+
+        /// <summary>A single character arriving within <see cref="SwallowSeconds"/> of opening: the opening key's echo.</summary>
+        public static bool IsStrayKey(float sinceOpen, string before, string after)
+        {
+            if (sinceOpen < 0f || sinceOpen >= SwallowSeconds || after == null) return false;
+            before ??= "";
+            return after.Length == 1 || (after.Length == before.Length + 1 && after.StartsWith(before, StringComparison.Ordinal));
+        }
+
+        float _openedAt = float.NegativeInfinity;
+        Label _note;
+
+        const string NoteText = "Letters, numbers and spaces. Or keep HR's number.";
+        const string RefusedText = "HR won't print that one. Try another.";
+
+        void ShowRefused(bool refused)
+        {
+            if (_note == null) return;
+            _note.text = refused ? RefusedText : NoteText;
+            _note.style.color = refused ? new Color(0.75f, 0.12f, 0.1f) : new Color(0.4f, 0.37f, 0.36f);
         }
 
         void FocusField()
@@ -62,6 +93,15 @@ namespace GraveyardShift.UI
         {
             if (!IsOpen) return;
             string raw = _field != null ? _field.value : "";
+            // The basic filter (playtest 2026-11-23): a blocked name stays on the sticker with a note, back to HR's number.
+            if (PlayerName.IsBlocked(raw))
+            {
+                _field.SetValueWithoutNotify(PlayerName.Default);
+                ShowRefused(true);
+                _field.Focus();
+                _field.SelectAll();
+                return;
+            }
             IsOpen = false;
             if (_root != null) _root.style.display = DisplayStyle.None;
             _field?.Blur();
@@ -142,7 +182,7 @@ namespace GraveyardShift.UI
             Round(white, 6f);
             _card.Add(white);
 
-            _field = new TextField { name = "NameField", maxLength = PlayerName.MaxLength, isDelayed = false };
+            _field = new TextField { name = "NameField", maxLength = PlayerName.MaxLength, isDelayed = false, selectAllOnFocus = true, selectAllOnMouseUp = true };
             _field.style.fontSize = 34;
             _field.style.marginLeft = 0; _field.style.marginRight = 0;
             var input = _field.Q(className: TextField.inputUssClassName);
@@ -163,7 +203,7 @@ namespace GraveyardShift.UI
             // On the root, trickling down: it sees Enter before the field (or its text element) can take it.
             _root.RegisterCallback<KeyDownEvent>(OnKey, TrickleDown.TrickleDown);
 
-            var note = new Label("Letters, numbers and spaces. Leave it blank and HR picks one.") { name = "Note", pickingMode = PickingMode.Ignore };
+            var note = _note = new Label(NoteText) { name = "Note", pickingMode = PickingMode.Ignore };
             note.style.fontSize = 13;
             note.style.color = new Color(0.4f, 0.37f, 0.36f);
             note.style.unityTextAlign = TextAnchor.MiddleCenter;
@@ -181,6 +221,10 @@ namespace GraveyardShift.UI
 
         void OnTyped(ChangeEvent<string> e)
         {
+            // The key that opened the sticker (E) must not type into it: one stray character just after opening is
+            // dropped (a pasted or set name, several characters at once, still goes in).
+            if (IsStrayKey(Time.unscaledTime - _openedAt, e.previousValue, e.newValue)) { _field.SetValueWithoutNotify(e.previousValue); return; }
+            if (_note != null && _note.text == RefusedText) ShowRefused(false);
             string filtered = Filter(e.newValue);
             if (!ReferenceEquals(filtered, e.newValue)) _field.SetValueWithoutNotify(filtered);
         }

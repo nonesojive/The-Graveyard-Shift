@@ -283,7 +283,7 @@ namespace GraveyardShift.UI
 
             // The menu, Options and the question all live under this layer and inherit the menus' font from it.
             _ui = Fill("Title_UI");
-            MenuStyle.UseMenuFont(_ui);
+            MenuStyle.UseMenuFont(_ui); MenuStyle.UseMenuSounds(_ui);
             _root.Add(_ui);
 
             _column = new VisualElement { name = "Title_Column" };

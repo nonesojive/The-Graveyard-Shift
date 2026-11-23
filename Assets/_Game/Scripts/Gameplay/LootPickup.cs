@@ -463,6 +463,7 @@ namespace GraveyardShift.Gameplay
                         s_flying.Remove(this);
                         s_loose.Add(this);
                         RefreshCue();
+                        Audio.GameAudio.Land(Item.Def, transform.position);
                     }
                     break;
                 }

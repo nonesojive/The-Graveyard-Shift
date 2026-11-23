@@ -45,11 +45,30 @@ namespace GraveyardShift.Gameplay
         Mode _mode;
         int _gesture = -1, _stop, _rounds;
         float _wait, _clipTime, _idleTime, _walkTime;
-        float _restYaw, _lookYaw;
+        float _restYaw, _lookYaw, _strideSpeed;
+        bool _turning;
         uint _rng;
         Transform _player;
 
         public bool IsWalking => _mode == Mode.Walk;
+        /// <summary>True while it turns on the spot (it steps through the turn instead of spinning like a statue).</summary>
+        public bool IsTurning => _turning;
+        /// <summary>Metres a second it moves while walking: the walk clip's own pace when the clip carries one, so the feet don't slide.</summary>
+        public float StrideSpeed => _strideSpeed;
+
+        /// <summary>The stop it is at or walking to, and where a stop is in the world (tests).</summary>
+        public int CurrentStop => _stop;
+        public Vector3 StopPoint(int i) => stops != null && i >= 0 && i < stops.Length ? Local(stops[i]) : transform.position;
+        public int StopCount => stops?.Length ?? 0;
+
+        /// <summary>Starts the walk to the next stop now (tests).</summary>
+        public void WalkNow()
+        {
+            if (!Walks) return;
+            _rounds = 0;
+            _stop = (_stop + 1) % stops.Length;
+            _mode = Mode.Walk;
+        }
         public bool IsGesturing => _mode == Mode.Gesture;
         public bool HasGraph => _graph.IsValid();
 
@@ -109,6 +128,12 @@ namespace GraveyardShift.Gameplay
             _rounds = 0;
             _wait = NextWait() * 0.5f;
             if (Walks) _restYaw = FaceYaw(0, _restYaw);
+            // Playtest 2026-11-23 ("they just slide/glide around"): move at the walk's own pace. A humanoid clip's
+            // average speed is in body units, so it is scaled by the character's size; an in-place clip (no root
+            // motion) keeps the tuned walkSpeed.
+            _strideSpeed = walkSpeed;
+            if (walk != null && walk.averageSpeed.magnitude > 0.05f)
+                _strideSpeed = Mathf.Clamp(walk.averageSpeed.magnitude * animator.humanScale * animator.transform.lossyScale.y, 0.3f, 1.6f);
         }
 
         void OnDisable()
@@ -173,12 +198,13 @@ namespace GraveyardShift.Gameplay
 
             // Weights: ease toward the current clip.
             float k = Mathf.Clamp01(dt / Blend);
-            int want = _mode == Mode.Walk ? 1 : _mode == Mode.Gesture ? _gestureBase + _gesture : 0;
+            bool stepping = _mode == Mode.Walk || (_turning && _mode == Mode.Idle && walk != null);
+            int want = stepping ? 1 : _mode == Mode.Gesture ? _gestureBase + _gesture : 0;
             for (int i = 0; i < _clips.Length; i++)
                 _mixer.SetInputWeight(i, Mathf.MoveTowards(_mixer.GetInputWeight(i), i == want ? 1f : 0f, k));
 
             _idleTime += dt;
-            if (_mode == Mode.Walk) _walkTime += dt;
+            if (stepping) _walkTime += dt;
             _clips[0].SetTime(Mathf.Repeat(_idleTime, Mathf.Max(0.01f, idle.length)));
             if (walk != null) _clips[1].SetTime(Mathf.Repeat(_walkTime, Mathf.Max(0.01f, walk.length)));
             if (_gesture >= 0 && gestures[_gesture] != null)
@@ -208,7 +234,7 @@ namespace GraveyardShift.Gameplay
             transform.rotation = Quaternion.Euler(0f, now, 0f);
             // Turn first, then walk: no moonwalking sideways.
             if (Mathf.Abs(Mathf.DeltaAngle(now, yaw)) < 30f)
-                transform.position = pos + dir * Mathf.Min(dist, walkSpeed * dt);
+                transform.position = pos + dir * Mathf.Min(dist, _strideSpeed * dt);
         }
 
         void TurnToRest(float dt)
@@ -225,6 +251,9 @@ namespace GraveyardShift.Gameplay
             float want = _restYaw + _lookYaw;
             float now = Mathf.MoveTowardsAngle(transform.eulerAngles.y, want, TurnSpeed * dt);
             transform.rotation = Quaternion.Euler(0f, now, 0f);
+            // A big turn (arriving at a stop, facing the player) steps on the spot; a small drift doesn't.
+            float left = Mathf.Abs(Mathf.DeltaAngle(now, want));
+            _turning = _turning ? left > 2f : left > 12f;
         }
     }
 }

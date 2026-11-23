@@ -5,6 +5,7 @@ Everything the game makes noise for today, grouped by where you hear it.
 
 **Format:** WAV or OGG, 44.1 kHz. One-shots mono (they play in 3D); music and ambience stereo. Loops must loop seamlessly. Trim silence off the front of one-shots (a hit must land on the frame).
 **Licence:** the repo is public, so CC0 or your own work only (or a licence that allows redistribution in source; keep a note of where each came from).
+**Exception, the owner's bought Ovani Sound packs:** these go in `Assets/_Game/Audio/Ovani/`, which is git-ignored, so they stay local and the owner backs them up. Name-based matches are in [sound-matches.md](sound-matches.md).
 
 ## Player
 | Sound | Pri | Notes |

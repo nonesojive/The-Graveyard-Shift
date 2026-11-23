@@ -178,6 +178,7 @@ namespace GraveyardShift.Gameplay.Smelting
                     _ => false,
                 };
                 if (!taken) continue;
+                Audio.GameAudio.Play(role == SmeltRole.Ore ? GraveyardShift.Core.Audio.SoundId.OreIn : GraveyardShift.Core.Audio.SoundId.Bellows, MouthPoint);
                 p.Offer();
                 var trail = p.GetComponent<TrailRenderer>(); // Offer lights the portal's green trail; not here
                 if (trail != null) { trail.emitting = false; trail.Clear(); }
@@ -220,6 +221,7 @@ namespace GraveyardShift.Gameplay.Smelting
             // Fresh out of the fire: it glows hot and cools on the ground (only the smelter's ingots do).
             var hot = pickup.GetComponentInChildren<HotIngot>(true);
             if (hot != null) hot.Heat();
+            Audio.GameAudio.Play(GraveyardShift.Core.Audio.SoundId.IngotHiss, MouthPoint);
             if (embers != null)
             {
                 embers.transform.position = MouthPoint;

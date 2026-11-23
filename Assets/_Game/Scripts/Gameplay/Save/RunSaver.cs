@@ -124,6 +124,7 @@ namespace GraveyardShift.Gameplay.Save
             if (!AtNightBoundary(s.Clock) && !(s.Onboarding && !s.TutorialDone)) return;
             var n = Object.FindFirstObjectByType<NightController>();
             SaveStore.Write(Capture(s, n));
+            Audio.GameAudio.Play(Core.Audio.SoundId.GameSaved, default, 0.6f);
         }
 
         /// <summary>

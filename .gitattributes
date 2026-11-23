@@ -106,6 +106,7 @@ Packages/packages-lock.json linguist-generated
 *.ogg                   lfs
 *.s3m                   lfs
 *.wav                   lfs
+*.flac                  lfs
 *.xm                    lfs
 
 # Video

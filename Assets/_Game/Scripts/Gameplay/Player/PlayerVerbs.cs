@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using GraveyardShift.Core.Audio;
 using GraveyardShift.Core.Night;
+using GraveyardShift.Gameplay.Audio;
 using GraveyardShift.Core.Stamina;
 using GraveyardShift.Core.Stats;
 using UnityEngine;
@@ -77,9 +79,11 @@ namespace GraveyardShift.Gameplay.Player
             int tier = stats != null ? stats.GetInt(StatId.ToolTier) : 0;
             int axe = stats != null ? stats.GetInt(StatId.AxeTier) : 0;
             int pick = stats != null ? stats.GetInt(StatId.PickTier) : 0;
+            var was = Equipped;
             if (tier > 0 && _lastToolTier == 0 && Equipped == Equip.Hands) Equipped = Equip.Digger;
             if (axe > 0 && _lastAxeTier == 0) Equipped = Equip.Axe;
             if (pick > 0 && _lastPickTier == 0) Equipped = Equip.Pick;
+            if (Equipped != was && Time.timeSinceLevelLoad > 1f) GameAudio.Play(SoundId.ToolEquip); // not the auto-equip of a loaded save
             _lastToolTier = tier;
             _lastAxeTier = axe;
             _lastPickTier = pick;
@@ -124,6 +128,7 @@ namespace GraveyardShift.Gameplay.Player
             if (!Has(tool) || tool == Equipped) return;
             Equipped = tool;
             _stroke.Cancel();
+            GameAudio.Play(SoundId.ToolEquip);
         }
 
         /// <summary>Next / previous owned tool (mouse wheel).</summary>
@@ -163,7 +168,10 @@ namespace GraveyardShift.Gameplay.Player
             bool holding = held && canWork && ReferenceEquals(Target, _strokeTarget);
             // Exhausted: the strokes slow to 60% until stamina is back to 30% (work never stops).
             float rate = BaseStrokeRate(Equipped) * (s != null ? SwingFor(Equipped, s.Stats) : 1f) * Stamina.StrokeFactor;
-            if (!_stroke.Tick(dt, holding, rate)) return false;
+            bool wasActive = _stroke.Active;
+            bool landed = _stroke.Tick(dt, holding, rate);
+            if (!wasActive && (_stroke.Active || landed)) GameAudio.Play(SoundId.SwingWhoosh, default, Equipped == Equip.Hands ? 0.6f : 1f); // the wind-up
+            if (!landed) return false;
             Stamina.SpendBlow(); // every blow costs, whatever it lands on
 
             // The blow: fresh raycast, the target may have broken or the player may have turned away.
@@ -222,7 +230,9 @@ namespace GraveyardShift.Gameplay.Player
             var s = S;
             if (s == null || !s.Clock.IsWorkingNight || _carry == null || !HandsFree) return false;
             var p = LookedAtLoot = FindLoot();
-            return p != null && _carry.TryAdd(p);
+            if (p == null || !_carry.TryAdd(p)) return false;
+            GameAudio.PickUp(p.Item.Def);
+            return true;
         }
 
         /// <summary>The HUD line when E (or aiming at loot) meets a tool in hand: loot verbs are hands-only (owner, playtest 2026-11-21).</summary>
@@ -269,6 +279,7 @@ namespace GraveyardShift.Gameplay.Player
                 if (!IsClaimedSpot(LookedAtLoot))
                 {
                     LastRefusedAt = Time.time;
+                    GameAudio.Play(SoundId.TooFull);
                     return false;
                 }
             }
@@ -295,7 +306,9 @@ namespace GraveyardShift.Gameplay.Player
             var land = transform.position + fwd * tossDistance;
             if (Physics.Raycast(land + Vector3.up * 4f, Vector3.down, out var hit, 8f, workMask, QueryTriggerInteraction.Ignore))
                 land = hit.point;
-            return _carry.Toss(land + Vector3.up * 0.05f, 1.1f, 0.55f) != null;
+            if (_carry.Toss(land + Vector3.up * 0.05f, 1.1f, 0.55f) == null) return false;
+            GameAudio.Play(SoundId.TossWhoosh);
+            return true;
         }
 
         /// <summary>
@@ -336,6 +349,7 @@ namespace GraveyardShift.Gameplay.Player
                 {
                     _pulling.RemoveAt(i);
                     if (!_carry.TryAdd(p)) DropPulled(p);
+                    else { GameAudio.Play(SoundId.GraspCatch); GameAudio.PickUp(p.Item.Def); }
                 }
             }
         }
@@ -385,12 +399,43 @@ namespace GraveyardShift.Gameplay.Player
             point = default;
             if (cam == null) return null;
             var ray = new Ray(cam.transform.position, cam.transform.forward);
-            if (!Physics.Raycast(ray, out var hit, reach, workMask, QueryTriggerInteraction.Ignore)) return null;
-            point = hit.point;
-            // A cross on a grave is its own target; anything else on a grave is the grave.
-            var b = hit.collider.GetComponentInParent<Breakable>();
+            float blockedAt = reach;
+            if (Physics.Raycast(ray, out var hit, reach, workMask, QueryTriggerInteraction.Ignore))
+            {
+                point = hit.point;
+                var direct = Resolve(hit.collider);
+                if (direct != null) return direct;
+                blockedAt = hit.distance;
+            }
+            // Forgiving aim (playtest 2026-11-23: "you have to find the right spot to punch/chop" a tree): the trunks
+            // are thin capsules, so when the crosshair just misses, a fat sweep along the same line takes the nearest
+            // workable thing, never one behind whatever the plain ray hit (no working through a wall).
+            int n = Physics.SphereCastNonAlloc(ray, AimRadius, s_aimHits, reach, workMask, QueryTriggerInteraction.Ignore);
+            IWorkTarget best = null;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                var h = s_aimHits[i];
+                if (h.distance <= 0f || h.distance > blockedAt + AimRadius || h.distance >= bestDistance) continue;
+                var t = Resolve(h.collider);
+                if (t == null) continue;
+                best = t;
+                bestDistance = h.distance;
+                point = h.point;
+            }
+            return best;
+        }
+
+        /// <summary>How wide the forgiving aim is (metres): about a fist either side of a trunk.</summary>
+        public const float AimRadius = 0.35f;
+        static readonly RaycastHit[] s_aimHits = new RaycastHit[16];
+
+        /// <summary>A cross on a grave is its own target; anything else on a grave is the grave.</summary>
+        static IWorkTarget Resolve(Collider c)
+        {
+            var b = c.GetComponentInParent<Breakable>();
             if (b != null && b.IsWorkable) return b;
-            var g = hit.collider.GetComponentInParent<Grave>();
+            var g = c.GetComponentInParent<Grave>();
             return g != null && g.IsDiggable ? g : null;
         }
     }
