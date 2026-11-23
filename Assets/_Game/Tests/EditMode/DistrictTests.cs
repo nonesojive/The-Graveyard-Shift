@@ -219,46 +219,6 @@ namespace GraveyardShift.Tests
         static readonly AreaXZ[] TwoRects = { new(-12f, -8f, 0f, 8f), new(0f, -8f, 12f, 8f) };
 
         [Test]
-        public void Grid_IsDeterministicPerSeed()
-        {
-            var a = SpawnLayout.Grid(TwoRects, 12, 3f, 0.15f, new RngStream(7));
-            var b = SpawnLayout.Grid(TwoRects, 12, 3f, 0.15f, new RngStream(7));
-            var c = SpawnLayout.Grid(TwoRects, 12, 3f, 0.15f, new RngStream(8));
-            Assert.AreEqual(a.Count, b.Count);
-            bool differs = false;
-            for (int i = 0; i < a.Count; i++)
-            {
-                Assert.AreEqual(a[i].X, b[i].X);
-                Assert.AreEqual(a[i].Z, b[i].Z);
-                if (i < c.Count && (a[i].X != c[i].X || a[i].Z != c[i].Z)) differs = true;
-            }
-            Assert.IsTrue(differs, "another seed lays it out differently");
-        }
-
-        [Test]
-        public void Grid_StaysInsideRects_RespectsSpacingAndCount()
-        {
-            for (ulong seed = 1; seed <= 20; seed++)
-            {
-                var pts = SpawnLayout.Grid(TwoRects, 20, 3f, 0.15f, new RngStream(seed));
-                Assert.AreEqual(20, pts.Count);
-                AssertInside(pts, TwoRects, 0f);
-                AssertSpacing(pts, _ => 3f * 0.7f * 0.5f);
-            }
-        }
-
-        [Test]
-        public void Grid_ReturnsWhatFits_AndSkipsBlockedPoints()
-        {
-            var one = new[] { new AreaXZ(0f, 0f, 9f, 6f) }; // 3 x 2 cells
-            Assert.AreEqual(6, SpawnLayout.Grid(one, 50, 3f, 0.15f, new RngStream(3)).Count);
-            var pts = SpawnLayout.Grid(one, 50, 3f, 0.15f, new RngStream(3), (x, z) => x < 3f);
-            Assert.AreEqual(4, pts.Count);
-            foreach (var p in pts) Assert.GreaterOrEqual(p.X, 3f);
-            Assert.AreEqual(0, SpawnLayout.Grid(new[] { new AreaXZ(0f, 0f, 2f, 2f) }, 5, 3f, 0.15f, new RngStream(3)).Count);
-        }
-
-        [Test]
         public void Scatter_IsDeterministic_InsideRects_AndKeepsNodesApart()
         {
             var weights = new[] { 1f, 2f, 0f };

@@ -314,7 +314,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3bdaddb021ecf4040ba85e4a39657677, type: 2}
   yardSize: {x: 30, y: 40}
   yardMargin: 2.5
-  plotSpacing: 3
   plotCell: {x: 3.3, y: 4}
   portalClearRadius: 5
   spawnClearRadius: 3
