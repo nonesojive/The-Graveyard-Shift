@@ -249,6 +249,38 @@ namespace GraveyardShift.EditorTools
             if (Application.isBatchMode && !ok) EditorApplication.Exit(1);
         }
 
+        public const string RecordDefine = "GS_RECORD";
+
+        /// <summary>
+        /// The playtest build (owner, 2026-11-24): the full Windows game exactly (PC quality, D3D11, not a Development
+        /// build, so its numbers are the real game's) plus GS_RECORD, which compiles in Gameplay/Dev/PlaytestRecorder:
+        /// each session writes Playtests/&lt;date_time&gt;/ next to the exe (session.json, events.jsonl, perf.csv,
+        /// nights.json, F8 marker screenshots). The define is put back afterwards, so the shipping builds never have it.
+        /// Batch: -executeMethod GraveyardShift.EditorTools.ReleaseBuilds.BuildWindowsPlaytest -quit.
+        /// Output Builds/Windows_Playtest/TheGraveyardShift.exe.
+        /// </summary>
+        [MenuItem("Graveyard Shift/Release/Build Windows Playtest (records)", priority = 214)]
+        public static void BuildWindowsPlaytest()
+        {
+            var target = UnityEditor.Build.NamedBuildTarget.Standalone;
+            string before = PlayerSettings.GetScriptingDefineSymbols(target);
+            bool ok = false;
+            try
+            {
+                var defines = before.Split(';').Select(d => d.Trim()).Where(d => d.Length > 0).ToList();
+                if (!defines.Contains(RecordDefine)) defines.Add(RecordDefine);
+                PlayerSettings.SetScriptingDefineSymbols(target, string.Join(";", defines));
+                ok = BuildOnly(BuildTarget.StandaloneWindows64, "Builds/Windows_Playtest/TheGraveyardShift.exe", BuildTargetGroup.Standalone);
+            }
+            finally
+            {
+                PlayerSettings.SetScriptingDefineSymbols(target, before);
+                AssetDatabase.SaveAssets();
+                Debug.Log($"[Release] scripting defines for Standalone restored: \"{before}\"");
+            }
+            if (Application.isBatchMode && !ok) EditorApplication.Exit(1);
+        }
+
         /// <summary>
         /// The browser demo shows the painted still, never the drift video (title/save/options Task 6), so a WebGL build
         /// drops <c>StreamingAssets/title_drift.mp4</c> from its output (Unity copies StreamingAssets wholesale). True if
