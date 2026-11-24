@@ -114,6 +114,9 @@ namespace GraveyardShift.Tests
             var workshop = GameObject.Find("Workshop").transform;
             foreach (var r in workshop.GetComponentsInChildren<Renderer>())
             {
+                // The draw-call pass (StaticMerge) draws the static props through merged meshes whose bounds cover an
+                // area; the props themselves keep their (disabled) renderers, which are what this checks.
+                if (r.transform.parent != null && r.transform.parent.name == "Merged") continue;
                 var b = r.bounds;
                 if (b.max.y < spot.position.y + 0.15f || b.min.y > spot.position.y + 1.9f) continue; // floor, ceiling, torches
                 float dx = Mathf.Max(0f, Mathf.Max(b.min.x - p.x, p.x - b.max.x));

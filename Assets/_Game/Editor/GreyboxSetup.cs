@@ -1229,6 +1229,7 @@ namespace GraveyardShift.EditorTools
             cam.backgroundColor = fogColor;
             // The visual pass (2026-11-18): sky, fog, post, painted ground, grass, light pools, mist.
             Atmosphere.Apply(yard.transform, generator, config, cam, portalGo.transform, crypt.StairTop.position, w, l);
+            OptimizeStaticScenery(yard.transform, generator.transform, cam);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log("[Graveyard Shift] Greybox scene built at " + ScenePath);
@@ -1614,6 +1615,30 @@ namespace GraveyardShift.EditorTools
         /// Low cemetery wall on three sides, a tall end wall on the north side that holds the portal.
         /// Children of the yard root, so the NavMesh bakes them as obstacles.
         /// </summary>
+        /// <summary>
+        /// Draw-call pass (optimization branch, 2026-11-24): last in the scene build, after Atmosphere has finished
+        /// restyling, the static scenery of the portal crypt, the yard's decor, the north wall and the workshop is merged
+        /// per material and area (see <see cref="StaticMerge"/>; the districts are merged in their own prefabs by the
+        /// district kit), and the player camera stops drawing the SmallProps layer past its cull distance.
+        /// </summary>
+        static void OptimizeStaticScenery(Transform yard, Transform generator, Camera cam)
+        {
+            var roots = new (Transform root, string prefix)[]
+            {
+                (yard.Find("PortalCrypt"), "Scene_PortalCrypt"),
+                (generator.Find("Decor"), "Scene_Decor"),
+                (yard.Find("Walls"), "Scene_Walls"),
+                (GameObject.Find("Workshop")?.transform, "Scene_Workshop"),
+            };
+            foreach (var (root, prefix) in roots)
+            {
+                if (root == null) { Debug.LogWarning("[Graveyard Shift] static merge: no " + prefix); continue; }
+                Debug.Log($"[Graveyard Shift] static merge {prefix}: {StaticMerge.Optimize(root, prefix)}");
+            }
+            if (cam != null && !cam.TryGetComponent<Gameplay.Rendering.LayerCullDistances>(out _))
+                cam.gameObject.AddComponent<Gameplay.Rendering.LayerCullDistances>();
+        }
+
         static void BuildWalls(Transform yard, float w, float l)
         {
             var walls = new GameObject("Walls").transform;

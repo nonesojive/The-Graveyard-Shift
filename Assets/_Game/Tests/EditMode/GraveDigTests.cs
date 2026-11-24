@@ -230,7 +230,8 @@ namespace GraveyardShift.Tests
                     Assert.Greater(lum, 0.09f, $"{path}/{r.name} ({m.name}) goes near-black in shadow: {c}");
                     Assert.Greater(c.r, c.b, $"{path}/{r.name} ({m.name}) reads purple, not earth, in shadow: {c}");
                 }
-                Assert.AreEqual(6, pit, $"{path}: four walls, a floor and the fill");
+                // Draw-call pass (2026-11-24): the four walls and the floor are one merged mesh, "PitInsides".
+                Assert.AreEqual(2, pit, $"{path}: the walls and floor (merged) and the fill");
             }
         }
 

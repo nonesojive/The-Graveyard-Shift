@@ -264,6 +264,10 @@ namespace GraveyardShift.EditorTools
             district.nodeAreas = graves ? new List<Rect>() : free;
             Physics.SyncTransforms();
             site.Validate();
+            // Draw-call pass (2026-11-24): the dressing's static pieces merged per material and area, small ones without
+            // shadows and on the SmallProps layer. After Validate and the area fit, which read the pieces as placed.
+            var merge = StaticMerge.Optimize(site.Dressing, "District_" + spec.id);
+            Debug.Log($"[DistrictKit] {spec.id}: {merge}");
 
             int tris = 0;
             foreach (var mf in site.Root.GetComponentsInChildren<MeshFilter>())

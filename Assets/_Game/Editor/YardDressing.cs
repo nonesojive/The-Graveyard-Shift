@@ -250,6 +250,12 @@ namespace GraveyardShift.EditorTools
             foreach (var r in tile.GetComponentsInChildren<Renderer>()) r.enabled = false;
             RimStones(root.transform, ox, oz, cz, name);
             Clods(mound.transform, name);
+            // Draw-call pass (optimization branch, 2026-11-24): 21 renderers a grave, 117 graves in the late game. The six
+            // rim stones, the six clods (still under the mound, so they sink and flatten with it) and the pit's four walls
+            // and floor are each one mesh: 7 renderers a grave, drawn exactly the same.
+            MergeChildren(root.transform.Find("Rim"), "RimStones", $"Grave_{name}_Rim", t => t.name == "RimStone");
+            MergeChildren(mound.transform, "Clods", $"Grave_{name}_Clods", t => t.name == "Clod");
+            MergeChildren(plot.transform, "PitInsides", $"Grave_{name}_Pit", t => t.name.StartsWith("PitWall") || t.name == "PitFloor");
 
             var hide = new List<GameObject> { mound, fill };
             if (dugHeadstone != null)
@@ -327,6 +333,41 @@ namespace GraveyardShift.EditorTools
                 r.sharedMaterial = mat;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
+        }
+
+        /// <summary>
+        /// Merges the direct-or-deeper MeshRenderers under <paramref name="parent"/> that <paramref name="pick"/> accepts
+        /// (all one material) into one child, <paramref name="mergedName"/>, in the parent's space; the parts are removed.
+        /// The mesh is saved as Art/Merged/<paramref name="assetName"/>.asset (a prefab can only reference asset meshes).
+        /// </summary>
+        static void MergeChildren(Transform parent, string mergedName, string assetName, System.Func<Transform, bool> pick)
+        {
+            if (parent == null) return;
+            var parts = new List<MeshRenderer>();
+            foreach (var r in parent.GetComponentsInChildren<MeshRenderer>(true))
+                if (r.transform != parent && pick(r.transform) && r.TryGetComponent(out MeshFilter f) && f.sharedMesh != null) parts.Add(r);
+            if (parts.Count < 2) return;
+            var mat = parts[0].sharedMaterial;
+            foreach (var r in parts) if (r.sharedMaterial != mat) { Debug.LogWarning($"[YardDressing] {assetName}: parts differ in material, left unmerged"); return; }
+            var cis = new CombineInstance[parts.Count];
+            for (int i = 0; i < parts.Count; i++)
+                cis[i] = new CombineInstance { mesh = parts[i].GetComponent<MeshFilter>().sharedMesh, transform = parent.worldToLocalMatrix * parts[i].transform.localToWorldMatrix };
+            var mesh = new Mesh { name = assetName };
+            mesh.CombineMeshes(cis, true, true);
+            mesh.RecalculateBounds();
+            const string dir = "Assets/_Game/Art/Merged";
+            if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder("Assets/_Game/Art", "Merged");
+            string path = $"{dir}/{assetName}.asset";
+            if (AssetDatabase.LoadAssetAtPath<Mesh>(path) != null) AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(mesh, path);
+            var go = new GameObject(mergedName);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = parts[0].shadowCastingMode;
+            mr.receiveShadows = parts[0].receiveShadows;
+            foreach (var r in parts) Object.DestroyImmediate(r.gameObject);
         }
 
         /// <summary>Six flat stones round the pit's mouth (two down each side, one at each end), lipping 4 cm over it.</summary>
