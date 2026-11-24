@@ -112,6 +112,19 @@ namespace GraveyardShift.UI
             Gameplay.Audio.GameAudio.Play(Core.Audio.SoundId.TreeOpen);
         }
 
+        /// <summary>The Back button was pressed: whoever opened the tree closes it (the HUD's shop state).</summary>
+        public event System.Action LeaveRequested;
+
+        /// <summary>What the Back button does (tests press it here).</summary>
+        public void PressBack()
+        {
+            if (LeaveRequested != null) LeaveRequested();
+            else Close();
+        }
+
+        /// <summary>The Back button, while the tree is open (tests).</summary>
+        public Button BackButton => _doc != null && _doc.rootVisualElement != null ? _doc.rootVisualElement.Q<Button>("Back") : null;
+
         public void Close()
         {
             if (!IsOpen) return;
@@ -221,9 +234,8 @@ namespace GraveyardShift.UI
                 header.Add(row);
             }
             else header.Add(_purse);
-            var help = new Label("Click a node to buy · drag to look around · wheel to zoom · E or Esc to leave");
-            Style(help, 13, Dim, false);
-            header.Add(help);
+            // No how-to line (owner's playtest, 2026-11-23): the controls explain themselves; a Back button top right
+            // leaves, and so do E and Esc.
             header.pickingMode = PickingMode.Ignore;
             // Gary's one-time greeting (intro Task 11): shown until the shop closes, then never again in this run. On the
             // onboarding path it is his first line in the dialog box instead (owner, 2026-11-22).
@@ -235,6 +247,19 @@ namespace GraveyardShift.UI
                 header.Add(hello);
             }
             _root.Add(header);
+
+            // Back, top right (owner's playtest, 2026-11-23). E and Esc still leave too.
+            // The HUD owns whether the shop is open (it reopens the tree while it thinks it is), so Back asks it to leave.
+            var back = new Button(PressBack) { name = "Back", text = "Back" };
+            back.AddToClassList("gs-btn");
+            back.style.position = Position.Absolute;
+            back.style.top = 18; back.style.right = 24;
+            back.style.minWidth = 120;
+            back.style.fontSize = 18;
+            // Not a pan: the web's drag starts on a pointer-down that bubbles up to the root.
+            back.RegisterCallback<PointerDownEvent>(e => e.StopPropagation());
+            MenuStyle.UseMenuSounds(back);
+            _root.Add(back);
 
             // Details for the node under the pointer.
             _tooltip = new VisualElement();

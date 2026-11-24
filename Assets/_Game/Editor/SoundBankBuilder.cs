@@ -140,6 +140,15 @@ namespace GraveyardShift.EditorTools
             S("12 Music/Workshop day", SoundId.MusicWorkshop, false, 0.45f, 0f, 1, Mus, pitch: 0f),
             S("12 Music/Win", SoundId.MusicWin, false, 0.65f, 0f, 1, Mus, pitch: 0f),
             S("12 Music/End of demo", SoundId.MusicDemoEnd, false, 0.65f, 0f, 1, Mus, pitch: 0f),
+            // The intro: the radio's stations (loops, played through IntroCues' radio) and the crash's beats
+            S("16 Intro/Radio static", SoundId.IntroRadioStatic, false, 0.35f, 0f, 1, Mus, pitch: 0f),
+            S("16 Intro/Radio jazz", SoundId.IntroRadioJazz, false, 0.55f, 0f, 1, Mus, pitch: 0f),
+            S("16 Intro/Radio squirrel", SoundId.IntroRadioSquirrel, false, 0.55f, 0f, 1, Mus, pitch: 0f),
+            S("16 Intro/Squirrel alert", SoundId.IntroAlert, false, 0.8f, 0.5f, 1, pitch: 0f),
+            S("16 Intro/Tyre squeal", SoundId.IntroTyreScreech, false, 0.85f, 0.5f, 1, pitch: 0f),
+            S("16 Intro/Crash", SoundId.IntroCrash, false, 1f, 0.5f, 1, pitch: 0f),
+            S("16 Intro/Swoosh", SoundId.IntroSwoosh, false, 0.7f, 0.5f, 1, pitch: 0f),
+            S("16 Intro/Tunnel rush", SoundId.IntroTunnelRush, false, 0.7f, 0.5f, 1, pitch: 0f),
         };
 
         static readonly string[] AudioExtensions = { ".wav", ".ogg", ".mp3", ".aif", ".aiff", ".flac" };
@@ -220,7 +229,7 @@ namespace GraveyardShift.EditorTools
     /// </summary>
     public sealed class GameAudioImport : AssetPostprocessor
     {
-        static readonly string[] Streamed = { "/12 Music/", "/11 Ambience/Graveyard night/", "/11 Ambience/Mine/", "/11 Ambience/Forest/", "/11 Ambience/Workshop loop/" };
+        static readonly string[] Streamed = { "/12 Music/", "/16 Intro/Radio jazz/", "/16 Intro/Radio squirrel/", "/11 Ambience/Graveyard night/", "/11 Ambience/Mine/", "/11 Ambience/Forest/", "/11 Ambience/Workshop loop/" };
 
         public static bool IsStreamed(string path) => Streamed.Any(s => path.Replace('\\', '/').Contains(s));
 

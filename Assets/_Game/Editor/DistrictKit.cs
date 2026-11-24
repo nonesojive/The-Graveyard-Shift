@@ -462,6 +462,60 @@ namespace GraveyardShift.EditorTools
             s.Put("PF_Coffin", -12.3f, 6.8f, 0f);
             s.Put("PF_Dungeon_Barrel_Large", 12.4f, -7.2f, 0f, 0.6f);
             s.Put("PF_Dungeon_Barrel_Large", 12.6f, -6.0f, 30f, 0.45f);
+            // Critic pass 19: the dressing cell's inner quarters were bare lawn. An open trench being dug in the north-west
+            // quarter (dark cut, spoil heaps, planks across, a stack of fresh markers), and a tall leaning "plots
+            // available" signpost in the north-east one: a landmark over the fence.
+            Trench(s, -6.5f, 4.6f);
+            s.Block("SignPost", new Vector3(6.4f, 2.25f, 4.8f), new Vector3(0.24f, 4.5f, 0.24f), mWood, new Vector3(0f, 0f, 6f));
+            var big = s.Put("PF_Goods_Grave_Sign", 6.6f, 4.65f, 180f, 2.6f, Col.None);
+            big.transform.localPosition += Vector3.up * 2.4f;
+            big.transform.localRotation *= Quaternion.Euler(0f, 0f, 6f);
+            s.LanternPost(4.6f, 6.6f, 0f);
+            OverflowRowsSouth(s);
+        }
+
+        /// <summary>The vault floor's palette material, tinted down to worn slate (#4A4760 over its colours).</summary>
+        static Material WornTile()
+        {
+            var src = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Prefabs/PF_Dungeon_Floor_Tile_Large.prefab");
+            var r = src != null ? src.GetComponentInChildren<Renderer>() : null;
+            if (r == null || r.sharedMaterial == null) return null;
+            const string path = "Assets/_Game/Art/Atmosphere/M_Toon_VaultTileWorn.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(r.sharedMaterial); AssetDatabase.CreateAsset(m, path); }
+            m.CopyPropertiesFromMaterial(r.sharedMaterial);
+            m.SetColor("_BaseColor", Atmosphere.H("#8A86A8"));
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>An open trench line: a dark cut, three spoil heaps along it, planks across and a stack of new markers.</summary>
+        static void Trench(Site s, float x, float z)
+        {
+            // Critic re-check 2: the black cut read as a void. Earth now: a dark loose-earth bed between two low banks of
+            // turned soil (the ground can't be cut here, so the trench is the dug earth, not a hole).
+            var bed = Atmosphere.StoneMaterial("M_Toon_TrenchBed", "#2E2219");
+            bed.SetFloat("_ShadowFloor", 1f);
+            bed.SetFloat("_OutlineWidth", 0f);
+            var bank = Atmosphere.StoneMaterial("M_Toon_TrenchBank", "#4A3324");
+            bank.SetFloat("_ShadowFloor", 1f);
+            s.Block("TrenchBed", new Vector3(x, 0.02f, z), new Vector3(5.6f, 0.04f, 1.0f), bed, collide: false);
+            foreach (float side in new[] { -1f, 1f })
+                s.Block("TrenchBank", new Vector3(x, 0.12f, z + side * 0.62f), new Vector3(5.8f, 0.24f, 0.3f), bank, new Vector3(side * 8f, 0f, 0f), collide: false);
+            foreach (float end in new[] { -1f, 1f })
+                s.Block("TrenchEnd", new Vector3(x + end * 2.92f, 0.1f, z), new Vector3(0.3f, 0.2f, 1.5f), bank, collide: false);
+            for (int i = 0; i < 3; i++) s.Mound(x - 1.9f + i * 1.9f, z + 1.15f, new Vector3(1.1f, 0.9f + 0.15f * i, 1.0f), 10f * i);
+            for (int i = 0; i < 3; i++)
+                s.Block("Plank", new Vector3(x - 1.6f + i * 1.6f, 0.27f, z), new Vector3(0.3f, 0.05f, 1.7f), mWood, new Vector3(0f, 4f - 4f * i, 0f), collide: false);
+            // The shovel stuck upright in the bed, mid-dig.
+            var shovel = s.Put("PF_Shovel", x + 2.1f, z + 0.1f, 25f, 1f, Col.None);
+            shovel.transform.localRotation *= Quaternion.Euler(-6f, 0f, 5f);
+            shovel.transform.localPosition += Vector3.down * 0.15f;
+            for (int i = 0; i < 6; i++)
+            {
+                var m = s.Put(i % 2 == 0 ? "PF_GraveMarker_A" : "PF_GraveMarker_B", x - 2.8f + i * 0.22f, z - 1.2f, 4f * i, 1.2f, Col.None);
+                m.transform.localRotation *= Quaternion.Euler(-14f - i * 2f, 0f, 0f);
+            }
         }
 
         static void PottersField(Site s)
@@ -493,11 +547,83 @@ namespace GraveyardShift.EditorTools
             s.Pot(12.0f, 5.0f, 0.45f, true);
             s.Pot(-12.4f, 3.2f, 0.45f, false);
             s.Pot(-12.6f, 4.0f, 0.35f, true);
+            // Critic pass 19: the emptiest district. A great decorated dead tree over a heap of the potters' urns and a
+            // tipped pauper's coffin, in the north-east quarter: its landmark and its story.
+            s.Put("PF_Tree_Dead_Large_Decorated", 6.5f, 5.0f, 20f, 1.6f, Col.Trunk, 0.35f);
+            var sizes = new[] { 0.9f, 0.75f, 0.6f, 0.85f, 0.5f, 0.7f, 0.55f, 0.8f, 0.65f };
+            for (int i = 0; i < sizes.Length; i++)
+            {
+                float a = i * 2.39996f, r = 1.6f + 0.35f * (i % 3);
+                s.Pot(6.5f + Mathf.Cos(a) * r, 5.0f + Mathf.Sin(a) * r * 0.7f, sizes[i], i == 2 || i == 6);
+            }
+            var tipped = s.Put("PF_Coffin", 3.6f, 3.4f, 35f, 1f, Col.None);
+            tipped.transform.localRotation *= Quaternion.Euler(0f, 0f, 70f);
+            s.SitOnGround(tipped);
+            s.Refresh(tipped);
+
+            // Critic re-check 3: the dressing cell's south quarter was empty. A potter's wheel (a wooden disc on a stand,
+            // a lump of clay on it, a stool) beside a drying board of four pots.
+            s.Block("WheelStand", new Vector3(-6.0f, 0.3f, -4.6f), new Vector3(0.25f, 0.6f, 0.25f), mWoodDark);
+            s.Block("WheelBase", new Vector3(-6.0f, 0.04f, -4.6f), new Vector3(0.7f, 0.04f, 0.7f), mWoodDark, collide: false, shape: PrimitiveType.Cylinder);
+            s.Block("Wheel", new Vector3(-6.0f, 0.63f, -4.6f), new Vector3(0.9f, 0.03f, 0.9f), mWood, collide: false, shape: PrimitiveType.Cylinder);
+            s.Block("WheelClay", new Vector3(-6.0f, 0.74f, -4.6f), new Vector3(0.3f, 0.08f, 0.3f), mTerracotta, collide: false, shape: PrimitiveType.Cylinder);
+            s.Block("WheelStool", new Vector3(-6.0f, 0.22f, -5.5f), new Vector3(0.4f, 0.44f, 0.4f), mWood);
+            s.Block("DryingBoard", new Vector3(-3.8f, 0.35f, -5.2f), new Vector3(0.6f, 0.06f, 2.0f), mWood, collide: false);
+            foreach (float bz in new[] { -6.0f, -4.4f })
+                s.Block("DryingTrestle", new Vector3(-3.8f, 0.16f, bz), new Vector3(0.6f, 0.32f, 0.08f), mWoodDark);
+            for (int i = 0; i < 4; i++)
+            {
+                s.Pot(-3.8f, -5.9f + i * 0.47f, 0.32f + 0.05f * (i % 2), false);
+                s.Dressing.GetChild(s.Dressing.childCount - 1).localPosition += Vector3.up * 0.38f;
+            }
+
+            // Critic re-check 2: the plot cell's south quarter was empty. The potters' kiln, still warm: a stacked clay
+            // dome with a glowing mouth toward the lane and a warm pool on the ground, and a rack of pots beside it.
+            // (The plot cell is centred at dressing-local x 30: DressIn(-15, 0).)
+            // Re-check 3: near the crossing (it sat in the far corner, out of sight of the paths), mouth to the lane.
+            float kx = 34.3f, kz = -4.1f;
+            var clay = Atmosphere.StoneMaterial("M_Toon_Kiln", "#6B4A3A");
+            s.Block("KilnBase", new Vector3(kx, 0.5f, kz), new Vector3(2.0f, 0.5f, 2.0f), clay, shape: PrimitiveType.Cylinder);
+            s.Block("KilnBody", new Vector3(kx, 1.35f, kz), new Vector3(1.5f, 0.35f, 1.5f), clay, collide: false, shape: PrimitiveType.Cylinder);
+            s.Block("KilnTop", new Vector3(kx, 1.9f, kz), new Vector3(0.8f, 0.2f, 0.8f), clay, collide: false, shape: PrimitiveType.Cylinder);
+            s.Block("KilnFlue", new Vector3(kx, 2.25f, kz), new Vector3(0.36f, 0.25f, 0.36f), mWoodDark, collide: false, shape: PrimitiveType.Cylinder);
+            var hot = Atmosphere.StoneMaterial("M_Toon_KilnMouth", "#FF9A2E");
+            hot.SetTexture("_EmissionMap", Texture2D.whiteTexture);
+            hot.SetColor("_EmissionColor", new Color(2.4f, 0.85f, 0.2f));
+            hot.SetFloat("_OutlineWidth", 0f);
+            EditorUtility.SetDirty(hot);
+            s.Block("KilnMouth", new Vector3(kx, 0.45f, kz + 0.99f), new Vector3(0.7f, 0.6f, 0.06f), hot, collide: false);
+            s.Block("KilnMouthArch", new Vector3(kx, 0.78f, kz + 0.99f), new Vector3(0.5f, 0.12f, 0.06f), hot, collide: false);
+            var forge = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/Smelter/M_GlowPool_Forge.mat");
+            if (forge != null)
+            {
+                var pool = Prim(PrimitiveType.Quad, "KilnGlow", s.Dressing, new Vector3(kx, 0.03f, kz + 2.0f), new Vector3(3.5f, 3.5f, 1f), new Vector3(90f, 0f, 0f), forge);
+                Object.DestroyImmediate(pool.GetComponent<Collider>());
+                pool.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            // The rack: three shelves on four posts, pots on each (the bottom shelf's straight on the ground).
+            float rx = kx + 2.6f;
+            foreach (var (dx, dz) in new[] { (-0.8f, -0.3f), (0.8f, -0.3f), (-0.8f, 0.3f), (0.8f, 0.3f) })
+                s.Block("RackPost", new Vector3(rx + dx, 0.75f, kz + dz), new Vector3(0.08f, 1.5f, 0.08f), mWood);
+            for (int shelf = 0; shelf < 3; shelf++)
+            {
+                float y = 0.1f + shelf * 0.6f;
+                s.Block("RackShelf", new Vector3(rx, y, kz), new Vector3(1.8f, 0.05f, 0.7f), mWood, collide: false);
+                for (int i = 0; i < 3; i++)
+                {
+                    s.Pot(rx - 0.55f + i * 0.55f, kz, 0.38f + 0.06f * ((i + shelf) % 2), false);
+                    s.Dressing.GetChild(s.Dressing.childCount - 1).localPosition += Vector3.up * (y + 0.03f);
+                }
+            }
         }
 
         static void WaitingList(Site s)
         {
             s.GridPaths(1.2f, 1.2f, mPathDirt);
+            // The crypt behind the portal wall (CryptFacade, playtest 2026-11-23) stands in the east cell's south edge:
+            // keep plots and dressing off it. The site is centred on world (-15, 30) (cells (-1,1) and (0,1)).
+            var crypt = CryptFacade.Footprint(40f);
+            s.Reserve(Rect.MinMaxRect(crypt.xMin + 15f, crypt.yMin - 30f, crypt.xMax + 15f, crypt.yMax - 30f));
             // Two cells (owner, 2026-11-17: every grave district has room for 15 fixed plots and its dressing):
             // the dressing below is the one-cell layout, built in one cell; the other is plots round its own crossing.
             s.DressIn(-15f, 0f);
@@ -528,6 +654,74 @@ namespace GraveyardShift.EditorTools
                 h.transform.localRotation *= Quaternion.Euler(-10f, 0f, 0f);
             }
             s.LanternPost(1.45f, 1.6f, 0f);
+            // Critic pass 19: the queue goes on (and on): coffins stood on end along the north edge toward the crossing,
+            // and a tall "now serving" ticket pole with a hanging lantern in the empty north-east quarter.
+            for (int i = 0; i < 6; i++)
+            {
+                var c = s.Put("PF_Coffin", -10.6f + i * 1.25f, 7.7f - 0.25f * Mathf.Sin(i * 1.3f), i % 2 == 0 ? 85f : 95f, 1f, Col.Box);
+                c.transform.localRotation *= Quaternion.Euler(-90f + (i == 4 ? 8f : 0f), 0f, 0f);
+                s.SitOnGround(c);
+                s.Refresh(c);
+            }
+            s.Block("TicketPole", new Vector3(6.5f, 2f, 4.5f), new Vector3(0.2f, 4f, 0.2f), mWoodDark);
+            s.Block("TicketArm", new Vector3(6.9f, 3.85f, 4.5f), new Vector3(1.0f, 0.12f, 0.12f), mWoodDark, collide: false);
+            var lamp = s.Put("PF_Lantern_Hanging", 7.3f, 4.5f, 0f, 1.2f, Col.None);
+            lamp.transform.localPosition += Vector3.up * 2.95f;
+            var ticket = s.Put("PF_Goods_Grave_Sign", 6.5f, 4.4f, 180f, 1.6f, Col.None);
+            ticket.transform.localPosition += Vector3.up * 2.2f;
+
+            // Critic re-check 2: the plot cell's north-east quarter (dressing-local x 30-43: DressIn(-15, 0)) was bare lawn,
+            // beside the crypt. The waiting room: a big "now serving" board on a post at the east end, two benches facing
+            // it with three coffins "seated" upright on them, a lantern on the board.
+            // Re-check 3: pulled in toward the crossing (it sat in the far corner), with a second lantern at the path's edge.
+            float wx = 37.6f, wz = 4.0f;
+            s.LanternPost(31.75f, 1.75f, 0f);
+            s.Block("ServingPost", new Vector3(wx, 2f, wz), new Vector3(0.2f, 4f, 0.2f), mWood);
+            var board = s.Put("PF_Goods_Grave_Sign", wx - 0.12f, wz, -90f, 2.5f, Col.None);
+            board.transform.localPosition += Vector3.up * 1.9f;
+            var servingLamp = s.Put("PF_Lantern_Hanging", wx - 0.5f, wz + 0.9f, 0f, 1.1f, Col.None);
+            servingLamp.transform.localPosition += Vector3.up * 2.95f;
+            s.Block("ServingArm", new Vector3(wx - 0.25f, 3.85f, wz + 0.45f), new Vector3(0.1f, 0.1f, 0.9f), mWoodDark, collide: false);
+            for (int row = 0; row < 2; row++)
+            {
+                float bx = wx - 3.2f - row * 1.7f;
+                s.Put("PF_Bench", bx, wz, 90f);
+                for (int i = 0; i < (row == 0 ? 2 : 1); i++)
+                {
+                    var c = s.Put("PF_Coffin", bx - 0.15f, wz - 0.5f + i * 1.0f + row * 0.4f, 90f + (i == 1 ? 6f : -4f), 0.8f, Col.None);
+                    c.transform.localRotation *= Quaternion.Euler(-82f, 0f, 0f);
+                    s.SitOnGround(c);
+                    c.transform.localPosition += Vector3.up * 0.35f; // sat on the bench
+                    s.Refresh(c, Col.None);
+                }
+            }
+        }
+
+        // The south quarters of the plot cell (critic re-check: the 15 plots fill the middle band, so these were bare lawn).
+        // Positions are in the dressing cell's frame (DressIn(0, 10)): world z = local z + 10, the quarters' centres at
+        // world (±7.3, -14.8).
+        const float SouthZ = -24.8f;
+
+        /// <summary>The overflow, waiting: coffins stacked crosswise on a pallet under a lantern, a "plots available" board.</summary>
+        static void CoffinStack(Site s, float x, float z)
+        {
+            s.Block("CoffinPallet", new Vector3(x, 0.08f, z), new Vector3(2.6f, 0.16f, 2.6f), mWood);
+            var layers = new[] { (-0.6f, 0f, 0f), (0.6f, 0f, 2f), (0f, 0.72f, 88f), (0.1f, 1.44f, -4f) };
+            foreach (var (dx, dy, yaw) in layers)
+            {
+                bool across = Mathf.Abs(yaw) > 45f;
+                var c = s.Put("PF_Coffin", x + (across ? 0f : dx), z + (across ? dx : 0f), yaw, 1f, Col.None);
+                c.transform.localPosition += Vector3.up * (0.16f + dy);
+            }
+            s.Block("CoffinTarp", new Vector3(x + 0.2f, 0.9f, z - 0.95f), new Vector3(1.9f, 1.4f, 0.06f), mWoodDark, new Vector3(-8f, 0f, 3f), collide: false);
+            s.LanternPost(x - 1.9f, z + 1.4f, 90f);
+            s.Put("PF_Goods_Grave_Sign", x + 1.9f, z + 1.3f, 200f, 1.6f);
+        }
+
+        static void OverflowRowsSouth(Site s)
+        {
+            CoffinStack(s, -7.3f, SouthZ);
+            Trench(s, 7.3f, SouthZ);
         }
 
         static void ChapelRuin(Site s)
@@ -568,21 +762,96 @@ namespace GraveyardShift.EditorTools
             s.FallenCross(-12.3f, -6.4f);
             s.Rocks(12.0f, -6.6f, 1.0f, 5, mStone, 0.9f);
             s.LanternPost(-1.45f, -1.6f, 0f);
+            // Critic pass 19: what's left of the bell tower, tall enough to carry over the fence (the chapel walls are low),
+            // in the north-west quarter: a stone stump with a jagged top, a dark belfry opening and its lantern still lit;
+            // two pews still facing the altar in the south-west quarter.
+            s.Block("BellTower", new Vector3(-6.5f, 3.25f, 5.2f), new Vector3(2.4f, 6.5f, 2.4f), mStone);
+            s.Block("BellTowerJag", new Vector3(-7.1f, 6.7f, 5.5f), new Vector3(0.9f, 0.9f, 0.9f), mStone, new Vector3(12f, 20f, 8f), collide: false);
+            s.Block("BellTowerJag", new Vector3(-5.9f, 6.85f, 4.8f), new Vector3(0.8f, 1.1f, 0.8f), mStone, new Vector3(-8f, 35f, -10f), collide: false);
+            s.Block("BellTowerJag", new Vector3(-6.3f, 6.55f, 6.1f), new Vector3(0.7f, 0.6f, 0.7f), mStoneLight, new Vector3(5f, 10f, 15f), collide: false);
+            s.Block("Belfry", new Vector3(-6.5f, 4.9f, 3.98f), new Vector3(1.0f, 1.5f, 0.06f), mVoid, collide: false);
+            var bell = s.Put("PF_Lantern_Hanging", -6.5f, 3.95f, 0f, 1.1f, Col.None);
+            bell.transform.localPosition += Vector3.up * 4.4f;
+            s.Put("PF_Bench", -6.6f, -4.0f, 90f);
+            s.Put("PF_Bench", -6.6f, -6.0f, 90f);
+
+            // Critic re-check, the bare south quarters: the churchyard's old lych-gate, its fence run broken either side,
+            // in the south-west; in the south-east the oldest yew (a great dead tree) over leaning headstones and candles.
+            float gx = -7.3f, gz = SouthZ;
+            var gate = s.Put("PF_Arch_Gate", gx, gz, 0f, 1.3f, Col.None);
+            gate.transform.localRotation *= Quaternion.Euler(0f, 0f, 3f);
+            s.Refresh(gate);
+            s.Put("PF_Fence", gx - 2.6f, gz, 0f);
+            s.Put("PF_Fence_Broken", gx + 2.6f, gz, 0f);
+            s.Put("PF_Fence_Pillar", gx - 3.75f, gz, 0f, 1f, Col.None);
+            var leaning = s.Put("PF_Fence", gx - 4.95f, gz + 0.15f, 0f, 1f, Col.None);
+            leaning.transform.localRotation *= Quaternion.Euler(-14f, 0f, 0f);
+            s.Put("PF_Dungeon_Candle_Lit", gx - 0.9f, gz - 0.8f, 0f, 1f, Col.None);
+            s.Put("PF_Dungeon_Candle_Lit", gx + 0.9f, gz - 0.8f, 0f, 1f, Col.None);
+
+            float tx = 7.3f, tz = SouthZ;
+            // Critic re-check 2: the lantern tree repeated the Potter's centrepiece. The tower's fallen bell instead, tipped
+            // over and half sunk among the stones, a broken beam of its frame across it.
+            // Re-check 3: a bell's silhouette (it read as a barrel). Bell-local +Y runs from the mouth (y 0) to the crown
+            // (y 1.2): a frustum of stepped rings from 1.4 m to 0.8 m, a flared 0.12 m lip, a crown loop. Laid fully on its
+            // side, mouth to the lane (north, local +Z), a little sunk; brighter bronze with verdigris streaks on top.
+            var bellRoot = new GameObject("FallenBell").transform;
+            bellRoot.SetParent(s.Dressing, false);
+            bellRoot.localPosition = new Vector3(tx, 0.62f, tz - 0.2f);
+            bellRoot.localRotation = Quaternion.Euler(0f, 15f, 0f) * Quaternion.Euler(-90f, 0f, 0f); // mouth (-Y) to +Z, top (+Z) up
+            var bronze = Atmosphere.StoneMaterial("M_Toon_BellBronze", "#8A7A50");
+            var inside = Atmosphere.StoneMaterial("M_Toon_BellInside", "#1E1D27");
+            var verdigris = Atmosphere.StoneMaterial("M_Toon_Verdigris", "#4E7A62");
+            verdigris.SetFloat("_OutlineWidth", 0f);
+            s.Block("BellLip", new Vector3(0f, 0.06f, 0f), new Vector3(1.55f, 0.06f, 1.55f), bronze, shape: PrimitiveType.Cylinder, parent: bellRoot);
+            foreach (var (dia, y, h) in new[] { (1.4f, 0.27f, 0.3f), (1.2f, 0.56f, 0.3f), (1.0f, 0.83f, 0.25f), (0.8f, 1.07f, 0.25f) })
+                s.Block("BellBody", new Vector3(0f, y, 0f), new Vector3(dia, h * 0.5f, dia), bronze, collide: false, shape: PrimitiveType.Cylinder, parent: bellRoot);
+            s.Block("BellMouth", new Vector3(0f, -0.006f, 0f), new Vector3(1.28f, 0.005f, 1.28f), inside, collide: false, shape: PrimitiveType.Cylinder, parent: bellRoot);
+            foreach (float cx in new[] { -0.13f, 0.13f })
+                s.Block("BellCrownPost", new Vector3(cx, 1.32f, 0f), new Vector3(0.08f, 0.25f, 0.12f), bronze, collide: false, parent: bellRoot);
+            s.Block("BellCrownTop", new Vector3(0f, 1.46f, 0f), new Vector3(0.34f, 0.08f, 0.12f), bronze, collide: false, parent: bellRoot);
+            s.Block("BellVerdigris", new Vector3(0.18f, 0.5f, 0.64f), new Vector3(0.1f, 0.55f, 0.04f), verdigris, collide: false, parent: bellRoot);
+            s.Block("BellVerdigris", new Vector3(-0.22f, 0.78f, 0.5f), new Vector3(0.08f, 0.4f, 0.04f), verdigris, collide: false, parent: bellRoot);
+            s.Block("BellBeam", new Vector3(tx + 0.3f, 0.5f, tz - 0.4f), new Vector3(2f, 0.25f, 0.25f), mWoodDark, new Vector3(0f, -30f, 14f), collide: false);
+            var stones = new[] { (-2.0f, -1.1f, 12f, -9f), (-1.2f, 1.6f, -20f, 7f), (1.9f, -1.3f, 35f, 12f), (2.2f, 1.0f, -5f, -14f) };
+            for (int i = 0; i < stones.Length; i++)
+            {
+                var (dx, dz, yaw, lean) = stones[i];
+                var h = s.Put(i % 2 == 0 ? "PF_Grave_A" : "PF_Grave_B", tx + dx, tz + dz, 180f + yaw, 1.1f, Col.None);
+                h.transform.localRotation *= Quaternion.Euler(lean, 0f, lean * 0.5f);
+                s.Refresh(h);
+            }
+            s.Put("PF_Dungeon_Candle_Triple", tx - 0.9f, tz - 1.6f, 0f, 1f, Col.None);
+            s.Put("PF_Dungeon_Candle_Lit", tx + 0.6f, tz - 1.9f, 0f, 1f, Col.None);
         }
 
         static void MausoleumLane(Site s)
         {
             s.GridPaths(1.0f, 1.5f, mPathStone);
             // Old money: four mausoleums along the north side facing the lane, two on the south side.
-            foreach (float x in new[] { -24f, -6.5f, 6.5f, 24f }) Mausoleum(s, x, 5.75f, 180f, 1.15f);
+            // Critic pass 19: five copies of one crypt in a row. Alternate sizes and a little yaw, and dress two of them.
+            var lane = new[] { (-24f, 1.0f, -3f), (-6.5f, 1.3f, 2f), (6.5f, 1.15f, -2f), (24f, 1.3f, 3f) };
+            foreach (var (x, scale, jitter) in lane) Mausoleum(s, x, 5.75f, 180f + jitter, scale);
             Mausoleum(s, 0f, -6.1f, 0f, 1.0f); // one on the south side (owner, 2026-11-17: room for 15 plots)
+            s.Pad = 0.15f;
+            var flag = s.Put("PF_Dungeon_Banner_Green", -6.5f, 5.75f - 2.21f * 1.3f - 0.05f, 0f, 1.2f, Col.None); // KayKit banners face -Z: toward the lane
+            flag.transform.localPosition += Vector3.up * 1.2f;
+            s.Put("PF_Pumpkin_Orange_Jackolantern", 5.6f, 5.75f - 2.21f * 1.15f - 0.6f, 160f, 0.9f, Col.None);
+            s.Put("PF_Pumpkin_Yellow_Jackolantern", 7.4f, 5.75f - 2.21f * 1.15f - 0.55f, 200f, 0.8f, Col.None);
+            s.Pad = PropPad;
             foreach (float x in new[] { -25f, -4f, 4f, 25f }) s.LanternPost(x, 1.85f, -90f);
             foreach (float x in new[] { -21f, 0f, 21f }) s.LanternPost(x, -1.85f, 90f);
         }
 
         static void Mausoleum(Site s, float x, float z, float yaw, float scale)
         {
-            s.Put("PF_Crypt", x, z, yaw, scale);
+            var crypt = s.Put("PF_Crypt", x, z, yaw, scale);
+            // The slate roof straight away (critic re-check: the kit preview showed rust roofs, since the slate palette was
+            // only patched onto the prefabs by the scene build's Atmosphere.CryptRoof, which still swaps the coursed mesh in).
+            var slate = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Atmosphere/M_Toon_Palette_Crypt.mat");
+            if (slate != null)
+                foreach (var r in crypt.GetComponentsInChildren<MeshRenderer>())
+                    if (r.TryGetComponent(out MeshFilter mf) && mf.sharedMesh != null && mf.sharedMesh.name.Contains("Crypt")) r.sharedMaterial = slate;
             float door = (yaw == 0f ? 1f : -1f) * (2.21f * scale + 0.3f);
             s.Pad = 0.15f;
             s.Put("PF_Dungeon_Candle_Lit", x - 0.9f, z + door, 0f, 1f, Col.None);
@@ -594,7 +863,22 @@ namespace GraveyardShift.EditorTools
         {
             s.GridPaths(1.2f, 1.2f, mPathStone);
             // Two family crypts at the top of the hill (north band), doors down the slope.
-            foreach (float x in new[] { -8f, 8f }) Mausoleum(s, x, 15.4f, 180f, 1.3f);
+            foreach (float x in new[] { -8f, 8f })
+            {
+                // Critic pass 19: the "hill" was flat. Each family crypt stands on a raised terrace with steps down to the lane.
+                s.Block("TerracePlatform", new Vector3(x, 0.3f, 15.6f), new Vector3(6.8f, 0.6f, 7.2f), mStone);
+                s.Block("TerracePlatformTop", new Vector3(x, 0.62f, 15.6f), new Vector3(7.0f, 0.05f, 7.4f), mStoneLight, collide: false);
+                for (int i = 0; i < 3; i++)
+                    s.Block("TerraceStep", new Vector3(x, 0.1f + 0.2f * i, 11.65f + 0.35f * i), new Vector3(2.8f, 0.2f * (i + 1), 0.4f), mStoneLight);
+                int before = s.Dressing.childCount;
+                Mausoleum(s, x, 15.4f, 180f, 1.3f);
+                for (int c = before; c < s.Dressing.childCount; c++)
+                {
+                    var t = s.Dressing.GetChild(c);
+                    if (t.name.StartsWith("Terrace")) continue;
+                    t.localPosition += Vector3.up * 0.6f;
+                }
+            }
             // Terrace walls along both cross paths (low on the downhill side, taller uphill), clear of the gates.
             s.Pad = 0.3f;
             foreach (float zc in new[] { -10f, 10f })
@@ -619,6 +903,37 @@ namespace GraveyardShift.EditorTools
             s.Obelisk(12.4f, -17.4f);
             s.LanternPost(-1.45f, 7.0f, 0f);
             s.LanternPost(1.45f, -11.9f, 180f);
+
+            // Critic re-check, the bare south quarters (this district is not shifted: world coordinates): a stone pergola
+            // over a bench in the south-west, and in the south-east a raised planter round an old tree, benches either side.
+            float px = -7.3f, pz = -14.8f;
+            foreach (var (dx, dz) in new[] { (-1.4f, -1.0f), (1.4f, -1.0f), (-1.4f, 1.0f), (1.4f, 1.0f) })
+            {
+                s.Block("PergolaPillar", new Vector3(px + dx, 1.25f, pz + dz), new Vector3(0.36f, 2.5f, 0.36f), mStoneLight);
+                s.Block("PergolaBase", new Vector3(px + dx, 0.12f, pz + dz), new Vector3(0.55f, 0.24f, 0.55f), mStone, collide: false);
+            }
+            for (int i = 0; i < 2; i++)
+                s.Block("PergolaBeam", new Vector3(px, 2.6f, pz + (i == 0 ? -1.0f : 1.0f)), new Vector3(3.4f, 0.22f, 0.3f), mStone, collide: false);
+            for (int i = 0; i < 5; i++)
+                s.Block("PergolaRafter", new Vector3(px - 1.4f + i * 0.7f, 2.78f, pz), new Vector3(0.14f, 0.14f, 2.6f), mStone, collide: false);
+            // Re-check 2: it read as a bare scaffold. Wooden slats over the rafters and ivy hanging off the beams.
+            for (int i = 0; i < 6; i++)
+                s.Block("PergolaSlat", new Vector3(px - 1.5f + i * 0.6f, 2.89f, pz), new Vector3(0.12f, 0.08f, 2.6f), mWood, collide: false);
+            var ivy = Atmosphere.StoneMaterial("M_Toon_Ivy", "#3E5A3A");
+            ivy.SetFloat("_OutlineWidth", 0f);
+            foreach (var (dx, dz, len) in new[] { (-1.1f, -1.0f, 1.2f), (0.4f, -1.0f, 0.8f), (-0.3f, 1.0f, 1.0f), (1.2f, 1.0f, 1.3f) })
+                s.Block("PergolaIvy", new Vector3(px + dx, 2.6f - len * 0.5f, pz + dz + (dz < 0 ? -0.17f : 0.17f)), new Vector3(0.3f, len, 0.03f), ivy, collide: false);
+            s.Put("PF_Bench_Decorated", px, pz + 0.55f, 180f);
+            s.Put("PF_Dungeon_Candle_Lit", px - 1.4f, pz - 1.0f, 0f, 1f, Col.None).transform.localPosition += Vector3.up * 0.24f;
+
+            float qx = 7.3f, qz = -14.8f;
+            s.Block("Planter", new Vector3(qx, 0.3f, qz), new Vector3(3.2f, 0.6f, 2.4f), mStone);
+            s.Block("PlanterCoping", new Vector3(qx, 0.63f, qz), new Vector3(3.4f, 0.08f, 2.6f), mStoneLight, collide: false);
+            s.Block("PlanterSoil", new Vector3(qx, 0.62f, qz), new Vector3(3.0f, 0.06f, 2.2f), mPathMud, collide: false);
+            var tree = s.Put("PF_Tree_Dead_Large_Decorated", qx, qz, 60f, 1.9f, Col.Trunk, 0.3f);
+            tree.transform.localPosition += Vector3.up * 0.62f;
+            s.Put("PF_Bench", qx - 2.5f, qz, 90f);
+            s.Put("PF_Bench", qx + 2.5f, qz, -90f);
         }
 
         static void OssuaryGarden(Site s)
@@ -669,8 +984,38 @@ namespace GraveyardShift.EditorTools
             s.Bush(8.5f, -7.95f, 0.9f);
             s.Bush(-3.0f, 7.95f, 0.8f);
             s.Pad = PropPad;
+            ForestMass(s, 0);
         }
 
+        /// <summary>
+        /// Critic pass 19 (forests were "an orchard of dead posts"): a second, taller ring of dark trees just inside the
+        /// edges (clear of the gates on the paths), pine clusters in two opposite corners, undergrowth, felled stumps and
+        /// logs, and one giant tree as the district's landmark. Dressing only: nothing here is choppable.
+        /// </summary>
+        static void ForestMass(Site s, int variant)
+        {
+            // Edges and corners only: the middle is where the choppable trees spawn (nodes need the room; a first try
+            // that also filled the middle left Deadwood with 3 of its 9 trees).
+            float keep = s.Pad;
+            s.Pad = 0.05f;
+            foreach (float x in new[] { -10.5f, -5.5f, 5.5f, 10.5f })
+                foreach (float zs in new[] { -1f, 1f })
+                    s.DarkTree(x + (float)(s.Rng.NextDouble() - 0.5) * 0.6f, zs * 8.7f, 0.6f);
+            foreach (float z in new[] { -5.5f, 5.5f })
+                foreach (float xs in new[] { -1f, 1f })
+                    s.DarkTree(xs * 13.6f, z + (float)(s.Rng.NextDouble() - 0.5) * 0.6f, 0.6f);
+            // Corner thickets (NE and SW: clear of the Hollow Grove's stump and fairy ring): three dark trees and a bush.
+            foreach (float c in new[] { 1f, -1f })
+            {
+                s.DarkTree(c * 12.9f, c * 8.0f);
+                s.DarkTree(c * 11.7f, c * 8.4f, 0.7f);
+                s.DarkTree(c * 13.4f, c * 6.9f, 0.7f);
+                s.Bush(c * 12.0f, c * 7.2f, 0.9f);
+            }
+            // The landmark: one giant tree in the free corner (NW for the Thicket, SE for the Grove).
+            s.Put("PF_Dressing_ForestTree", variant == 0 ? -12.6f : 12.6f, variant == 0 ? 7.4f : -7.4f, 40f, 2.4f, Col.Trunk, 0.5f);
+            s.Pad = keep;
+        }
         static void HollowGrove(Site s)
         {
             s.GridPaths(1.0f, 1.0f, mPathDirt);
@@ -696,6 +1041,7 @@ namespace GraveyardShift.EditorTools
             s.Bush(-6.5f, -1.8f, 0.8f);
             s.Bush(7.5f, 7.95f, 0.8f);
             s.Pad = PropPad;
+            ForestMass(s, 1);
         }
 
         static void LanternOrchard(Site s)
@@ -744,6 +1090,40 @@ namespace GraveyardShift.EditorTools
             s.Pad = PropPad;
             s.LanternPost(1.45f, 1.6f, 0f);
             s.LanternPost(-1.45f, -1.6f, 180f);
+            // Critic pass 19: "nothing has been quarried". Worked ledges stepping down from each face, a hoist over the
+            // south-west workings, and a pit headframe in the north-east quarter as the district's landmark.
+            // (Worked ledges were tried here and cut: they cost an ore node and didn't read, critic re-check.)
+
+            Headframe(s, 9.2f, 7.4f); // on the north edge: the middle is where the ore spawns
+
+        }
+
+        /// <summary>Two cut steps stepping down from a quarry face toward the lane, with lighter worked tops.</summary>
+        static void Ledges(Site s, float x, float z, float depth)
+        {
+            float keep = s.Pad;
+            s.Pad = 0.02f; // tight: the ore spawns right up to the faces
+            float inward = -Mathf.Sign(x);
+            s.Block("Ledge", new Vector3(x + inward * 1.35f, 0.5f, z), new Vector3(0.9f, 1.0f, depth * 0.8f), mRockDark);
+            s.Block("LedgeTop", new Vector3(x + inward * 1.35f, 1.02f, z), new Vector3(0.95f, 0.05f, depth * 0.8f + 0.05f), Atmosphere.StoneMaterial("M_Toon_CutStone", "#7A7488"), collide: false);
+            s.Pad = keep;
+        }
+
+        /// <summary>A timber pit headframe about 5 m tall with a sheave wheel: a mine landmark that shows over the fence.</summary>
+        static void Headframe(Site s, float x, float z)
+        {
+            float keep = s.Pad;
+            s.Pad = 0.02f;
+            foreach (var (dx, dz) in new[] { (-1f, -1f), (1f, -1f), (-1f, 1f), (1f, 1f) })
+                s.Block("HeadframeLeg", new Vector3(x + dx * 1.0f, 2.5f, z + dz * 1.0f), new Vector3(0.24f, 5.0f, 0.24f), mWood, new Vector3(dz * 4f, 0f, -dx * 4f));
+            s.Block("HeadframeTop", new Vector3(x, 4.9f, z), new Vector3(1.8f, 0.24f, 1.8f), mWood, collide: false);
+            s.Block("HeadframeBrace", new Vector3(x, 2.4f, z - 1.0f), new Vector3(2.1f, 0.16f, 0.16f), mWood, collide: false);
+            s.Block("HeadframeBrace", new Vector3(x, 2.4f, z + 1.0f), new Vector3(2.1f, 0.16f, 0.16f), mWood, collide: false);
+            s.Block("SheaveWheel", new Vector3(x, 5.6f, z), new Vector3(1.6f, 0.08f, 1.6f), mWoodDark, new Vector3(90f, 0f, 0f), collide: false, shape: PrimitiveType.Cylinder);
+            s.Block("SheaveHub", new Vector3(x, 5.6f, z), new Vector3(0.3f, 0.2f, 0.3f), mMetal, new Vector3(90f, 0f, 0f), collide: false, shape: PrimitiveType.Cylinder);
+            s.Block("PitCollar", new Vector3(x, 0.15f, z), new Vector3(1.6f, 0.3f, 1.6f), mStone);
+            s.Block("PitDark", new Vector3(x, 0.31f, z), new Vector3(1.2f, 0.02f, 1.2f), mVoid, collide: false);
+            s.Pad = keep;
         }
 
         static void OldMineEntrance(Site s)
@@ -766,14 +1146,61 @@ namespace GraveyardShift.EditorTools
             s.LanternPost(-1.45f, 1.6f, 0f);
             s.Outcrop(12.2f, 5.6f, 1.8f, 4.4f, 2.4f);
             s.Outcrop(12.2f, -5.4f, 1.8f, 4.0f, 2.0f);
+            // Critic pass 19: the east half was two boxes. A pit headframe (the landmark), worked ledges on the outcrops.
+            // (A headframe was tried here too and cut: it cost an ore node. The adit and carts are this district's landmark.)
         }
 
         static void CollapsedVault(Site s)
         {
             s.GridPaths(1.2f, 1.2f, mPathGravel);
             // What's left of the vault floor, at the crossing.
-            foreach (var (x, z) in new[] { (0f, 0f), (-4.4f, 0f), (4.4f, 0f), (0f, -4.4f), (0f, 4.4f) })
-                YardDressing.Nest("PF_Dungeon_Floor_Tile_Large", s.Paths, new Vector3(x, -0.13f, z), 0f, Vector3.one, "VaultFloor");
+            // Critic pass 19: the pristine lavender tiles read as a new patio. Darker, two tilted and sunk where the floor
+            // gave way, rubble along their edges (off the path's centreline).
+            var worn = WornTile();
+            foreach (var (x, z, tiltX, tiltZ, sink) in new[] { (0f, 0f, 0f, 0f, 0f), (-4.4f, 0f, 6f, -3f, 0.12f), (4.4f, 0f, 0f, 0f, 0f), (0f, -4.4f, -4f, 7f, 0.1f), (0f, 4.4f, 0f, 0f, 0f) })
+            {
+                var tile = YardDressing.Nest("PF_Dungeon_Floor_Tile_Large", s.Paths, new Vector3(x, -0.13f - sink, z), 0f, Vector3.one, "VaultFloor");
+                tile.transform.localRotation = Quaternion.Euler(tiltX, 0f, tiltZ);
+                if (worn != null)
+                    foreach (var r in tile.GetComponentsInChildren<Renderer>())
+                    {
+                        var mats = r.sharedMaterials;
+                        for (int i = 0; i < mats.Length; i++) mats[i] = worn;
+                        r.sharedMaterials = mats;
+                    }
+            }
+            s.Rocks(-2.0f, 1.9f, 0.35f, 2, mStone, 0.4f); // rubble on the tiles' edges, by the path
+            // Critic re-check: dark crack strips across the flat tiles (thin void slivers, zig-zagging), and three more
+            // small rubble heaps at the tiles' corners, off the paths' centrelines.
+            float keepPad = s.Pad;
+            s.Pad = 0f;
+            foreach (var (cx, cz, yaw) in new[] { (0.3f, -0.6f, 28f), (4.6f, 0.4f, -35f), (-0.4f, 4.2f, 62f), (1.1f, 0.9f, -70f) })
+            {
+                float a = yaw;
+                var p = new Vector2(cx, cz);
+                for (int k = 0; k < 3; k++)
+                {
+                    float len = 0.9f - 0.2f * k;
+                    var dir = new Vector2(Mathf.Sin(a * Mathf.Deg2Rad), Mathf.Cos(a * Mathf.Deg2Rad));
+                    var c = p + dir * len * 0.5f;
+                    // Flat decals, not obstacles: built without a keep-out, so they cost no node room.
+                    var crack = Prim(PrimitiveType.Cube, "VaultCrack", s.Dressing, new Vector3(c.x, 0.075f, c.y), new Vector3(0.05f, 0.012f, len), new Vector3(0f, a, 0f), mVoid);
+                    Object.DestroyImmediate(crack.GetComponent<Collider>());
+                    p += dir * len;
+                    a += k % 2 == 0 ? 32f : -38f;
+                }
+            }
+            // The heaps sit on the paths' edges with no pad (at the tiles' corners they cost an ore node: 8 -> 7).
+            s.Rocks(0.85f, -3.2f, 0.3f, 3, mStone, 0.45f);
+            s.Rocks(-3.3f, -0.85f, 0.28f, 2, mRockDark, 0.4f);
+            s.Rocks(3.4f, 0.85f, 0.28f, 3, mStone, 0.4f);
+            s.Pad = keepPad;
+
+            // A collapsed arch, half-buried and leaning, in the north-west quarter: the vault's landmark.
+            var arch = s.Put("PF_Arch_Gate", -7.5f, 8.0f, 8f, 1.3f, Col.None);
+            arch.transform.localRotation *= Quaternion.Euler(0f, 0f, 12f);
+            arch.transform.localPosition += Vector3.down * 0.6f;
+            s.Refresh(arch);
             // Broken walls in the outer columns, rubble, a fallen column, a strongbox that has seen better days.
             s.Put("PF_Dungeon_Wall", -12.85f, 5.6f, 90f).transform.localScale = new Vector3(1f, 0.55f, 1f);
             var w = s.Put("PF_Dungeon_Wall_Pillar", 12.6f, 5.4f, 90f);
@@ -963,6 +1390,15 @@ namespace GraveyardShift.EditorTools
                 Pad = 0.15f;
                 var go = Put("PF_Post_Lantern", x, z, yaw, 1f, Col.Trunk, 0.12f);
                 Pad = keep;
+                // Critic pass 19: the yard's lifted post palette (Atmosphere.LanternPosts), so district posts aren't black sticks.
+                var lifted = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Atmosphere/M_Toon_Palette_Post.mat");
+                if (lifted != null)
+                    foreach (var r in go.GetComponentsInChildren<Renderer>())
+                    {
+                        var mats = r.sharedMaterials;
+                        for (int i = 0; i < mats.Length; i++) if (mats[i] == mPalette || (mats[i] != null && mats[i].name.StartsWith("M_Toon_Palette"))) mats[i] = lifted;
+                        r.sharedMaterials = mats;
+                    }
                 return go;
             }
 
@@ -981,8 +1417,24 @@ namespace GraveyardShift.EditorTools
 
             public void Puddle(float x, float z, float w, float d, float yaw)
             {
-                var go = Prim(PrimitiveType.Cylinder, "Puddle", Paths, new Vector3(x + Off.x, 0.012f, z + Off.y), new Vector3(w, 0.01f, d), new Vector3(0f, yaw, 0f), mPuddle);
-                Object.DestroyImmediate(go.GetComponent<Collider>());
+                // Critic re-check 3: an even ellipse with a pale rim read as a manhole. Three overlapping squashed discs
+                // (an irregular edge), no rim, and one thin moonlit glint on the moon's side.
+                var water = Atmosphere.StoneMaterial("M_Toon_PuddleWater", "#2A3450");
+                water.SetFloat("_OutlineWidth", 0f);
+                var rot = Quaternion.Euler(0f, yaw, 0f);
+                var lobes = new[] { (0f, 0f, 1f), (0.32f, 0.18f, 0.7f), (-0.3f, -0.15f, 0.65f) };
+                foreach (var (lx, lz, k) in lobes)
+                {
+                    float sx = w * k * (0.85f + 0.15f * (float)Rng.NextDouble()), sz = d * k * (0.6f + 0.4f * (float)Rng.NextDouble());
+                    var off = rot * new Vector3(lx * w, 0f, lz * d);
+                    var lobe = Prim(PrimitiveType.Cylinder, "Puddle", Paths, new Vector3(x + Off.x + off.x, 0.012f, z + Off.y + off.z), new Vector3(sx, 0.01f, sz),
+                        new Vector3(0f, yaw + (float)Rng.NextDouble() * 40f - 20f, 0f), water);
+                    Object.DestroyImmediate(lobe.GetComponent<Collider>());
+                }
+                var glintAt = rot * new Vector3(-0.2f * w, 0f, 0.15f * d);
+                var glint = Prim(PrimitiveType.Cube, "PuddleGlint", Paths, new Vector3(x + Off.x + glintAt.x, 0.02f, z + Off.y + glintAt.z), new Vector3(0.5f, 0.005f, 0.08f),
+                    new Vector3(0f, yaw - 25f, 0f), Atmosphere.StoneMaterial("M_Toon_PuddleGlint", "#4C5A82"));
+                Object.DestroyImmediate(glint.GetComponent<Collider>());
                 Reserve(Rect.MinMaxRect(x - w * 0.6f, z - d * 0.6f, x + w * 0.6f, z + d * 0.6f));
             }
 
@@ -1198,6 +1650,7 @@ namespace GraveyardShift.EditorTools
                     if (i == 2) { Put("PF_Dungeon_Candle_Lit", x, zi, 0f, 1f, Col.None).transform.localPosition += Vector3.up * 1.08f; continue; }
                     var sk = Put("PF_Loot_Skull", x, zi, sx > 0 ? -90f : 90f, 1.25f, Col.None);
                     sk.transform.localPosition += Vector3.up * 1.08f;
+                    CryptFacade.StoneTint(sk); // critic pass 19: carved stone, so bone white still means loot
                 }
                 Pad = keep;
             }
@@ -1228,7 +1681,8 @@ namespace GraveyardShift.EditorTools
                     // KayKit lantern at 1.5x (0.6 m) with a warm emissive bulb so the strings read from afar (no Light).
                     float ly = top - 0.12f - sag - 0.2f - 0.6f;
                     var l = YardDressing.Nest("PF_Lantern", Dressing, new Vector3(x, ly, z), Range(Rng, 0f, 90f), Vector3.one * 1.5f, "HangingLantern");
-                    var bulb = Prim(PrimitiveType.Cube, "Glow", l.transform, new Vector3(0f, 0.17f, 0f), Vector3.one * 0.07f, new Vector3(45f, 45f, 0f), mLanternGlow);
+                    // Critic pass 19: a 0.07 m bulb read as a pin-prick; 0.16 m fills the lantern's glass.
+                    var bulb = Prim(PrimitiveType.Cube, "Glow", l.transform, new Vector3(0f, 0.17f, 0f), Vector3.one * 0.16f, new Vector3(45f, 45f, 0f), mLanternGlow);
                     Object.DestroyImmediate(bulb.GetComponent<Collider>());
                     Register(l, 0.2f);
                 }

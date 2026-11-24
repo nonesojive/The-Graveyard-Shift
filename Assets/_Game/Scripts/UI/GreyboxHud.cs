@@ -56,8 +56,20 @@ namespace GraveyardShift.UI
         string _toast;
         float _toastTimer;
 
-        void OnEnable() => Portal.Deposited += OnDeposited;
-        void OnDisable() => Portal.Deposited -= OnDeposited;
+        void OnEnable()
+        {
+            Portal.Deposited += OnDeposited;
+            if (tree != null) tree.LeaveRequested += LeaveShop;
+        }
+
+        void OnDisable()
+        {
+            Portal.Deposited -= OnDeposited;
+            if (tree != null) tree.LeaveRequested -= LeaveShop;
+        }
+
+        /// <summary>The tree's Back button (owner's playtest, 2026-11-23): the same as E or Esc at the counter.</summary>
+        void LeaveShop() => _shopOpen = false;
 
         void OnDeposited(ResourceSet gained, int count, CarryStack who)
         {

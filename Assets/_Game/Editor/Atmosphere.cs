@@ -66,10 +66,12 @@ namespace GraveyardShift.EditorTools
                 var plinth = StoneMaterial("M_Toon_WallPlinth", "#2C3D36");
                 var cap = StoneMaterial("M_Toon_WallCap", "#5C5A76"); // a lighter top edge against the sky
                 var pier = StoneMaterial("M_Toon_WallPier", "#3D3B55");
+                var back = StoneMaterial("M_Toon_WallBack", "#4A4768"); // critic re-check 2: it faces away from the moon
                 foreach (var r in walls.GetComponentsInChildren<MeshRenderer>())
                     r.sharedMaterial = r.name switch
                     {
-                        "WallPlinth" => plinth,
+                        "WallBack" => back,
+                        "WallPlinth" or "WallBackFooting" => plinth,
                         "WallCoping" or "WallPierCap" => cap,
                         "WallPier" => pier,
                         _ => body,

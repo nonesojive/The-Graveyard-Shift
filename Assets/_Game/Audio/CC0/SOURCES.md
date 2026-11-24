@@ -12,4 +12,5 @@ Public-domain (CC0) sounds the owner picked on 2026-11-23. Unlike `../Ovani/`, t
 | 04 Portal/Portal hum loop | ambient_01-03 | [30 CC0 SFX loops](https://opengameart.org/content/30-cc0-sfx-loops), rubberduck | CC0 |
 | 10 UI/Click, 10 UI/Hover | click3, rollover2 | [51 UI sound effects (buttons, switches and clicks)](https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks) | CC0 |
 | 11 Ambience/Graveyard night | crickets_1 | [Crickets ambient noise (loopable)](https://opengameart.org/content/crickets-ambient-noise-loopable) | CC0 |
+| 16 Intro/Radio static | static1_loop (the first 6 s of static1, mono) | [Frequency Static Sound Effects](https://opengameart.org/content/frequency-static-sound-effects) | CC0 |
 | 11 Ambience/Workshop loop | fire | [Fireplace sound loop](https://opengameart.org/content/fireplace-sound-loop) | CC0 |

@@ -44,6 +44,49 @@ namespace GraveyardShift.Tests
             Assert.AreNotSame(tree, verbs.Target as Breakable, "well off it does not");
         }
 
+        /// <summary>
+        /// Proof for the owner's eyes (Explicit: run by name): films each walking workshop character side-on, a frame
+        /// every 0.12 s of game time, to Review/workshop-walk/&lt;name&gt;_NN.png.
+        /// </summary>
+        [UnityTest, Explicit]
+        public IEnumerator WorkshopWalk_Frames()
+        {
+            yield return ClockOffTests.LoadScene();
+            string dir = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath), "Review", "workshop-walk");
+            System.IO.Directory.CreateDirectory(dir);
+            var camGo = new GameObject("WalkCam");
+            var cam = camGo.AddComponent<Camera>();
+            cam.fieldOfView = 40f;
+            var rt = new RenderTexture(640, 640, 24);
+            cam.targetTexture = rt;
+            var tex = new Texture2D(640, 640, TextureFormat.RGB24, false);
+            foreach (var w in Object.FindObjectsByType<WorkshopIdle>(FindObjectsSortMode.InstanceID))
+            {
+                w.WalkNow();
+                if (!w.IsWalking) continue;
+                float t0 = Time.time, next = 0f;
+                int n = 0;
+                while (Time.time - t0 < 8f && w.IsWalking && n < 24)
+                {
+                    yield return null;
+                    if (Time.time - t0 < next) continue;
+                    next += 0.12f;
+                    var p = w.transform.position + Vector3.up * 0.6f;
+                    camGo.transform.position = p + w.transform.right * 2.6f + Vector3.up * 0.2f;
+                    camGo.transform.LookAt(p);
+                    cam.Render();
+                    RenderTexture.active = rt;
+                    tex.ReadPixels(new Rect(0, 0, 640, 640), 0, 0);
+                    tex.Apply();
+                    RenderTexture.active = null;
+                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, $"{w.name}_{n++:00}.png"), tex.EncodeToPNG());
+                }
+            }
+            Object.Destroy(tex);
+            rt.Release();
+            Object.Destroy(camGo);
+        }
+
         /// <summary>The workshop skeleton's feet step while it walks (owner: "they just slide/glide around").</summary>
         [UnityTest]
         public IEnumerator WorkshopSkeleton_StepsWhileItWalks()
@@ -77,7 +120,11 @@ namespace GraveyardShift.Tests
             }
             float moved = Vector3.Distance(start, walker.transform.position);
             TestContext.WriteLine($"foot swing {swing:F3} m, moved {moved:F2} m in {Time.time - t0:F2} s");
+            Assert.IsNull(anim.runtimeAnimatorController, "no controller fighting the walk (it froze the legs on the prefab's idle)");
             Assert.Greater(moved, 0.05f, "it went somewhere");
+            // Playtest 2026-11-23 (second look): it still glided at the tuned 0.85 m/s; the pace now comes from the clip.
+            Assert.Greater(Mathf.Abs(walker.StrideSpeed - 0.85f), 1e-3f, "the pace was measured from the walk clip, not the fixed default");
+            Assert.Less(walker.StrideSpeed, 0.7f, "a shuffling skeleton walks slowly");
             Assert.Greater(swing, 0.02f, "its feet swing as it goes: the walk clip is playing on the legs");
         }
     }

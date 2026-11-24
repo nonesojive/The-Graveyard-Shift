@@ -935,3 +935,91 @@ MonoBehaviour:
     maxVoices: 1
     minDistance: 2
     maxDistance: 28
+  - id: 150
+    clips:
+    - {fileID: 8300000, guid: 26a03969b48a9894ba4f5d888b927e26, type: 3}
+    volume: 0.35
+    pitch: {x: 1, y: 1}
+    spatial: 0
+    channel: 2
+    minGap: 0
+    maxVoices: 1
+    minDistance: 2
+    maxDistance: 28
+  - id: 154
+    clips:
+    - {fileID: 8300000, guid: 374b15009d8872f4090891a0c28ad8d3, type: 3}
+    volume: 0.55
+    pitch: {x: 1, y: 1}
+    spatial: 0
+    channel: 2
+    minGap: 0
+    maxVoices: 1
+    minDistance: 2
+    maxDistance: 28
+  - id: 155
+    clips:
+    - {fileID: 8300000, guid: ab387ee2b24eea04880bb2c7ed65558d, type: 3}
+    volume: 0.55
+    pitch: {x: 1, y: 1}
+    spatial: 0
+    channel: 2
+    minGap: 0
+    maxVoices: 1
+    minDistance: 2
+    maxDistance: 28
+  - id: 151
+    clips:
+    - {fileID: 8300000, guid: f7be542a14fe9e949bca71b8e3a78765, type: 3}
+    volume: 0.8
+    pitch: {x: 1, y: 1}
+    spatial: 0
+    channel: 0
+    minGap: 0.5
+    maxVoices: 1
+    minDistance: 2
+    maxDistance: 28
+  - id: 152
+    clips:
+    - {fileID: 8300000, guid: 9670897400e40be4eab74fd904260a53, type: 3}
+    - {fileID: 8300000, guid: a0e65cd16f5ec6d499952d9968658bf5, type: 3}
+    - {fileID: 8300000, guid: 538b96805e2953440a2883502ecfd0ee, type: 3}
+    volume: 0.85
+    pitch: {x: 1, y: 1}
+    spatial: 0
+    channel: 0
+    minGap: 0.5
+    maxVoices: 1
+    minDistance: 2
+    maxDistance: 28
+  - id: 153
+    clips:
+    - {fileID: 8300000, guid: f4ecb601bfd20f64ea1affc0db0afe76, type: 3}
+    volume: 1
+    pitch: {x: 1, y: 1}
+    spatial: 0
+    channel: 0
+    minGap: 0.5
+    maxVoices: 1
+    minDistance: 2
+    maxDistance: 28
+  - id: 156
+    clips: []
+    volume: 0.7
+    pitch: {x: 1, y: 1}
+    spatial: 0
+    channel: 0
+    minGap: 0.5
+    maxVoices: 1
+    minDistance: 2
+    maxDistance: 28
+  - id: 157
+    clips: []
+    volume: 0.7
+    pitch: {x: 1, y: 1}
+    spatial: 0
+    channel: 0
+    minGap: 0.5
+    maxVoices: 1
+    minDistance: 2
+    maxDistance: 28

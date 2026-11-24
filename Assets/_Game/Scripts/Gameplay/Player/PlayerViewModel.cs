@@ -83,7 +83,8 @@ namespace GraveyardShift.Gameplay.Player
         [Tooltip("The lantern trails turns more than the tool does.")]
         [SerializeField] float lanternTurnLag = 0.03f;
 
-        Camera _cam;
+        Camera _cam, _overlay;
+        bool _overlaySearched;
         Vector3 _rightPos, _leftPos, _rightFistPos, _leftFistPos;
         Quaternion _rightRot, _leftRot, _rightFistRot, _leftFistRot;
         Vector3 _lastPos;
@@ -259,6 +260,10 @@ namespace GraveyardShift.Gameplay.Player
             {
                 float k = FovScale(_cam.fieldOfView, handsFov);
                 hands.localScale = new Vector3(k, k, 1f);
+                // The overlay camera that draws the view model over the world (no clipping into walls) sees what the
+                // world camera sees, so the fixed-hands-FOV scale above holds.
+                if (_overlay == null && !_overlaySearched) { _overlaySearched = true; var t = _cam.transform.Find("ViewModelCamera"); if (t != null) _overlay = t.GetComponent<Camera>(); }
+                if (_overlay != null && _overlay.fieldOfView != _cam.fieldOfView) _overlay.fieldOfView = _cam.fieldOfView;
             }
 
             // The holding hand: shown with a tool, hidden with bare hands (the jabs take over).

@@ -280,6 +280,8 @@ namespace GraveyardShift.Intro
                 squirrelStandIn.localPosition = _modelRest + new Vector3(0f, _lift, 0f);
             }
             if (worldOn && radio != null) radio.Show(IntroBeats.StationAt(t), t);
+            // The radio plays what its display shows, and dies with the world at the crash.
+            if (cues != null) cues.Radio(worldOn ? IntroBeats.StationAt(t) : -1);
 
             if (effect == null) return;
             float black = IntroBeats.Black(t), radius = IntroBeats.LightRadius(t), flash = IntroBeats.Flash(t);

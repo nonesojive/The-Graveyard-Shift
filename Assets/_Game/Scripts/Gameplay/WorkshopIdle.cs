@@ -96,6 +96,10 @@ namespace GraveyardShift.Gameplay
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (animator == null || idle == null) return;
             animator.applyRootMotion = false;
+            // Playtest 2026-11-23 (third look: "legs do not move at all"): the KayKit prefabs carry an Animator Controller,
+            // and while one is assigned its idle state drives the body and this graph's walk never reached the legs; the
+            // character slid along on its idle. This graph is the only thing animating a workshop character.
+            animator.runtimeAnimatorController = null;
             // A culled Animator ignores the graph's output; these are two characters in one room, so always animate.
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.enabled = true;
@@ -134,6 +138,39 @@ namespace GraveyardShift.Gameplay
             _strideSpeed = walkSpeed;
             if (walk != null && walk.averageSpeed.magnitude > 0.05f)
                 _strideSpeed = Mathf.Clamp(walk.averageSpeed.magnitude * animator.humanScale * animator.transform.lossyScale.y, 0.3f, 1.6f);
+            else if (walk != null)
+            {
+                // An in-place walk (the KayKit clips carry no root motion): measure it. The playtest of 2026-11-23 still
+                // saw a glide: the skeleton's shuffle steps ~0.2 m while it moved 0.85 m/s. So sample the clip once and
+                // walk at the feet's own pace: one cycle covers two steps, each as long as the foot's fore-aft swing.
+                float stride = MeasureStride();
+                if (stride > 0.02f) _strideSpeed = Mathf.Clamp(2f * stride / Mathf.Max(0.1f, walk.length), 0.12f, 1.6f);
+            }
+        }
+
+        /// <summary>
+        /// The walk clip's step length (metres): how far the left foot swings fore and aft of the body over one cycle,
+        /// sampled through the graph at 16 points, then the graph is put back to idle. 0 if the rig has no foot.
+        /// </summary>
+        float MeasureStride()
+        {
+            var foot = animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.LeftFoot) : null;
+            if (foot == null) return 0f;
+            for (int i = 0; i < _clips.Length; i++) _mixer.SetInputWeight(i, i == 1 ? 1f : 0f);
+            float min = float.MaxValue, max = float.MinValue;
+            const int samples = 16;
+            for (int s = 0; s < samples; s++)
+            {
+                _clips[1].SetTime(walk.length * s / samples);
+                _graph.Evaluate(0f);
+                float z = transform.InverseTransformPoint(foot.position).z;
+                min = Mathf.Min(min, z);
+                max = Mathf.Max(max, z);
+            }
+            for (int i = 0; i < _clips.Length; i++) _mixer.SetInputWeight(i, i == 0 ? 1f : 0f);
+            _clips[1].SetTime(0);
+            _graph.Evaluate(0f);
+            return max > min ? max - min : 0f;
         }
 
         void OnDisable()

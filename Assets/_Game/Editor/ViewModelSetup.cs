@@ -46,6 +46,42 @@ namespace GraveyardShift.EditorTools
         /// <summary>Where the stack of loot rides: centre, between the hands.</summary>
         public static readonly Vector3 StackAnchor = new(0.02f, -0.6f, 1.05f);
 
+        /// <summary>The layer the hands, tools and lantern draw on (ProjectSettings/TagManager, index 8).</summary>
+        public const int ViewModelLayer = 8;
+        public const string ViewModelCameraName = "ViewModelCamera";
+
+        /// <summary>
+        /// Playtest 2026-11-23: the floating lantern pushed into the stair walls. The view model goes on its own layer,
+        /// which the world camera no longer draws; an overlay camera stacked on it draws only that layer after clearing
+        /// depth, so walls can never cover the hands, tools or lantern. PlayerViewModel keeps its FOV equal to the main
+        /// camera's, so the fixed-hands-FOV scaling is unchanged. No shadows from or onto the view model.
+        /// </summary>
+        public static Camera OverlayCamera(Camera main)
+        {
+            var root = main.transform.Find("ViewModel");
+            if (root != null)
+                foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = ViewModelLayer;
+            main.cullingMask &= ~(1 << ViewModelLayer);
+            var go = new GameObject(ViewModelCameraName);
+            go.transform.SetParent(main.transform, false);
+            var cam = go.AddComponent<Camera>();
+            cam.cullingMask = 1 << ViewModelLayer;
+            cam.nearClipPlane = 0.01f;
+            cam.farClipPlane = 6f;
+            cam.fieldOfView = main.fieldOfView;
+            var data = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(cam);
+            data.renderType = UnityEngine.Rendering.Universal.CameraRenderType.Overlay;
+            data.renderShadows = false;
+            var mainData = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(main);
+            if (!mainData.cameraStack.Contains(cam)) mainData.cameraStack.Add(cam);
+            foreach (var r in root != null ? root.GetComponentsInChildren<Renderer>(true) : new Renderer[0])
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+            return cam;
+        }
+
         public static PlayerViewModel Build(Transform pivot)
         {
             var woodShovel = Tint("M_Toon_Tool_Wood", new Color(0.62f, 0.42f, 0.27f));

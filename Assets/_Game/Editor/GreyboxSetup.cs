@@ -1510,6 +1510,7 @@ namespace GraveyardShift.EditorTools
             // the current digging tool. The realtime light stays where it was tuned (above-left) so it
             // doesn't blow out the stack.
             var vm = ViewModelSetup.Build(pivot.transform);
+            ViewModelSetup.OverlayCamera(cam);
 
             motor = player.AddComponent<FirstPersonMotor>();
             SetRef(motor, "cameraPivot", pivot.transform);
@@ -1636,6 +1637,15 @@ namespace GraveyardShift.EditorTools
                     new Vector3(1f, tall + 0.6f, t + 0.5f), stone * shade);
                 Block("WallPierCap", walls, new Vector3(x, tall + 0.75f, wallZ - 0.35f),
                     new Vector3(1.3f, 0.3f, t + 0.8f), coping);
+            }
+            // The wall's back either side of the crypt (critic re-check 2: a black slab from the Waiting List): a facing
+            // a value lighter (#4A4768), since it faces away from the moon, with a darker footing.
+            float cryptHalf = CryptFacade.HalfWidth + 1.6f, end = w * 0.5f + t;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float cx = side * (cryptHalf + end) * 0.5f, span = end - cryptHalf;
+                Block("WallBack", walls, new Vector3(cx, tall * 0.5f, wallZ + t * 0.5f + 0.02f), new Vector3(span, tall, 0.04f), new Color(0.29f, 0.278f, 0.408f));
+                Block("WallBackFooting", walls, new Vector3(cx, 0.45f, wallZ + t * 0.5f + 0.15f), new Vector3(span, 0.9f, 0.3f), plinth);
             }
             // The three low sides (south, east, west) are gone since the map (2026-11-17): DistrictMap fences
             // and blocks every edge between open and locked ground, including the yard's.

@@ -95,5 +95,14 @@ namespace GraveyardShift.Core.Audio
         MusicWorkshop = 143,
         MusicWin = 144,
         MusicDemoEnd = 145,
+        // The intro (playtest 2026-11-23): the car radio's stations and the crash's beats
+        IntroRadioStatic = 150,
+        IntroAlert = 151,
+        IntroTyreScreech = 152,
+        IntroCrash = 153,
+        IntroRadioJazz = 154,
+        IntroRadioSquirrel = 155,
+        IntroSwoosh = 156,
+        IntroTunnelRush = 157,
     }
 }

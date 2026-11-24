@@ -107,6 +107,19 @@ namespace GraveyardShift.Tests
         }
 
         [Test]
+        public void IntroRadio_PlaysWhatTheDisplayShows()
+        {
+            Assert.AreEqual(SoundId.IntroRadioJazz, Intro.IntroCues.StationSound("SMOOTH JAZZ 88.1"));
+            Assert.AreEqual(SoundId.IntroRadioSquirrel, Intro.IntroCues.StationSound("SQUIRREL FACTS FM"));
+            Assert.AreEqual(SoundId.IntroRadioStatic, Intro.IntroCues.StationSound("STATIC"));
+            foreach (var station in Intro.RadioDisplay.Stations)
+                Assert.AreNotEqual(SoundId.None, Intro.IntroCues.StationSound(station), station + " has a sound");
+            Assert.AreEqual(SoundId.IntroCrash, Intro.IntroCues.SoundFor(Intro.IntroCue.Crash));
+            Assert.AreEqual(SoundId.IntroTyreScreech, Intro.IntroCues.SoundFor(Intro.IntroCue.TyreScreech));
+            Assert.AreEqual(SoundId.IntroAlert, Intro.IntroCues.SoundFor(Intro.IntroCue.SquirrelSqueak));
+        }
+
+        [Test]
         public void ImportRule_StreamsMusicAndLongLoops_Only()
         {
             Assert.IsTrue(GameAudioImport.IsStreamed("Assets/_Game/Audio/Ovani/12 Music/Title/x.wav"));

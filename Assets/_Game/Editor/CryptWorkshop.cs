@@ -216,7 +216,10 @@ namespace GraveyardShift.EditorTools
             var gary = Put("PF_Necromancer", P(0f, 1.7f), 0f, "Necromancer", 1.35f);
             YardDressing.AddTrunk(gary, 0.35f); // a head taller than his minions
             // Playtest 2026-11-22: he breathes, shifts his weight, casts now and then and turns to watch you.
-            Liven(gary, "Idle", new[] { "Idle_B", "Spellcasting", "Interact", "Use_Item" }, null, null, null, 35f, 6.5f);
+            // Playtest 2026-11-23: he paces behind his counter too, between the floor candles (x ±1.7), facing the room.
+            Liven(gary, "Idle", new[] { "Idle_B", "Spellcasting", "Interact", "Use_Item" }, "Walking_A",
+                new[] { P(0f, 1.7f), P(-1.15f, 1.85f), P(1.15f, 1.85f) },
+                new[] { P(0f, 6f), P(-0.6f, 6f), P(0.6f, 6f) }, 35f, 6.5f);
             YardDressing.AddBox(Put("PF_Dungeon_Table_Long", P(0f, 3.0f), 90f, "Counter"));
             Put("PF_Loot_Skull", P(-0.9f, 3.0f, tableTop), 160f, "CounterSkull");
             Put("PF_Dungeon_Candle_Triple", P(1.0f, 3.1f, tableTop), 0f, "CounterCandles");

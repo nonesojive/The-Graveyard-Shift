@@ -73,6 +73,20 @@ namespace GraveyardShift.Gameplay.Audio
             if (a != null) a.PlayNow(id, at, volumeScale);
         }
 
+        /// <summary>
+        /// A clip for <paramref name="id"/> and the level it plays at (its bank volume times its channel's slider), for a
+        /// caller that runs its own source (the intro's car radio). Null when the sound has no clip (a fresh clone).
+        /// </summary>
+        public static AudioClip ClipFor(SoundId id, out float volume)
+        {
+            volume = 0f;
+            var a = Ensure();
+            var e = a != null && a._bank != null ? a._bank.Get(id) : null;
+            if (e == null) return null;
+            volume = e.volume * ChannelVolume(e.channel);
+            return e.Pick(a.Next01);
+        }
+
         /// <summary>A blow landed: the sound for this tool on this kind of thing.</summary>
         public static void Strike(Equip tool, WorkKind kind, Vector3 at)
         {

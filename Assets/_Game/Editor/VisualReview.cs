@@ -91,6 +91,10 @@ namespace GraveyardShift.EditorTools
             Shot("6_crypt", portal + new Vector3(-4f, 1.7f, -4f), stairTop + new Vector3(0f, 2.5f, 0f));
             // 7 The whole yard from above.
             Shot("7_overview", new Vector3(-24f, 26f, -34f), new Vector3(0f, 0f, -1f));
+            // 7c / 7d The crypt behind the portal (playtest 2026-11-23): its roof from a yard corner, and its back from the Waiting List.
+            Shot("7c_crypt_roof", new Vector3(-13f, 9f, 4f), new Vector3(0f, 10f, 24f));
+            Shot("7d_crypt_back", new Vector3(14f, 5f, 44f), new Vector3(0f, 6f, 24f));
+            Shot("7e_crypt_full", new Vector3(-24f, 19f, 9f), new Vector3(0f, 6f, 24f));
             // 8b / 10b The same views as 8 and 10 with every district still locked, as a new run sees them over the fence
             // (pass 18: locked districts read as dormant meadow with a few fallen markers, not turned earth).
             var lockedMap = generator.GetComponent<Gameplay.Districts.DistrictMap>();

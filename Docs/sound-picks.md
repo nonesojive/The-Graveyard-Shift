@@ -72,3 +72,21 @@ P1 slots with nothing yet:
 - UI hover/click/back;
 - zombie groans;
 - the night and workshop music.
+
+## Intro (owner's picks, 2026-11-23)
+| Cue | Sound | Folder |
+|---|---|---|
+| Radio: Smooth Jazz 88.1 | Ovani Jazz "Swingin Stardust" (Main) | `Ovani/16 Intro/Radio jazz` |
+| Radio: Squirrel Facts FM | Ovani Children's "Funny Bunny" (Main) | `Ovani/16 Intro/Radio squirrel` |
+| Radio static (between stations) | OGA "Frequency Static" static1, first 6 s, mono | `CC0/16 Intro/Radio static` |
+| Squirrel alert ("!") | Ovani Retro "UI Positive Signal 001" | `Ovani/16 Intro/Squirrel alert` |
+| Tyre squeal | Vehicles and Engines SFX Library (moneywithjj, royalty-free, no credit; AI-generated): brake-squeal-and-stop, emergency-brake-stop, tire-skid-stop, one at random | `VehiclePack/16 Intro/Tyre squeal` |
+| Crash | "Crash E fatal (layered)": Crash C (below) plus the vehicle pack's car-crash-big (0.8), head-on-collision (40 ms late, 0.7) and metal-scrape-long (350 ms late, 0.55, fading from 1.0 s) | `Ovani/16 Intro/Crash` |
+
+Crash C, the base of the crash (ffmpeg, all at 44.1 kHz stereo, summed without normalising, then limited to 0.89):
+- Ovani Steampunk "Metallic Crash B" at 1.0;
+- Ovani Foley Props "Breaking Glass Shatter", 90 ms late, at 0.75;
+- Ovani Earth "Large Stones Impact A", low-passed at 1200 Hz, at 1.1;
+- OGA "qubodup-crash" (CC0), 20 ms late, at 0.85;
+- Ovani Steampunk "Metallic Explosion A" at 0.8;
+- Ovani Explosives "Dynamite Close 001", low-passed at 500 Hz, at 0.9, fading out from 1.2 s over 1.6 s.
