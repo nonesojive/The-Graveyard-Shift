@@ -327,6 +327,7 @@ namespace GraveyardShift.Gameplay.Audio
                 if (_level > 0.001f && Source.clip != null) { _target = 0f; return; } // fade the old one out first
                 _id = id;
                 Source.Stop();
+                _playing = false;
                 Source.clip = null;
                 var e = id != SoundId.None && bank != null ? bank.Get(id) : null;
                 var clip = e?.Pick(next01);
@@ -338,18 +339,28 @@ namespace GraveyardShift.Gameplay.Audio
                 Source.minDistance = e.minDistance;
                 Source.maxDistance = Mathf.Max(e.minDistance + 0.1f, e.maxDistance);
                 Source.pitch = 1f;
-                Source.time = clip.length > 4f ? next01() * clip.length * 0.8f : 0f; // don't always start at the top
+                // Don't always start at the top. Only once the clip has loaded: on WebGL a streamed clip that isn't loaded
+                // yet logs "Trying to get length of sound which is not loaded yet" for every read (hundreds per load in the
+                // browser bench, 2026-11-24), and the console is slow there.
+                float start = 0f;
+                if (clip.loadState == AudioDataLoadState.Loaded && clip.length > 4f) start = next01() * clip.length * 0.8f;
+                else next01(); // keep the draw count the same either way
+                if (start > 0f) Source.time = start; // the setter reads the length too
                 _level = 0f;
                 _target = 1f;
                 Source.volume = 0f;
                 Source.Play();
+                _playing = true;
             }
+
+            bool _playing;
 
             public void Tick(float dt)
             {
                 _level = Mathf.MoveTowards(_level, _target, dt / Mathf.Max(0.01f, _fade));
                 Source.volume = _level * _baseVolume * ChannelVolume(_channel);
-                if (_level <= 0f && _target <= 0f && Source.isPlaying) Source.Stop();
+                // Our own flag, not Source.isPlaying: on WebGL that asks a not-yet-loaded clip for its length every frame.
+                if (_playing && _level <= 0f && _target <= 0f) { Source.Stop(); _playing = false; }
             }
         }
 

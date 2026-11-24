@@ -114,7 +114,8 @@ namespace GraveyardShift.Intro
             if (clip == null) { _radio.Stop(); return; }
             _radio.clip = clip;
             _radio.volume = volume;
-            _radio.time = Mathf.Repeat(Time.time, Mathf.Max(0.1f, clip.length - 0.1f));
+            // Only a loaded clip has a length (WebGL logs a warning for every read of a streamed one that isn't).
+            _radio.time = clip.loadState == AudioDataLoadState.Loaded ? Mathf.Repeat(Time.time, Mathf.Max(0.1f, clip.length - 0.1f)) : 0f;
             _radio.Play();
         }
 

@@ -268,6 +268,9 @@ namespace GraveyardShift.EditorTools
             if (!BuildOnly(target, path, group) && Application.isBatchMode) EditorApplication.Exit(1);
         }
 
+        /// <summary>The Windows players' graphics APIs, in order: Direct3D 11, then 12 as a fallback (see BuildOnly).</summary>
+        public static readonly GraphicsDeviceType[] WindowsGraphicsApis = { GraphicsDeviceType.Direct3D11, GraphicsDeviceType.Direct3D12 };
+
         /// <summary>Builds and logs the summary; true if it succeeded. Never exits, so a caller's finally still runs.</summary>
         static bool BuildOnly(BuildTarget target, string path, BuildTargetGroup group)
         {
@@ -278,14 +281,40 @@ namespace GraveyardShift.EditorTools
                     "Graveyard Shift/Art/Build Squirrel, then Graveyard Shift/Build Intro Scene, for the real one.");
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".");
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            // Windows builds run on Direct3D 11 first, D3D12 as the fallback (optimization pass, 2026-11-24): on this PC the
+            // D3D12 player put a pair of ~10 ms render-thread frames in every ~125 ms (p99 12-13 ms; off-switches for audio,
+            // the overlay camera, the crypt, transparents, particles and every UI panel changed nothing), and D3D11 runs the
+            // same bench at p50 2.8 / p99 3.6 / max 4.9-5.5 ms. Set here and put back afterwards, so ProjectSettings.asset
+            // (never committed) keeps its own list.
+            GraphicsDeviceType[] apisBefore = null;
+            bool autoBefore = false;
+            if (target == BuildTarget.StandaloneWindows64 || target == BuildTarget.StandaloneWindows)
             {
-                scenes = scenes,
-                locationPathName = path,
-                target = target,
-                targetGroup = group,
-                options = BuildOptions.None,
-            });
+                autoBefore = PlayerSettings.GetUseDefaultGraphicsAPIs(target);
+                apisBefore = PlayerSettings.GetGraphicsAPIs(target);
+                PlayerSettings.SetUseDefaultGraphicsAPIs(target, false);
+                PlayerSettings.SetGraphicsAPIs(target, WindowsGraphicsApis);
+            }
+            BuildReport report;
+            try
+            {
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = scenes,
+                    locationPathName = path,
+                    target = target,
+                    targetGroup = group,
+                    options = BuildOptions.None,
+                });
+            }
+            finally
+            {
+                if (apisBefore != null)
+                {
+                    PlayerSettings.SetGraphicsAPIs(target, apisBefore);
+                    PlayerSettings.SetUseDefaultGraphicsAPIs(target, autoBefore);
+                }
+            }
             var s = report.summary;
             Debug.Log($"[Release] {target}: {s.result}, {s.totalSize / (1024f * 1024f):0.0} MB, {s.totalTime.TotalMinutes:0.0} min, " +
                       $"{s.totalErrors} errors -> {path}");

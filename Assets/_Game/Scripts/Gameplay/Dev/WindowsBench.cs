@@ -106,6 +106,68 @@ namespace GraveyardShift.Gameplay.Dev
             if (Time.realtimeSinceStartup > GiveUpSeconds) { Write("gave up after " + GiveUpSeconds + " s"); Quit(); }
         }
 
+        /// <summary>
+        /// Diagnostic switches (optimization pass, 2026-11-24: find what added the ~10 ms render-thread spikes since 11-22).
+        /// -off-audio pauses every sound; -off-overlay disables the view model's overlay camera; -off-crypt hides the
+        /// portal crypt; -off-transparent turns off every renderer drawn in the transparent queue (glow decals, washes,
+        /// grime, particles); -off-particles stops every particle system. Returns the list applied, for the report.
+        /// </summary>
+        static string ApplyOffSwitches()
+        {
+            var args = new HashSet<string>(System.Environment.GetCommandLineArgs());
+            var sb = new StringBuilder();
+            if (args.Contains("-off-audio"))
+            {
+                AudioListener.pause = true;
+                foreach (var a in FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None)) a.enabled = false;
+                sb.Append(" audio");
+            }
+            if (args.Contains("-off-overlay"))
+            {
+                foreach (var c in FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    if (c.name == "ViewModelCamera") c.enabled = false;
+                sb.Append(" overlay-camera");
+            }
+            if (args.Contains("-off-crypt"))
+            {
+                var crypt = GameObject.Find("PortalCrypt");
+                if (crypt != null) crypt.SetActive(false);
+                sb.Append(crypt != null ? " crypt" : " crypt(not found)");
+            }
+            if (args.Contains("-off-particles"))
+            {
+                foreach (var p in FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                {
+                    p.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    if (p.TryGetComponent(out ParticleSystemRenderer pr)) pr.enabled = false;
+                }
+                sb.Append(" particles");
+            }
+            if (args.Contains("-off-ui"))
+            {
+                int n = 0;
+                foreach (var d in FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { d.enabled = false; n++; }
+                sb.Append(" ui-documents(" + n + ")");
+            }
+            if (args.Contains("-off-tree"))
+            {
+                var tree = FindFirstObjectByType<GraveyardShift.UI.UpgradeTreeView>(FindObjectsInactive.Include);
+                if (tree != null) tree.enabled = false;
+                sb.Append(tree != null ? " tree-view" : " tree-view(not found)");
+            }
+            if (args.Contains("-off-transparent"))
+            {
+                int n = 0;
+                foreach (var r in FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                {
+                    var m = r.sharedMaterial;
+                    if (m != null && m.renderQueue >= 2500) { r.enabled = false; n++; }
+                }
+                sb.Append(" transparent(" + n + ")");
+            }
+            return sb.ToString();
+        }
+
         IEnumerator Run()
         {
             while (GameSession.Current == null || FindFirstObjectByType<NightController>() == null) yield return null;
@@ -125,8 +187,10 @@ namespace GraveyardShift.Gameplay.Dev
             LateGameSetup.LongNight(s);
             yield return LateGameSetup.NightWithLoot(night, setup);
             _setup = setup;
+            string off = ApplyOffSwitches();
 
             _out.AppendLine("The Graveyard Shift - Windows bench (GS_BENCH, non-development, full edition)");
+            if (off.Length > 0) _out.AppendLine("diagnostic: turned off" + off);
             _out.AppendLine($"date {System.DateTime.Now:yyyy-MM-dd HH:mm}, {SystemInfo.processorType}, {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType}), " +
                             $"screen {Screen.width}x{Screen.height} {Screen.fullScreenMode} @ {Screen.currentResolution.refreshRateRatio.value:0} Hz, quality {QualitySettings.names[QualitySettings.GetQualityLevel()]}, " +
                             $"vSyncCount {QualitySettings.vSyncCount}, targetFrameRate {Application.targetFrameRate}");
@@ -238,6 +302,15 @@ namespace GraveyardShift.Gameplay.Dev
                 }
             }
             w.Collections = System.GC.CollectionCount(0) - collections;
+            // -raw: every measured frame of this window to bench_frames_<view>.csv (optimization pass: find the spikes' pattern).
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-raw") >= 0)
+            {
+                var csv = new StringBuilder("frame,ms,main,render\n");
+                for (int k = 0; k < w.Frame.Count; k++)
+                    csv.Append(k).Append(',').Append(w.Frame[k].ToString("0.000", Inv)).Append(',').Append(w.MainAt[k].ToString("0.000", Inv)).Append(',').Append(w.RenderAt[k].ToString("0.000", Inv)).Append('\n');
+                string safe = w.Name.Split(' ')[0].Replace(',', '_');
+                try { File.WriteAllText(Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? ".", "bench_frames_" + safe + ".csv"), csv.ToString()); } catch { }
+            }
             int n = Mathf.Max(1, w.Samples);
             double gcSum = 0, gcMax = 0;
             foreach (var k in w.GcKb) { gcSum += k; if (k > gcMax) gcMax = k; }
