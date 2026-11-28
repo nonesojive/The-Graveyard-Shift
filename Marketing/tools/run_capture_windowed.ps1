@@ -3,7 +3,7 @@
 #   powershell -File Marketing/tools/run_capture_windowed.ps1 -Filter MarketingHudCapture
 param([Parameter(Mandatory)][string]$Filter, [int]$TimeoutMin = 60)
 $ErrorActionPreference = 'Stop'
-$lock = '%USERPROFILE%\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_d441a38b-9347-4f43-abcb-add270c35342\unity.lock'
+$lock = (Join-Path $env:USERPROFILE 'AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_d441a38b-9347-4f43-abcb-add270c35342\unity.lock')
 $game = (Resolve-Path "$PSScriptRoot\..\..").Path
 $unity = 'C:\Program Files\Unity\Hub\Editor\6000.3.8f1\Editor\Unity.exe'
 if (Test-Path $lock) { Write-Output "BUSY lock: $(Get-Content $lock -Raw)"; exit 2 }

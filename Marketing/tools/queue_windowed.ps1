@@ -2,7 +2,7 @@
 # with a guard that kills the run if its Unity passes -MaxGB of private memory (the MCP bridge freeze, 2026-11-22).
 # Started detached. Progress: Marketing/captures/logs/queue_windowed_<filter>.txt, last line DONE <exit>, KILLED or GAVEUP.
 param([Parameter(Mandatory)][string]$Filter, [int]$WaitMin = 90, [int]$TimeoutMin = 30, [double]$MaxGB = 14)
-$lock = '%USERPROFILE%\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_d441a38b-9347-4f43-abcb-add270c35342\unity.lock'
+$lock = (Join-Path $env:USERPROFILE 'AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_d441a38b-9347-4f43-abcb-add270c35342\unity.lock')
 $logs = Join-Path (Resolve-Path "$PSScriptRoot\..").Path 'captures\logs'; New-Item -ItemType Directory -Force $logs | Out-Null
 $out = Join-Path $logs ("queue_windowed_" + ($Filter -replace '[^\w\.]', '_') + ".txt")
 "queued $(Get-Date -Format HH:mm:ss)" | Set-Content $out

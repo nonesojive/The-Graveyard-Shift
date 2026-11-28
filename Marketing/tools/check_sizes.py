@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from fractions import Fraction
@@ -16,7 +17,7 @@ from pathlib import Path
 
 from PIL import Image
 
-FFMPEG = r"%USERPROFILE%\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-8.1.2-full_build\bin\ffmpeg.exe"
+FFMPEG = os.path.expandvars(r"%USERPROFILE%\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-8.1.2-full_build\bin\ffmpeg.exe")
 FFPROBE = FFMPEG.replace("ffmpeg.exe", "ffprobe.exe")
 FORMATS = {"PNG": "png", "JPEG": "jpg", "GIF": "gif"}
 ROOT = Path(__file__).resolve().parent.parent

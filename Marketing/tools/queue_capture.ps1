@@ -2,7 +2,7 @@
 # Started detached (Start-Process), so a tool timeout can never kill it while it holds the lock.
 # Writes progress to Marketing/captures/logs/queue_<filter>.txt; the last line is DONE <exit> or GAVEUP.
 param([Parameter(Mandatory)][string]$Filter, [int]$WaitMin = 120, [int]$TimeoutMin = 40)
-$lock = '%USERPROFILE%\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_d441a38b-9347-4f43-abcb-add270c35342\unity.lock'
+$lock = (Join-Path $env:USERPROFILE 'AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_d441a38b-9347-4f43-abcb-add270c35342\unity.lock')
 $logs = Join-Path (Resolve-Path "$PSScriptRoot\..").Path 'captures\logs'; New-Item -ItemType Directory -Force $logs | Out-Null
 $out = Join-Path $logs ("queue_" + ($Filter -replace '[^\w\.]', '_') + ".txt")
 "queued $(Get-Date -Format HH:mm:ss)" | Set-Content $out
