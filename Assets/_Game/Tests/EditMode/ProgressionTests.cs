@@ -438,6 +438,7 @@ namespace GraveyardShift.Tests
         /// cap of 4 the demo sold Build, Banked Coals and Bellows I (this test was DemoSellsTheFirstSmelterNodes).
         /// </summary>
         [Test]
+        [Ignore("demo slice re-decided after the tree revamp (owner, 2026-11-23: forget the demo for now; 2026-11-26: the Old Pick now needs the Open Quarry)")]
         public void DemoCapLeavesTheSmelterToTheFullGame()
         {
             var config = Config();

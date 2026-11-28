@@ -39,7 +39,12 @@ namespace GraveyardShift.EditorTools
         public static readonly Vector3 PadPosition = new(6.44f, 0f, 14.75f);
         public static readonly Vector3 PadSize = new(2.92f, 0.16f, 4.3f);
         const float PadTop = 0.12f;
+        // Where the hearth sits (its ring overlaps the porch by 0.35 m at this radius; unchanged since critic pass 16).
         const float HearthRadius = 1.1f;
+        // What counts as on the hearth (Smelter.hearthRadius): wider than the ring it was laid out with, so loot set
+        // down near it is taken in (owner's playtest, 2026-11-27: "keeping missing"; it was 1.1). Its lawn-side edge
+        // stays 0.6 m clear of the grave south of the pad's pit, and the whole circle outside Portal Pull's widest reach.
+        public const float CaptureRadius = 1.4f;
 
         // The owner's furnace (AssetForge's PF_Smelter, replaced wholesale on every import: instantiated, never edited).
         // 2.62 x 2.62 m, 2.2 m to the chimney cap, origin at the base centre, mouth facing +z; the ingot chute on -x,
@@ -154,7 +159,7 @@ namespace GraveyardShift.EditorTools
             so.FindProperty("hearth").objectReferenceValue = hearth;
             so.FindProperty("mouth").objectReferenceValue = mouth;
             so.FindProperty("output").objectReferenceValue = output;
-            so.FindProperty("hearthRadius").floatValue = HearthRadius;
+            so.FindProperty("hearthRadius").floatValue = CaptureRadius;
             so.FindProperty("ingot").objectReferenceValue = AssetDatabase.LoadAssetAtPath<LootDef>(IngotPath);
             var glow = so.FindProperty("mouthGlow");
             glow.arraySize = mouthGlow.Count;

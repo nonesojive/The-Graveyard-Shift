@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_MassProduction
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: Mass Production
+  description: Each craft makes more coffins.
+  branch: 1
+  maxLevel: 1
+  costResource: 2
+  baseCost: 41
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: b334676d289f57348b6754153e992d43, type: 2}
+    minLevel: 1
+  links:
+  - {fileID: 11400000, guid: b334676d289f57348b6754153e992d43, type: 2}
+  - {fileID: 11400000, guid: df5a7260904fa244caa5ece45ced5d71, type: 2}
+  - {fileID: 11400000, guid: ab3a361731240e44988478f2371c277c, type: 2}
+  - {fileID: 11400000, guid: 51167e5e6a2e05043a1a6c6b2730242e, type: 2}
+  treePosition: {x: -368, y: 368}
+  area: 5
+  family: Mass Production
+  big: 0
+  icon: CoffinCrate
+  badge: 3
+  modifiersPerLevel:
+  - stat: 72
+    op: 0
+    valuePerLevel: 1
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

@@ -66,11 +66,12 @@ namespace GraveyardShift.Tests
         }
 
         /// <summary>
-        /// A zombie carrying a stack when the grace ends still walks it in and sets it down (nothing stranded on its
-        /// head), then goes off duty by the portal, logs it, and never picks anything up again.
+        /// Owner's playtest (2026-11-26): zombie haulers are the cleanup crew and haul through all of overtime. A zombie
+        /// carrying a stack when the grace ends walks it in and sets it down, and then keeps fetching: loot dropped after
+        /// the grace is still hauled. It never goes off duty (it was: off duty at the grace, like every minion).
         /// </summary>
         [UnityTest]
-        public IEnumerator HaulerFinishesItsSetDown_ThenGoesOffDuty()
+        public IEnumerator HaulerKeepsHaulingThroughOvertime()
         {
             yield return ClockOffTests.LoadScene();
             var s = GameSession.Current;
@@ -101,7 +102,7 @@ namespace GraveyardShift.Tests
                 s.Stats.AddModifier(new StatModifier(StatId.MinionOvertime, StatOp.Add, -s.Stats.Get(StatId.MinionOvertime), s));
                 SkipToOvertime(s);
                 yield return null;
-                Assert.IsTrue(zombie.ClockedOut, "the grace is over");
+                Assert.IsFalse(zombie.ClockedOut, "the grace is over, but a hauler stays on duty");
                 Assert.AreEqual(3, head.Count, "still carrying: it walks the stack in");
                 int deposited = 0;
                 void Paid(Core.Economy.ResourceSet _, int n, CarryStack who) { if (who == head) deposited += n; }
@@ -113,18 +114,17 @@ namespace GraveyardShift.Tests
                 while (deposited < 3 && t < 10f) { t += Time.deltaTime; yield return null; }
                 Portal.Deposited -= Paid;
                 Assert.AreEqual(3, deposited, "on the portal's base, and paid");
-                Assert.IsTrue(zombie.IsOffDuty, "then off duty");
-                CollectionAssert.AreEqual(new[] { zombie }, offDuty, "logged once");
+                Assert.IsFalse(zombie.IsOffDuty, "still on duty");
 
-                // Off duty: it walks back toward the portal and stands; loot right beside it stays where it is.
-                var near = Lie(zombie.transform.position + zombie.transform.forward * 0.5f);
-                for (t = 0f; t < 4f; t += Time.deltaTime) yield return null;
-                Assert.AreEqual(0, head.Count, "off duty: picks nothing up");
-                Assert.IsTrue(near.IsCollectable, "the loot by its feet still lies there");
-                Assert.IsFalse(zombie.IsWorking);
-                var d = zombie.transform.position - Portal.Active.transform.position;
-                d.y = 0f;
-                Assert.Less(d.magnitude, 8f, "it stands by the portal");
+                // Loot dropped in overtime, after the grace: the zombie still fetches it and brings it in.
+                deposited = 0;
+                Portal.Deposited += Paid;
+                Lie(field);
+                t = 0f;
+                while (deposited < 1 && t < 40f) { t += Time.deltaTime; yield return null; }
+                Portal.Deposited -= Paid;
+                Assert.AreEqual(1, deposited, $"the late bone was hauled in (after {t:0.0} s)");
+                CollectionAssert.IsEmpty(offDuty, "a hauler never goes off duty");
             }
             finally { MinionBrain.WentOffDuty -= Logged; }
         }
@@ -169,6 +169,136 @@ namespace GraveyardShift.Tests
             for (t = 0f; t < 2f; t += Time.deltaTime) yield return null;
             if (tree != null) Assert.AreEqual(progress, tree.Progress, 1e-5f, "nobody chops it after the grace");
             Assert.IsTrue(logger.IsOffDuty);
+            Assert.IsFalse(logger.gameObject.activeSelf, "off duty, it sank away (hidden until clock-off)");
+        }
+
+        /// <summary>
+        /// Owner's playtest (2026-11-27): "when a minion is done working it should collapse to the ground or teleport out".
+        /// Off duty, a minion no longer walks to a spot by the portal and stands there: it stops where it is and sinks into
+        /// the ground with the graves' green banish (<see cref="GraveSummon"/>), then is hidden (inactive) with its brain
+        /// kept: IsOffDuty stays true, WentOffDuty fired once, no claims. Clock-off despawns it as before.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator OffDutyMinion_SinksIntoTheGround_ThenIsHiddenUntilClockOff()
+        {
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            s.Stats.AddModifier(new StatModifier(StatId.MinionLoggers, StatOp.Add, 1, s));
+            s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
+            s.Stats.AddModifier(new StatModifier(StatId.MinionOvertime, StatOp.Add, 0.5f - s.Stats.Get(StatId.MinionOvertime), s));
+            var night = Object.FindFirstObjectByType<NightController>();
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            PlayerOnTheLawn();
+            yield return null;
+            var logger = Object.FindFirstObjectByType<MinionBrain>();
+            Assert.IsNotNull(logger);
+            var go = logger.gameObject;
+            var fullScale = logger.transform.localScale;
+            int fired = 0;
+            void Logged(MinionBrain b) { if (b == logger) fired++; }
+            MinionBrain.WentOffDuty += Logged;
+            try
+            {
+                for (float w = 0f; w < 2f; w += Time.deltaTime) yield return null; // it sets off for a tree
+                int sinks = Gameplay.Audio.GameAudio.Requests(Core.Audio.SoundId.MinionSinks);
+                SkipToOvertime(s);
+                float t = 0f;
+                while (!logger.IsOffDuty && t < 5f) { t += Time.deltaTime; yield return null; }
+                Assert.IsTrue(logger.IsOffDuty, $"off duty after the 0.5 s grace (after {t:0.0} s)");
+                Assert.AreEqual(1, fired, "WentOffDuty fired");
+                yield return null;
+                Assert.AreEqual(sinks + 1, Gameplay.Audio.GameAudio.Requests(Core.Audio.SoundId.MinionSinks), "the minion's own sink sound");
+                Assert.IsTrue(go.activeSelf, "it sinks away first, in view");
+                Assert.IsNotNull(go.GetComponent<GraveSummon>(), "with the graves' green banish");
+                var at = logger.transform.position;
+
+                bool shrank = false;
+                t = 0f;
+                while (go.activeSelf && t < 3f)
+                {
+                    if (logger.transform.localScale.y < fullScale.y * 0.9f) shrank = true;
+                    t += Time.deltaTime;
+                    yield return null;
+                }
+                Assert.IsTrue(shrank, "it shrank down into the ground");
+                Assert.IsFalse(go.activeSelf, $"then it is hidden (after {t:0.0} s)");
+                yield return null;
+                Assert.IsTrue(logger != null, "kept, not destroyed, until clock-off");
+                Assert.IsTrue(logger.IsOffDuty, "still off duty while hidden");
+                Assert.AreEqual(1, fired, "WentOffDuty fired once");
+                Assert.AreEqual(fullScale, logger.transform.localScale, "hidden at full size");
+                Assert.IsNull(go.GetComponent<GraveSummon>(), "the effect cleaned itself up");
+                var flat = logger.transform.position - at;
+                flat.y = 0f;
+                Assert.Less(flat.magnitude, 0.3f, "it sank where it stood (no walk to the portal)");
+                Assert.AreEqual(0, go.GetComponentsInChildren<Light>(true).Length, "no lights");
+                foreach (var b in WorkRegistry.Breakables) Assert.AreNotSame(logger, b.ClaimedBy, "it holds no claims");
+
+                // Clock-off despawns it as before.
+                night.EndNight();
+                yield return null;
+                Assert.IsTrue(logger == null, "clock-off despawned the hidden minion");
+            }
+            finally { MinionBrain.WentOffDuty -= Logged; }
+        }
+
+        /// <summary>A dismissed minion asks for its own sink sound, not the graves' banish; the default stays GraveBanished.</summary>
+        [UnityTest]
+        public IEnumerator Dismiss_PlaysTheSoundItIsGiven_GravesKeepTheBanish()
+        {
+            yield return ClockOffTests.LoadScene();
+            var own = new GameObject("DismissOwn");
+            var def = new GameObject("DismissDefault");
+            try
+            {
+                int sinks = Gameplay.Audio.GameAudio.Requests(Core.Audio.SoundId.MinionSinks);
+                int banished = Gameplay.Audio.GameAudio.Requests(Core.Audio.SoundId.GraveBanished);
+                GraveSummon.Dismiss(own, null, 0f, Core.Audio.SoundId.MinionSinks);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(sinks + 1, Gameplay.Audio.GameAudio.Requests(Core.Audio.SoundId.MinionSinks), "the override is requested");
+                Assert.AreEqual(banished, Gameplay.Audio.GameAudio.Requests(Core.Audio.SoundId.GraveBanished), "and not GraveBanished");
+                GraveSummon.Dismiss(def, null, 0f);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(sinks + 1, Gameplay.Audio.GameAudio.Requests(Core.Audio.SoundId.MinionSinks), "the default adds no minion sound");
+                Assert.AreEqual(banished + 1, Gameplay.Audio.GameAudio.Requests(Core.Audio.SoundId.GraveBanished), "graves keep GraveBanished");
+            }
+            finally { Object.Destroy(own); Object.Destroy(def); }
+        }
+
+        /// <summary>
+        /// Fix wave (2026-11-27): the clock-off sting plays once a night, for the first minion off duty, not once per
+        /// minion; each minion still sinks with the graves' banish.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ClockOffSting_PlaysOncePerNight_NotPerMinion()
+        {
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            s.Stats.AddModifier(new StatModifier(StatId.MinionLoggers, StatOp.Add, 3, s));
+            s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
+            s.Stats.AddModifier(new StatModifier(StatId.MinionOvertime, StatOp.Add, 0.5f - s.Stats.Get(StatId.MinionOvertime), s));
+            var night = Object.FindFirstObjectByType<NightController>();
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            PlayerOnTheLawn();
+            yield return null;
+            var brains = Object.FindObjectsByType<MinionBrain>(FindObjectsSortMode.None);
+            Assert.AreEqual(3, brains.Length, "three loggers");
+            int fired = 0;
+            void Logged(MinionBrain b) => fired++;
+            MinionBrain.WentOffDuty += Logged;
+            try
+            {
+                int stings = Gameplay.Audio.GameAudio.Requests(Core.Audio.SoundId.MinionsClockOff);
+                SkipToOvertime(s);
+                for (float t = 0f; t < 5f && fired < 3; t += Time.deltaTime) yield return null;
+                Assert.AreEqual(3, fired, "all three went off duty");
+                Assert.AreEqual(stings + 1, Gameplay.Audio.GameAudio.Requests(Core.Audio.SoundId.MinionsClockOff), "one clock-off sting for the night");
+            }
+            finally { MinionBrain.WentOffDuty -= Logged; }
         }
 
         /// <summary>

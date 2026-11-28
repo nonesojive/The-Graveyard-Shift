@@ -18,15 +18,17 @@ MonoBehaviour:
   branch: 4
   maxLevel: 1
   costResource: 0
-  baseCost: 340
+  baseCost: 1200
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites: []
   links:
+  - {fileID: 11400000, guid: eda5cf3f2bf31d84aa526e1d2ef150d2, type: 2}
   - {fileID: 11400000, guid: 494c35919f7917c44944a44141ff00b8, type: 2}
+  - {fileID: 11400000, guid: ff4e5ad857e7c3a48bb5c6d9f80bc903, type: 2}
   - {fileID: 11400000, guid: 13bb4989192ba7744a1ec894406c57ef, type: 2}
-  treePosition: {x: 368, y: -552}
+  treePosition: {x: 460, y: -552}
   area: 2
   family: Steady Breath
   big: 0

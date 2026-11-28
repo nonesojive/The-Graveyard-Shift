@@ -7,19 +7,35 @@ using UnityEngine.AI;
 namespace GraveyardShift.Gameplay.Minions
 {
     /// <summary>
-    /// Spawns every minion the stats call for (interns, diggers, zombie haulers, loggers, miners) around the
-    /// portal after the NavMesh is baked. Skeletons use <see cref="prefab"/>, zombies <see cref="zombiePrefab"/>.
+    /// Spawns every minion the stats call for (interns, diggers, zombie haulers, loggers, miners, carpenters) around
+    /// the portal after the NavMesh is baked. Skeletons (carpenters too: the plain one, with its hammer) use
+    /// <see cref="prefab"/>, zombies <see cref="zombiePrefab"/>.
     /// </summary>
     public sealed class MinionSpawner : MonoBehaviour
     {
         [SerializeField] Transform portal;
-        [Tooltip("Skeleton prefab with MinionBrain (interns, diggers, loggers, miners). If empty, greybox capsules are built.")]
+        [Tooltip("Skeleton prefab with MinionBrain (interns, diggers, loggers, miners, carpenters). If empty, greybox capsules are built.")]
         [SerializeField] MinionBrain prefab;
         [Tooltip("Zombie prefab with MinionBrain (haulers). Falls back to the skeleton prefab.")]
         [SerializeField] MinionBrain zombiePrefab;
         [Tooltip("The Skeleton Intern's own look (the hooded Rogue). Falls back to the skeleton prefab.")]
         [SerializeField] MinionBrain internPrefab;
         [SerializeField] float spawnRadius = 3.5f;
+        [Tooltip("The graves' green summon magic: a minion going off duty sinks away with it. Empty: the generator's.")]
+        [SerializeField] Material summonMaterial;
+        bool _lookedForMagic;
+
+        /// <summary>The magic minions sink away with (this one's, else the yard generator's, looked up once).</summary>
+        Material OffDutyMagic()
+        {
+            if (summonMaterial == null && !_lookedForMagic)
+            {
+                _lookedForMagic = true;
+                var generator = FindFirstObjectByType<GraveyardGenerator>();
+                if (generator != null) summonMaterial = generator.SummonMaterial;
+            }
+            return summonMaterial;
+        }
 
         readonly List<MinionBrain> _active = new();
 
@@ -84,7 +100,7 @@ namespace GraveyardShift.Gameplay.Minions
                 ? Instantiate(source, hit.position, Quaternion.identity, transform)
                 : BuildGreybox(role, hit.position);
             brain.name = MinionJobs.Title(role);
-            brain.Init(role, portal, stats);
+            brain.Init(role, portal, stats, OffDutyMagic());
             Audio.GameAudio.Play(Core.Audio.SoundId.SkeletonRises, hit.position);
             _active.Add(brain);
             _spawnPoints.Add(hit.position);
@@ -131,6 +147,7 @@ namespace GraveyardShift.Gameplay.Minions
                 MinionRole.Intern => new Color(0.95f, 0.85f, 0.6f),
                 MinionRole.Logger => new Color(0.8f, 0.65f, 0.5f),
                 MinionRole.Miner => new Color(0.7f, 0.72f, 0.8f),
+                MinionRole.Carpenter => new Color(0.85f, 0.7f, 0.45f),
                 _ => new Color(0.93f, 0.9f, 0.8f),
             };
             Greybox.Primitive(PrimitiveType.Capsule, go.transform, new Vector3(0f, 0.6f, 0f), new Vector3(0.5f, 0.6f, 0.5f), color, false, "Body");

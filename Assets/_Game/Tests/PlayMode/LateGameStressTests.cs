@@ -38,6 +38,16 @@ namespace GraveyardShift.Tests
         const string Scene = "Assets/_Game/Scenes/Graveyard.unity";
         const float Step = 1f / 30f;
 
+        /// <summary>
+        /// The real night: the stair top's orientation countdown on (2026-11-27; the other PlayMode tests run without it),
+        /// so the second nightfall's measured frames include its 3-2-1 and GO. <c>LateGameSetup.NightWithLoot</c> waits it out.
+        /// </summary>
+        [SetUp]
+        public void OrientationOn() => NightController.OrientationSeconds = NightController.DefaultOrientationSeconds;
+
+        [TearDown]
+        public void OrientationOff() => NightController.OrientationSeconds = 0f;
+
         /// <summary>The Windows build: the whole tree, the PC quality level.</summary>
         [UnityTest, Explicit("Performance run; minutes long")]
         public IEnumerator LateGameStress_EverythingUnlocked() => Run(EditionKind.Full, "PC", "full", lockBudget: true);
@@ -49,7 +59,7 @@ namespace GraveyardShift.Tests
 
         static IEnumerator Run(EditionKind edition, string qualityName, string tag, bool lockBudget)
         {
-            s_fed = 0;
+            s_fed = 0; s_benchFed = 0; s_benchChecks = 0; s_crafting = 0;
             bool mcpWas = PauseMcpBridge();
             var before = Edition.Current;
             Edition.Current = edition; // before the scene loads: GameSession picks its cap in Awake
@@ -87,6 +97,14 @@ namespace GraveyardShift.Tests
             if (noSmelter) s.Stats.AddModifier(new StatModifier(StatId.SmelterBuilt, StatOp.Add, -1000, s));
             else if (s.Stats.GetInt(StatId.SmelterBuilt) < 1) s.Stats.AddModifier(new StatModifier(StatId.SmelterBuilt, StatOp.Add, 1, s));
             log.AppendLine($"smelter: {(noSmelter ? "off (baseline)" : "built")}, stoker {s.Stats.GetInt(StatId.SmelterStoker) >= 1}, bellows speed x{s.Stats.Get(StatId.SmeltSpeed):0.00}, crucibles {s.Stats.GetInt(StatId.SmelterCrucibles)}");
+            // The Coffin Bench (Coffin Contract, Task 9): the full game sells it, so buying everything built it, hired the
+            // carpenters and bought Bench Supply; the stress views keep its table fed (FeedBench) so carpenters craft and
+            // crates drop for the haulers all through the measurement. The demo sells none of it.
+            if (edition == EditionKind.Full && s.Stats.GetInt(StatId.CoffinBenchBuilt) < 1)
+                s.Stats.AddModifier(new StatModifier(StatId.CoffinBenchBuilt, StatOp.Add, 1, s));
+            int contractAtStart = (int)s.Contract;
+            log.AppendLine($"coffin bench: built {s.Stats.GetInt(StatId.CoffinBenchBuilt) >= 1}, carpenters {s.Stats.GetInt(StatId.MinionCarpenters)}, spots {s.Stats.GetInt(StatId.CoffinSpots)}, " +
+                           $"coffins a craft {s.Stats.GetInt(StatId.CoffinsPerCraft)}, craft speed x{s.Stats.Get(StatId.CraftSpeed):0.00}, bench supply {s.Stats.GetInt(StatId.BenchSupply) >= 1}");
             // A long night so overtime never clears the graves during the run.
             LateGameSetup.LongNight(s);
 
@@ -186,6 +204,10 @@ namespace GraveyardShift.Tests
             log.AppendLine();
             if (Smelter.Active != null)
                 log.AppendLine($"smelter at the end: built {Smelter.Active.Built}, hand-fed {s_fed} rounds of 2 ore + 1 branch, hearth ore {Smelter.Active.Core.Ore}, fuel {Smelter.Active.Core.Fuel}, smelting {Smelter.Active.Core.Smelting}, ingots lying about {IngotsLoose()}");
+            var bench = Gameplay.Coffins.CoffinBench.Active;
+            if (bench != null)
+                log.AppendLine($"coffin bench at the end: built {bench.Built}, hand-fed {s_benchFed} rounds of 1 branch + 1 ingot, table wood {bench.Core.Wood}, ingots {bench.Core.Ingots}, " +
+                               $"a craft under way at {s_crafting} of {s_benchChecks} checks, crates lying about {CratesLoose(s)}, contract shipped during the run {(int)s.Contract - contractAtStart}");
             log.AppendLine($"after the run: loose loot {LootPickup.Loose.Count}, power earned this night {s.Wallet.Get(Resource.Power):0}");
             log.AppendLine((mcpWas ? "The editor's MCP bridge was stopped for the run (its client validation is editor noise) and started again." : "The editor's MCP bridge was not running.") +
                            (System.Environment.GetEnvironmentVariable("UNITY_MCP_DISABLE_BATCH") is { Length: > 0 } ? " UNITY_MCP_DISABLE_BATCH is set." : " Set UNITY_MCP_DISABLE_BATCH=1 for batch perf runs (CLAUDE.md)."));
@@ -198,6 +220,8 @@ namespace GraveyardShift.Tests
             QualitySettings.renderPipeline = pipelineBefore;
             ResumeMcpBridge(mcpWas);
             Assert.Greater(Grave.All.Count, 12, "late game has more than the starting yard's graves");
+            if (edition == EditionKind.Full)
+                Assert.Greater(s_crafting, 0, "the coffin bench was fed and worked during the stress views");
             if (lockBudget)
             {
                 // The 60 fps floor (spec Part D): every view, after its warm-up, and the late game's nightfall (no warm-up:
@@ -473,8 +497,23 @@ namespace GraveyardShift.Tests
             var ore = UnityEditor.AssetDatabase.LoadAssetAtPath<LootDef>("Assets/_Game/Data/Loot/Loot_IronOre.asset");
             var branch = UnityEditor.AssetDatabase.LoadAssetAtPath<LootDef>("Assets/_Game/Data/Loot/Loot_DeadBranch.asset");
             if (LateGameSetup.FeedSmelter(ore, branch)) s_fed++;
+            // The Coffin Bench (Task 9): fed the same way, and checked for a craft under way (the carpenters at work).
+            var ingot = GameSession.Current != null ? GameSession.Current.Config.smelterIngot : null;
+            if (LateGameSetup.FeedBench(branch, ingot)) s_benchFed++;
+            var bench = Gameplay.Coffins.CoffinBench.Active;
+            if (bench != null && bench.Built)
+            {
+                s_benchChecks++;
+                for (int i = 0; i < Core.Coffins.CoffinCore.MaxSpots; i++)
+                    if (bench.Core.SpotProgress(i) > 0f) { s_crafting++; break; }
+            }
 #endif
         }
+
+        static int s_benchFed, s_benchChecks, s_crafting;
+
+        static int CratesLoose(GameSession s) =>
+            LootPickup.Loose.Count(p => p != null && p.Item.Def != null && p.Item.Def == s.Config.coffinCrate);
 
         static int IngotsLoose() => LootPickup.Loose.Count(p => p != null && p.Item.Def != null && p.Item.Def.name == "Loot_IronIngot");
 

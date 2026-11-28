@@ -23,7 +23,7 @@ namespace GraveyardShift.UI
     [RequireComponent(typeof(UIDocument))]
     public sealed class PauseMenu : MonoBehaviour
     {
-        public const string ResumeName = "Pause_Resume", OptionsName = "Pause_Options", ReturnName = "Pause_Return", QuitName = "Pause_Quit";
+        public const string ResumeName = "Pause_Resume", OptionsName = "Pause_Options", FeedbackName = "Pause_Feedback", ReturnName = "Pause_Return", QuitName = "Pause_Quit";
         public const string LeaveText = "Leave now? Tonight's work is lost.";
 
         public static PauseMenu Active { get; private set; }
@@ -41,13 +41,16 @@ namespace GraveyardShift.UI
 
         UIDocument _doc;
         VisualElement _root, _menu;
-        Button _resume, _options, _return, _quit;
+        Button _resume, _options, _feedback, _return, _quit;
         OptionsView _optionsView;
+        FeedbackView _feedbackView;
         int _lastBackFrame = -1;
 
         public bool IsOpen { get; private set; }
         public bool OptionsOpen => _optionsView != null && _optionsView.IsOpen;
         public OptionsView Options => _optionsView;
+        public bool FeedbackOpen => _feedbackView != null && _feedbackView.IsOpen;
+        public FeedbackView Feedback => _feedbackView;
 
         /// <summary>The document's root: the menu card, the Options screen and any confirm dialog live under it.</summary>
         public VisualElement Root => _root;
@@ -70,6 +73,7 @@ namespace GraveyardShift.UI
             _root = null; // UI Toolkit rebuilds the document's root when it is enabled again
             _menu = null;
             _optionsView = null;
+            _feedbackView = null;
         }
 
         void OnDisable()
@@ -108,6 +112,7 @@ namespace GraveyardShift.UI
             if (!IsOpen) return;
             ConfirmDialog.Dismiss(_root);
             _optionsView?.Close();
+            _feedbackView?.Close();
             IsOpen = false;
             _menu.style.display = DisplayStyle.None;
             UpgradeTreeView.ReleasePointerAndFocus(_root);
@@ -130,6 +135,24 @@ namespace GraveyardShift.UI
         }
 
         /// <summary>
+        /// The feedback form (owner, 2026-11-25), over the paused game. F7 calls this from the HUD, the menu's Feedback
+        /// button too. The screenshot is the world camera's view, taken now (menus are UI Toolkit, not in it).
+        /// </summary>
+        public void OpenFeedback()
+        {
+            var shot = Gameplay.Feedback.FeedbackService.CaptureView();
+            if (!IsOpen) Open();
+            if (_feedbackView == null || _feedbackView.IsOpen || OptionsOpen) return;
+            _menu.style.display = DisplayStyle.None;
+            _feedbackView.Open(() =>
+            {
+                if (!IsOpen) return;
+                _menu.style.display = DisplayStyle.Flex;
+                FocusResume();
+            }, shot);
+        }
+
+        /// <summary>
         /// One step back, in order: a question (answered no), the Options screen, the menu itself; with the menu shut, open
         /// it. The HUD's Pause routing (Esc, the gamepad's Start) calls it once the paper and the shop are closed. A second
         /// call on the same frame does nothing (Esc may also arrive as a cancel event inside the screen).
@@ -144,6 +167,7 @@ namespace GraveyardShift.UI
             _lastBackFrame = Time.frameCount;
             if (ConfirmDialog.Dismiss(_root)) { FocusResume(); return; }
             if (OptionsOpen) { _optionsView.Close(); return; }
+            if (FeedbackOpen) { _feedbackView.Close(); return; }
             Close();
         }
 
@@ -151,7 +175,7 @@ namespace GraveyardShift.UI
         {
             _root?.schedule.Execute(() =>
             {
-                if (IsOpen && !OptionsOpen && !ConfirmDialog.IsShowing(_root)) _resume.Focus();
+                if (IsOpen && !OptionsOpen && !FeedbackOpen && !ConfirmDialog.IsShowing(_root)) _resume.Focus();
             }).StartingIn(0);
         }
 
@@ -238,11 +262,13 @@ namespace GraveyardShift.UI
 
             _resume = MenuButton(card, "Resume", ResumeName, Resume);
             _options = MenuButton(card, "Options", OptionsName, OpenOptions);
+            _feedback = MenuButton(card, "Feedback", FeedbackName, OpenFeedback);
             _return = MenuButton(card, "Return to Menu", ReturnName, ReturnToMenu);
             _quit = MenuButton(card, "Quit", QuitName, QuitGame);
 
             var map = actions != null ? actions : PlayerInputAdapter.SharedActions;
             _optionsView = new OptionsView(_root, map, !IsWebGL) { CloseOnCancel = false };
+            _feedbackView = new FeedbackView(_root) { CloseOnCancel = false };
             // Esc / B inside the menu card: one step back (the HUD does the same for the Pause action).
             _menu.RegisterCallback<NavigationCancelEvent>(e => { Back(); e.StopPropagation(); });
             _root.RegisterCallback<NavigationCancelEvent>(e => { if (IsOpen) { Back(); e.StopPropagation(); } });

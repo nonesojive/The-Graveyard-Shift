@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 1
   maxLevel: 1
   costResource: 1
-  baseCost: 190
+  baseCost: 220
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -26,10 +26,9 @@ MonoBehaviour:
   - upgrade: {fileID: 11400000, guid: a811ed3793b63b744b488f8061c356ee, type: 2}
     minLevel: 1
   links:
-  - {fileID: 11400000, guid: 7775994af4cd749439fb3b530e79b53f, type: 2}
   - {fileID: 11400000, guid: da696f689aa7a054e980722426de290b, type: 2}
   - {fileID: 11400000, guid: f866abe4332d0a442b0c1ba563dad245, type: 2}
-  treePosition: {x: -552, y: -460}
+  treePosition: {x: -644, y: -368}
   area: 6
   family: Tempered Pick
   big: 0

@@ -74,6 +74,7 @@ namespace GraveyardShift.UI
         void OnDeposited(ResourceSet gained, int count, CarryStack who)
         {
             if (who != playerCarry) return;
+            if (gained.IsZero) return; // a coffin crate ships nothing the wallet shows
             ShowDeposit(gained, count);
         }
 
@@ -203,7 +204,7 @@ namespace GraveyardShift.UI
         }
 
         /// <summary>The feed row's top, just under the wallet.</summary>
-        const float FeedTop = WalletTop + WalletIconSize + 10f;
+        public const float FeedTop = WalletTop + WalletIconSize + 10f;
 
         // ───────────────────────────── the stamina bar ─────────────────────────────
         // Bottom centre, slim (spec 2026-11-21-stamina-design): shown while stamina is below full, fades out once full,
@@ -320,7 +321,11 @@ namespace GraveyardShift.UI
             if (phase != NightPhase.Day) _shopOpen = false;
 
             bool reading = night != null && night.ReportOpen;
-            if (pausePressed) OnPausePressed();
+            // F7: the feedback form (owner, 2026-11-25), over the Esc menu so the game pauses and typing never moves the
+            // player. Not while the paper, the shop or another screen of the menu is up. A fixed key, like Esc.
+            if (kb != null && kb.f7Key.wasPressedThisFrame && menu != null && !reading && !_shopOpen && !menu.OptionsOpen && !menu.FeedbackOpen
+                && !Rebinding.InProgress) menu.OpenFeedback();
+            else if (pausePressed) OnPausePressed();
             // E (the Interact action) talks to whoever is in front of you: the mailman with your newsletter after a
             // shift, the Necromancer at his counter during the day.
             else if (interactPressed && !Paused)
@@ -507,6 +512,16 @@ namespace GraveyardShift.UI
         static readonly object DebugStressSource = new();
         const float SmelterHudRange = 4f; // metres from the hearth
 
+        /// <summary>
+        /// The smelter status line's rect (one 24 px line, 16 px text): wide enough for the longest Smelter.Status() at
+        /// night, a full hearth smelting in overtime with Banked Coals (fix wave 2026-11-27; it was 460 and the overtime
+        /// warning wrapped out of it). HudPolishTests measures it.
+        /// </summary>
+        public const float SmelterLineWidth = 600f, SmelterLineHeight = 24f, LabelFontSize = 16f;
+        const float BenchHudRange = 4f;   // metres from the coffin bench's table
+        // The bench status cache key packs 1 + wood into 5 bits and ingots into 4; a test ties both to CoffinCore's maxima.
+        public const int BenchWoodBits = 5, BenchIngotBits = 4;
+
         /// <summary>Dev builds only. F1 +1000 Power, +100 Metal, +100 Wood · F2 skip to overtime · F3 toggle stress (+20 plots, +5/+5 skeletons) · F4 open the next district · F5 open all districts.</summary>
         void HandleDebugKeys(Keyboard kb, GameSession s)
         {
@@ -611,12 +626,8 @@ namespace GraveyardShift.UI
         {
             if (verbs == null) return null;
             var item = verbs.LookedAtLoot;
-            if (item != null)
-            {
-                if (!verbs.HandsFree) return PlayerVerbs.NeedHandsLine; // a tool in hand: loot is hands-only
-                return verbs.WouldRefuse(item) ? PlayerVerbs.TooFullLine : InteractKeyLabel;
-            }
-            if (Time.time - verbs.LastNeedHandsAt < RefusedLineSeconds) return PlayerVerbs.NeedHandsLine;
+            // A tool in hand no longer matters: E puts it away and acts in the same press (playtest 2026-11-27).
+            if (item != null) return verbs.WouldRefuse(item) ? PlayerVerbs.TooFullLine : InteractKeyLabel;
             return Time.time - verbs.LastRefusedAt < RefusedLineSeconds ? PlayerVerbs.TooFullLine : null;
         }
 
@@ -625,7 +636,8 @@ namespace GraveyardShift.UI
         string _titleLine, _purseLine, _carryLine, _slotsLine, _targetLine, _smelterLine;
         long _titleKey = long.MinValue, _carryKey = long.MinValue, _slotsKey = long.MinValue;
         double _purseP = double.NaN, _purseM = double.NaN, _purseW = double.NaN;
-        int _targetKey = int.MinValue, _smelterKey = int.MinValue;
+        int _targetKey = int.MinValue, _smelterKey = int.MinValue, _benchKey = int.MinValue;
+        string _benchLine;
 
         string TitleLine(GameSession s, bool overtime)
         {
@@ -670,6 +682,18 @@ namespace GraveyardShift.UI
         /// Each number and its measured width are rebuilt only when that resource changes. Without icons, the old words.
         /// </summary>
         void DrawWallet(GameSession s, float y)
+        {
+            DrawWalletRow(s, y);
+            // The contract count sits under the wallet and its deposit feed (only once the bench is built).
+            var contract = ContractLine();
+            if (contract != null) GUI.Label(new Rect(16f, y + ContractDrop, 320f, 24f), contract, _label);
+        }
+
+        /// <summary>The contract line's top: under the deposit feed's row (FeedTop, 24 high) with a gap, in the HUD's 720-high units.</summary>
+        public const float ContractTop = FeedTop + 24f + 6f;
+        const float ContractDrop = ContractTop - WalletTop;
+
+        void DrawWalletRow(GameSession s, float y)
         {
             if (icons == null) { GUI.Label(new Rect(16, y, 600, 30), PurseLine(s), _label); return; }
             float x = 16f;
@@ -811,6 +835,9 @@ namespace GraveyardShift.UI
             GUI.Label(new Rect(w * 0.5f - 6, h * 0.5f - 14, 20, 30), "+", _big);
 
             var target = verbs != null ? verbs.Target : null;
+            // An idle coffin bench under the crosshair is not work: say what it needs (under any loot hint) instead.
+            var benchNeeds = BenchNeedsHint();
+            if (target is Gameplay.Coffins.CoffinBench idle && !idle.IsWorkable) target = null;
             if (target != null)
             {
                 bool wrong = verbs.WrongTool;
@@ -839,6 +866,8 @@ namespace GraveyardShift.UI
                 var line = LootHint();
                 if (ReferenceEquals(line, _keyLabel)) DrawInteractPrompt(w * 0.5f, h * 0.5f + 22f, null);
                 else if (line != null) GUI.Label(new Rect(w * 0.5f - 210, h * 0.5f + 24, 420, 24), line, _centreLabel);
+                if (benchNeeds != null)
+                    GUI.Label(new Rect(w * 0.5f - 210, h * 0.5f + (line != null ? 48 : 24), 420, 24), benchNeeds, _centreLabel);
             }
             if (verbs != null && verbs.IsPulling)
                 GUI.Label(new Rect(w * 0.5f - 90, h * 0.5f - 50, 220, 24), "<color=#7CFF9A>Necromancer's Grasp</color>", _label);
@@ -860,9 +889,13 @@ namespace GraveyardShift.UI
                     int key = smelter.Built ? 1 + (c.Ore << 1) + (c.Fuel << 8) + (c.Smelting << 16) + ((int)s.Clock.Phase << 22) + ((c.OreRoom == 0 ? 1 : 0) << 26)
                                               + ((s.Stats.GetInt(Core.Stats.StatId.SmelterKeep) >= 1 ? 1 : 0) << 27) : 0;
                     if (_smelterLine == null || key != _smelterKey) { _smelterKey = key; _smelterLine = smelter.Status(); }
-                    GUI.Label(new Rect(w * 0.5f - 230, h * 0.5f + 70, 460, 24), _smelterLine, _label);
+                    GUI.Label(new Rect(w * 0.5f - SmelterLineWidth * 0.5f, h * 0.5f + 70, SmelterLineWidth, SmelterLineHeight), _smelterLine, _label);
                 }
             }
+
+            // Near the coffin bench: its table and the craft under way (like the smelter's line; unbuilt, nothing).
+            var line2 = BenchStatusLine();
+            if (line2 != null) GUI.Label(new Rect(w * 0.5f - 230, h * 0.5f + 94, 460, 24), line2, _label);
 
             // The built scene draws the overtime prompt and its haul line in UI Toolkit (OvertimePrompt); this is the
             // fallback for a scene without one. The haul line sits top right (night-6 playtest, 2026-11-21).
@@ -874,6 +907,63 @@ namespace GraveyardShift.UI
 
             if (Paused) return;
             DrawToast(w, h);
+        }
+
+        /// <summary>
+        /// What the coffin bench under the crosshair still needs ("Needs 1 more wood"), or null: only while the aimed
+        /// bench is built and not workable. Cached strings (<see cref="Gameplay.Coffins.CoffinBench.NeedsLine"/>).
+        /// </summary>
+        public string BenchNeedsHint()
+        {
+            if (verbs == null || !(verbs.Target is Gameplay.Coffins.CoffinBench bench) || bench.IsWorkable) return null;
+            // After dark the table accepts nothing, so it must not say what it needs (Task 3 review): nightfall and overtime
+            // show a fixed line, the Day nothing. Only the running night names what is missing.
+            var s = GameSession.Current;
+            var phase = s != null && s.Clock != null ? s.Clock.Phase : NightPhase.Day;
+            if (phase == NightPhase.Generate || phase == NightPhase.Overtime) return bench.Built ? ContractCopy.BenchClosedHint : null;
+            if (phase != NightPhase.Running) return null;
+            return bench.NeedsLine();
+        }
+
+        /// <summary>
+        /// "Coffins 128 / 6,969" under the wallet, once the bench is built (CoffinBenchBuilt >= 1); otherwise null. The string is
+        /// rebuilt only when the count changes (thousands separators, invariant culture), so OnGUI allocates nothing.
+        /// </summary>
+        public string ContractLine()
+        {
+            var s = GameSession.Current;
+            if (s == null || s.Stats == null || s.Stats.GetInt(Core.Stats.StatId.CoffinBenchBuilt) < 1) return null;
+            long target = s.Config != null ? s.Config.contractTarget : ContractCopy.DefaultTarget;
+            if (_contractLine == null || s.Contract != _contractShown || target != _contractTargetShown)
+            {
+                _contractShown = s.Contract; _contractTargetShown = target;
+                _contractLine = ContractCopy.HudLine(s.Contract, target);
+            }
+            return _contractLine;
+        }
+
+        string _contractLine;
+        long _contractShown = -1, _contractTargetShown = -1;
+
+        /// <summary>
+        /// The bench's status line while the player is within <see cref="BenchHudRange"/> of a built bench, else null.
+        /// <see cref="Gameplay.Coffins.CoffinBench.Status"/> formats, so it is rebuilt only when a count, the craft's
+        /// whole percent, the phase or Lumber Stockpile changes.
+        /// </summary>
+        public string BenchStatusLine()
+        {
+            var bench = Gameplay.Coffins.CoffinBench.Active;
+            var s = GameSession.Current;
+            if (bench == null || !bench.Built || playerCarry == null || s == null || s.Clock == null) return null;
+            var d = playerCarry.transform.position - bench.TableCentre;
+            d.y = 0f;
+            if (d.sqrMagnitude > BenchHudRange * BenchHudRange) return null;
+            var c = bench.Core;
+            int pct = Mathf.RoundToInt(bench.ProgressShown() * 100f);
+            int key = 1 + c.Wood + (c.Ingots << BenchWoodBits) + (pct << (BenchWoodBits + BenchIngotBits))
+                      + ((int)s.Clock.Phase << 24) + ((s.Stats.GetInt(Core.Stats.StatId.CoffinKeep) >= 1 ? 1 : 0) << 28);
+            if (_benchLine == null || key != _benchKey) { _benchKey = key; _benchLine = bench.Status(); }
+            return _benchLine;
         }
 
         HaulLeft _haulShown = new(-1, -1);
@@ -958,9 +1048,7 @@ namespace GraveyardShift.UI
         }
 
         /// <summary>The win notice, naming the player (a blank name reads as the default).</summary>
-        public static string WinLine(string playerName) =>
-            "The Necromancer's army rises. Congratulations on your promotion, " + Core.Onboarding.PlayerName.Sanitize(playerName) +
-            ". You are now also dead.";
+        public static string WinLine(string playerName) => ContractCopy.WinLine(playerName);
 
         void DrawShop(GameSession s, float w, float h)
         {
@@ -1063,7 +1151,7 @@ namespace GraveyardShift.UI
             if (_big != null) return;
             _big = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold, richText = true };
             _big.normal.textColor = new Color(0.95f, 0.92f, 0.8f);
-            _label = new GUIStyle(GUI.skin.label) { fontSize = 16, richText = true, wordWrap = true };
+            _label = new GUIStyle(GUI.skin.label) { fontSize = (int)LabelFontSize, richText = true, wordWrap = true };
             _label.normal.textColor = new Color(0.9f, 0.9f, 0.9f);
             _walletLabel = new GUIStyle(_label) { wordWrap = false, alignment = TextAnchor.UpperLeft, fontSize = (int)WalletFont };
             _feedStyle = new GUIStyle(_label) { wordWrap = false, alignment = TextAnchor.UpperLeft, fontSize = 16 };

@@ -18,19 +18,21 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 270
+  baseCost: 940
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
+  - upgrade: {fileID: 11400000, guid: 202f2f0c62b4b34448502b6cfa3698a9, type: 2}
+    minLevel: 1
   - upgrade: {fileID: 11400000, guid: 7456f0001b03cdb42b0bec8ac06a9f45, type: 2}
     minLevel: 1
   links:
-  - {fileID: 11400000, guid: 5b68ab6f77c68034384860dec768e922, type: 2}
-  - {fileID: 11400000, guid: 1200ddde3fce92049957057210377673, type: 2}
-  - {fileID: 11400000, guid: 26993f584b298f345b416a3530a03cf3, type: 2}
+  - {fileID: 11400000, guid: aad8a5a8a76b249499c1950f969b5fd0, type: 2}
+  - {fileID: 11400000, guid: ae8552265dff2404cb4b7aaf017bddde, type: 2}
+  - {fileID: 11400000, guid: 51167e5e6a2e05043a1a6c6b2730242e, type: 2}
   - {fileID: 11400000, guid: 493ef7ff81c174a45b37d445cbf2e668, type: 2}
-  treePosition: {x: -276, y: 460}
+  treePosition: {x: -552, y: 368}
   area: 5
   family: Skeleton Miner
   big: 0

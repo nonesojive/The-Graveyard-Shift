@@ -18,18 +18,21 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 280
+  baseCost: 980
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
+  - upgrade: {fileID: 11400000, guid: 202f2f0c62b4b34448502b6cfa3698a9, type: 2}
+    minLevel: 1
   - upgrade: {fileID: 11400000, guid: 1244044a03349b64daf4c87b791084b8, type: 2}
     minLevel: 1
   links:
-  - {fileID: 11400000, guid: 751b088f08bda43429d93ca996c529be, type: 2}
+  - {fileID: 11400000, guid: aad8a5a8a76b249499c1950f969b5fd0, type: 2}
   - {fileID: 11400000, guid: 0c2b68d1b4bbab245869961bd8fc06ec, type: 2}
   - {fileID: 11400000, guid: ae112333c353a414394617e21f4daf87, type: 2}
-  treePosition: {x: -92, y: 460}
+  - {fileID: 11400000, guid: b080d6edfc861af4e9e6ec15a03ed86a, type: 2}
+  treePosition: {x: -644, y: 276}
   area: 5
   family: Skeleton Logger
   big: 0

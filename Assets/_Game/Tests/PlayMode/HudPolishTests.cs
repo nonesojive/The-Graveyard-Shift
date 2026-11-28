@@ -52,6 +52,50 @@ namespace GraveyardShift.Tests
             Assert.IsTrue(hud.ShowsNightTitle(s), "back once it ends");
         }
 
+        /// <summary>
+        /// Fix wave (2026-11-27): the smelter's status line fits its rect on one line at its longest (eight ore and fuel
+        /// for eight, smelting, "Hearth full", in overtime with Banked Coals). Measured with the HUD label's font and size
+        /// (IMGUI draws nothing in batch mode, so the style is built here: the built-in runtime font, the label's 3 px
+        /// padding each side).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator SmelterStatusLine_FitsOneLine_AtItsLongest()
+        {
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            s.Stats.AddModifier(new Core.Stats.StatModifier(Core.Stats.StatId.SmelterBuilt, Core.Stats.StatOp.Add, 1, s));
+            s.Stats.AddModifier(new Core.Stats.StatModifier(Core.Stats.StatId.SmelterKeep, Core.Stats.StatOp.Add, 1, s));
+            s.Stats.AddModifier(new Core.Stats.StatModifier(Core.Stats.StatId.NightLength, Core.Stats.StatOp.Add, 1000, s));
+            var night = Object.FindFirstObjectByType<NightController>();
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            s.Clock.Tick(s.Clock.Remaining + 1f);
+            Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase);
+            yield return null;
+            var smelter = Gameplay.Smelting.Smelter.Active;
+            Assert.IsTrue(smelter.Built && smelter.Core.Accepting, "built, and accepting in overtime with Banked Coals");
+            const int full = Core.Smelting.SmelterCore.MaxOre;
+            smelter.Core.Restore(full, Core.Smelting.SmelterCore.MaxFuel, new[] { 1f });
+            var line = smelter.Status();
+            StringAssert.Contains("Hearth full", line);
+            StringAssert.EndsWith(Gameplay.Smelting.Smelter.OvertimeKeptSuffix, line);
+
+            var style = new GUIStyle
+            {
+                font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"),
+                fontSize = (int)GreyboxHud.LabelFontSize,
+                richText = true,
+                wordWrap = false,
+                padding = new RectOffset(3, 3, 3, 3),
+            };
+            var content = new GUIContent(line);
+            var size = style.CalcSize(content);
+            Assert.LessOrEqual(size.x, GreyboxHud.SmelterLineWidth, $"\"{line}\" is {size.x:0} px wide, the rect {GreyboxHud.SmelterLineWidth}");
+            style.wordWrap = true;
+            float h = style.CalcHeight(content, GreyboxHud.SmelterLineWidth);
+            Assert.LessOrEqual(h, GreyboxHud.SmelterLineHeight, $"one line ({h:0} px tall in the {GreyboxHud.SmelterLineHeight} px rect)");
+        }
+
         [UnityTest]
         public IEnumerator InteractKey_FollowsARebind()
         {
@@ -71,6 +115,29 @@ namespace GraveyardShift.Tests
             }
             finally { interact.RemoveBindingOverride(index); }
             Assert.AreEqual("[E]", hud.InteractKeyLabel, "and back");
+        }
+
+        /// <summary>The Coffin Contract's HUD line (Task 8): hidden until the bench is built, then "Coffins N / 6,969", cached.</summary>
+        [UnityTest]
+        public IEnumerator ContractLine_ShowsOnceTheBenchIsBuilt_AllocatesNothing()
+        {
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            var hud = Object.FindFirstObjectByType<GreyboxHud>();
+            Assert.IsNull(hud.ContractLine(), "no bench, no line");
+            s.Stats.AddModifier(new GraveyardShift.Core.Stats.StatModifier(GraveyardShift.Core.Stats.StatId.CoffinBenchBuilt, GraveyardShift.Core.Stats.StatOp.Add, 1f, s));
+            // IMGUI draws nothing in batch mode, so the layout is checked as geometry: the line starts below the feed row's 24 units.
+            Assert.GreaterOrEqual(GreyboxHud.ContractTop, GreyboxHud.FeedTop + 24f + 4f, "clear of the deposit feed row");
+            Assert.AreEqual("Coffins 0 / 6,969", hud.ContractLine());
+            s.AddCoffins(128);
+            Assert.AreEqual("Coffins 128 / 6,969", hud.ContractLine());
+            s.AddCoffins(5000);
+            Assert.AreEqual("Coffins 5,128 / 6,969", hud.ContractLine(), "thousands separator");
+            Assert.AreSame(hud.ContractLine(), hud.ContractLine(), "the same string until the count changes");
+            hud.ContractLine();
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 200; i++) hud.ContractLine();
+            Assert.AreEqual(0, System.GC.GetAllocatedBytesForCurrentThread() - before, "an unchanged count allocates nothing");
         }
 
         [UnityTest]

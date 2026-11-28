@@ -144,8 +144,16 @@ namespace GraveyardShift.Gameplay
 
         void Swallow(GameSession s, LootPickup p)
         {
-            var gained = LootValue.Evaluate(p.Item, s.Stats);
-            s.Wallet.Add(gained);
+            // A coffin crate ships its coffins toward the contract and pays nothing (Deposited still fires, with zero gained).
+            ResourceSet gained = default;
+            int coffins = 0;
+            if (p.Item.Def != null && p.Item.Def == s.Config.coffinCrate) coffins = p.Coffins;
+            else
+            {
+                gained = LootValue.Evaluate(p.Item, s.Stats);
+                s.Wallet.Add(gained);
+            }
+            if (coffins > 0) s.AddCoffins(coffins);
             _punch = 1f;
             var who = p.LastCarrier;
             LootPickup.Release(p);

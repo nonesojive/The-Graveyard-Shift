@@ -1,4 +1,5 @@
 using System;
+using GraveyardShift.Gameplay;
 using UnityEngine;
 
 namespace GraveyardShift.Data
@@ -36,11 +37,15 @@ namespace GraveyardShift.Data
         [Range(0f, 1f)] public float goodsPityStep = 0.03f;
         public LootEntry[] goodsTable = Array.Empty<LootEntry>();
 
-        [Header("Breakable marker (the wooden cross on shallow graves)")]
+        [Header("Breakable marker (the wooden grave marker on shallow graves, the headstone on the others)")]
         [Tooltip("What breaking the marker drops. Empty = the marker can't be broken.")]
         public LootDef markerLoot;
         [Tooltip("Seconds of work to break it at speed 1 (bare hands are 0.5).")]
         [Min(0f)] public float markerWork;
+        [Tooltip("What works it (ToolRules): Wood = hands or an axe (the wooden marker), Metal = hands or a pick (a stone headstone, owner 2026-11-27).")]
+        public WorkKind markerKind = WorkKind.Wood;
+        [Tooltip("The HUD's name for it. Empty = \"Wooden Grave Marker\" (Grave.MarkerLabel).")]
+        public string markerLabel;
 
         [Header("Standard grave size (owner, 2026-11-17: one fixed size per type)")]
         [Tooltip("Inside of the pit in metres: width (x) and length (y). Everything the type can roll must fit, goods " +

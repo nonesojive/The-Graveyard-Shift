@@ -58,6 +58,7 @@ namespace GraveyardShift.Gameplay.Player
 
         readonly StrokeTimer _stroke = new();
         readonly List<LootPickup> _pulling = new();
+        bool _pullHeld; // the Grasp's button last call (a press is its rising edge)
         float _staminaMax = -1f, _staminaCost = -1f, _staminaRegen = -1f;
         IWorkTarget _strokeTarget;
         Vector3 _hitPoint;
@@ -123,13 +124,25 @@ namespace GraveyardShift.Gameplay.Player
             _ => false,
         };
 
+        /// <summary>
+        /// The player picks a slot (keys 1-4, the wheel, tests): it also forgets the tool a loot verb put away
+        /// (<see cref="ToolBeforeHands"/>), since the player has chosen for themselves.
+        /// </summary>
         public void Select(Equip tool)
         {
+            ToolBeforeHands = null;
             if (!Has(tool) || tool == Equipped) return;
             Equipped = tool;
             _stroke.Cancel();
             GameAudio.Play(SoundId.ToolEquip);
         }
+
+        /// <summary>
+        /// The tool that was out when a loot verb (E, F, <see cref="PickUp"/>, <see cref="Toss"/>) put it away, or null
+        /// (fix wave 2026-11-27: dig, E to take the loot, and the next dig was at bare-hand speed). The next work press
+        /// at a target it can work takes it out again (<see cref="Swing"/>); any slot the player picks clears it.
+        /// </summary>
+        public Equip? ToolBeforeHands { get; private set; }
 
         /// <summary>Next / previous owned tool (mouse wheel).</summary>
         public void Cycle(int direction)
@@ -139,7 +152,7 @@ namespace GraveyardShift.Gameplay.Player
             for (int step = 0; step < count; step++)
             {
                 i = ((i + (direction >= 0 ? 1 : -1)) % count + count) % count;
-                if (Has((Equip)i)) { Select((Equip)i); return; }
+                if (Has((Equip)i)) { Select((Equip)i); return; } // Select clears ToolBeforeHands
             }
         }
 
@@ -163,11 +176,16 @@ namespace GraveyardShift.Gameplay.Player
         public bool Swing(float dt, bool held)
         {
             var s = S;
-            bool canWork = s != null && s.Clock.IsWorkingNight && Target != null && Target.IsWorkable && ToolRules.CanWork(Equipped, Target.Kind);
+            // A press with the hands a loot verb left out: the tool it put away comes back if it works the target.
+            if (held && !_stroke.Active && ToolBeforeHands.HasValue) TakeBackTool();
+            // Not during the stair top's orientation countdown: the whole night waits for the timer (2026-11-27).
+            bool canWork = s != null && s.Clock.IsWorkingNight && !s.Clock.Orienting && Target != null && Target.IsWorkable && ToolRules.CanWork(Equipped, Target.Kind);
             if (!_stroke.Active && canWork) _strokeTarget = Target;
             bool holding = held && canWork && ReferenceEquals(Target, _strokeTarget);
-            // Exhausted: the strokes slow to 60% until stamina is back to 30% (work never stops).
-            float rate = BaseStrokeRate(Equipped) * (s != null ? SwingFor(Equipped, s.Stats) : 1f) * Stamina.StrokeFactor;
+            // Exhausted: the strokes slow to 60% until stamina is back to 30% (work never stops). The bench is worked
+            // at hand speed whatever is in hand (WorkKind.Craft), so its strokes come at the hands' rate.
+            var tool = WorkTool(Equipped, Target);
+            float rate = BaseStrokeRate(tool) * (s != null ? SwingFor(tool, s.Stats) : 1f) * Stamina.StrokeFactor;
             bool wasActive = _stroke.Active;
             bool landed = _stroke.Tick(dt, holding, rate);
             if (!wasActive && (_stroke.Active || landed)) GameAudio.Play(SoundId.SwingWhoosh, default, Equipped == Equip.Hands ? 0.6f : 1f); // the wind-up
@@ -177,10 +195,18 @@ namespace GraveyardShift.Gameplay.Player
             // The blow: fresh raycast, the target may have broken or the player may have turned away.
             var target = Target = FindTarget(out _hitPoint);
             if (target == null || !target.IsWorkable || !ToolRules.CanWork(Equipped, target.Kind)) return false;
-            target.ApplyWork(1f / BaseStrokeRate(Equipped), SpeedFor(Equipped, s.Stats));
+            var with = WorkTool(Equipped, target);
+            target.ApplyWork(1f / BaseStrokeRate(with), SpeedFor(with, s.Stats));
             Struck?.Invoke(target, _hitPoint, target.Kind);
             return true;
         }
+
+        /// <summary>
+        /// The tool whose power and pace a blow on <paramref name="target"/> uses: bare hands on the coffin bench
+        /// (any tool works it at hand speed; the bench adds CraftSpeed itself), the tool in hand on anything else.
+        /// </summary>
+        public static Equip WorkTool(Equip equipped, IWorkTarget target) =>
+            target != null && target.Kind == WorkKind.Craft ? ToolRules.ToolFor(WorkKind.Craft) : equipped;
 
         /// <summary>
         /// Work the target for <paramref name="seconds"/> straight away, without strokes (tests and debug tools).
@@ -192,7 +218,8 @@ namespace GraveyardShift.Gameplay.Player
             if (s == null || !s.Clock.IsWorkingNight) return false;
             var target = Target = FindTarget(out _hitPoint);
             if (target == null || !target.IsWorkable || !ToolRules.CanWork(Equipped, target.Kind)) return false;
-            target.ApplyWork(seconds, SpeedFor(Equipped, s.Stats) * SwingFor(Equipped, s.Stats));
+            var with = WorkTool(Equipped, target);
+            target.ApplyWork(seconds, SpeedFor(with, s.Stats) * SwingFor(with, s.Stats));
             return true;
         }
 
@@ -224,25 +251,54 @@ namespace GraveyardShift.Gameplay.Player
 
         // ───────────────────────────── loot ─────────────────────────────
 
-        /// <summary>Picks up the loot under the crosshair, whatever is in your hand. True if it went on the stack.</summary>
+        /// <summary>
+        /// Picks up the loot under the crosshair. With a tool out it puts the tool away first (owner's playtest,
+        /// 2026-11-27: E switches to hands and acts in the same press). True if it went on the stack.
+        /// </summary>
         public bool PickUp()
         {
             var s = S;
-            if (s == null || !s.Clock.IsWorkingNight || _carry == null || !HandsFree) return false;
+            if (s == null || !s.Clock.IsWorkingNight || _carry == null) return false;
             var p = LookedAtLoot = FindLoot();
-            if (p == null || !_carry.TryAdd(p)) return false;
+            if (p == null || !_carry.CanFit(p)) return false;
+            ToHands();
+            if (!_carry.TryAdd(p)) return false;
             GameAudio.PickUp(p.Item.Def);
             return true;
         }
 
-        /// <summary>The HUD line when E (or aiming at loot) meets a tool in hand: loot verbs are hands-only (owner, playtest 2026-11-21).</summary>
-        public const string NeedHandsLine = "Switch to hands (1) to pick up";
-
-        /// <summary>True with bare hands out: only then do E, F and the toss touch loot.</summary>
+        /// <summary>
+        /// True with bare hands out. Loot is handled with bare hands only: E (pick up, toss) and F (the Grasp) put a tool
+        /// away first (<see cref="ToHands"/>, owner's playtest 2026-11-27; it used to refuse with "Switch to hands (1)").
+        /// </summary>
         public bool HandsFree => Equipped == Equip.Hands;
 
-        /// <summary>Time.time of the last E refused because a tool was in hand (or -inf). The HUD keeps <see cref="NeedHandsLine"/> up a moment.</summary>
-        public float LastNeedHandsAt { get; private set; } = float.NegativeInfinity;
+        /// <summary>Puts the tool in hand away (through <see cref="Select"/>, the same seam as key 1) so a loot verb can act.</summary>
+        void ToHands()
+        {
+            if (HandsFree) return;
+            var was = Equipped;
+            Select(Equip.Hands);
+            ToolBeforeHands = was; // the next work press at something it works takes it out again (Swing)
+        }
+
+        /// <summary>
+        /// At the start of a work press with bare hands out (a loot verb put the tool away): if the remembered tool works
+        /// what the crosshair is on, it comes back out first, through <see cref="Select"/> (which forgets it). Aimed at
+        /// something it can't work, the hands do it and the memory waits.
+        /// </summary>
+        void TakeBackTool()
+        {
+            if (ToolBeforeHands is not Equip tool) return;
+            if (!HandsFree) { ToolBeforeHands = null; return; } // something else took a tool out (a first purchase)
+            if (!Has(tool)) return;
+            // What the crosshair is on as that tool sees it (a headstone is its grave to the shovel, the stone to a pick).
+            var forTool = FindTarget(tool, out var point);
+            if (forTool == null || !forTool.IsWorkable || !ToolRules.CanWork(tool, forTool.Kind)) return;
+            Select(tool);
+            Target = forTool;
+            _hitPoint = point;
+        }
 
         /// <summary>The HUD line when E is aimed at loot that doesn't fit (post-playtest fix, 2026-11-21).</summary>
         public const string TooFullLine = "Too full — set your stack on the portal base";
@@ -259,23 +315,20 @@ namespace GraveyardShift.Gameplay.Player
         /// doesn't fit but already lies on the portal's base or an accepting hearth means "toss onto it", so E tosses;
         /// any other loot that doesn't fit is refused (it used to toss your top item, so a full stack shed loot every
         /// time you tried to take more). Aimed at no loot, E tosses the top of your stack. True if anything moved.
+        /// With a tool out, a press that has something to do (loot under the crosshair, or a stack to toss) switches to
+        /// hands and acts at once (owner's playtest, 2026-11-27); with nothing to do it leaves the tool in hand.
         /// </summary>
         public bool Interact()
         {
             var s = S;
             if (s == null || !s.Clock.IsWorkingNight) return false;
             LookedAtLoot = FindLoot();
-            if (!HandsFree)
-            {
-                // Loot verbs (pick up, and the toss of the top of the stack) are hands-only.
-                if (LookedAtLoot != null || (_carry != null && _carry.Count > 0)) LastNeedHandsAt = Time.time;
-                return false;
-            }
             if (LookedAtLoot != null && _carry != null)
             {
-                // Fits: take it, wherever it lies (refused ore can come back off a full hearth).
+                // Fits: take it, wherever it lies (refused ore can come back off a full hearth). PickUp puts the tool away.
                 if (_carry.CanFit(LookedAtLoot)) return PickUp();
-                // Doesn't fit but is already the portal's or the hearth's: E there means "toss onto it".
+                // Doesn't fit but is already the portal's or the hearth's: E there means "toss onto it". A refusal leaves
+                // the tool in hand (fix wave 2026-11-27: it used to put it away first, then say "Too full").
                 if (!IsClaimedSpot(LookedAtLoot))
                 {
                     LastRefusedAt = Time.time;
@@ -283,43 +336,125 @@ namespace GraveyardShift.Gameplay.Player
                     return false;
                 }
             }
-            return Toss();
+            return Toss(); // puts the tool away only when there is a stack to toss
         }
 
         /// <summary>Resting on the portal's base or on an accepting hearth: tossing onto it is still a toss.</summary>
         static bool IsClaimedSpot(LootPickup p)
         {
             if (Portal.Active != null && Portal.Active.IsOnBase(p.transform.position)) return true;
+            if (Coffins.CoffinBench.Active != null && Coffins.CoffinBench.Active.Holds(p)) return true;
             return Smelting.Smelter.Active != null && Smelting.Smelter.Active.Holds(p);
         }
 
         /// <summary>E would refuse this loot (it doesn't fit and isn't already the portal's or the hearth's).</summary>
         public bool WouldRefuse(LootPickup p) => p != null && _carry != null && !_carry.CanFit(p) && !IsClaimedSpot(p);
 
-        /// <summary>Throws the top of your stack a few metres ahead (onto the portal's base, say). True if it threw.</summary>
+        /// <summary>
+        /// Throws the top of your stack a few metres ahead (onto the portal's base, say); with a tool out it is put away
+        /// first. Ore and fuel thrown near the smelter's hearth, or while looking at the furnace, land on the hearth
+        /// (<see cref="Smelting.Smelter.TossLandsOnHearth"/>, owner's playtest 2026-11-27). True if it threw.
+        /// </summary>
         public bool Toss()
         {
-            if (!HandsFree || _carry == null || _carry.Count == 0 || cam == null) return false;
+            if (_carry == null || _carry.Count == 0 || cam == null) return false;
+            ToHands();
             var fwd = cam.transform.forward;
             fwd.y = 0f;
             fwd = fwd.sqrMagnitude > 0.001f ? fwd.normalized : transform.forward;
-            var land = transform.position + fwd * tossDistance;
-            if (Physics.Raycast(land + Vector3.up * 4f, Vector3.down, out var hit, 8f, workMask, QueryTriggerInteraction.Ignore))
-                land = hit.point;
+            var aimed = transform.position + fwd * tossDistance;
+            var top = _carry.Top;
+            var sm = Smelting.Smelter.Active;
+            Vector3 land;
+            if (sm != null && top != null && !OnPortalBase(aimed) && sm.TossLandsOnHearth(top.Item.Def, aimed, LookedAtCollider(TossLookReach), transform.position))
+                land = sm.HearthLanding(top);
+            else land = GroundLanding(aimed, 4f, 8f);
             if (_carry.Toss(land + Vector3.up * 0.05f, 1.1f, 0.55f) == null) return false;
             GameAudio.Play(SoundId.TossWhoosh);
             return true;
         }
 
+        /// <summary>How far the crosshair may be on the furnace or its pad for a toss to go onto the hearth.</summary>
+        public const float TossLookReach = 6f;
+
+        static bool OnPortalBase(Vector3 at) => Portal.Active != null && Portal.Active.IsOnBase(at);
+
+        /// <summary>The collider under the crosshair within <paramref name="distance"/> (not yourself), or null.</summary>
+        Collider LookedAtCollider(float distance)
+        {
+            if (cam == null) return null;
+            var ray = new Ray(cam.transform.position, cam.transform.forward);
+            int n = Physics.RaycastNonAlloc(ray, s_lookHits, distance, workMask, QueryTriggerInteraction.Ignore);
+            Collider best = null;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                var h = s_lookHits[i];
+                if (h.collider is CharacterController || h.distance >= bestD) continue;
+                best = h.collider;
+                bestD = h.distance;
+            }
+            return best;
+        }
+
+        static readonly RaycastHit[] s_lookHits = new RaycastHit[8];
+
+        /// <summary>
+        /// How far above your feet thrown or dropped loot may come to rest. The portal's dais (0.3 m) and the hearth pad
+        /// are fine; the top of the furnace (~2 m) is not: no carrier can get within reach of loot up there.
+        /// </summary>
+        public const float MaxLandingRise = 0.75f;
+        const float LandingStep = 0.4f, LandingNearest = 0.8f;
+
+        /// <summary>
+        /// Where loot aimed at <paramref name="aimed"/> comes to rest (playtest 2026-11-27: tossed loot came to rest on top
+        /// of the furnace's collider at chimney height, where the zombie haulers walked up to it, stood under it and
+        /// re-picked it forever). The ground under the spot, cast down from <paramref name="castFrom"/> metres above it;
+        /// if that is up on something more than <see cref="MaxLandingRise"/> above your feet, the spot steps back toward
+        /// you until the ground is low enough; if none is, it lands just in front of you, at your feet's height.
+        /// </summary>
+        Vector3 GroundLanding(Vector3 aimed, float castFrom, float castLength)
+        {
+            var feet = transform.position;
+            var back = feet - aimed;
+            back.y = 0f;
+            float dist = back.magnitude;
+            var dir = dist > 0.001f ? back / dist : Vector3.zero;
+            int steps = Mathf.Max(0, Mathf.FloorToInt((dist - LandingNearest) / LandingStep));
+            for (int i = 0; i <= steps; i++)
+            {
+                var at = aimed + dir * (i * LandingStep);
+                if (!Physics.Raycast(at + Vector3.up * castFrom, Vector3.down, out var hit, castLength, workMask, QueryTriggerInteraction.Ignore))
+                {
+                    if (i == 0) return new Vector3(aimed.x, feet.y, aimed.z); // nothing under it (as before): at your feet's height
+                    continue;
+                }
+                if (hit.collider is CharacterController) continue; // yourself, close in
+                if (hit.point.y - feet.y <= MaxLandingRise) return hit.point;
+            }
+            var near = dist > 0.001f ? aimed + dir * Mathf.Max(0f, dist - LandingNearest) : aimed;
+            return new Vector3(near.x, feet.y, near.z);
+        }
+
         /// <summary>
         /// The Necromancer's Grasp: while held, loose loot within PullRange flies at PullStrength into your hands,
-        /// as much as your stack can take. Does nothing until learned (PullRange 0).
+        /// as much as your stack can take. Owned from the start (base PullRange 4 m, PullStrength 3 m/s since the owner's
+        /// playtest, 2026-11-27; a PullRange of 0 would still mean none). Pressing it with a tool out puts the
+        /// tool away and pulls at once (owner's playtest, 2026-11-27); taking a tool out while it is held lets go. While
+        /// it is held you walk (FirstPersonMotor: no sprint).
         /// </summary>
+        /// <summary>Loot the Grasp has brought into the stack since this component woke (Night 0's Grasp step counts them).</summary>
+        public int GraspCatches { get; private set; }
+
         public void Pull(float dt, bool held)
         {
             var s = S;
             float range = s != null && s.Stats != null ? s.Stats.Get(StatId.PullRange) : 0f;
-            IsPulling = held && HandsFree && range > 0f && s.Clock.IsWorkingNight && _carry != null && cam != null;
+            bool pressed = held && !_pullHeld;
+            _pullHeld = held;
+            bool can = range > 0f && s.Clock.IsWorkingNight && _carry != null && cam != null;
+            if (pressed && can) ToHands();
+            IsPulling = held && HandsFree && can;
             if (!IsPulling)
             {
                 ReleasePulled();
@@ -349,7 +484,7 @@ namespace GraveyardShift.Gameplay.Player
                 {
                     _pulling.RemoveAt(i);
                     if (!_carry.TryAdd(p)) DropPulled(p);
-                    else { GameAudio.Play(SoundId.GraspCatch); GameAudio.PickUp(p.Item.Def); }
+                    else { GraspCatches++; GameAudio.Play(SoundId.GraspCatch); GameAudio.PickUp(p.Item.Def); }
                 }
             }
         }
@@ -364,10 +499,9 @@ namespace GraveyardShift.Gameplay.Player
         // Let go mid-air: it falls straight down to the ground.
         void DropPulled(LootPickup p)
         {
-            var at = p.transform.position;
-            float y = transform.position.y;
-            if (Physics.Raycast(at + Vector3.up * 0.2f, Vector3.down, out var hit, 6f, workMask, QueryTriggerInteraction.Ignore)) y = hit.point.y;
-            p.Launch(null, new Vector3(at.x, y + 0.05f, at.z), 0.1f, 0.3f);
+            // Never onto something no carrier can reach (the furnace's top): GroundLanding steps it back toward you.
+            var land = GroundLanding(p.transform.position, 0.2f, 6f);
+            p.Launch(null, land + Vector3.up * 0.05f, 0.1f, 0.3f);
         }
 
         LootPickup FindLoot()
@@ -394,7 +528,10 @@ namespace GraveyardShift.Gameplay.Player
             return best;
         }
 
-        IWorkTarget FindTarget(out Vector3 point)
+        IWorkTarget FindTarget(out Vector3 point) => FindTarget(Equipped, out point);
+
+        /// <summary>The work target under the crosshair as <paramref name="tool"/> would see it (see <see cref="Resolve"/>).</summary>
+        IWorkTarget FindTarget(Equip tool, out Vector3 point)
         {
             point = default;
             if (cam == null) return null;
@@ -403,7 +540,7 @@ namespace GraveyardShift.Gameplay.Player
             if (Physics.Raycast(ray, out var hit, reach, workMask, QueryTriggerInteraction.Ignore))
             {
                 point = hit.point;
-                var direct = Resolve(hit.collider);
+                var direct = Resolve(hit.collider, tool);
                 if (direct != null) return direct;
                 blockedAt = hit.distance;
             }
@@ -417,7 +554,7 @@ namespace GraveyardShift.Gameplay.Player
             {
                 var h = s_aimHits[i];
                 if (h.distance <= 0f || h.distance > blockedAt + AimRadius || h.distance >= bestDistance) continue;
-                var t = Resolve(h.collider);
+                var t = Resolve(h.collider, tool);
                 if (t == null) continue;
                 best = t;
                 bestDistance = h.distance;
@@ -430,11 +567,29 @@ namespace GraveyardShift.Gameplay.Player
         public const float AimRadius = 0.35f;
         static readonly RaycastHit[] s_aimHits = new RaycastHit[16];
 
-        /// <summary>A cross on a grave is its own target; anything else on a grave is the grave.</summary>
-        static IWorkTarget Resolve(Collider c)
+        /// <summary>
+        /// What the collider stands for with <paramref name="tool"/> in hand. A wooden grave marker is its own target;
+        /// anything else on a grave is the grave. A stone headstone (a Metal marker, 2026-11-27) gives way to its grave
+        /// while the grave is still diggable, unless the tool breaks stone but can't dig (a pick): with the shovel out
+        /// aiming at the big stone digs (review fix, 2026-11-27: it said "wrong tool"), and with bare hands, which work
+        /// both, digging wins (the core verb); the stone is punched only once its grave is dug out or not diggable.
+        /// </summary>
+        static IWorkTarget Resolve(Collider c, Equip tool)
         {
             var b = c.GetComponentInParent<Breakable>();
-            if (b != null && b.IsWorkable) return b;
+            if (b != null && b.IsWorkable)
+            {
+                // Hands and the digging tool dig; a pick (stone, not graves) and an axe (neither) get the stone.
+                if (b.OnGrave && b.Kind == WorkKind.Metal && ToolRules.CanWork(tool, WorkKind.Grave))
+                {
+                    var grave = b.GetComponentInParent<Grave>();
+                    if (grave != null && grave.IsDiggable) return grave;
+                }
+                return b;
+            }
+            // The coffin bench is the target whenever it is built, workable or not, so the HUD can say what it needs.
+            var bench = c.GetComponentInParent<Coffins.CoffinBench>();
+            if (bench != null && bench.Built && bench.IsBody(c)) return bench;
             var g = c.GetComponentInParent<Grave>();
             return g != null && g.IsDiggable ? g : null;
         }

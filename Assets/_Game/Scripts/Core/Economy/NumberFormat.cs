@@ -32,6 +32,9 @@ namespace GraveyardShift.Core.Economy
             return Math.Floor(scaled + 1e-9).ToString("0", Inv) + Suffixes[tier];
         }
 
+        /// <summary>A whole count with comma thousands separators ("6,969"), invariant culture. Allocates: cache the result.</summary>
+        public static string Thousands(long value) => value.ToString("N0", Inv);
+
         /// <summary>mm:ss for the night clock.</summary>
         public static string Clock(float seconds)
         {

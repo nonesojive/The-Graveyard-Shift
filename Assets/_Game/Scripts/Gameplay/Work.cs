@@ -8,6 +8,7 @@ namespace GraveyardShift.Gameplay
         Grave = 0,  // dig
         Wood = 1,   // trees, wooden crosses
         Metal = 2,  // ore, iron (pickaxe, later)
+        Craft = 3,  // the coffin bench: any tool, at hand speed
     }
 
     /// <summary>What the player has in hand. Append only.</summary>
@@ -46,7 +47,7 @@ namespace GraveyardShift.Gameplay
     /// <summary>The owner's rule (2026-11-11): each tool works on one kind of thing; bare hands work on everything.</summary>
     public static class ToolRules
     {
-        public static bool CanWork(Equip tool, WorkKind kind) => tool switch
+        public static bool CanWork(Equip tool, WorkKind kind) => kind == WorkKind.Craft || tool switch
         {
             Equip.Hands => true,
             Equip.Digger => kind == WorkKind.Grave,
@@ -61,6 +62,7 @@ namespace GraveyardShift.Gameplay
             WorkKind.Grave => Equip.Digger,
             WorkKind.Wood => Equip.Axe,
             WorkKind.Metal => Equip.Pick,
+            WorkKind.Craft => Equip.Hands, // speed: HandSpeed
             _ => Equip.Hands,
         };
     }

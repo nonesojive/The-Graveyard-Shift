@@ -104,5 +104,11 @@ namespace GraveyardShift.Core.Audio
         IntroRadioSquirrel = 155,
         IntroSwoosh = 156,
         IntroTunnelRush = 157,
+        // Owner's audition, 2026-11-27: more radio stations to flick through, and the minions' own sink at clock-off
+        IntroRadioCoffee = 158,
+        IntroRadioFunk = 159,
+        IntroRadioEasy = 160,
+        IntroRadio8Bit = 161,
+        MinionSinks = 82,
     }
 }

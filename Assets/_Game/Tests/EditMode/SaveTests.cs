@@ -55,6 +55,7 @@ namespace GraveyardShift.Tests
             smelter = new SmelterState { ore = 3, fuel = 2, crucibles = new[] { -1f, 2.5f } },
             lastTip = 4,
             minionsLastNight = 9,
+            benchAnnounced = true,
         };
 
         [Test]
@@ -90,6 +91,8 @@ namespace GraveyardShift.Tests
             CollectionAssert.AreEqual(new[] { -1f, 2.5f }, b.smelter.crucibles);
             Assert.AreEqual(4, b.lastTip);
             Assert.AreEqual(9, b.minionsLastNight);
+            Assert.IsTrue(b.benchAnnounced, "the bulk-order flag round-trips");
+            Assert.IsFalse(new SaveData().benchAnnounced, "an older save without the field reads false");
         }
 
         [Test]
@@ -133,6 +136,7 @@ namespace GraveyardShift.Tests
             foreach (double v in d.walletCurrent) Assert.AreEqual(0.0, v);
             foreach (double v in d.walletLifetime) Assert.AreEqual(0.0, v);
             Assert.AreEqual(ResourceSet.Count, d.walletCurrent.Length);
+            Assert.IsFalse(d.benchAnnounced, "a Skip save starts the contract over");
         }
 
         /// <summary>Owner, 2026-11-22: a Skip run owns Your Apprenticeship, so a Skip save holds it and nothing else.</summary>

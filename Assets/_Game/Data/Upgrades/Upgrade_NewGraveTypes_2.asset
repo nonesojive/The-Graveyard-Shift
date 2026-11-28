@@ -18,14 +18,14 @@ MonoBehaviour:
   branch: 0
   maxLevel: 1
   costResource: 2
-  baseCost: 33
+  baseCost: 34
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites: []
   links:
-  - {fileID: 11400000, guid: 96c61d8e8584ee54ebd70896f15bcfab, type: 2}
-  treePosition: {x: 0, y: 184}
+  - {fileID: 11400000, guid: 2e23cecc78c242447a487436a2b8f2eb, type: 2}
+  treePosition: {x: 92, y: 276}
   area: 4
   family: Deeper Records
   big: 0

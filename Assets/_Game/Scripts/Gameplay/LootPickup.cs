@@ -39,6 +39,16 @@ namespace GraveyardShift.Gameplay
         public Vector3 LandingPoint => _to;
 
         public LootItem Item { get; private set; }
+        /// <summary>
+        /// How many coffins this piece ships (a coffin crate carries the bench's batch; 1 for everything else). Reset to 1
+        /// on spawn and release, kept through the Ledger and the save.
+        /// </summary>
+        public int Coffins
+        {
+            get => _coffins;
+            set => _coffins = value < 1 ? 1 : value;
+        }
+        int _coffins = 1;
         public object ClaimedBy { get; set; }
         public bool IsCollectable => _state == PickupState.Resting;
         /// <summary>On the portal base, being drawn into the swirl (Portal owns it now).</summary>
@@ -134,6 +144,7 @@ namespace GraveyardShift.Gameplay
             s_kept.Remove(p);
             p._state = PickupState.Pooled;
             p.ClaimedBy = null;
+            p._coffins = 1;
             p._guided = false;
             p.SetCue(LootCue.Level.Off); // a reused pickup starts without it
             if (p._trail != null) { p._trail.emitting = false; p._trail.Clear(); }
@@ -186,9 +197,10 @@ namespace GraveyardShift.Gameplay
         /// Continue: loot the Ledger kept, back in the waiting state at the spot the save recorded (hidden through the
         /// Day, out of <see cref="Loose"/>); nightfall resettles and shows it like any kept loot.
         /// </summary>
-        public static LootPickup SpawnKept(LootItem item, Vector3 position, bool still)
+        public static LootPickup SpawnKept(LootItem item, Vector3 position, bool still, int coffins = 1)
         {
             var p = Spawn(item, position, position); // from == to: no landing nudge
+            p.Coffins = coffins;
             s_flying.Remove(p);
             p._state = PickupState.Kept;
             p._still = still;
@@ -324,6 +336,7 @@ namespace GraveyardShift.Gameplay
             Item = item;
             ClaimedBy = null;
             LastCarrier = null;
+            _coffins = 1;
             _arc = ArcHeight;
             _flightTime = FlightTime;
             if (_trail != null) { _trail.emitting = false; _trail.Clear(); }
@@ -399,6 +412,8 @@ namespace GraveyardShift.Gameplay
             if (portal != null && portal.IsOnBase(transform.position)) return LootCue.Level.Off;
             var smelter = Smelting.Smelter.Active;
             if (smelter != null && smelter.Holds(this)) return LootCue.Level.Off;
+            var bench = GraveyardShift.Gameplay.Coffins.CoffinBench.Active; // wood and ingots on an accepting table
+            if (bench != null && bench.Holds(this)) return LootCue.Level.Off;
             return ReferenceEquals(focused, this) || _guided ? LootCue.Level.Focus : LootCue.Level.On;
         }
 

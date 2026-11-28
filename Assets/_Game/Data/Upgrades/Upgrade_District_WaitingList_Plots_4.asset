@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 0
   maxLevel: 1
   costResource: 2
-  baseCost: 49
+  baseCost: 51
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -26,10 +26,10 @@ MonoBehaviour:
   - upgrade: {fileID: 11400000, guid: dc0ae5e3de891ec4ab82fd0dc95ad7be, type: 2}
     minLevel: 1
   links:
-  - {fileID: 11400000, guid: 6d5c0c660b755cb45ab64b3d74c352e7, type: 2}
+  - {fileID: 11400000, guid: 6e11879e95d4b674b9391a057c68a369, type: 2}
+  - {fileID: 11400000, guid: 9b1e59d598eb34e47896c2762b60bdec, type: 2}
   - {fileID: 11400000, guid: 815fae85b2a545d408db459682d2f01f, type: 2}
-  - {fileID: 11400000, guid: 8d6e022fae2667a448162416a661d2df, type: 2}
-  treePosition: {x: 368, y: 184}
+  treePosition: {x: 368, y: 368}
   area: 4
   family: 'The Waiting List: Plots'
   big: 0

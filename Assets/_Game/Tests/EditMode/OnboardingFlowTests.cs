@@ -26,13 +26,16 @@ namespace GraveyardShift.Tests
                 Assert.IsTrue(f.IsDone(s));
             }
             Assert.AreEqual(OnboardingStep.Done, f.Current);
-            Assert.AreEqual(17, seen.Count);
+            Assert.AreEqual(18, seen.Count);
             Assert.AreEqual((OnboardingStep.Arrival, OnboardingStep.Terms), seen[0]);
+            // The Grasp (owner's playtest, 2026-11-27): after the bone is in, the coin comes by the Grasp.
+            Assert.AreEqual((OnboardingStep.DepositBone, OnboardingStep.GraspCoin), seen[5]);
+            Assert.AreEqual((OnboardingStep.GraspCoin, OnboardingStep.DepositCoin), seen[6]);
             // Your Apprenticeship (owner, 2026-11-22): after Meet Gary, talk to him, buy it, Linda's farewell, then Done.
-            Assert.AreEqual((OnboardingStep.MeetGary, OnboardingStep.TalkToGary), seen[13]);
-            Assert.AreEqual((OnboardingStep.TalkToGary, OnboardingStep.BuyApprenticeship), seen[14]);
-            Assert.AreEqual((OnboardingStep.BuyApprenticeship, OnboardingStep.Farewell), seen[15]);
-            Assert.AreEqual((OnboardingStep.Farewell, OnboardingStep.Done), seen[16]);
+            Assert.AreEqual((OnboardingStep.MeetGary, OnboardingStep.TalkToGary), seen[14]);
+            Assert.AreEqual((OnboardingStep.TalkToGary, OnboardingStep.BuyApprenticeship), seen[15]);
+            Assert.AreEqual((OnboardingStep.BuyApprenticeship, OnboardingStep.Farewell), seen[16]);
+            Assert.AreEqual((OnboardingStep.Farewell, OnboardingStep.Done), seen[17]);
         }
 
         [Test]
@@ -44,7 +47,7 @@ namespace GraveyardShift.Tests
             f.Complete(OnboardingStep.BreakCross);
             Assert.AreEqual(OnboardingStep.Dig, f.Current);
             Assert.IsTrue(f.IsDone(OnboardingStep.BreakCross));
-            Run(f, OnboardingStep.Dig, OnboardingStep.PickUpBone, OnboardingStep.DepositBone, OnboardingStep.DepositCoin);
+            Run(f, OnboardingStep.Dig, OnboardingStep.PickUpBone, OnboardingStep.DepositBone, OnboardingStep.GraspCoin, OnboardingStep.DepositCoin);
             Assert.AreEqual(OnboardingStep.BreakTree, f.Current);
         }
 
@@ -57,8 +60,24 @@ namespace GraveyardShift.Tests
             f.Complete(OnboardingStep.DepositBone);
             Assert.AreEqual(OnboardingStep.PickUpBone, f.Current);
             f.Complete(OnboardingStep.PickUpBone);
-            Assert.AreEqual(OnboardingStep.DepositCoin, f.Current);
+            Assert.AreEqual(OnboardingStep.GraspCoin, f.Current, "the Grasp's step (2026-11-27) comes before the coin");
             Assert.IsTrue(f.IsDone(OnboardingStep.DepositBone));
+        }
+
+        [Test]
+        public void GraspStep_HasLindasLineAndAnObjective_AndCanBeDoneEarly()
+        {
+            var lines = OnboardingLines.For(OnboardingStep.GraspCoin);
+            Assert.AreEqual(1, lines.Count);
+            Assert.AreEqual("linda.graspcoin.01", lines[0].Id);
+            StringAssert.Contains("Hold F", lines[0].Text);
+            StringAssert.Contains("F", OnboardingLines.Objective(OnboardingStep.GraspCoin));
+            var f = new OnboardingFlow();
+            Run(f, OnboardingStep.Arrival, OnboardingStep.Terms, OnboardingStep.WalkOver, OnboardingStep.Dig);
+            f.Complete(OnboardingStep.GraspCoin); // a Grasp catch while the bone is still to pick up
+            Assert.IsTrue(f.IsDone(OnboardingStep.GraspCoin));
+            Run(f, OnboardingStep.PickUpBone, OnboardingStep.DepositBone);
+            Assert.AreEqual(OnboardingStep.DepositCoin, f.Current, "skipped when reached");
         }
 
         [Test]

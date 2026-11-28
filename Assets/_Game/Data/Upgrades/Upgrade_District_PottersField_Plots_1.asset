@@ -26,10 +26,11 @@ MonoBehaviour:
   - upgrade: {fileID: 11400000, guid: 938c0d9676de5eb448117c5b26920a68, type: 2}
     minLevel: 1
   links:
-  - {fileID: 11400000, guid: 19ac72393f5cc3143980569c88c862b1, type: 2}
-  - {fileID: 11400000, guid: 938c0d9676de5eb448117c5b26920a68, type: 2}
+  - {fileID: 11400000, guid: c2927e58ad445e44082789c6bd82a9d3, type: 2}
   - {fileID: 11400000, guid: ff069fce494aad645b1ae85e7675dbbf, type: 2}
-  treePosition: {x: 0, y: 368}
+  - {fileID: 11400000, guid: 38a6c3062e920ae478bed86fd104075b, type: 2}
+  - {fileID: 11400000, guid: 9b1e59d598eb34e47896c2762b60bdec, type: 2}
+  treePosition: {x: 276, y: 368}
   area: 4
   family: 'The Potter''s Field: Plots'
   big: 0

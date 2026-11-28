@@ -61,6 +61,9 @@ namespace GraveyardShift.Gameplay.Progression
             night.BeginNight();
             yield return night.UntilNightReady(); // nightfall is spread over frames (Task 4)
             r.BeginNightMs = sw.ElapsedMilliseconds; // to the night being ready, over several frames
+            // The stair top's orientation countdown (3 s, 2026-11-27): the minions start with the timer, so wait it out
+            // before the summon-wave wait below (the stress test and the Windows bench measure a working night).
+            yield return night.UntilNightStarted();
             // Frames and game time both: the stress test steps 1/30 s a frame (120 frames = 4 s), a player runs at
             // hundreds of fps, where 120 frames ended before the summon wave (graves aren't diggable until it is done).
             float t0 = Time.time;
@@ -99,6 +102,25 @@ namespace GraveyardShift.Gameplay.Progression
             }
             var b = sm.HearthCentre + new Vector3(0f, 0f, 0.3f);
             LootPickup.Spawn(new LootItem(branch), b + Vector3.up * 0.5f, b);
+            return true;
+        }
+
+        /// <summary>
+        /// Keeps the Coffin Bench busy the way a player would (Coffin Contract, Task 9): while the table has room for
+        /// them, set a branch (2 wood) and an iron ingot on it, so the carpenters (bought with everything else) keep
+        /// crafting and crates keep dropping for the haulers. Bench Supply haulers feed it too, on top of this.
+        /// Returns true if it fed it.
+        /// </summary>
+        public static bool FeedBench(LootDef branch, LootDef ingot)
+        {
+            var b = Coffins.CoffinBench.Active;
+            if (b == null || !b.Built || branch == null || ingot == null) return false;
+            if (b.WoodRoom < 2 || b.IngotRoom < 1) return false;
+            var c = b.TableCentre;
+            var w = c + new Vector3(-0.25f, 0f, 0.2f);
+            var i = c + new Vector3(0.25f, 0f, 0.2f);
+            LootPickup.Spawn(new LootItem(branch), w + Vector3.up * 0.5f, w);
+            LootPickup.Spawn(new LootItem(ingot), i + Vector3.up * 0.5f, i);
             return true;
         }
 

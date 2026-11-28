@@ -20,6 +20,9 @@ namespace GraveyardShift.Gameplay
         [Tooltip("Seconds of work at speed 1 (bare hands are 0.5).")]
         [SerializeField, Min(0f)] float work = 5f;
         [SerializeField] LootDef[] drops = Array.Empty<LootDef>();
+        [Tooltip("Optional: shown when this breaks (outside this object, which goes away), hidden again by Configure. " +
+                 "The plain grave's cracked headstone is its broken headstone's stump (2026-11-27). No colliders.")]
+        [SerializeField] GameObject brokenVisual;
 
         public static event Action<Breakable> Broke;
 
@@ -37,6 +40,12 @@ namespace GraveyardShift.Gameplay
         public bool Gated { get; set; }
         public IReadOnlyList<LootDef> Drops => drops;
         public float Work => work;
+        /// <summary>
+        /// A grave's marker (the wooden grave marker or a headstone; set by <see cref="Grave.Init"/>), not a tree or a
+        /// node: Skeleton Miners leave headstones until no ore is left (MinionJobs.MarkersLast).
+        /// </summary>
+        public bool OnGrave { get; set; }
+        public GameObject BrokenVisual => brokenVisual;
         /// <summary>The minion working this, so two don't pile onto one tree.</summary>
         public object ClaimedBy { get; set; }
         /// <summary>Roughly how far its colliders reach from its pivot (for minions standing next to it).</summary>
@@ -77,6 +86,7 @@ namespace GraveyardShift.Gameplay
             Progress = 0f;
             Broken = false;
             ClaimedBy = null;
+            if (brokenVisual != null) brokenVisual.SetActive(false);
         }
 
         public bool ApplyWork(float seconds, float speed)
@@ -104,6 +114,7 @@ namespace GraveyardShift.Gameplay
                 LootPickup.Spawn(new LootItem(drops[i]), from, landing);
             }
             _breakT = 0f;
+            if (brokenVisual != null) brokenVisual.SetActive(true);
             Broke?.Invoke(this);
         }
 

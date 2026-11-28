@@ -21,4 +21,4 @@ MonoBehaviour:
   onePerGrave: 0
   prefab: {fileID: 2592143613346578801, guid: 8873edb597acbde40beaead931d993cf, type: 3}
   greyboxColor: {r: 0.55, g: 0.33, b: 0.24, a: 1}
-  stackHeight: 0.25
+  stackHeight: 0.21761686

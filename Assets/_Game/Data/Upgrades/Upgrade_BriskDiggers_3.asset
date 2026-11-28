@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 490
+  baseCost: 1700
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -26,9 +26,9 @@ MonoBehaviour:
   - upgrade: {fileID: 11400000, guid: b05d5f2d986b51345a23269715cba933, type: 2}
     minLevel: 1
   links:
+  - {fileID: 11400000, guid: 290125a31e2646642aa2637c6f8944aa, type: 2}
   - {fileID: 11400000, guid: 746546b93fbb0c1448df12c03e0a1124, type: 2}
-  - {fileID: 11400000, guid: 36064920763607e47a47a8ad30814ac2, type: 2}
-  treePosition: {x: 276, y: -644}
+  treePosition: {x: 184, y: -644}
   area: 1
   family: Brisk Diggers
   big: 0

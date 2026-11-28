@@ -6,6 +6,7 @@ using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Core.Onboarding;
 using GraveyardShift.Core.Save;
+using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay;
 using GraveyardShift.Gameplay.Player;
@@ -609,8 +610,17 @@ namespace GraveyardShift.Tests
             yield return null;
             Assert.AreEqual(OnboardingStep.DepositBone, d.Flow.Current);
             yield return SetDownOnTheBase();
-            Assert.AreEqual(OnboardingStep.DepositCoin, d.Flow.Current);
-            yield return PickUp(dug[1], "the coin");
+            // The Grasp (owner's playtest, 2026-11-27): owned from the start, taught on the coin still in the pit.
+            Assert.AreEqual(OnboardingStep.GraspCoin, d.Flow.Current);
+            Assert.AreEqual(OnboardingLines.Objective(OnboardingStep.GraspCoin), d.Objective);
+            for (int i = 0; i < 3 && (fake.Current.Id != "linda.graspcoin.01"); i++) yield return null;
+            Assert.AreEqual("linda.graspcoin.01", fake.Current.Id, "Linda: hold F");
+            Assert.IsTrue(dug[1].Guided, "the coin is the marked target");
+            Player.Teleport(grave.transform.position + new Vector3(2.5f, 0.05f, 0f), Quaternion.identity);
+            yield return null;
+            yield return GraspAll(dug[1]);
+            yield return null;
+            Assert.AreEqual(OnboardingStep.DepositCoin, d.Flow.Current, "the Grasp brought the coin: on to the deposit");
             yield return SetDownOnTheBase();
             Assert.AreEqual(OnboardingStep.BreakCross, d.Flow.Current);
 
@@ -661,11 +671,11 @@ namespace GraveyardShift.Tests
             CollectionAssert.AreEqual(new[]
             {
                 OnboardingStep.Terms, OnboardingStep.WalkOver, OnboardingStep.Dig, OnboardingStep.PickUpBone,
-                OnboardingStep.DepositBone, OnboardingStep.DepositCoin, OnboardingStep.BreakCross, OnboardingStep.BreakTree,
+                OnboardingStep.DepositBone, OnboardingStep.GraspCoin, OnboardingStep.DepositCoin, OnboardingStep.BreakCross, OnboardingStep.BreakTree,
                 OnboardingStep.DepositWood, OnboardingStep.Dawn, OnboardingStep.CleanUp, OnboardingStep.ClockOff,
                 OnboardingStep.MeetGary, OnboardingStep.TalkToGary, OnboardingStep.BuyApprenticeship, OnboardingStep.Farewell,
                 OnboardingStep.Done,
-            }, steps, "all 17 steps, in order");
+            }, steps, "all 18 steps, in order");
             Assert.AreEqual(NightPhase.Day, s.Clock.Phase, "the Day before Night 1");
             Assert.AreEqual(0, s.Clock.NightIndex);
             Assert.IsTrue(s.TutorialDone);
@@ -688,6 +698,49 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(1, saved.nextNight);
             Assert.IsTrue(saved.nodes.Any(n => n.id == s.Config.Apprenticeship.Id));
             Assert.IsTrue(saved.walletCurrent.All(v => v == 0.0) && saved.walletLifetime.All(v => v == 0.0));
+        }
+
+        /// <summary>Holds the Grasp (F) until <paramref name="item"/> is in the player's arms (the verbs are driven directly, as LootCueTests do).</summary>
+        IEnumerator GraspAll(LootPickup item)
+        {
+            var carry = Night.PlayerStack;
+            for (int frame = 0; frame < 120 && !carry.Carried.Contains(item); frame++)
+            {
+                for (int i = 0; i < 20 && !carry.Carried.Contains(item); i++) Verbs.Pull(0.05f, true);
+                if (!carry.Carried.Contains(item)) yield return null;
+            }
+            Verbs.Pull(0.05f, false);
+            Assert.IsTrue(carry.Carried.Contains(item), "the Grasp pulled it into the player's arms");
+        }
+
+        /// <summary>
+        /// The Grasp's step is latched like the others: the coin taken with E before it (bone and coin together) skips it,
+        /// and so does any earlier Grasp catch (2026-11-27).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator GraspStep_DoneEarlyWithTheGrasp_IsSkipped()
+        {
+            var fake = new FakeSpeaker();
+            var steps = new List<OnboardingStep>();
+            yield return Directed(fake, steps);
+            var d = Director;
+            var grave = TheGrave;
+            yield return ReadArrival(d, fake);
+            Player.Teleport(grave.transform.position + new Vector3(2.5f, 0.05f, 0f), Quaternion.identity);
+            yield return null;
+            var dug = new List<LootPickup>();
+            yield return Dig(grave, dug);
+            yield return null;
+            Assert.AreEqual(OnboardingStep.PickUpBone, d.Flow.Current);
+            yield return GraspAll(dug[0]); // the bone, with the Grasp instead of E
+            yield return GraspAll(dug[1]); // and the coin
+            yield return null;
+            Assert.IsTrue(d.Flow.IsDone(OnboardingStep.GraspCoin), "a Grasp catch before its step counts");
+            Assert.AreEqual(OnboardingStep.DepositBone, d.Flow.Current, "picking the bone up with the Grasp counts as picking it up");
+            yield return SetDownOnTheBase();
+            Assert.AreEqual(OnboardingStep.BreakCross, d.Flow.Current, "bone and coin went in together");
+            CollectionAssert.DoesNotContain(steps, OnboardingStep.GraspCoin, "done early, never entered");
+            CollectionAssert.DoesNotContain(fake.Said, "linda.graspcoin.01");
         }
 
         /// <summary>Waits until the portal has swallowed these and handed them back to the shared pool.</summary>
@@ -1539,6 +1592,33 @@ namespace GraveyardShift.Tests
             Assert.IsTrue(resaved.nodes.Any(n => n.id == app.Id), "and it is in the next save");
         }
 
+        /// <summary>
+        /// The Grasp is owned from the start (owner's playtest, 2026-11-27): its old node is gone from the tree. A save from
+        /// before, which owns <c>Upgrade_NecroGrasp</c>, still loads (the unknown id is skipped) with the base reach, not double it.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Continue_OfASaveThatOwnedTheOldGraspNode_LoadsWithTheBaseGrasp()
+        {
+            RunRequest.StartNew(seed: 7, onboard: false);
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            Assert.AreEqual(4f, s.Stats.Get(StatId.PullRange), 1e-4f, "a new run has the Grasp: 4 m");
+            Assert.AreEqual(3f, s.Stats.Get(StatId.PullStrength), 1e-4f, "at 3 m/s");
+            Assert.IsFalse(s.Config.upgrades.Any(u => u != null && u.name == "Upgrade_NecroGrasp"), "no Grasp node in the tree");
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var saved));
+            saved.nodes.Add(new OwnedNode { id = "Upgrade_NecroGrasp", level = 1 });
+            saved.nodes.Add(new OwnedNode { id = "Upgrade_LongGrasp", level = 1 });
+            Assert.IsTrue(SaveStore.Write(saved));
+
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var older));
+            RunRequest.Continue(older);
+            yield return ClockOffTests.LoadScene();
+            s = GameSession.Current;
+            Assert.AreEqual(5.5f, s.Stats.Get(StatId.PullRange), 1e-4f, "the base 4 m plus Long Grasp I: the old node adds nothing");
+            Assert.AreEqual(3f, s.Stats.Get(StatId.PullStrength), 1e-4f);
+            Assert.AreEqual(1, s.Upgrades.LevelOf(s.Config.upgrades.First(u => u != null && u.name == "Upgrade_LongGrasp")), "its other nodes kept");
+        }
+
         /// <summary>Skip (and a run with no request) owns Your Apprenticeship from the start; its first save holds it.</summary>
         [UnityTest]
         public IEnumerator Skip_OwnsYourApprenticeship_FromTheStart()
@@ -1566,7 +1646,7 @@ namespace GraveyardShift.Tests
         [Test]
         public void WinLine_UsesTheName()
         {
-            Assert.AreEqual("The Necromancer's army rises. Congratulations on your promotion, Sam. You are now also dead.", GreyboxHud.WinLine("Sam"));
+            Assert.AreEqual("Contract fulfilled: 6,969 coffins. Afterlife Necromancer Industries thanks you for completing your free trial, Sam. You are released. (Terms may renew.)", GreyboxHud.WinLine("Sam"));
             StringAssert.Contains("Intern #4471", GreyboxHud.WinLine(null));
         }
 
@@ -1576,10 +1656,10 @@ namespace GraveyardShift.Tests
             yield return ClockOffTests.LoadScene();
             var s = GameSession.Current;
             s.PlayerName = "Sam";
-            s.Wallet.Add(Resource.Power, s.Config.winPowerThreshold + 1);
+            s.AddCoffins(s.Config.contractTarget);
             Assert.IsTrue(s.HasWon);
             var extras = GreyboxHud.ReportExtras(s);
-            Assert.IsTrue(extras.Exists(x => x.Heading == "Special Announcement" && x.Body.Contains("promotion, Sam.")));
+            Assert.IsTrue(extras.Exists(x => x.Heading == "Special Announcement" && x.Body.Contains("free trial, Sam.")));
         }
     }
 }

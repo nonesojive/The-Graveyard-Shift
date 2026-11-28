@@ -40,7 +40,7 @@ namespace GraveyardShift.UI
         public const string OnboardQuestion = "Start with the intro and onboarding?";
         public const string OnboardYes = "Yes, onboard me", OnboardSkip = "Skip it";
         public const string NewShiftQuestion = "Start a new shift? Your current run will be lost.";
-        public const string ContinueName = "Title_Continue", NewShiftName = "Title_NewShift", OptionsName = "Title_Options", QuitName = "Title_Quit";
+        public const string ContinueName = "Title_Continue", NewShiftName = "Title_NewShift", OptionsName = "Title_Options", FeedbackName = "Title_Feedback", QuitName = "Title_Quit";
         public const string Tagline = "Every night, the dead get a fresh start. So do you.";
         public const float FadeSeconds = 0.45f;
         const int VideoWidth = 1280, VideoHeight = 720;
@@ -64,9 +64,10 @@ namespace GraveyardShift.UI
 
         UIDocument _doc;
         VisualElement _root, _backdrop, _videoLayer, _ui, _column, _fade;
-        Button _continue, _newShift, _options, _quit;
+        Button _continue, _newShift, _options, _feedback, _quit;
         Label _continueLine;
         OptionsView _optionsView;
+        FeedbackView _feedbackView;
         SaveData _save;
         VideoPlayer _video;
         RenderTexture _videoTexture;
@@ -92,6 +93,8 @@ namespace GraveyardShift.UI
         public Button QuitButton => _quit;
         public Label ContinueLine => _continueLine;
         public OptionsView Options => _optionsView;
+        public FeedbackView Feedback => _feedbackView;
+        public Button FeedbackButton => _feedback;
 
         /// <summary>"Night 4 · 1 h 12 m": the night to play next and the time played (hours only once there is one).</summary>
         public static string ContinueLineFor(int nextNight, double playSeconds)
@@ -211,6 +214,18 @@ namespace GraveyardShift.UI
             });
         }
 
+        /// <summary>The feedback form (owner, 2026-11-25): no screenshot here, the title has no world to show.</summary>
+        public void OpenFeedback()
+        {
+            if (_leaving || _feedbackView == null || _feedbackView.IsOpen || (_optionsView != null && _optionsView.IsOpen)) return;
+            _column.style.display = DisplayStyle.None;
+            _feedbackView.Open(() =>
+            {
+                _column.style.display = DisplayStyle.Flex;
+                _root?.schedule.Execute(() => { if (!_leaving) _feedback.Focus(); }).StartingIn(0);
+            }, null);
+        }
+
         public void QuitGame()
         {
             if (_leaving || IsWebGL) return;
@@ -308,6 +323,7 @@ namespace GraveyardShift.UI
             menu.Add(_continueLine);
             _newShift = Item(menu, "New Shift", NewShiftName, NewShift);
             _options = Item(menu, "Options", OptionsName, OpenOptions);
+            _feedback = Item(menu, "Feedback", FeedbackName, OpenFeedback);
             _quit = Item(menu, "Quit", QuitName, QuitGame);
 
             if (_save == null)
@@ -329,6 +345,7 @@ namespace GraveyardShift.UI
             });
 
             _optionsView = new OptionsView(_ui, actions != null ? actions : PlayerInputAdapter.SharedActions, !IsWebGL);
+            _feedbackView = new FeedbackView(_ui);
 
             _fade = Fill("Title_Fade");
             _fade.style.backgroundColor = Color.black;

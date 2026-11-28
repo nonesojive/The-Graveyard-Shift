@@ -18,17 +18,16 @@ MonoBehaviour:
   branch: 3
   maxLevel: 1
   costResource: 0
-  baseCost: 190
+  baseCost: 610
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites: []
   links:
-  - {fileID: 11400000, guid: d9c06bf5109af74408b3ea6b2744d299, type: 2}
-  - {fileID: 11400000, guid: a0bb3fc83913aa74c98d146c8e89e804, type: 2}
+  - {fileID: 11400000, guid: ea53ab970da6d534bae8ab1cbe8120f1, type: 2}
   - {fileID: 11400000, guid: d4985a0400ddf5c4e9a59f75bc248b65, type: 2}
   - {fileID: 11400000, guid: 13d1a105c9d9fd04db6af8b0bbf2dd5e, type: 2}
-  treePosition: {x: 460, y: 0}
+  treePosition: {x: 460, y: -92}
   area: 3
   family: Portal Hunger
   big: 0

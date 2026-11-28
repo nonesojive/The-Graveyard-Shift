@@ -307,6 +307,7 @@ namespace GraveyardShift.EditorTools
         static bool BuildOnly(BuildTarget target, string path, BuildTargetGroup group)
         {
             TitleSetup.EnsureBuildScenes(); // Title, Intro, then Graveyard, in every build
+            FeedbackSetup.Report(); // the feedback button's address (made if missing; a warning when it isn't set)
             if (!File.Exists(IntroSetup.SquirrelPrefabPath))
                 Debug.LogWarning("[Release] " + IntroSetup.SquirrelPrefabPath + " is missing (the Zenthrall pack is git-ignored): " +
                     "this build's intro plays the stand-in squirrel. Put the pack in Assets/_ThirdPartyPaid/Zenthrall, run " +

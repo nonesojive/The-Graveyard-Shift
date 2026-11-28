@@ -163,7 +163,25 @@ namespace GraveyardShift.Gameplay
 
         public void BeginNightRng(int nightIndex) => NightRng = Run.ForNight(nightIndex);
 
-        public bool HasWon => Wallet != null && Wallet.LifetimeEarned(Resource.Power) >= config.winPowerThreshold;
+        /// <summary>Coffins shipped to the Necromancer this run (the Coffin Contract; saved).</summary>
+        public long Contract { get; private set; }
+
+        /// <summary>The contract's coffin count after a shipment (raised by <see cref="AddCoffins"/>). Cleared on every GameSession.Awake.</summary>
+        public static event Action<int> CoffinsShipped;
+
+        /// <summary>A shipment of coffins counts toward the contract. Zero or fewer is ignored.</summary>
+        public void AddCoffins(int n)
+        {
+            if (n <= 0) return;
+            Contract += n;
+            CoffinsShipped?.Invoke(n);
+        }
+
+        /// <summary>Continue: the saved count, set without raising <see cref="CoffinsShipped"/>.</summary>
+        internal void RestoreContract(long contract) => Contract = contract < 0 ? 0 : contract;
+
+        /// <summary>The contract is filled.</summary>
+        public bool HasWon => Contract >= config.contractTarget;
 
         /// <summary>The browser demo is done: every node it sells is owned.</summary>
         public bool DemoComplete
@@ -183,6 +201,9 @@ namespace GraveyardShift.Gameplay
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Current = null;
+        static void ResetStatics() { Current = null; CoffinsShipped = null; }
+
+        /// <summary>Clears the static event (SceneStatics, on every GameSession.Awake).</summary>
+        internal static void ResetEvents() => CoffinsShipped = null;
     }
 }

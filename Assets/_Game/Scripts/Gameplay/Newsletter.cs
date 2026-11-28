@@ -20,6 +20,12 @@ namespace GraveyardShift.Gameplay
         /// <summary>The player's name for the {name} lines (null or blank reads as <see cref="Core.Onboarding.PlayerName.Default"/>). It is
         /// substituted into the finished strings only; it never changes which pool entry a seed picks.</summary>
         public string PlayerName;
+        /// <summary>The coffin bench is built (the contract rows show only then).</summary>
+        public bool BenchBuilt;
+        /// <summary>The bench is on the books for the first time tonight: the Necromancer announces the order.</summary>
+        public bool BenchNew;
+        /// <summary>Coffins shipped toward the contract so far, and the target (0 = <see cref="ContractCopy.DefaultTarget"/>).</summary>
+        public long Contract, ContractTarget;
     }
 
     public struct NewsletterSection
@@ -65,8 +71,11 @@ namespace GraveyardShift.Gameplay
                 // Two ledger rows (fix round 1: as one, the long figure squeezed the label into four lines on the paper).
                 (r.ItemsLeft > 0 ? $"Left in the yard at dawn: {r.ItemsLeft}\n" : "") +
                 (r.ItemsLeft > 0 && !r.LeftValue.IsZero ? $"Worth about: {Worth(r.LeftValue)}\n" : "") +
+                (r.CoffinsLeft > 0 ? ContractCopy.LeftRow(r.CoffinsLeft) + "\n" : "") +
                 // The Night Watchman's Ledger (overtime redesign, 2026-11-21): kept for tomorrow night, not lost.
                 (r.ItemsKept > 0 ? $"Kept by the Ledger: {r.ItemsKept}\n" : "") +
+                // The Coffin Contract (once the bench is built): tonight's count and the running total.
+                (c.BenchBuilt ? ContractCopy.ShippedRow(r.CoffinsShipped) + "\n" + ContractCopy.ContractRow(c.Contract, c.ContractTarget) + "\n" : "") +
                 $"In your pockets: {NumberFormat.Short(c.Holding.power)} Power, {NumberFormat.Short(c.Holding.metal)} Metal, {NumberFormat.Short(c.Holding.wood)} Wood"));
 
             issue.Sections.Add(new NewsletterSection("Your Free Trial", Pick(TrialStatus, rng)));
@@ -94,6 +103,7 @@ namespace GraveyardShift.Gameplay
             if (r.Night == 1)
                 return "Welcome aboard! Your onboarding is complete. Your offboarding is not scheduled. " +
                        "Remember: every bone you bring me is a bone that isn't lying around doing nothing.";
+            if (c.BenchNew) return ContractCopy.BenchNightMessage;
             if (c.Minions > c.MinionsLastNight)
                 return c.MinionsLastNight == 0
                     ? "Please join me in welcoming our newest team member! They come highly recommended by their previous " +

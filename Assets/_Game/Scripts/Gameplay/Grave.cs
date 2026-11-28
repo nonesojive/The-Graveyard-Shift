@@ -37,8 +37,15 @@ namespace GraveyardShift.Gameplay
         [SerializeField] GameObject dugVisual;
         [Tooltip("Hidden once the grave is dug out (the mound, or a headstone the dug visual replaces).")]
         [SerializeField] GameObject[] hideWhenDug = Array.Empty<GameObject>();
-        [Tooltip("A breakable marker (the wooden cross on shallow graves), set up from the type's marker data.")]
+        [Tooltip("A breakable marker (the wooden grave marker on shallow graves), set up from the type's marker data.")]
         [SerializeField] Breakable marker;
+
+        /// <summary>The HUD's name for the shallow grave's breakable marker (owner, 2026-11-27: "wooden grave marker", not "cross").</summary>
+        public const string MarkerLabel = "Wooden Grave Marker";
+        /// <summary>The HUD's name for a plain or family plot's breakable stone headstone (2026-11-27).</summary>
+        public const string HeadstoneLabel = "Headstone";
+        /// <summary>The breakable marker on this grave (the wooden grave marker or the headstone), or null.</summary>
+        public Breakable Marker => marker;
         [Tooltip("Centre of the grave's floor, where the loot lies (its scale is the plot's). The root if unset.")]
         [SerializeField] Transform lootAnchor;
         [Tooltip("The dirt still in the pit: its top drops from ground level to the pit floor as the grave is dug.")]
@@ -105,7 +112,13 @@ namespace GraveyardShift.Gameplay
             ClaimedBy = null;
             SetDugLook(false);
             if (marker != null && type.markerLoot != null && type.markerWork > 0f)
-                marker.Configure("Wooden Cross", WorkKind.Wood, type.markerWork, type.markerLoot);
+            {
+                // The shallow grave's wooden marker (Wood) or, since 2026-11-27, a plain or family plot's stone headstone
+                // (Metal: hands or a pick; owner: "use a pick on stone gravestones, and they drop a single power").
+                marker.Configure(string.IsNullOrEmpty(type.markerLabel) ? MarkerLabel : type.markerLabel,
+                    type.markerKind, type.markerWork, type.markerLoot);
+                marker.OnGrave = true;
+            }
         }
 
         /// <summary>

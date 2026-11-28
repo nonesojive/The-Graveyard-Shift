@@ -181,6 +181,7 @@ namespace GraveyardShift.Tests
             {
                 (MinionRole.Intern, "PF_Intern", "Shovel", "Digging"), (MinionRole.Digger, "PF_Minion", "Shovel", "Digging"),
                 (MinionRole.Logger, "PF_Minion", "Axe", "Chopping"), (MinionRole.Miner, "PF_Minion", "Pickaxe", "Mining"),
+                (MinionRole.Carpenter, "PF_Minion", "Hammer", "Chopping"), // the bench is hammered in the Chop state
             };
             var minions = new List<MinionBrain>();
             for (int i = 0; i < cases.Length; i++) minions.Add(Spawn(cases[i].role, cases[i].prefab, start + new Vector3(i * 1.5f, 0f, 0f)));

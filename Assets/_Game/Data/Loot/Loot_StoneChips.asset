@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2681f77fd364fb44912109baae4b3ca, type: 3}
+  m_Name: Loot_StoneChips
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.LootDef
+  displayName: Headstone Chips
+  kind: 0
+  yields:
+  - resource: 0
+    amount: 1
+  slots: 1
+  onePerGrave: 0
+  prefab: {fileID: 4511962369880948429, guid: c15856c03a8d7964a919bc7bde4733a7, type: 3}
+  greyboxColor: {r: 0.52, g: 0.52, b: 0.58, a: 1}
+  stackHeight: 0.14

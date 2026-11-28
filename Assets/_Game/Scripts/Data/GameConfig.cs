@@ -34,12 +34,14 @@ namespace GraveyardShift.Data
         public DistrictDef[] demoDistricts = Array.Empty<DistrictDef>();
 
         [Header("Ending")]
-        [Tooltip("Lifetime Power that raises the Necromancer's army.")]
-        public double winPowerThreshold = 36_000; // GreyboxSetup.WinPower writes the real value
+        [Tooltip("Coffins the Coffin Contract asks for.")]
+        public int contractTarget = 6969;
 
         [Header("Scene content mirrored for the progression sim (written by the setup, never by hand)")]
         [Tooltip("What the smelter makes (the scene's Smelter.ingot). Written by GreyboxSetup.CreateDefaultContent.")]
         public LootDef smelterIngot;
+        [Tooltip("What the coffin bench makes (the contract's coffin crate). Written by GreyboxSetup.CreateDefaultContent.")]
+        public LootDef coffinCrate;
         [Tooltip("The yard's dead trees, as YardDressing.DressYard configures their Breakables (they stay broken for the run).")]
         public YardTree[] yardTrees = Array.Empty<YardTree>();
 

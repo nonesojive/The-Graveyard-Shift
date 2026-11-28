@@ -5,8 +5,20 @@ namespace GraveyardShift.Core.Save
 {
     [Serializable] public sealed class OwnedNode { public string id; public int level; }
     [Serializable] public sealed class PityEntry { public string graveType; public float chance; }
-    [Serializable] public sealed class KeptItem { public string loot; public float x, y, z; public bool still; }
+    [Serializable]
+    public sealed class KeptItem
+    {
+        public string loot; public float x, y, z; public bool still;
+        /// <summary>Coffins a kept coffin crate carries; 0 (a save without the field) reads as 1.</summary>
+        public int coffins;
+        public int CoffinCount => coffins < 1 ? 1 : coffins;
+    }
     [Serializable] public sealed class SmelterState { public int ore, fuel; public float[] crucibles = Array.Empty<float>(); }
+    /// <summary>
+    /// The coffin bench's table and each spot's craft (negative = idle). Written with contents only while Lumber
+    /// Stockpile (CoffinKeep) is owned; without it dawn empties the table anyway, so it is saved empty.
+    /// </summary>
+    [Serializable] public sealed class BenchState { public int wood, ingots; public float[] progress = Array.Empty<float>(); }
 
     /// <summary>
     /// One run, as the one save slot holds it. Plain fields only, so JsonUtility can write it. The run seed is a
@@ -33,7 +45,13 @@ namespace GraveyardShift.Core.Save
         public List<string> brokenTrees = new List<string>();
         public List<KeptItem> kept = new List<KeptItem>();
         public SmelterState smelter = new SmelterState();
+        /// <summary>The coffin bench (Coffin Contract); a save without the field loads an empty bench.</summary>
+        public BenchState bench = new BenchState();
         public int lastTip, minionsLastNight;
+        /// <summary>Coffins shipped toward the Coffin Contract; a save without the field reads as 0.</summary>
+        public long contract;
+        /// <summary>The Necromancer has announced the bulk order (the paper's bench-night message); an older save reads false.</summary>
+        public bool benchAnnounced;
 
         public ulong Seed
         {

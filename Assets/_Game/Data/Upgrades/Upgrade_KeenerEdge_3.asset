@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 1
   maxLevel: 1
   costResource: 1
-  baseCost: 120
+  baseCost: 130
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -26,9 +26,11 @@ MonoBehaviour:
   - upgrade: {fileID: 11400000, guid: 771255f5ac543504990830bcaf234e9d, type: 2}
     minLevel: 1
   links:
+  - {fileID: 11400000, guid: 73558ff3aa275ee41ab877dce3f70915, type: 2}
+  - {fileID: 11400000, guid: b93c9094d64bfd44fab984627fcbdb7d, type: 2}
   - {fileID: 11400000, guid: b7fe00c7ff72af144ae80adcda92b4b3, type: 2}
   - {fileID: 11400000, guid: 7022d01a4c63b4348869296af628d3bb, type: 2}
-  treePosition: {x: -644, y: -92}
+  treePosition: {x: -552, y: -460}
   area: 6
   family: Keener Edge
   big: 0

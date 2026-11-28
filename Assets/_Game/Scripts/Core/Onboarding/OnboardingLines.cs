@@ -52,13 +52,18 @@ namespace GraveyardShift.Core.Onboarding
             {
                 new DialogueLine("linda.pickupbone.01", "A bone! Press E to pick it up, then set it on the portal's base over there. The portal takes everything."),
             },
+            // The Grasp (owner's playtest, 2026-11-27): owned from the start, taught on the coin still in the pit.
+            [OnboardingStep.GraspCoin] = new[]
+            {
+                new DialogueLine("linda.graspcoin.01", "The coin's still down in that grave. Hold F, hon: the Necromancer's Grasp brings loot to you. No bending."),
+            },
             [OnboardingStep.DepositCoin] = new[]
             {
                 new DialogueLine("linda.depositcoin.01", "And the coin. Metal's for tools. The portal takes that too. The portal takes everything."),
             },
             [OnboardingStep.BreakCross] = new[]
             {
-                new DialogueLine("linda.breakcross.01", "That cross is wood, hon. Punch it."),
+                new DialogueLine("linda.breakcross.01", "That grave marker is wood, hon. Punch it."),
             },
             [OnboardingStep.BreakTree] = new[]
             {
@@ -106,8 +111,9 @@ namespace GraveyardShift.Core.Onboarding
                 case OnboardingStep.Dig: return "Hold the left mouse button to dig";
                 case OnboardingStep.PickUpBone: return "Press E to pick up the bone";
                 case OnboardingStep.DepositBone: return "Set it on the portal's base";
+                case OnboardingStep.GraspCoin: return "Hold F to pull the coin to you";
                 case OnboardingStep.DepositCoin: return "Now the coin";
-                case OnboardingStep.BreakCross: return "Punch the cross";
+                case OnboardingStep.BreakCross: return "Punch the grave marker";
                 case OnboardingStep.BreakTree: return "Punch the dead tree";
                 case OnboardingStep.DepositWood: return "Take the wood to the portal";
                 case OnboardingStep.CleanUp: return "Clean up after yourself: take the last branch to the portal";

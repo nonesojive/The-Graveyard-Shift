@@ -50,6 +50,7 @@ namespace GraveyardShift.Tests
             yield return night.UntilNightReady();
             float t0 = Time.realtimeSinceStartup;
             while (Time.realtimeSinceStartup - t0 < 1.3f) yield return null; // at least one perf row
+            s.AddCoffins(3); // a crate shipped (Coffin Contract): an event, and the contract in nights.json
             night.EndNight();
             Assert.AreEqual(NightPhase.Report, s.Clock.Phase);
             yield return null;
@@ -70,8 +71,15 @@ namespace GraveyardShift.Tests
                 StringAssert.Contains("\"type\":", l);
             }
             string all = string.Join("\n", lines);
-            foreach (var type in new[] { "sessionStart", "scene", "session", "phase", "nightReady", "report", "sessionEnd" })
+            foreach (var type in new[] { "sessionStart", "scene", "session", "phase", "nightReady", "nightStarted", "coffinsShipped", "report", "sessionEnd" })
                 StringAssert.Contains($"\"type\":\"{type}\"", all, type + " event");
+            // With the orientation off (the PlayMode default) the night starts as it is ready, with no hold.
+            var startedLine = lines.First(l => l.Contains("\"type\":\"nightStarted\""));
+            StringAssert.Contains("\"orientSeconds\":0", startedLine);
+            Assert.Greater(System.Array.IndexOf(lines, startedLine), System.Array.FindIndex(lines, l => l.Contains("\"type\":\"nightReady\"")), "after nightReady");
+            var shipped = lines.First(l => l.Contains("\"type\":\"coffinsShipped\""));
+            StringAssert.Contains("\"n\":3", shipped, "how many coffins shipped");
+            StringAssert.Contains("\"contract\":3", shipped, "the contract after the shipment");
 
             var perf = File.ReadAllLines(Path.Combine(dir, "perf.csv"));
             Assert.Greater(perf.Length, 1, "a perf row a second");
@@ -81,7 +89,40 @@ namespace GraveyardShift.Tests
             string nights = File.ReadAllText(Path.Combine(dir, "nights.json"));
             StringAssert.Contains("\"night\":1", nights, "the night's entry");
             StringAssert.Contains("\"secondsIn\":", nights);
+            StringAssert.Contains("\"contract\":3", nights, "the contract after the night");
+            StringAssert.Contains("coffinsLeft\":0", nights, "the night's entry names the coffins left in the yard");
             Assert.IsTrue(Directory.Exists(Path.Combine(dir, "markers")));
+        }
+
+        /// <summary>Review fix (2026-11-27): with the stair top's 3 s hold on, nightStarted comes after it, naming its length.</summary>
+        [UnityTest]
+        public IEnumerator TheOrientationHold_IsRecorded_AsNightStarted()
+        {
+            NightController.OrientationSeconds = NightController.DefaultOrientationSeconds;
+            try
+            {
+                var go = new GameObject("PlaytestRecorder");
+                Object.DontDestroyOnLoad(go);
+                var rec = go.AddComponent<PlaytestRecorder>();
+                yield return ClockOffTests.LoadScene();
+                yield return null;
+                yield return null;
+                var night = Object.FindFirstObjectByType<NightController>();
+                night.BeginNight();
+                yield return night.UntilNightStarted();
+                yield return null;
+                night.EndNight();
+                string dir = rec.Dir;
+                Object.Destroy(go);
+                yield return null;
+
+                var lines = File.ReadAllLines(Path.Combine(dir, "events.jsonl"));
+                var started = lines.Where(l => l.Contains("\"type\":\"nightStarted\"")).ToArray();
+                Assert.AreEqual(1, started.Length, "one nightStarted a night");
+                StringAssert.Contains("\"orientSeconds\":3", started[0], "the hold's length");
+                StringAssert.Contains("\"heldFor\":", started[0]);
+            }
+            finally { NightController.OrientationSeconds = 0f; }
         }
     }
 }

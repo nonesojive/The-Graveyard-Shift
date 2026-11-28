@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 230
+  baseCost: 800
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -26,11 +26,8 @@ MonoBehaviour:
   - upgrade: {fileID: 11400000, guid: 05eb2eba8e171d34b831ddbf53526ad1, type: 2}
     minLevel: 1
   links:
-  - {fileID: 11400000, guid: e9b0d779538a9b84190fec089169e959, type: 2}
-  - {fileID: 11400000, guid: 2e1a41dcf9a9d024cb8eb90bd6e8e818, type: 2}
-  - {fileID: 11400000, guid: 1093b39395e676046b2d7ddd43abc702, type: 2}
   - {fileID: 11400000, guid: 243ad6ec77e60bb408c3ca4067b11545, type: 2}
-  treePosition: {x: -276, y: -552}
+  treePosition: {x: -276, y: -644}
   area: 1
   family: Keen Interns
   big: 0

@@ -340,6 +340,40 @@ namespace GraveyardShift.Tests
             Object.Destroy(minion.gameObject);
         }
 
+        /// <summary>
+        /// Final fix wave (Coffin Contract): a crate of eight lying in the yard at clock-off is worth nothing, so the paper
+        /// names its coffins ("Coffins left in the yard: 8") and the report counts them.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Report_CountsCoffinsInACrateLeftInTheYard()
+        {
+            var reset = typeof(LootPickup).GetMethod("ResetStatics", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            Assert.IsNotNull(reset, "LootPickup.ResetStatics was renamed or removed");
+            reset.Invoke(null, null);
+            yield return LoadScene();
+            var s = GameSession.Current;
+            var night = Object.FindFirstObjectByType<NightController>();
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            yield return null;
+            LootPickup.ReleaseAllLoose();
+            var crateDef = s.Config.coffinCrate;
+            Assert.IsNotNull(crateDef, "the config has a coffin crate");
+            var lawn = GameObject.Find("StairTop").transform.position + new Vector3(-5f, 0f, 3f);
+            var crate = LootPickup.SpawnBuried(new Gameplay.Progression.LootItem(crateDef), lawn, Quaternion.identity);
+            crate.Unbury();
+            crate.Coffins = 8;
+
+            night.EndNight();
+            var r = night.LastReport;
+            Assert.AreEqual(1, r.ItemsLeft, "the crate is left in the yard");
+            Assert.IsTrue(r.LeftValue.IsZero, "and worth nothing");
+            Assert.AreEqual(8, r.CoffinsLeft, "its eight coffins are counted");
+            var summary = night.LastIssue.Sections.Find(x => x.Heading == "Shift Summary").Body;
+            StringAssert.Contains("Left in the yard at dawn: 1\n", summary);
+            StringAssert.Contains("Coffins left in the yard: 8\n", summary);
+        }
+
         internal static readonly Vector2Int[] Sizes ={ new(1280, 720), new(1920, 1080), new(2560, 1440) };
 
         internal static void CheckFits(ReportPaper paper, Vector2Int size)
@@ -400,9 +434,11 @@ namespace GraveyardShift.Tests
             var ctx = new NewsletterContext
             {
                 // Both loss lines in the ledger, the value with all three resources (post-playtest fix, 2026-11-21).
-                Report = new NightReport(3, new ResourceSet(42, 3, 2), 6, 9, 4, 12, new ResourceSet(1250, 35, 18)),
+                Report = new NightReport(3, new ResourceSet(42, 3, 2), 6, 9, 4, 12, new ResourceSet(1250, 35, 18), coffinsShipped: 128),
                 Minions = 1, MinionsLastNight = 1, Holding = new ResourceSet(57, 4, 6),
                 PlayerName = playerName,
+                // The contract rows (Task 8): the ledger grows by two lines once the bench is built.
+                BenchBuilt = true, Contract = 6969, ContractTarget = 6969,
             };
             NewsletterIssue issue = null;
             for (ulong seed = 1; seed < 200; seed++)
@@ -417,6 +453,10 @@ namespace GraveyardShift.Tests
             int tip = issue.Sections.FindIndex(x => x.Heading == "Tip Of The Night");
             Assert.GreaterOrEqual(tip, 0, "every paper carries a tip");
             issue.Sections[tip] = new NewsletterSection("Tip Of The Night", NewsletterTips.Longest.Text);
+            // The Necromancer's bulk-order message (the bench night) if it is longer than what was drawn.
+            int word = issue.Sections.FindIndex(x => x.Heading == "A Word From The Necromancer");
+            if (word >= 0 && ContractCopy.BenchNightMessage.Length > issue.Sections[word].Body.Length)
+                issue.Sections[word] = new NewsletterSection("A Word From The Necromancer", ContractCopy.BenchNightMessage);
             extras = new List<NewsletterSection>
             {
                 new("End Of The Demo", "You've bought everything the Necromancer sells in the browser. The full graveyard (all thirteen " +

@@ -18,18 +18,17 @@ MonoBehaviour:
   branch: 3
   maxLevel: 1
   costResource: 0
-  baseCost: 110
+  baseCost: 230
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
-  prerequisites:
-  - upgrade: {fileID: 11400000, guid: 550270d152d6fec4cbdef7391921a05f, type: 2}
-    minLevel: 1
+  prerequisites: []
   links:
+  - {fileID: 11400000, guid: c503caed58c64ed418da63a82f193f25, type: 2}
   - {fileID: 11400000, guid: d9c06bf5109af74408b3ea6b2744d299, type: 2}
   - {fileID: 11400000, guid: a0bb3fc83913aa74c98d146c8e89e804, type: 2}
-  - {fileID: 11400000, guid: ee4762a077f7dca4a9de81f8b2347736, type: 2}
-  treePosition: {x: 368, y: 92}
+  - {fileID: 11400000, guid: 337d6d7d122c0054e8e1a6ec202bf50a, type: 2}
+  treePosition: {x: 368, y: -92}
   area: 3
   family: Long Grasp
   big: 0

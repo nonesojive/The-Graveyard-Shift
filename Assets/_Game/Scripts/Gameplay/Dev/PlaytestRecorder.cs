@@ -29,11 +29,11 @@ namespace GraveyardShift.Gameplay.Dev
     ///  - events.jsonl: one JSON object a line, {"t": real seconds since the session began, "scene", "night", "phase",
     ///    "type", ...} (the bot playtests' shape), for scenes, phases, nightfall, inputs (press/release with the hold),
     ///    strikes, graves opened (with the dig time from the player's first blow), breakables, pickups, deposits (who,
-    ///    what), purchases (node, price, wallet before), the tree/paper/Esc menu opening and closing (time spent),
-    ///    stamina running out, onboarding steps, hitches (frames over 50 ms) and F8 markers;
+    ///    what), coffins shipped (n, the contract after), purchases (node, price, wallet before), the tree/paper/Esc
+    ///    menu opening and closing (time spent), stamina running out, onboarding steps, hitches (frames over 50 ms) and F8 markers;
     ///  - perf.csv: a row a second: fps, frame ms p50/p95/max, draw and SetPass calls, managed heap growth, position,
     ///    where (yard, district, workshop), metres moved, mouse look, the open screen;
-    ///  - nights.json: one entry a night (the night's report plus the recorder's own counts);
+    ///  - nights.json: one entry a night (the night's report plus the recorder's own counts and the contract);
     ///  - markers/: an F8 screenshot per marker.
     /// Cheap: perf rows are written once a second, events as they happen, the writer flushed every 2 s and on quit.
     /// </summary>
@@ -91,7 +91,7 @@ namespace GraveyardShift.Gameplay.Dev
 
         // Tonight's own counts, written with the night's report.
         int _nStrikes, _nGravesByPlayer, _nGravesByMinions, _nBreaksByPlayer, _nBreaksByMinions, _nPickups, _nDeposits, _nDepositsByPlayer, _nHitches;
-        float _nMoved, _nExhaustedSeconds, _nightStartedAt = -1f;
+        float _nMoved, _nExhaustedSeconds, _nightStartedAt = -1f, _orientSeconds;
         readonly Dictionary<string, float> _nZoneSeconds = new();
         readonly List<string> _nights = new();
 
@@ -121,6 +121,7 @@ namespace GraveyardShift.Gameplay.Dev
             _setPass = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
             WriteSession(null);
             SceneManager.sceneLoaded += OnSceneLoaded;
+            Feedback.FeedbackService.Submitted += OnFeedback;
             Event("sessionStart", ("dir", Dir));
             _bannerUntilText = "Playtest build: recording to " + Dir + "   (F8 marks a moment)";
             _bannerUntil = Time.realtimeSinceStartup + 8f;
@@ -132,6 +133,7 @@ namespace GraveyardShift.Gameplay.Dev
         {
             if (Instance != this) return;
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            Feedback.FeedbackService.Submitted -= OnFeedback;
             Unbind();
             Close();
             _draws.Dispose(); _setPass.Dispose();
@@ -154,7 +156,7 @@ namespace GraveyardShift.Gameplay.Dev
 
         float Now => Time.realtimeSinceStartup - _start;
 
-        // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ per frame Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+        // ───────────────────────────── per frame ─────────────────────────────
 
         void Update()
         {
@@ -234,7 +236,7 @@ namespace GraveyardShift.Gameplay.Dev
             _secondStart = Time.realtimeSinceStartup;
         }
 
-        // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ binding Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+        // ───────────────────────────── binding ─────────────────────────────
 
         void OnSceneLoaded(Scene s, LoadSceneMode mode) => Event("scene", ("name", s.name));
 
@@ -256,13 +258,14 @@ namespace GraveyardShift.Gameplay.Dev
 
             _session.Clock.PhaseChanged += OnPhase;
             _session.Upgrades.Purchased += OnPurchased;
-            if (_night != null) { _night.NightReady += OnNightReady; _night.ReportReady += OnReport; }
+            if (_night != null) { _night.NightReady += OnNightReady; _night.NightStarted += OnNightStarted; _night.ReportReady += OnReport; }
             if (_verbs != null) _verbs.Struck += OnStruck;
             if (_onboarding != null) _onboarding.Flow.StepChanged += OnStep;
             Grave.Opened += OnGraveOpened;
             Breakable.Broke += OnBroke;
             Portal.Deposited += OnDeposited;
             MinionBrain.WentOffDuty += OnOffDuty;
+            GameSession.CoffinsShipped += OnCoffinsShipped;
             BindInputs();
             Event("session", ("edition", Edition.Current), ("onboarding", _session.Onboarding),
                 ("owned", OwnedCount()), ("wallet", W(_session.Wallet.Current)), ("lifetimePower", _session.Wallet.LifetimeEarned(Resource.Power)));
@@ -275,13 +278,14 @@ namespace GraveyardShift.Gameplay.Dev
                 _session.Clock.PhaseChanged -= OnPhase;
                 _session.Upgrades.Purchased -= OnPurchased;
             }
-            if (_night != null) { _night.NightReady -= OnNightReady; _night.ReportReady -= OnReport; }
+            if (_night != null) { _night.NightReady -= OnNightReady; _night.NightStarted -= OnNightStarted; _night.ReportReady -= OnReport; }
             if (_verbs != null) _verbs.Struck -= OnStruck;
             if (_onboarding != null) _onboarding.Flow.StepChanged -= OnStep;
             Grave.Opened -= OnGraveOpened;
             Breakable.Broke -= OnBroke;
             Portal.Deposited -= OnDeposited;
             MinionBrain.WentOffDuty -= OnOffDuty;
+            GameSession.CoffinsShipped -= OnCoffinsShipped;
             foreach (var (a, down, up) in _bound) { a.started -= down; a.canceled -= up; }
             _bound.Clear();
             _pressedAt.Clear();
@@ -318,7 +322,7 @@ namespace GraveyardShift.Gameplay.Dev
             }
         }
 
-        // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ game events Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+        // ───────────────────────────── game events ─────────────────────────────
 
         void OnPhase(NightPhase from, NightPhase to)
         {
@@ -336,7 +340,16 @@ namespace GraveyardShift.Gameplay.Dev
             // Graves still summoning in are disabled (not in Grave.All yet): count them all.
             Event("nightReady", ("graves", FindObjectsByType<Grave>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Length), ("minions", spawner != null ? spawner.Active.Count : -1), ("owned", OwnedCount()),
                 ("wallet", W(_session.Wallet.Current)));
+            _orientSeconds = _session.Clock.OrientRemaining; // the stair top's hold this night (0 for Night 0 or with it off)
         }
+
+        /// <summary>
+        /// The hold is over and the timer runs (review fix, 2026-11-27): separates the orientation countdown from Running
+        /// in the recordings. <c>orientSeconds</c> is the hold's length, <c>heldFor</c> the real seconds since nightReady.
+        /// </summary>
+        void OnNightStarted() =>
+            Event("nightStarted", ("orientSeconds", Math.Round(_orientSeconds, 2)),
+                ("heldFor", _nightStartedAt >= 0f ? Math.Round(Now - _nightStartedAt, 2) : -1), ("pos", Pos()));
 
         void OnReport(NightReport report)
         {
@@ -344,7 +357,8 @@ namespace GraveyardShift.Gameplay.Dev
             Field(j, "night", report.Night, true);
             Field(j, "realSecondsFromReady", _nightStartedAt >= 0f ? Math.Round(Now - _nightStartedAt, 1) : -1);
             foreach (var f in typeof(NightReport).GetFields(BindingFlags.Public | BindingFlags.Instance))
-                if (f.Name != "Night") Field(j, "report." + f.Name, f.GetValue(report));
+                if (f.Name != "Night" && f.Name != "CoffinsLeft") Field(j, "report." + f.Name, f.GetValue(report));
+            Field(j, "coffinsLeft", report.CoffinsLeft); // coffins in crates left lying in the yard at dawn
             Field(j, "strikes", _nStrikes);
             Field(j, "gravesOpenedByPlayer", _nGravesByPlayer);
             Field(j, "gravesOpenedByMinions", _nGravesByMinions);
@@ -364,6 +378,7 @@ namespace GraveyardShift.Gameplay.Dev
             Field(j, "owned", OwnedCount());
             Field(j, "walletAfter", W((_session.Wallet.Current)));
             Field(j, "lifetimePower", _session.Wallet.LifetimeEarned(Resource.Power));
+            Field(j, "contract", _session.Contract);
             j.Append('}');
             _nights.Add(j.ToString());
             WriteNights();
@@ -406,6 +421,10 @@ namespace GraveyardShift.Gameplay.Dev
 
         void OnOffDuty(MinionBrain m) => Event("minionOffDuty", ("minion", m != null ? m.name : null));
 
+        /// <summary>A crate shipped at the portal (Coffin Contract): how many coffins, and the contract after it.</summary>
+        void OnCoffinsShipped(int n) =>
+            Event("coffinsShipped", ("n", n), ("contract", _session != null ? _session.Contract : -1));
+
         void OnPurchased(UpgradeDef def, int level)
         {
             _boughtWhileOpen++;
@@ -415,6 +434,13 @@ namespace GraveyardShift.Gameplay.Dev
         }
 
         void OnStep(OnboardingStep from, OnboardingStep to) => Event("onboarding", ("from", from), ("to", to));
+
+        void OnFeedback(Feedback.FeedbackEntry e)
+        {
+            Event("feedback", ("id", e.id), ("rating", e.rating), ("category", e.category), ("text", e.text), ("screenshot", e.hasScreenshot),
+                ("pos", Pos()), ("where", Where()));
+            _events.Flush();
+        }
 
         void PollScreens()
         {
@@ -448,7 +474,7 @@ namespace GraveyardShift.Gameplay.Dev
             _wasExhausted = ex;
         }
 
-        // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ markers Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+        // ───────────────────────────── markers ─────────────────────────────
 
         void Marker()
         {
@@ -469,7 +495,7 @@ namespace GraveyardShift.Gameplay.Dev
                 GUI.Label(new Rect(Screen.width - 46, Screen.height - 24, 40, 20), "REC");
         }
 
-        // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ helpers Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+        // ───────────────────────────── helpers ─────────────────────────────
 
         int NightIndex => _session != null ? _session.Clock.NightIndex : -1;
         string PhaseName => _session != null ? _session.Clock.Phase.ToString() : "-";

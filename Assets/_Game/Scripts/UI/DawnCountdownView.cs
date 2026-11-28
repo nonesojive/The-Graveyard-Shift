@@ -30,6 +30,8 @@ namespace GraveyardShift.UI
         [SerializeField] OnboardingDirector director;
         [Tooltip("Creepster (FA_Creepster), the logo font: digits and DAWN are in its static atlas.")]
         [SerializeField] FontAsset font;
+        [Tooltip("The night: its orientation countdown at the stair top (3-2-1, GO) plays here too (every night but Night 0).")]
+        [SerializeField] NightController night;
 
         UIDocument _doc;
         VisualElement _root, _holder;
@@ -46,6 +48,7 @@ namespace GraveyardShift.UI
         public float CurrentAlpha { get; private set; }
 
         public void Use(OnboardingDirector d) => director = d;
+        public void Use(NightController n) => night = n;
 
         void Awake() => _doc = GetComponent<UIDocument>();
 
@@ -53,9 +56,10 @@ namespace GraveyardShift.UI
 
         void Start()
         {
+            if (night == null) night = FindFirstObjectByType<NightController>(); // once; the built scene wires it
             Build();
             if (_root == null) return;
-            _warm = new Label("5 4 3 2 1 DAWN") { name = "Warmup", pickingMode = PickingMode.Ignore };
+            _warm = new Label("5 4 3 2 1 DAWN GO") { name = "Warmup", pickingMode = PickingMode.Ignore };
             _warm.style.position = Position.Absolute;
             _warm.style.opacity = 0f;
             _warm.style.fontSize = DigitSize;
@@ -83,17 +87,26 @@ namespace GraveyardShift.UI
                 if (_root == null) return;
             }
             bool show = director != null && director.CountingDown;
+            int text = 0;
+            float scale = 1f, alpha = 0f;
             if (show)
             {
-                int text = director.CountdownText;
+                text = director.CountdownText;
+                scale = director.CountdownScale;
+                alpha = director.CountdownAlpha;
+            }
+            // The stair top's orientation countdown (3-2-1, GO) on every night but Night 0 (2026-11-27).
+            else if (night != null) show = night.OrientationFrame(out text, out scale, out alpha);
+            if (show)
+            {
                 if (text != _text)
                 {
                     _text = text;
                     _label.text = DawnCountdownBeat.Texts[text];
-                    _label.style.fontSize = text == DawnCountdownBeat.Dawn ? DawnSize : DigitSize;
+                    _label.style.fontSize = text >= DawnCountdownBeat.Dawn ? DawnSize : DigitSize;
                 }
-                CurrentScale = director.CountdownScale;
-                CurrentAlpha = director.CountdownAlpha;
+                CurrentScale = scale;
+                CurrentAlpha = alpha;
                 _holder.style.scale = new StyleScale(new Scale(new Vector3(CurrentScale, CurrentScale, 1f)));
                 _holder.style.opacity = CurrentAlpha;
             }

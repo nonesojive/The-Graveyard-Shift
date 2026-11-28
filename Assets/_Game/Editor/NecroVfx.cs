@@ -782,6 +782,68 @@ namespace GraveyardShift.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
+        public struct BenchVfx
+        {
+            public ParticleSystem Dust, Puff;
+        }
+
+        /// <summary>
+        /// The coffin bench (Coffin Contract, Task 3), kept small: a thin drift of pale sawdust off the bench top while
+        /// someone works it (the CoffinBench starts and stops it) and a puff of dust as each crate comes off. Alpha
+        /// smoke material in sawdust tints, no lights, under 60 particles alive.
+        /// </summary>
+        public static BenchVfx Bench(Transform parent, Vector3 benchTopWorld, Vector2 benchSize)
+        {
+            var dust = NewSystem("Sawdust", parent, Vector3.zero, SmokeMaterial(), world: true);
+            dust.transform.position = benchTopWorld;
+            dust.transform.rotation = Quaternion.Euler(-90f, 0f, 0f);
+            {
+                var main = dust.main;
+                main.loop = true;
+                main.playOnAwake = false;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.5f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.15f, 0.45f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.12f);
+                main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.86f, 0.74f, 0.55f), new Color(0.95f, 0.88f, 0.72f));
+                main.gravityModifier = 0.05f;
+                main.maxParticles = 40;
+                var em = dust.emission;
+                em.rateOverTime = 14f;
+                var shape = dust.shape;
+                shape.shapeType = ParticleSystemShapeType.Box;
+                shape.scale = new Vector3(benchSize.x * 0.8f, benchSize.y * 0.6f, 0.05f);
+                var col = dust.colorOverLifetime;
+                col.enabled = true;
+                col.color = Fade(new Color(0.95f, 0.86f, 0.68f), new Color(0.7f, 0.62f, 0.5f));
+            }
+
+            var puff = NewSystem("CratePuff", parent, Vector3.zero, SmokeMaterial(), world: true);
+            puff.transform.position = benchTopWorld;
+            {
+                var main = puff.main;
+                main.loop = false;
+                main.playOnAwake = false;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.1f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.6f, 1.4f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.3f);
+                main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.84f, 0.74f, 0.58f), new Color(0.95f, 0.9f, 0.78f));
+                main.gravityModifier = -0.05f;
+                main.maxParticles = 40;
+                var em = puff.emission;
+                em.rateOverTime = 0f;
+                var shape = puff.shape;
+                shape.shapeType = ParticleSystemShapeType.Sphere;
+                shape.radius = 0.25f;
+                var sz = puff.sizeOverLifetime;
+                sz.enabled = true;
+                sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 2.2f));
+                var col = puff.colorOverLifetime;
+                col.enabled = true;
+                col.color = Fade(new Color(0.92f, 0.84f, 0.68f), new Color(0.6f, 0.55f, 0.5f));
+            }
+            return new BenchVfx { Dust = dust, Puff = puff };
+        }
+
         /// <summary>Hot orange sparks (HDR, so bloom catches them).</summary>
         static Material EmberMaterial()
         {

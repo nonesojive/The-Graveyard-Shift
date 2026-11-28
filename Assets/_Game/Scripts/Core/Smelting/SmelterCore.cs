@@ -7,7 +7,9 @@ namespace GraveyardShift.Core.Smelting
     /// The smelter's rules (plain C#): raw ore and wood fuel go in, iron ingots come out. Each crucible
     /// smelts one ore on one fuel charge in <see cref="BaseSmeltSeconds"/> (scaled by speed). The hearth
     /// holds at most <see cref="MaxOre"/> ore and <see cref="MaxFuel"/> fuel; a load that doesn't fit is
-    /// refused whole. While not <see cref="Accepting"/> (overtime) it takes nothing but keeps smelting.
+    /// refused whole. While not <see cref="Accepting"/> it takes nothing but keeps smelting. While not
+    /// <see cref="StartsSmelts"/> (overtime, owner's playtest 2026-11-27) an idle crucible starts nothing: the hearth
+    /// still takes loads (when accepting) and a smelt already under way finishes.
     /// </summary>
     public sealed class SmelterCore
     {
@@ -22,6 +24,18 @@ namespace GraveyardShift.Core.Smelting
         public int Ore { get; private set; }
         public int Fuel { get; private set; }
         public bool Accepting { get; set; }
+
+        /// <summary>
+        /// Whether an idle crucible may start its next smelt (true by default). False in overtime: what goes in waits
+        /// for tomorrow (the scene's hearth only accepts in overtime with Banked Coals, which keeps it).
+        /// </summary>
+        public bool StartsSmelts { get; set; } = true;
+
+        /// <summary>Whether one more ore would go in now.</summary>
+        public bool CanAddOre => Accepting && Ore < MaxOre;
+
+        /// <summary>Whether a fuel load of <paramref name="charges"/> would go in now, whole.</summary>
+        public bool CanAddFuel(int charges) => Accepting && charges > 0 && Fuel + charges <= MaxFuel;
 
         /// <summary>Crucibles busy with a smelt.</summary>
         public int Smelting
@@ -46,12 +60,14 @@ namespace GraveyardShift.Core.Smelting
 
         public int OreRoom => MaxOre - Ore;
 
-        /// <summary>Ingots still to come out: the smelts under way plus the ore that has fuel to burn it.</summary>
-        public int IngotsToCome => Smelting + Math.Min(Ore, Fuel);
+        /// <summary>
+        /// Ingots still to come out: the smelts under way plus (while new smelts start) the ore that has fuel to burn it.
+        /// </summary>
+        public int IngotsToCome => Smelting + (StartsSmelts ? Math.Min(Ore, Fuel) : 0);
 
         public bool TryAddOre()
         {
-            if (!Accepting || Ore >= MaxOre) return false;
+            if (!CanAddOre) return false;
             Ore++;
             return true;
         }
@@ -59,14 +75,15 @@ namespace GraveyardShift.Core.Smelting
         /// <summary>Adds fuel charges, all or nothing.</summary>
         public bool TryAddFuel(int charges)
         {
-            if (!Accepting || charges <= 0 || Fuel + charges > MaxFuel) return false;
+            if (!CanAddFuel(charges)) return false;
             Fuel += charges;
             return true;
         }
 
         /// <summary>
         /// Advances the smelter and returns the ingots finished this tick. A crucible that finishes goes
-        /// idle and may start its next smelt on the next call. Ignores <see cref="Accepting"/>.
+        /// idle and may start its next smelt on the next call (only while <see cref="StartsSmelts"/>). Ignores
+        /// <see cref="Accepting"/>.
         /// </summary>
         public int Tick(float dt, float speed, int crucibles)
         {
@@ -79,7 +96,7 @@ namespace GraveyardShift.Core.Smelting
             {
                 if (_crucibles[i] < 0f)
                 {
-                    if (i >= crucibles || Ore <= 0 || Fuel <= 0) continue;
+                    if (!StartsSmelts || i >= crucibles || Ore <= 0 || Fuel <= 0) continue;
                     Ore--;
                     Fuel--;
                     _crucibles[i] = 0f; // a smelt that starts this tick also gets this tick's time

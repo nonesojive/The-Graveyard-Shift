@@ -23,9 +23,12 @@ namespace GraveyardShift.Gameplay
         public readonly int Kept;
         public readonly ResourceSet KeptValue;
 
-        public LeftBehind(int items, ResourceSet value, int kept = 0, ResourceSet keptValue = default)
+        /// <summary>Coffins in the crates counted in <see cref="Items"/> (a crate pays nothing, so this names them).</summary>
+        public readonly int Coffins;
+
+        public LeftBehind(int items, ResourceSet value, int kept = 0, ResourceSet keptValue = default, int coffins = 0)
         {
-            Items = items; Value = value; Kept = kept; KeptValue = keptValue;
+            Items = items; Value = value; Kept = kept; KeptValue = keptValue; Coffins = coffins;
         }
 
         /// <summary>The Ledger is owned: loose loot resting in the yard at clock-off stays for the next night.</summary>
@@ -49,14 +52,16 @@ namespace GraveyardShift.Gameplay
 
         public static LeftBehind Count(CarryStack playerStack, StatSheet stats)
         {
-            int n = 0, kept = 0;
+            int n = 0, kept = 0, coffins = 0;
             var value = default(ResourceSet);
             var keptValue = default(ResourceSet);
             bool ledger = LedgerOwned(stats);
+            var crateDef = GameSession.Current != null && GameSession.Current.Config != null ? GameSession.Current.Config.coffinCrate : null;
             void Add(LootPickup p)
             {
                 if (p == null) return;
                 n++;
+                if (crateDef != null && p.Item.Def == crateDef) coffins += p.Coffins;
                 if (stats != null) value += LootValue.Evaluate(p.Item, stats);
             }
 
@@ -88,7 +93,7 @@ namespace GraveyardShift.Gameplay
                 var carried = c.Carried;
                 for (int k = 0; k < carried.Count; k++) Add(carried[k]);
             }
-            return new LeftBehind(n, value, kept, keptValue);
+            return new LeftBehind(n, value, kept, keptValue, coffins);
         }
     }
 }

@@ -118,6 +118,47 @@ namespace GraveyardShift.Tests
         }
 
         /// <summary>
+        /// Owner's playtest, 2026-11-27: "should not be able to sprint and use grasp at same time; you slow to walking
+        /// when using grasp". While the Grasp is held Shift is ignored: no sprint, walking speed, no stamina spent.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator GraspHeld_NoSprint_WalkingSpeed_NoStaminaSpent()
+        {
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            var player = Player(out var verbs);
+            yield return StartNight(s);
+            OnTheLawn(player);
+            s.Stats.AddModifier(new StatModifier(StatId.PullRange, StatOp.Add, 4f, s)); // the Grasp learned
+            s.Stats.AddModifier(new StatModifier(StatId.StaminaRegen, StatOp.Multiply, 0f, s));
+            yield return null;
+            verbs.Stamina.SpendBlow(); // off full, so a drain would show
+            float start = verbs.Stamina.Current;
+            float walk = s.Stats.Get(StatId.MoveSpeed);
+            float fastest = 0f;
+            for (float t = 0f; t < 0.8f; t += Time.deltaTime) // by time: batch frames are short
+            {
+                verbs.Pull(Time.deltaTime, true);
+                player.SetMoveInput(Vector2.up, true);
+                yield return null;
+                Assert.IsTrue(verbs.IsPulling, "the Grasp is held");
+                Assert.IsFalse(player.IsSprinting, "Grasp held: Shift does not sprint");
+                var v = player.Velocity;
+                v.y = 0f;
+                fastest = Mathf.Max(fastest, v.magnitude);
+            }
+            Assert.AreEqual(start, verbs.Stamina.Current, 1e-4f, "no stamina spent while grasping");
+            Assert.Greater(fastest, walk * 0.8f, "still walking");
+            Assert.LessOrEqual(fastest, walk * 1.05f, "at walking speed, not a sprint");
+            // Let go: the sprint comes back.
+            verbs.Pull(Time.deltaTime, false);
+            player.SetMoveInput(Vector2.up, true);
+            yield return null;
+            Assert.IsTrue(player.IsSprinting, "Grasp released: Shift sprints again");
+            player.SetMoveInput(Vector2.zero, false);
+        }
+
+        /// <summary>
         /// Review Focus 2: exhausted strokes come at 60% of the rate, then at full rate once 30% is back, and over the hold
         /// the blow count is exactly what the stroke progress gives (no blow lost or doubled when the rate changes).
         /// </summary>

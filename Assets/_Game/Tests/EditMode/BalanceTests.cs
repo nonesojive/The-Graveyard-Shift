@@ -128,20 +128,21 @@ namespace GraveyardShift.Tests
             Assert.That(crosses, Is.InRange(2.5, 3.5), $"night 1 breaks {crosses:0.00} crosses on average");
         }
 
-        /// <summary>The owner's floor (playtest 2026-11-20): winning takes at least 2 hours, and longer is fine; flow
-        /// matters more. Every seed still wins by 4 hours.</summary>
+        /// <summary>The owner's target (playtest 2026-11-26: the win "should go to like ~5 hours"; it was at least 2 h,
+        /// every seed by 4): the sim's median win between 4.5 and 5.5 hours, every seed by 6.5. The win is the Coffin
+        /// Contract (2026-11-26): the first night that ends with 6,969 coffins shipped.</summary>
         [Test]
-        public void FullGameWinsAfterTwoHours()
+        public void FullGameWinsAfterAboutFiveHours()
         {
             var wins = new System.Collections.Generic.List<double>();
             for (int i = 0; i < Full.Length; i++)
             {
                 Assert.GreaterOrEqual(Full[i].WinMinute, 0, $"seed {i + 1} never won in {PacingNights} nights");
-                Assert.LessOrEqual(Full[i].WinMinute, 240, $"seed {i + 1} won at {Full[i].WinMinute:0.0} min, after 240");
+                Assert.LessOrEqual(Full[i].WinMinute, 390, $"seed {i + 1} won at {Full[i].WinMinute:0.0} min, after 390");
                 wins.Add(Full[i].WinMinute);
             }
             double median = SimPacing.Median(wins);
-            Assert.GreaterOrEqual(median, 120.0, $"median win minute {median:0.0}");
+            Assert.That(median, Is.InRange(270.0, 330.0), $"median win minute {median:0.0}");
         }
 
         /// <summary>Purchases spread out (flow, playtest 2026-11-20): after night 3 no day buys more than 8 nodes in the
@@ -154,7 +155,8 @@ namespace GraveyardShift.Tests
         }
 
         /// <summary>At least 90% of the tree is owned on the win night. The denominator is the nodes the edition sells
-        /// (<see cref="SimPacing.Result.Sellable"/>), the whole tree in the full game.</summary>
+        /// (<see cref="SimPacing.Result.Sellable"/>), the whole tree in the full game. Since the Coffin Contract this is
+        /// implied by <see cref="WinComesShortlyAfterTheWholeTree"/> (the whole tree by the win); kept as the weaker floor.</summary>
         [Test]
         public void TreeIsMostlyBoughtByTheWin()
         {
@@ -165,9 +167,30 @@ namespace GraveyardShift.Tests
             }
         }
 
+        /// <summary>
+        /// The Coffin Contract's shape (owner, 2026-11-26): the average player wins a little after owning the whole tree,
+        /// so the contract's last stretch runs on Mass Production V and the full crew. For every seed the win comes 0-30
+        /// minutes after the minute the last node was bought.
+        /// </summary>
+        [Test]
+        public void WinComesShortlyAfterTheWholeTree()
+        {
+            for (int i = 0; i < Full.Length; i++)
+            {
+                Assert.Greater(Full[i].WinNight, 0, $"seed {i + 1} never won");
+                Assert.IsTrue(Full[i].EndNight > 0 && Full[i].EndNight <= Full[i].WinNight,
+                    $"seed {i + 1}: won at {Full[i].WinMinute:0.0} min with {Full[i].Sellable - Full[i].OwnedAtWin} nodes unowned: {string.Join(", ", Full[i].UnownedAtWin)}");
+                double gap = Full[i].WinMinute - Full[i].AllOwnedMinute;
+                Assert.That(gap, Is.InRange(0.0, 30.0), $"seed {i + 1}: the win at {Full[i].WinMinute:0.0} min is {gap:0.0} min after the whole tree ({Full[i].AllOwnedMinute:0.0} min)");
+            }
+        }
+
         /// <summary>False until the owner picks where the demo stops on the web (tree revamp, 2026-11-23).</summary>
         const bool DemoSliceDecided = false;
 
+        /// <summary>At most 2 nights in a row with nothing bought while something is left to buy (flow, 2026-11-20). Since
+        /// the Coffin Contract the win comes after the whole tree, so the nights between the last node and the win (the
+        /// contract's end, nothing left to buy) are not a drought (<see cref="SimPacing.Result.LongestDry"/>).</summary>
         [Test]
         public void NoLongDroughts()
         {
@@ -238,8 +261,7 @@ namespace GraveyardShift.Tests
                 }
             }
             Assert.Less(highest, 1e12, "highest node cost");
-            Assert.Less(config.winPowerThreshold, 1e12, "win threshold");
-            Assert.Greater(config.winPowerThreshold, 0);
+            Assert.Greater(config.contractTarget, 0, "contract target");
         }
 
         /// <summary>

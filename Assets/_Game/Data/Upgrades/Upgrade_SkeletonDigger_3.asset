@@ -18,17 +18,17 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 210
+  baseCost: 730
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites: []
   links:
+  - {fileID: 11400000, guid: a3b64b2d3c84b944cb3ba76704f493b6, type: 2}
+  - {fileID: 11400000, guid: 87fcc030cbe9360498b2170b1b9c0060, type: 2}
+  - {fileID: 11400000, guid: 243ad6ec77e60bb408c3ca4067b11545, type: 2}
   - {fileID: 11400000, guid: 81c776045f4514c44afe89caea61700f, type: 2}
-  - {fileID: 11400000, guid: e104d4a06aadbfd40894c361c50e8fe3, type: 2}
-  - {fileID: 11400000, guid: bab112126b61fca4598b1667b824ec79, type: 2}
-  - {fileID: 11400000, guid: 6746abba650b0f14c99e63c884964eec, type: 2}
-  treePosition: {x: 92, y: -552}
+  treePosition: {x: -184, y: -644}
   area: 1
   family: Skeleton Digger
   big: 0

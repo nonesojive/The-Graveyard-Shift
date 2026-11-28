@@ -18,17 +18,17 @@ MonoBehaviour:
   branch: 1
   maxLevel: 1
   costResource: 1
-  baseCost: 210
+  baseCost: 240
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 8e4c47f10b17bd4458cf51dfcbac0f59, type: 2}
+  - upgrade: {fileID: 11400000, guid: a5f5d37861cae6848b81f10ea7ca7c39, type: 2}
     minLevel: 1
   links:
-  - {fileID: 11400000, guid: 4c84725ecee263d47931acf9785f3708, type: 2}
-  - {fileID: 11400000, guid: 7147b10b2beb0f844af403df41b03a72, type: 2}
-  - {fileID: 11400000, guid: a5f5d37861cae6848b81f10ea7ca7c39, type: 2}
+  - {fileID: 11400000, guid: ae112333c353a414394617e21f4daf87, type: 2}
+  - {fileID: 11400000, guid: 285007372da22ee4981b962281e0bf49, type: 2}
+  - {fileID: 11400000, guid: a75611680b7192e45b7cdf4c60809291, type: 2}
   treePosition: {x: -644, y: 368}
   area: 5
   family: Bellows

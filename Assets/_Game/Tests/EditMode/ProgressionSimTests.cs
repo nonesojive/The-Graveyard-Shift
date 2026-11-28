@@ -205,6 +205,38 @@ namespace GraveyardShift.Tests
             }
         }
 
+        /// <summary>
+        /// Owner's playtest, 2026-11-27: in overtime the hearth still takes ore and fuel but smelts nothing new. With
+        /// Banked Coals, Stoker zombies bring it what they haul after the timer, and it is kept for the next night;
+        /// without it they take everything to the portal as before (a 60 s night: the quarry's ore lands after the timer).
+        /// </summary>
+        [Test]
+        public void Sim_BankedCoalsKeepsTheOvertimeOreForTomorrow()
+        {
+            var config = Config();
+            var nodes = new[] { "Upgrade_District_OpenQuarry", "Upgrade_District_DeadwoodThicket", "Upgrade_SkeletonMiner",
+                "Upgrade_SkeletonLogger", "Upgrade_ZombieHauler", "Upgrade_Stoker", "Upgrade_BuildSmelter" };
+            ProgressionSim Run(bool banked)
+            {
+                var sim = Sim(config, 1, 1, waitForAll: true);
+                Own(sim, config, nodes);
+                if (banked) Own(sim, config, "Upgrade_BankedCoals");
+                sim.Stats.SetBase(StatId.PlotCount, 0f);
+                sim.Stats.SetBase(StatId.NightLength, 60f);
+                sim.Run();
+                return sim;
+            }
+            var without = Run(false);
+            var with = Run(true);
+            Assert.Greater(without.Results[0].OreMined, 0, "the miner mines");
+            Assert.AreEqual(0, without.Hearth.Ore + without.Hearth.Fuel, "without Banked Coals the hearth is empty at dawn");
+            Assert.Greater(with.Hearth.Ore, 0, "with Banked Coals the overtime ore is in the hearth for tomorrow");
+            Assert.AreEqual(0, with.Hearth.Smelting, "nothing smelts in overtime");
+            Assert.AreEqual(with.Results[0].OreMined, without.Results[0].OreMined, "the mining is the same");
+            Assert.Less(with.Results[0].MetalFromOre, without.Results[0].MetalFromOre + 1e-9,
+                "ore kept in the hearth is not paid raw at the portal tonight");
+        }
+
         /// <summary>Without Stoker, zombies take a miner's ore to the portal: the smelter never sees it.</summary>
         [Test]
         public void SpecialistOreIsRawWithoutStoker()
@@ -262,6 +294,109 @@ namespace GraveyardShift.Tests
                 Assert.Greater(with.Results[0].Earned[kind], without.Results[0].Earned[kind],
                     $"{minion} raises the night's {kind} in {district}");
             }
+        }
+
+        // ───────────── The Coffin Bench (Coffin Contract, Task 7) ─────────────
+
+        // The smelter's carriers night (the player mines, an intern chops) with the bench built: a 120 s night, no yard
+        // graves. overtimeCap < 0 keeps the default.
+        static ProgressionSim.NightResult BenchNight(GameConfig config, float overtimeCap, params string[] nodes) =>
+            BenchNight(config, overtimeCap, false, nodes);
+
+        static ProgressionSim.NightResult BenchNight(GameConfig config, float overtimeCap, bool waitForAll, params string[] nodes) =>
+            BenchNights(config, 1, overtimeCap, waitForAll, nodes)[0];
+
+        static List<ProgressionSim.NightResult> BenchNights(GameConfig config, int nights, float overtimeCap, bool waitForAll, params string[] nodes)
+        {
+            var s = ProgressionSim.Settings.Default;
+            s.seed = 1; s.nights = nights;
+            // Nothing is bought between nights (a Hatchet or More Plots would send the player to trees and graves instead).
+            if (nights > 1) s.shopPicker = (_, _) => null;
+            if (overtimeCap >= 0f) s.overtimeCapSeconds = overtimeCap;
+            if (waitForAll) s.clockOffWindowSeconds = 0f;
+            var sim = new ProgressionSim(config, s);
+            Own(sim, config, "Upgrade_District_OpenQuarry", "Upgrade_District_DeadwoodThicket", "Upgrade_Pickaxe",
+                "Upgrade_SkeletonIntern", "Upgrade_BuildSmelter");
+            Own(sim, config, nodes);
+            sim.Stats.SetBase(StatId.PlotCount, 0f);
+            sim.Stats.SetBase(StatId.NightLength, 150f);
+            // Three more interns (four in all) chop and mine, so wood is left over after the smelter's fuel budget.
+            sim.Stats.SetBase(StatId.MinionInterns, 3f);
+            sim.Run();
+            return sim.Results;
+        }
+
+        /// <summary>
+        /// Every night the bench takes that night's wood (fix round 2: the "bench has had its night" flag must be reset at
+        /// nightfall). Without Bench Supply only the carriers' wood reaches it, through the smelter's spare fuel, so a
+        /// night 2 or 3 makes coffins only if that wood still goes on the table. Nothing is bought between the nights.
+        /// </summary>
+        [Test]
+        public void Sim_BenchTakesTheCarriersWoodEveryNight()
+        {
+            var config = Config();
+            var r = BenchNights(config, 3, -1f, false, "Upgrade_CoffinBench", "Upgrade_Carpenter", "Upgrade_ZombieHauler");
+            for (int n = 0; n < r.Count; n++)
+                Assert.Greater(r[n].CoffinsMade, 0, $"night {n + 1}: the carpenter crafts from the carriers' wood and the night's ingots " +
+                    $"(ingots {r[n].IngotsSmelted}, trees {r[n].TreesFelled}, ore {r[n].OreMined}, earned {r[n].Earned.ToGainString()}, bought before it: {(n > 0 ? string.Join(", ", r[n - 1].Bought) : "-")})");
+        }
+
+        /// <summary>
+        /// The bench takes its inputs from the night's ingots and spare wood (half of them before Bench Supply) and a
+        /// carpenter works it: coffins are made and, hauled in, count toward the contract. One ingot a craft, one coffin
+        /// a craft without Mass Production, so never more coffins than ingots. Without the bench: no coffins.
+        /// </summary>
+        [Test]
+        public void Sim_BenchCraftsFromTheNightsIngots()
+        {
+            var config = Config();
+            Assert.IsNotNull(config.coffinCrate, "GameConfig.coffinCrate is unset: run Create Default Content");
+            // A zombie hauls the carpenter's crates in (the player alone fetches them only after the timer, and walks down
+            // by the clock-off rule).
+            var r = BenchNight(config, -1f, "Upgrade_CoffinBench", "Upgrade_Carpenter", "Upgrade_ZombieHauler");
+            Assert.Greater(r.IngotsSmelted + r.CoffinsMade, 0, "the smelter made ingots");
+            Assert.Greater(r.CoffinsMade, 0, $"the carpenter crafted coffins from the night's ingots and wood (ingots {r.IngotsSmelted}, trees {r.TreesFelled}, tree Wood {r.WoodFromTrees}, ore {r.OreMined}, earned {r.Earned.ToGainString()}, overtime {r.OvertimeSeconds})");
+            Assert.LessOrEqual(r.CoffinsMade, r.IngotsSmelted, "one ingot a craft, one coffin a craft");
+            Assert.Greater(r.Contract, 0, "hauled in, they count toward the contract");
+            Assert.LessOrEqual(r.Contract, r.CoffinsMade, "the contract counts only coffins made");
+            var control = BenchNight(config, -1f, "Upgrade_Carpenter", "Upgrade_ZombieHauler");
+            Assert.AreEqual(0, control.CoffinsMade, "no bench, no coffins");
+            Assert.AreEqual(0, control.Contract);
+            Assert.Greater(control.MetalFromOre, r.MetalFromOre, "ingots on the bench are not paid as Metal");
+        }
+
+        /// <summary>
+        /// No carpenter: the player crafts by hand, but only in overtime; with no overtime, nothing is made. Hand-made
+        /// crates never hold the player up there (fix round 1): with the clock-off rule they walk down no later than when
+        /// they wait for every haul, and what they had not finished by then was never made.
+        /// </summary>
+        [Test]
+        public void Sim_NoCarpenter_PlayerCraftsInOvertime()
+        {
+            var config = Config();
+            var wait = BenchNight(config, -1f, true, "Upgrade_CoffinBench");
+            Assert.Greater(wait.CoffinsMade, 0, "the player crafts by hand in overtime (waiting to the cap)");
+            Assert.Greater(wait.Contract, 0, "and carries the crates in");
+            Assert.Greater(wait.OvertimeSeconds, 0f);
+            var rule = BenchNight(config, -1f, false, "Upgrade_CoffinBench");
+            Assert.LessOrEqual(rule.OvertimeSeconds, wait.OvertimeSeconds, "the clock-off rule still decides when the player walks down");
+            Assert.LessOrEqual(rule.CoffinsMade, wait.CoffinsMade, "crafting stops when they walk down");
+            var none = BenchNight(config, 0f, "Upgrade_CoffinBench");
+            Assert.AreEqual(0, none.CoffinsMade, "no overtime: the player never crafts (only carpenters work the night)");
+        }
+
+        /// <summary>A carpenter's crates lie by the bench until someone hauls them: with no overtime and no zombie, nobody
+        /// does (the player fetches loose loot only after the timer), so they are lost and the contract stays at 0.</summary>
+        [Test]
+        public void Sim_CratesUnhauledAreLost()
+        {
+            var config = Config();
+            var r = BenchNight(config, 0f, "Upgrade_CoffinBench", "Upgrade_Carpenter");
+            Assert.Greater(r.CoffinsMade, 0, "the carpenter crafts during the night");
+            Assert.AreEqual(0, r.Contract, "nobody hauled the crates");
+            Assert.Greater(r.LootLost, 0, "they are lost like loot");
+            var hauled = BenchNight(config, 0f, "Upgrade_CoffinBench", "Upgrade_Carpenter", "Upgrade_ZombieHauler");
+            Assert.Greater(hauled.Contract, 0, "a zombie hauls them in");
         }
 
         /// <summary>

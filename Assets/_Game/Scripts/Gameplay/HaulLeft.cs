@@ -35,6 +35,10 @@ namespace GraveyardShift.Gameplay
                 if (stacks[i] != null) onTheWay += stacks[i].Count;
             var smelter = Smelting.Smelter.Active;
             if (smelter != null && smelter.Built) onTheWay += smelter.Core.IngotsToCome;
+            // The Coffin Bench: crafts under way and the crafts its table could still start are crates to come, while
+            // someone can still work them (leaving would lose them at dawn without Lumber Stockpile).
+            var bench = Coffins.CoffinBench.Active;
+            if (bench != null && bench.Built && bench.IsWorkable) onTheWay += bench.Core.CraftsToCome;
             return new HaulLeft(lying, onTheWay);
         }
 

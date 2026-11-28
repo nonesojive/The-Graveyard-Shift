@@ -40,6 +40,7 @@ namespace GraveyardShift.Gameplay.Player
             {
                 case WorkKind.Grave: Burst(dirt, point, facing, dirtCount); break;
                 case WorkKind.Wood: Burst(chips, point, facing, chipCount); break;
+                case WorkKind.Craft: Burst(chips, point, facing, chipCount / 2); break; // the coffin bench: a few shavings
                 case WorkKind.Metal:
                     Burst(sparks, point, facing, sparkCount);
                     Burst(dirt, point, facing, dirtCount / 3);

@@ -33,6 +33,89 @@ namespace GraveyardShift.EditorTools
             Capture(label);
         }
 
+        /// <summary>
+        /// The two passages beside the crypt into the Potter's Field and the breakable headstones (owner's playtest,
+        /// 2026-11-27): -executeMethod GraveyardShift.EditorTools.VisualReview.BatchPassageShots -quit renders
+        /// Review/passages/ from the built scene (no rebuild), with only the Potter's Field open and a tier-2 night.
+        /// </summary>
+        public static void BatchPassageShots() => CapturePassages("passages");
+
+        public static string CapturePassages(string label, int width = 1600, int height = 900)
+        {
+            EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single);
+            string dir = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Review", label);
+            Directory.CreateDirectory(dir);
+            var config = AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/_Game/Data/GameConfig.asset");
+            var stats = new StatSheet();
+            foreach (var b in config.baseStats) stats.SetBase(b.stat, b.value);
+            stats.SetBase(Core.Stats.StatId.GraveTier, 2f); // plain graves and family plots: headstones
+            stats.SetBase(Core.Stats.StatId.PlotCount, 12f);
+            var generator = Object.FindFirstObjectByType<GraveyardGenerator>();
+            var map = generator.GetComponent<Gameplay.Districts.DistrictMap>();
+            DistrictDef potters = null;
+            foreach (var p in map.Placements) if (p?.def != null && p.def.name == "District_PottersField") potters = p.def;
+            map.SetUnlocked(potters, true);
+            map.ApplyActive();
+            generator.Generate(config, stats, new RunRng(12345).ForNight(1));
+
+            var playerCam = Object.FindFirstObjectByType<Gameplay.Player.FirstPersonMotor>().GetComponentInChildren<Camera>();
+            var cam = Object.Instantiate(playerCam.gameObject).GetComponent<Camera>();
+            foreach (var c in cam.GetComponentsInChildren<Transform>(true))
+                if (c != cam.transform) c.gameObject.SetActive(false);
+            cam.transform.SetParent(null);
+            cam.farClipPlane = 400f;
+            void Shot(string name, Vector3 pos, Vector3 at)
+            {
+                cam.transform.position = pos;
+                cam.transform.LookAt(at);
+                var rt = new RenderTexture(width, height, 24);
+                cam.targetTexture = rt;
+                cam.Render();
+                RenderTexture.active = rt;
+                var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                tex.Apply();
+                File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
+                RenderTexture.active = null;
+                cam.targetTexture = null;
+                Object.DestroyImmediate(rt);
+                Object.DestroyImmediate(tex);
+            }
+            var root = map.transform;
+            Vector3 W(float x, float y, float z) => root.TransformPoint(new Vector3(x, y, z));
+            float o = Gameplay.Districts.DistrictMap.DefaultBesideOffset;
+            // From the yard, walking south toward each passage beside the crypt.
+            Shot("10_passage_crypt_west", W(-o + 2.5f, 1.7f, -11f), W(-o, 1.0f, -26f));
+            Shot("10_passage_crypt_east", W(o - 2.5f, 1.7f, -11f), W(o, 1.0f, -26f));
+            // From the Potter's Field, back toward the crypt with both passages either side of it.
+            Shot("10_passage_crypt_from_potters", W(0f, 3.2f, -36f), W(0f, 1.5f, -18f));
+            // From above: the crypt, the stairwell, the two gaps and the paths into the Potter's Field.
+            Shot("10_passage_crypt_high", W(0f, 26f, -44f), W(0f, 0f, -20f));
+
+            // The headstones: a plain grave's whole, then broken (the cracked stump left, the stone gone).
+            Grave plain = null;
+            // A yard one, nearest the portal (the open middle of the yard, nothing in front of its stone).
+            foreach (var g in Object.FindObjectsByType<Grave>(FindObjectsSortMode.None))
+                if (g.Type != null && g.Type.name == "Grave_Plain" && g.Marker != null && g.Marker.BrokenVisual != null
+                    && root.InverseTransformPoint(g.transform.position).z > -15f
+                    && (plain == null || g.transform.position.z > plain.transform.position.z)) plain = g;
+            if (plain != null)
+            {
+                var stone = plain.Marker.transform.position;
+                var toward = (plain.transform.position - stone).normalized; // from the headstone over its grave
+                var eyeAt = stone - toward * 3.2f + Vector3.up * 1.5f + Vector3.Cross(Vector3.up, toward) * 1.2f;
+                Shot("14_headstone_whole", eyeAt, stone + Vector3.up * 0.5f);
+                plain.Marker.ApplyWork(plain.Type.markerWork, 1f); // edit mode: the shrink doesn't run, so hide it by hand
+                plain.Marker.gameObject.SetActive(false);
+                Shot("14_headstone_broken", eyeAt, stone + Vector3.up * 0.3f);
+            }
+            else Debug.LogWarning("[VisualReview] no plain grave with a breakable headstone to shoot");
+            Object.DestroyImmediate(cam.gameObject);
+            EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single); // drop the edit-mode night
+            Debug.Log($"[VisualReview] passage shots in {Path.GetFullPath(dir)}");
+            return Path.GetFullPath(dir);
+        }
+
         [MenuItem("Graveyard Shift/Dev/Visual Review Shots", priority = 101)]
         static void Menu() => Capture("latest");
 
@@ -174,6 +257,7 @@ namespace GraveyardShift.EditorTools
 
             EditorSceneManager.OpenScene(Scene, OpenSceneMode.Single); // drop the edit-mode night
             SmelterSetup.CaptureInto(dir); // smelter idle and burning, same pass
+            CoffinBenchSetup.CaptureInto(dir); // the coffin bench idle, built and working (Coffin Contract)
             PlaytestShots.CaptureInto(dir); // the dug pit and loose loot at night (playtest fixes, 2026-11-20)
             Debug.Log($"[VisualReview] shots in {Path.GetFullPath(dir)}");
             return Path.GetFullPath(dir);

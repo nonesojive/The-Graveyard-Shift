@@ -10,7 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7256944766734585204}
   - component: {fileID: 8222232942323042971}
-  - component: {fileID: 8185053068574422733}
   - component: {fileID: 5047382429696400011}
   - component: {fileID: 7441023417223145470}
   m_Layer: 0
@@ -41,27 +40,6 @@ Transform:
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &8222232942323042971
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 342609897610169681}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1.3309088, y: 1.4640001, z: 0.66545445}
-  m_Center: {x: 0, y: 0.73200005, z: -1.3285716}
---- !u!65 &8185053068574422733
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -119,7 +97,7 @@ MonoBehaviour:
   hideWhenDug:
   - {fileID: 3364614462671298832}
   - {fileID: 2378910582699438511}
-  marker: {fileID: 0}
+  marker: {fileID: 2991163558859028671}
   lootAnchor: {fileID: 1956987105832657287}
   dirtFill: {fileID: 727373110285370109}
   pitDepth: 1
@@ -985,13 +963,62 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 5071333899900481816, guid: cf64a8dea81f37948937bdec70f6e6c5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 301368778159513105}
+    - targetCorrespondingSourceObject: {fileID: 5071333899900481816, guid: cf64a8dea81f37948937bdec70f6e6c5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2991163558859028671}
   m_SourcePrefab: {fileID: 100100000, guid: cf64a8dea81f37948937bdec70f6e6c5, type: 3}
 --- !u!4 &3015615864600059221 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 851411918084768890, guid: cf64a8dea81f37948937bdec70f6e6c5, type: 3}
   m_PrefabInstance: {fileID: 2452575061312198959}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &7235511459277973559 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5071333899900481816, guid: cf64a8dea81f37948937bdec70f6e6c5, type: 3}
+  m_PrefabInstance: {fileID: 2452575061312198959}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &301368778159513105
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7235511459277973559}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.1090906, y: 1.22, z: 0.5545453}
+  m_Center: {x: 0, y: 0.61, z: 0}
+--- !u!114 &2991163558859028671
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7235511459277973559}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 509b516712fd59347ae1dfb61e56a9fc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Gameplay.Breakable
+  kind: 1
+  label: Dead Tree
+  work: 5
+  drops: []
+  brokenVisual: {fileID: 0}
 --- !u!1001 &7220283008496983869
 PrefabInstance:
   m_ObjectHideFlags: 0

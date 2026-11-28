@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 3
   maxLevel: 1
   costResource: 0
-  baseCost: 61
+  baseCost: 84
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -26,10 +26,8 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: c503caed58c64ed418da63a82f193f25, type: 2}
   - {fileID: 11400000, guid: ea53ab970da6d534bae8ab1cbe8120f1, type: 2}
-  - {fileID: 11400000, guid: 337d6d7d122c0054e8e1a6ec202bf50a, type: 2}
-  - {fileID: 11400000, guid: ee4762a077f7dca4a9de81f8b2347736, type: 2}
-  - {fileID: 11400000, guid: 13d1a105c9d9fd04db6af8b0bbf2dd5e, type: 2}
-  treePosition: {x: 368, y: 0}
+  - {fileID: 11400000, guid: 223edd6d1d094294cb41b30aef4eb576, type: 2}
+  treePosition: {x: 276, y: -184}
   area: 3
   family: Bone Appetit
   big: 0

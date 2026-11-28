@@ -64,6 +64,10 @@ namespace GraveyardShift.Intro
             if (string.IsNullOrEmpty(station)) return SoundId.None;
             if (station.Contains("JAZZ")) return SoundId.IntroRadioJazz;
             if (station.Contains("SQUIRREL")) return SoundId.IntroRadioSquirrel;
+            if (station.Contains("COFFEE")) return SoundId.IntroRadioCoffee;
+            if (station.Contains("FUNK")) return SoundId.IntroRadioFunk;
+            if (station.Contains("EASY")) return SoundId.IntroRadioEasy;
+            if (station.Contains("8-BIT")) return SoundId.IntroRadio8Bit;
             return SoundId.IntroRadioStatic;
         }
 
@@ -119,10 +123,71 @@ namespace GraveyardShift.Intro
             _radio.Play();
         }
 
+        /// <summary>
+        /// How often the rush asks the bank for its sound while it is on. The bank's "Intro: tunnel rush" slot plays one
+        /// voice at a time (its whooshes are 1.5-3.3 s), so a request while one still plays is dropped and the next
+        /// whoosh starts within this long of the last one ending: one continuous rush, re-triggered.
+        /// </summary>
+        public const float RushEvery = 0.25f;
+
+        AudioSource _rushLoop;
+        float _rushIn;
+        bool _rushOn;
+
+        /// <summary>How many times the rush has asked for its sound (played or not): for tests.</summary>
+        public int RushRequests { get; private set; }
+        public bool RushPlaying => _rushOn;
+
+        /// <summary>
+        /// The tunnel's rush (owner playtest 2026-11-27), called every frame by <see cref="IntroSequence"/>: while
+        /// <paramref name="on"/> (the pinpoint to the flash, the loop included) it re-triggers
+        /// <see cref="SoundId.IntroTunnelRush"/> every <see cref="RushEvery"/> s of real time, the first request at once.
+        /// An assigned <c>tunnelRush</c> clip plays as a loop on its own source instead. Silent without a clip. Allocates nothing.
+        /// </summary>
+        public void Rush(bool on, float dt)
+        {
+            if (!on)
+            {
+                if (_rushOn && _rushLoop != null) _rushLoop.Stop();
+                _rushOn = false;
+                _rushIn = 0f;
+                return;
+            }
+            if (tunnelRush != null)
+            {
+                if (_rushLoop == null)
+                {
+                    _rushLoop = gameObject.AddComponent<AudioSource>();
+                    _rushLoop.playOnAwake = false;
+                    _rushLoop.loop = true;
+                    _rushLoop.spatialBlend = 0f;
+                    _rushLoop.clip = tunnelRush;
+                }
+                if (!_rushOn)
+                {
+                    RushRequests++;
+                    _rushLoop.volume = AudioBus.Volume(AudioBus.Channel.Effects);
+                    _rushLoop.Play();
+                }
+                _rushOn = true;
+                return;
+            }
+            _rushOn = true;
+            _rushIn -= Mathf.Max(0f, dt);
+            if (_rushIn > 0f) return;
+            _rushIn += RushEvery;
+            if (_rushIn <= 0f) _rushIn = RushEvery; // a huge dt
+            RushRequests++;
+            GameAudio.Play(SoundId.IntroTunnelRush);
+        }
+
         void OnDisable()
         {
             if (_radio != null) _radio.Stop();
             _station = -1;
+            if (_rushLoop != null) _rushLoop.Stop();
+            _rushOn = false;
+            _rushIn = 0f;
         }
     }
 }

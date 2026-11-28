@@ -96,6 +96,44 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(1, s.Tick(6f, 1f, 1));
         }
 
+        /// <summary>
+        /// Overtime (owner's playtest, 2026-11-27): the hearth still takes ore and fuel but starts no new smelt; one
+        /// already under way finishes and its ingot comes out.
+        /// </summary>
+        [Test]
+        public void AcceptingButNotStarting_TakesLoadsAndFinishesOnlyTheSmeltUnderWay()
+        {
+            var s = Open();
+            s.TryAddOre(); s.TryAddFuel(1);
+            s.Tick(1f, 1f, 1); // one smelt under way
+            Assert.AreEqual(1, s.Smelting);
+            s.StartsSmelts = false;
+            Assert.IsTrue(s.Accepting);
+            Assert.IsTrue(s.TryAddOre());
+            Assert.IsTrue(s.TryAddFuel(2));
+            Assert.AreEqual(1, s.Ore);
+            Assert.AreEqual(2, s.Fuel);
+            Assert.AreEqual(0, s.IngotsToCome - s.Smelting, "queued ore is not coming out tonight");
+            Assert.AreEqual(1, s.Tick(5f, 1f, 1), "the smelt under way finishes");
+            Assert.AreEqual(0, s.Tick(20f, 1f, 1), "and no new one starts");
+            Assert.AreEqual(1, s.Ore);
+            Assert.AreEqual(2, s.Fuel);
+            Assert.AreEqual(0, s.Smelting);
+            Assert.AreEqual(0, s.IngotsToCome);
+            // Caps and refusals as while Running.
+            for (int i = 0; i < 7; i++) Assert.IsTrue(s.TryAddOre());
+            Assert.IsFalse(s.TryAddOre());
+            Assert.IsFalse(s.TryAddFuel(7));
+            Assert.IsTrue(s.CanAddOre == false && s.CanAddFuel(6) && !s.CanAddFuel(7));
+            // Banked Coals keeps what went in; the next night smelts it.
+            s.EndNight(true);
+            s.StartsSmelts = true;
+            Assert.AreEqual(1, s.Tick(6f, 1f, 1));
+        }
+
+        [Test]
+        public void NewCoreStartsSmelts() => Assert.IsTrue(new SmelterCore().StartsSmelts);
+
         [Test]
         public void EndNightLosesEverythingWithoutKeep()
         {

@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 0
   maxLevel: 1
   costResource: 2
-  baseCost: 86
+  baseCost: 93
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -29,8 +29,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ea01d8829c4670443a460301e66ccaa1, type: 2}
   - {fileID: 11400000, guid: f5e6fee5a3f288a4a9bf477f5e2c094f, type: 2}
   - {fileID: 11400000, guid: 4c0414dd8975d2d45af99658ef3b794e, type: 2}
-  - {fileID: 11400000, guid: ec4a82851da3b8c4fbc6599bdac6e479, type: 2}
-  treePosition: {x: 460, y: 368}
+  - {fileID: 11400000, guid: 8972d2f6f3dbac048b5d6d72bdc0c459, type: 2}
+  - {fileID: 11400000, guid: 714f2194926ccaf4b8ca5b9ca8dd0f9c, type: 2}
+  treePosition: {x: 276, y: 552}
   area: 4
   family: 'Chapel Ruin: Plots'
   big: 0

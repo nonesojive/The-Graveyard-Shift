@@ -26,10 +26,12 @@ MonoBehaviour:
   - upgrade: {fileID: 11400000, guid: dc0ae5e3de891ec4ab82fd0dc95ad7be, type: 2}
     minLevel: 1
   links:
+  - {fileID: 11400000, guid: 4660c815e70c64d43955e50fe2c0bf5c, type: 2}
+  - {fileID: 11400000, guid: 19ac72393f5cc3143980569c88c862b1, type: 2}
   - {fileID: 11400000, guid: b15858bcbb803424188f10772d2919e1, type: 2}
   - {fileID: 11400000, guid: dc0ae5e3de891ec4ab82fd0dc95ad7be, type: 2}
   - {fileID: 11400000, guid: 6d5c0c660b755cb45ab64b3d74c352e7, type: 2}
-  treePosition: {x: 276, y: 276}
+  treePosition: {x: 460, y: 184}
   area: 4
   family: 'The Waiting List: Plots'
   big: 0

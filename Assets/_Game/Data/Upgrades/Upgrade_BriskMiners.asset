@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 79
+  baseCost: 130
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -26,10 +26,11 @@ MonoBehaviour:
   - upgrade: {fileID: 11400000, guid: cc5b15dca1b60834b967a571f21fe43a, type: 2}
     minLevel: 1
   links:
+  - {fileID: 11400000, guid: f9f7170ff97f5824ab568ac620c28e7a, type: 2}
   - {fileID: 11400000, guid: f6a4532921affdd4190490c8d792a625, type: 2}
-  - {fileID: 11400000, guid: 7f7d2cda9e144d446a03bf7a0fab5b6e, type: 2}
-  - {fileID: 11400000, guid: cc5b15dca1b60834b967a571f21fe43a, type: 2}
-  treePosition: {x: -368, y: 276}
+  - {fileID: 11400000, guid: 3936b13161cea614283c2ab1c4ce4d43, type: 2}
+  - {fileID: 11400000, guid: 43387cb7093200541bca6352eef81c3f, type: 2}
+  treePosition: {x: -92, y: 276}
   area: 5
   family: Brisk Miners
   big: 0

@@ -175,6 +175,10 @@ namespace GraveyardShift.Gameplay
         // Facts latched as they happen (the step that needs one may come later).
         bool _nameConfirmed, _linesRead, _graveOpened, _crossBroken, _treeBroken, _bonePicked, _nightEnded, _keenDone, _keenThisFrame;
         int _left = -1; // the branch Clean up wants hauled (an index into _items)
+        // The Grasp step: loot the player's Grasp has caught since Night 0 began (PlayerVerbs.GraspCatches over its count then).
+        PlayerVerbs _verbs;
+        int _graspBase;
+        bool _grasped;
 
         // The current step's lines: E-lines (Arrival, Terms, Meet Gary) step through on Advance; others play on a timer.
         IReadOnlyList<DialogueLine> _eLines;
@@ -281,6 +285,9 @@ namespace GraveyardShift.Gameplay
             _begun = true;
             Active = true;
             _nameConfirmed = _linesRead = _graveOpened = _crossBroken = _treeBroken = _bonePicked = _nightEnded = _keenDone = false;
+            _grasped = false;
+            _verbs = player != null ? player.GetComponent<PlayerVerbs>() : null;
+            _graspBase = _verbs != null ? _verbs.GraspCatches : 0;
             _left = -1;
             _hasLast = _askingName = false;
             _countdownStarted = false;
@@ -348,6 +355,7 @@ namespace GraveyardShift.Gameplay
             if (!Active) return;
             Resolve();
             TrackDeposits();
+            if (!_grasped && _verbs != null && _verbs.GraspCatches > _graspBase) _grasped = true;
             if (night != null && night.IsOnboardingNight && Flow.Current <= OnboardingStep.CleanUp) Recover(dt);
             // A loot or wood step done ahead of its turn is marked done now, so the flow skips it when it comes up
             // (never entered: no line, no teleport); then the current step completes if its condition holds.
@@ -422,6 +430,9 @@ namespace GraveyardShift.Gameplay
                 case OnboardingStep.Dig: return _graveOpened;
                 case OnboardingStep.PickUpBone: return _bonePicked || _items[Bone].Deposited;
                 case OnboardingStep.DepositBone: return _items[Bone].Deposited;
+                // The Grasp's lesson (2026-11-27): any loot caught with it, or the coin already taken (carried or in).
+                case OnboardingStep.GraspCoin:
+                    return _grasped || _items[Coin].Deposited || (Owns(_items[Coin]) && IsCarried(_items[Coin].Pickup));
                 case OnboardingStep.DepositCoin: return _items[Coin].Deposited;
                 case OnboardingStep.BreakCross: return _crossBroken;
                 case OnboardingStep.BreakTree: return _treeBroken;
@@ -474,6 +485,7 @@ namespace GraveyardShift.Gameplay
                     break;
                 case OnboardingStep.PickUpBone:
                 case OnboardingStep.DepositBone:
+                case OnboardingStep.GraspCoin:
                 case OnboardingStep.DepositCoin:
                     _lindaWant = Spot.Portal;
                     break;
@@ -931,6 +943,7 @@ namespace GraveyardShift.Gameplay
                 case OnboardingStep.DepositBone:
                     used = MarkItem(used, Bone);
                     break;
+                case OnboardingStep.GraspCoin:
                 case OnboardingStep.DepositCoin:
                     used = MarkItem(used, Coin);
                     break;

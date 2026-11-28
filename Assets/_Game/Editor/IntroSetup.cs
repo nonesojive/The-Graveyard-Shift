@@ -52,7 +52,10 @@ namespace GraveyardShift.EditorTools
         const float FogStart = 14f, FogEnd = 52f;
 
         // ── the drive (see Route) ──
-        const float Cruise = 9f, BrakeTo = 4f, BrakeStart = 9.4f, BrakeEnd = 10.6f;
+        // Owner playtest 2026-11-27 (the squirrel beats took too long): the driver brakes hard (6.7 m/s^2) as the squirrel
+        // freezes, 10.3-11.0 s, and the cruise is set so the swerve still starts 94 m down the street, 6.6 m short of the
+        // squirrel (the crash tree, the lamps and the squirrel's spot are unchanged).
+        const float Cruise = 8.6948f, BrakeTo = 4f, BrakeStart = 10.3f, BrakeEnd = 11.0f;
         const float SwerveYaw = 40f, SwerveLen = 6f;
         /// <summary>The swerve's length in time: from <see cref="IntroBeats.SwerveStart"/> to the impact, which is the cut.</summary>
         const float SwerveSeconds = IntroBeats.CutTime - IntroBeats.SwerveStart;
@@ -769,7 +772,7 @@ namespace GraveyardShift.EditorTools
         static float SmoothStep(float a, float b, float t) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a, b, t));
 
         /// <summary>
-        /// The car at time t: cruise at 9 m/s, brake to 4 m/s over 9.4-10.6 s as the squirrel freezes, then a Hermite
+        /// The car at time t: cruise at 8.7 m/s, brake to 4 m/s over 10.3-11.0 s as the squirrel freezes, then a Hermite
         /// swerve right (11 s to the cut, 1 s) that leaves the lane at 4 m/s and hits the kerb tree nose-first at 6 m/s
         /// on the cut (owner playtest 2026-11-22: it used to creep the last half second). Pitch dives under braking,
         /// roll leans out.
@@ -777,7 +780,7 @@ namespace GraveyardShift.EditorTools
         static void Route(float t, out Vector3 pos, out float yaw, out float pitch, out float roll)
         {
             float z11 = DriveZ(11f); // 94 m
-            pitch = 1.8f * Mathf.Sin(Mathf.PI * Mathf.Clamp01((t - BrakeStart) / 1.6f));
+            pitch = 1.8f * Mathf.Sin(Mathf.PI * Mathf.Clamp01((t - BrakeStart) / 1.2f));
             roll = 0f;
             if (t <= 11f)
             {
@@ -814,7 +817,7 @@ namespace GraveyardShift.EditorTools
         {
             float glance = SmoothStep(2.6f, 3.2f, t) * (1f - SmoothStep(6.6f, 7.4f, t));
             float swerve = SmoothStep(11f, 11.6f, t);
-            float pitch = 3f + 16f * glance + 2f * SmoothStep(9f, 9.9f, t) * (1f - swerve) - 4f * SmoothStep(IntroBeats.CutTime - 0.4f, IntroBeats.CutTime, t);
+            float pitch = 3f + 16f * glance + 2f * SmoothStep(IntroBeats.SquirrelStart, IntroBeats.SquirrelStart + 0.4f, t) * (1f - swerve) - 4f * SmoothStep(IntroBeats.CutTime - 0.4f, IntroBeats.CutTime, t);
             float yaw = 21f * glance + HeadSwerveYaw * swerve;
             float roll = -5f * swerve;
             pitch += 0.25f * Mathf.Sin(2f * Mathf.PI * 3.1f * t) + 0.15f * Mathf.Sin(2f * Mathf.PI * 5.3f * t + 1f);
@@ -837,16 +840,17 @@ namespace GraveyardShift.EditorTools
         }
 
         static float Fov(float t) =>
-            Mathf.Lerp(Mathf.Lerp(62f, 38f, SmoothStep(8.9f, 9.7f, t)), 68f, SmoothStep(10.9f, 11.3f, t));
+            Mathf.Lerp(Mathf.Lerp(62f, 38f, SmoothStep(IntroBeats.SquirrelStart + 0.05f, IntroBeats.SquirrelStart + 0.45f, t)), 68f, SmoothStep(10.9f, 11.3f, t));
 
         static void Squirrel(float t, out Vector3 pos, out float yaw, out float bang)
         {
-            float run = SmoothStep(IntroBeats.SquirrelStart, 9f, t);
+            // A quick dart off the kerb into the lane (0.42 s), a turn to face the car, then the "!" (owner playtest 2026-11-27).
+            float run = SmoothStep(IntroBeats.SquirrelStart, IntroBeats.SquirrelStart + 0.42f, t);
             float x = Mathf.Lerp(SquirrelStartX, SquirrelStopX, 1f - (1f - run) * (1f - run));
             float y = Mathf.Lerp(RoadY, KerbY, Mathf.InverseLerp(4.65f, 4.95f, x));
             pos = new Vector3(x, y, SquirrelZ);
-            yaw = Mathf.Lerp(-90f, -180f, SmoothStep(9f, 9.3f, t)) + 0f;
-            // "!" pops at 10 s: overshoot, settle, hold.
+            yaw = Mathf.Lerp(-90f, -180f, SmoothStep(IntroBeats.SquirrelStart + 0.3f, IntroBeats.SquirrelStart + 0.45f, t)) + 0f;
+            // "!" pops at the alert (SurpriseStart): overshoot, settle, hold.
             float u = t - IntroBeats.SurpriseStart;
             bang = u < 0f ? 0f : u < 0.1f ? Mathf.Lerp(0f, 1.35f, u / 0.1f) : u < 0.22f ? Mathf.Lerp(1.35f, 0.9f, (u - 0.1f) / 0.12f)
                 : u < 0.3f ? Mathf.Lerp(0.9f, 1f, (u - 0.22f) / 0.08f) : 1f;

@@ -74,8 +74,8 @@ namespace GraveyardShift.Intro
             TunnelId = Shader.PropertyToID("_Tunnel"), TunnelTimeId = Shader.PropertyToID("_TunnelTime"),
             FlashId = Shader.PropertyToID("_Flash");
 
-        /// <summary>The squirrel's cues, in time order: three hops across the lane, Alert ("!"), the surprised hop.</summary>
-        public static readonly float[] HopTimes = { 8.0f, 8.35f, 8.7f, 10.45f };
+        /// <summary>The squirrel's cues, in time order: two quick hops darting into the lane, Alert ("!"), the surprised hop.</summary>
+        public static readonly float[] HopTimes = { IntroBeats.SquirrelStart, IntroBeats.SquirrelStart + 0.2f, IntroBeats.SurpriseStart + 0.17f };
         public const float AlertTime = IntroBeats.SurpriseStart;
         const float StandInHopSeconds = 0.4f, StandInHopHeight = 0.14f;
 
@@ -200,6 +200,7 @@ namespace GraveyardShift.Intro
             if (IntroBeats.At(_t) >= IntroBeat.Pinpoint) _tunnelClock += dt * IntroBeats.TunnelSpeed(_t);
             if (!_loadStarted && _t >= IntroBeats.CutTime) StartLoad();
             Apply(_t);
+            if (cues != null) cues.Rush(IntroBeats.RushOn(_t), dt);
             if (activate) Activate();
         }
 
@@ -232,8 +233,8 @@ namespace GraveyardShift.Intro
 
         void Fire(float prev, float t)
         {
-            if (Crossed(prev, t, IntroBeats.Flip1) || Crossed(prev, t, IntroBeats.Flip2) || Crossed(prev, t, IntroBeats.Flip3))
-                Cue(IntroCue.RadioTuning);
+            for (int i = 0; i < IntroBeats.Flips.Length; i++)
+                if (Crossed(prev, t, IntroBeats.Flips[i])) { Cue(IntroCue.RadioTuning); break; }
             for (int i = 0; i < HopTimes.Length; i++)
                 if (Crossed(prev, t, HopTimes[i])) Hop();
             if (Crossed(prev, t, AlertTime))
@@ -244,7 +245,7 @@ namespace GraveyardShift.Intro
             if (Crossed(prev, t, IntroBeats.SwerveStart)) Cue(IntroCue.TyreScreech);
             if (Crossed(prev, t, IntroBeats.CutTime)) Cue(IntroCue.Crash);
             if (Crossed(prev, t, IntroBeats.PinpointStart)) Cue(IntroCue.Swoosh);
-            if (Crossed(prev, t, IntroBeats.TunnelStart)) Cue(IntroCue.TunnelRush);
+            // The tunnel's rush runs by itself from the pinpoint to the flash (IntroCues.Rush, from Update).
         }
 
         static bool Crossed(float prev, float t, float at) => prev < at && t >= at;

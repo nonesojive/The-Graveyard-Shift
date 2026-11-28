@@ -44,7 +44,7 @@ namespace GraveyardShift.Gameplay.Dev
         LateGameSetup.Result _setup;
         LootDef _ore, _branch;
         float _nextFeed;
-        int _fed;
+        int _fed, _benchFed;
         System.Action _countFrames;
         NightController _night;
         readonly StringBuilder _out = new StringBuilder(8192);
@@ -102,6 +102,7 @@ namespace GraveyardShift.Gameplay.Dev
             {
                 _nextFeed = Time.unscaledTime + FeedSeconds;
                 if (LateGameSetup.FeedSmelter(_ore, _branch)) _fed++;
+                if (LateGameSetup.FeedBench(_branch, GameSession.Current != null ? GameSession.Current.Config.smelterIngot : null)) _benchFed++;
             }
             if (Time.realtimeSinceStartup > GiveUpSeconds) { Write("gave up after " + GiveUpSeconds + " s"); Quit(); }
         }
@@ -247,7 +248,9 @@ namespace GraveyardShift.Gameplay.Dev
             yield return Measure(ns, warmup: 0, frames: TransitionFrames);
             _countFrames = null;
             night.NightReady -= OnReady;
-            _out.AppendLine("(second nightfall: ready after " + readyAt + " frames; " + (night.IsNightReady ? "ready" : "NOT READY") + ")");
+            _out.AppendLine("(second nightfall: ready after " + readyAt + " frames; " + (night.IsNightReady ? "ready" : "NOT READY") +
+                            "; the window also holds the stair top's " + NightController.OrientationSeconds + " s orientation countdown, " +
+                            (night.IsNightStarted ? "over" : "still running") + " at its end)");
             for (float t0 = Time.time; Time.time - t0 < 2f;) yield return null;
             var again = new LateGameSetup.Result();
             LateGameSetup.BreakHalf(again);
@@ -261,7 +264,7 @@ namespace GraveyardShift.Gameplay.Dev
             var (p50, p95, p99, max) = FrameBudget.Summary(_allFrames);
             _out.AppendLine();
             _out.AppendLine($"all three views after the warm-up: p50 {p50:0.00} p95 {p95:0.00} p99 {p99:0.00} max {max:0.00} ms -> {(FrameBudget.Check(_allFrames, 0) ?? "within 16.67 ms")}");
-            _out.AppendLine($"after the run: loose loot {LootPickup.Loose.Count}, smelter hand-fed {_fed} rounds");
+            _out.AppendLine($"after the run: loose loot {LootPickup.Loose.Count}, smelter hand-fed {_fed} rounds, coffin bench hand-fed {_benchFed} rounds (built {GraveyardShift.Gameplay.Coffins.CoffinBench.Active != null && GraveyardShift.Gameplay.Coffins.CoffinBench.Active.Built}, contract {s.Contract})");
             Write(null);
             Quit();
         }

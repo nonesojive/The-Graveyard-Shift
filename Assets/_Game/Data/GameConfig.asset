@@ -60,9 +60,9 @@ MonoBehaviour:
   - stat: 37
     value: 1
   - stat: 56
-    value: 0
+    value: 4
   - stat: 57
-    value: 0
+    value: 3
   - stat: 58
     value: 0
   - stat: 59
@@ -83,6 +83,24 @@ MonoBehaviour:
     value: 1
   - stat: 67
     value: 25
+  - stat: 68
+    value: 0
+  - stat: 69
+    value: 0
+  - stat: 70
+    value: 1
+  - stat: 71
+    value: 1
+  - stat: 72
+    value: 1
+  - stat: 73
+    value: 0
+  - stat: 74
+    value: 0
+  - stat: 75
+    value: 3
+  - stat: 76
+    value: 0.5
   - stat: 45
     value: 0
   - stat: 48
@@ -100,9 +118,9 @@ MonoBehaviour:
   - stat: 41
     value: 0
   - stat: 43
-    value: 3
+    value: 4
   - stat: 51
-    value: 2.6
+    value: 3
   - stat: 46
     value: 0
   - stat: 52
@@ -161,6 +179,31 @@ MonoBehaviour:
   - {fileID: 11400000, guid: aad8a5a8a76b249499c1950f969b5fd0, type: 2}
   - {fileID: 11400000, guid: 51167e5e6a2e05043a1a6c6b2730242e, type: 2}
   - {fileID: 11400000, guid: a5f5d37861cae6848b81f10ea7ca7c39, type: 2}
+  - {fileID: 11400000, guid: df5a7260904fa244caa5ece45ced5d71, type: 2}
+  - {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
+  - {fileID: 11400000, guid: 421f0643dc8c7ee48b3763df40b306d1, type: 2}
+  - {fileID: 11400000, guid: 95bbd4c13b8a25a409df7af5735ff2b8, type: 2}
+  - {fileID: 11400000, guid: 44a8795ad425750489cb1777131ea928, type: 2}
+  - {fileID: 11400000, guid: 4f1f78f67b28e974f9f6eee5c4c64fa8, type: 2}
+  - {fileID: 11400000, guid: f9f7170ff97f5824ab568ac620c28e7a, type: 2}
+  - {fileID: 11400000, guid: f8cc2a89a792b484d86724f2e307c242, type: 2}
+  - {fileID: 11400000, guid: 80e044414e0bf2b4abe62a48561a0159, type: 2}
+  - {fileID: 11400000, guid: 40fa9ca6357fd564cae3a1ff585c9ccf, type: 2}
+  - {fileID: 11400000, guid: 32112ec8bf9ae844fabbf9816d7acb48, type: 2}
+  - {fileID: 11400000, guid: 90e0ab9e8d2309242a086d36c0c2a443, type: 2}
+  - {fileID: 11400000, guid: b89893de676ab6949808533fcd7fbc88, type: 2}
+  - {fileID: 11400000, guid: 49e04014ee9e75741b9ef98f62a52460, type: 2}
+  - {fileID: 11400000, guid: acd1b0bc8706ffb418a84d6594bdefdb, type: 2}
+  - {fileID: 11400000, guid: aeea97703cf2ded4d9848d555903b404, type: 2}
+  - {fileID: 11400000, guid: 01094ef074f00164aa0441cbd20314a5, type: 2}
+  - {fileID: 11400000, guid: cbaca29346d72df4cb80ccd467f95377, type: 2}
+  - {fileID: 11400000, guid: ab3a361731240e44988478f2371c277c, type: 2}
+  - {fileID: 11400000, guid: ae8552265dff2404cb4b7aaf017bddde, type: 2}
+  - {fileID: 11400000, guid: 94bb0f89ec569b24388619bd5b43b3d5, type: 2}
+  - {fileID: 11400000, guid: 9ac21c3946bf54e44a705d9f5cfcc4ec, type: 2}
+  - {fileID: 11400000, guid: 315520cc0b9820c4483a7a99544862ed, type: 2}
+  - {fileID: 11400000, guid: b334676d289f57348b6754153e992d43, type: 2}
+  - {fileID: 11400000, guid: 08da18cc0fafd1443b967343cf24006f, type: 2}
   - {fileID: 11400000, guid: 05eb2eba8e171d34b831ddbf53526ad1, type: 2}
   - {fileID: 11400000, guid: 469192e660418de42bfbab968abb0995, type: 2}
   - {fileID: 11400000, guid: e104d4a06aadbfd40894c361c50e8fe3, type: 2}
@@ -242,7 +285,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 337d6d7d122c0054e8e1a6ec202bf50a, type: 2}
   - {fileID: 11400000, guid: d4985a0400ddf5c4e9a59f75bc248b65, type: 2}
   - {fileID: 11400000, guid: 4a161ce46ac686643b439f5cb39f0ad3, type: 2}
-  - {fileID: 11400000, guid: 550270d152d6fec4cbdef7391921a05f, type: 2}
   - {fileID: 11400000, guid: ea53ab970da6d534bae8ab1cbe8120f1, type: 2}
   - {fileID: 11400000, guid: a0bb3fc83913aa74c98d146c8e89e804, type: 2}
   - {fileID: 11400000, guid: 6e91410187644f94580265867fe779aa, type: 2}
@@ -325,8 +367,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 58106931b44387647b85e81be24fe6b4, type: 2}
   - {fileID: 11400000, guid: 1cd4ed4e6ba7a2845add68695b84e08b, type: 2}
   - {fileID: 11400000, guid: 04553074a1da12c41ad9c7dd16d96de1, type: 2}
-  winPowerThreshold: 36000
+  contractTarget: 6969
   smelterIngot: {fileID: 11400000, guid: dd2997270c354ed4282926140c2a9c72, type: 2}
+  coffinCrate: {fileID: 11400000, guid: 1a1e9b102c7be3448bf8262d6122d8e7, type: 2}
   yardTrees:
   - label: Dead Tree
     work: 6

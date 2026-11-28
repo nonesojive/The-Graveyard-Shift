@@ -61,6 +61,106 @@ namespace GraveyardShift.Tests
             StringAssert.DoesNotContain("down the stairs", Section(NewsletterWriter.Write(two, new RngStream(1)), "A Word From The Necromancer"));
         }
 
+        // ───────────── The Coffin Contract (Task 8) ─────────────
+
+        static NewsletterContext Bench(int night, int shipped, long contract, bool isNew = false)
+        {
+            var c = Context(night);
+            c.Report = new NightReport(night, new ResourceSet(7, 2, 3), 5, 6, 0, coffinsShipped: shipped);
+            c.BenchBuilt = true; c.BenchNew = isNew; c.Contract = contract; c.ContractTarget = 6969;
+            return c;
+        }
+
+        [Test]
+        public void Summary_ShowsTheContract()
+        {
+            var summary = Section(NewsletterWriter.Write(Bench(5, 12, 1234), new RngStream(1)), "Shift Summary");
+            StringAssert.Contains("Coffins shipped tonight: 12\n", summary);
+            StringAssert.Contains("Contract: 1,234 / 6,969\n", summary);
+            // No bench, no contract rows.
+            var none = Section(NewsletterWriter.Write(Context(5), new RngStream(1)), "Shift Summary");
+            StringAssert.DoesNotContain("Coffins shipped", none);
+            StringAssert.DoesNotContain("Contract:", none);
+        }
+
+        [Test]
+        public void Summary_NamesTheCoffinsLeftInTheYard_OnlyWhenThereAre()
+        {
+            var c = Bench(5, 1234, 1234);
+            c.Report = new NightReport(5, new ResourceSet(7, 2, 3), 5, 6, 0, left: 1, coffinsShipped: 1234, coffinsLeft: 1500);
+            var summary = Section(NewsletterWriter.Write(c, new RngStream(1)), "Shift Summary");
+            StringAssert.Contains("Coffins left in the yard: 1,500\n", summary);
+            StringAssert.Contains("Coffins shipped tonight: 1,234\n", summary);
+            StringAssert.DoesNotContain("Worth about", summary, "a crate is worth nothing");
+            StringAssert.DoesNotContain("Coffins left", Section(NewsletterWriter.Write(Bench(5, 12, 1234), new RngStream(1)), "Shift Summary"));
+        }
+
+        [Test]
+        public void TheNecromancer_AnnouncesTheBulkOrder_TheNightTheBenchComesOn()
+        {
+            var said = Section(NewsletterWriter.Write(Bench(6, 0, 0, isNew: true), new RngStream(1)), "A Word From The Necromancer");
+            Assert.AreEqual(ContractCopy.BenchNightMessage, said);
+            StringAssert.Contains("6,969 coffins", said);
+            StringAssert.DoesNotContain("bulk order", Section(NewsletterWriter.Write(Bench(7, 3, 3), new RngStream(1)), "A Word From The Necromancer"));
+        }
+
+        [Test]
+        public void Tips_ContractTipsAreFullGameOnly()
+        {
+            int found = 0;
+            foreach (var tip in NewsletterTips.All)
+                if (tip.Text == NewsletterTips.ContractTipBench || tip.Text == NewsletterTips.ContractTipCarpenters)
+                {
+                    found++;
+                    Assert.IsTrue(tip.FullOnly, tip.Text);
+                    Assert.IsFalse(tip.Basic, "not an early-night tip");
+                }
+            Assert.AreEqual(2, found);
+            // A demo paper never prints them, whatever the state claims; the full game does (while the bench is new).
+            var seen = new System.Collections.Generic.HashSet<string>();
+            for (int night = 4; night <= 12; night++)
+                for (ulong seed = 1; seed <= 80; seed++)
+                {
+                    Assert.AreNotEqual(NewsletterTips.ContractTipBench, TipOf(NewsletterWriter.Write(TipContext(night, seed, false, AllFresh | TipFeature.CoffinBench), new RngStream(1))).Text);
+                    seen.Add(TipOf(NewsletterWriter.Write(TipContext(night, seed, true, TipFeature.CoffinBench), new RngStream(1))).Text);
+                }
+            CollectionAssert.AreEquivalent(new[] { NewsletterTips.ContractTipBench, NewsletterTips.ContractTipCarpenters }, seen);
+            // Not before the bench exists: with nothing fresh, neither is a general tip.
+            for (ulong seed = 1; seed <= 80; seed++)
+            {
+                var text = TipOf(NewsletterWriter.Write(TipContext(7, seed, true), new RngStream(1))).Text;
+                Assert.AreNotEqual(NewsletterTips.ContractTipBench, text);
+                Assert.AreNotEqual(NewsletterTips.ContractTipCarpenters, text);
+            }
+        }
+
+        [Test]
+        public void ContractCopy_NamesTheCompanyInFull_AndFillsTheName()
+        {
+            Assert.IsFalse(OldCompanyName(ContractCopy.WinText));
+            Assert.IsFalse(OldCompanyName(ContractCopy.BenchNightMessage));
+            StringAssert.DoesNotContain("{name}", ContractCopy.WinLine("Sam"));
+            StringAssert.Contains("Sam", ContractCopy.WinLine("Sam"));
+            Assert.AreEqual("Coffins 128 / 6,969", ContractCopy.HudLine(128, 6969));
+            Assert.AreEqual("Coffins 0 / 6,969", ContractCopy.HudLine(0, 6969));
+            Assert.AreEqual("6,969", GraveyardShift.Core.Economy.NumberFormat.Thousands(6969));
+        }
+
+        /// <summary>The copy hard-codes the target as the brief wrote it; it must agree with GameConfig's default.</summary>
+        [Test]
+        public void ContractCopy_TargetLiteral_MatchesTheConfigDefault()
+        {
+            var cfg = UnityEngine.ScriptableObject.CreateInstance<GraveyardShift.Data.GameConfig>();
+            try
+            {
+                string target = GraveyardShift.Core.Economy.NumberFormat.Thousands(cfg.contractTarget);
+                Assert.AreEqual(cfg.contractTarget, ContractCopy.DefaultTarget);
+                StringAssert.Contains(target + " coffins", ContractCopy.WinText);
+                StringAssert.Contains(target + " coffins", ContractCopy.BenchNightMessage);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(cfg); }
+        }
+
         // ───────────── The company name and the player's name (intro/onboarding Task 11) ─────────────
 
         const string NameA = "Quillfeather", NameB = "Bartholomew";
@@ -246,6 +346,23 @@ namespace GraveyardShift.Tests
             }
         }
 
+        /// <summary>The Grasp is owned from the first shift (owner's playtest, 2026-11-27): no tip says to learn or buy it.</summary>
+        [Test]
+        public void Tips_NeverSayToLearnOrBuyTheGrasp()
+        {
+            bool basic = false;
+            foreach (var tip in NewsletterTips.All)
+            {
+                string t = tip.Text.ToLowerInvariant();
+                if (!t.Contains("grasp")) continue;
+                StringAssert.DoesNotContain("learn", t, tip.Text);
+                StringAssert.DoesNotContain("buy the", t, tip.Text);
+                StringAssert.DoesNotContain("hangs off", t, tip.Text);
+                if (tip.Basic && t.Contains("hold f")) basic = true;
+            }
+            Assert.IsTrue(basic, "an early-night tip says to hold F");
+        }
+
         [Test]
         public void FullOnlyTips_AreTheSmelterOvertimePayAndTheLedger()
         {
@@ -288,7 +405,7 @@ namespace GraveyardShift.Tests
                 Assert.LessOrEqual(sentences, 2 + 2, tip.Text); // a couple of quoted HUD lines may carry their own stops
             }
             string joined = string.Join("\n", System.Linq.Enumerable.Select(all, t => t.Text)).ToLowerInvariant();
-            foreach (var topic in new[] { "portal", "overtime", "grace", "crypt", "district", "smelter", "grasp", "tool", "cross", "grave", "too full", "ledger", "overtime pay" })
+            foreach (var topic in new[] { "portal", "overtime", "grace", "crypt", "district", "smelter", "grasp", "tool", "grave marker", "grave", "too full", "ledger", "overtime pay" })
                 StringAssert.Contains(topic, joined, $"the pool covers '{topic}'");
             foreach (var tip in all) Assert.LessOrEqual(tip.Text.Length, NewsletterTips.Longest.Text.Length);
         }

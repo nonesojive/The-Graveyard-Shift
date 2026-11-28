@@ -57,6 +57,27 @@ namespace GraveyardShift.Gameplay
             s.Play(Mode.Vanish, delay);
         }
 
+        /// <summary>
+        /// Banishes an object without destroying it: it sinks away the same way, then is deactivated at its full scale
+        /// and the effect removes itself (an off-duty minion, owner 2026-11-27: kept until clock-off despawns it).
+        /// </summary>
+        public static void Dismiss(GameObject target, Material magic, float delay, Core.Audio.SoundId sound = Core.Audio.SoundId.GraveBanished)
+        {
+            var s = target.GetComponent<GraveSummon>();
+            if (s == null)
+            {
+                s = target.AddComponent<GraveSummon>();
+                s.Setup(magic);
+            }
+            else if (s._disc == null) s.Setup(magic);
+            s._hideOnly = true;
+            s._vanishSound = sound;
+            s.Play(Mode.Vanish, delay);
+        }
+
+        bool _hideOnly;
+        Core.Audio.SoundId _vanishSound = Core.Audio.SoundId.GraveBanished;
+
         // The 60 fps floor (Task 4): nightfall and overtime start ~180 of these at once (every grave and node). Each
         // used to make two primitives (CreatePrimitive builds a collider, then it was destroyed) and destroy them after;
         // the disc-and-beam pairs are pooled now, and made from the cached cylinder mesh with no collider at all.
@@ -174,7 +195,7 @@ namespace GraveyardShift.Gameplay
             if (_delay > 0f) { _delay -= Time.deltaTime; return; }
             if (_t == 0f && _disc != null) _disc.parent.gameObject.SetActive(true);
             // Crowds (nightfall raises ~180 at once): the bank's gap and voice cap thin them to a rolling wave.
-            if (_t == 0f) Audio.GameAudio.Play(_mode == Mode.Vanish ? Core.Audio.SoundId.GraveBanished : Core.Audio.SoundId.GraveSummoned, transform.position);
+            if (_t == 0f) Audio.GameAudio.Play(_mode == Mode.Vanish ? _vanishSound : Core.Audio.SoundId.GraveSummoned, transform.position);
             // A dug grave going away throws the loot still lying in its pit up onto the ground first.
             if (_t == 0f && _mode == Mode.Vanish && _grave != null) _grave.PopLootOut();
             _t += Time.deltaTime / Duration;
@@ -226,6 +247,13 @@ namespace GraveyardShift.Gameplay
                 transform.localScale = _scale;
                 if (_grave != null) _grave.enabled = true;
                 _mode = Mode.Done;
+            }
+            else if (_hideOnly)
+            {
+                _mode = Mode.Done;
+                transform.localScale = _scale; // hidden at full size, so nothing that shows it again finds it shrunk
+                gameObject.SetActive(false);
+                Destroy(this);
             }
             else
             {

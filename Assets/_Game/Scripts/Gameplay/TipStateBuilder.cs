@@ -6,8 +6,10 @@ namespace GraveyardShift.Gameplay
     /// <summary>
     /// Reads the live session into a <see cref="TipState"/> for the Tip of the Night. Nothing new is tracked: a feature is
     /// "fresh" while no node that changes its stat (or opens a district) is owned and one of them is reachable (in the
-    /// edition, its prerequisites owned). The Grasp, the tools, the smelter, Overtime Pay and the Ledger are each a node;
-    /// "used" is read as "bought", the nearest thing the game already records.
+    /// edition, its prerequisites owned). The tools, the smelter, Overtime Pay and the Ledger are each a node;
+    /// "used" is read as "bought", the nearest thing the game already records. The Grasp itself is owned from the start
+    /// (owner's playtest, 2026-11-27), so <see cref="TipFeature.Grasp"/> is fresh while no Long Grasp node (the only
+    /// nodes left that change <see cref="StatId.PullRange"/>) is owned and one is reachable.
     /// </summary>
     public static class TipStateBuilder
     {
@@ -45,8 +47,13 @@ namespace GraveyardShift.Gameplay
             if (pick && !pickOwned) state.Fresh |= TipFeature.Pick;
             if (pay && !payOwned) state.Fresh |= TipFeature.OvertimePay;
             if (ledger && !ledgerOwned) state.Fresh |= TipFeature.Ledger;
+            // The bench's tips: from the night it is built until the contract is well under way.
+            if (s.Stats.GetInt(StatId.CoffinBenchBuilt) >= 1 && s.Contract < BenchTipUntil) state.Fresh |= TipFeature.CoffinBench;
             return state;
         }
+
+        /// <summary>Coffins shipped after which the bench's tips stop being pitched as news.</summary>
+        public const long BenchTipUntil = 100;
 
         static void Note(UpgradeDef def, StatId stat, bool owned, bool reachable, ref bool anyReachable, ref bool anyOwned)
         {

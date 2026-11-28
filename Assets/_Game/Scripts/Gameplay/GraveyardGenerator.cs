@@ -32,6 +32,8 @@ namespace GraveyardShift.Gameplay
         public float DecorClearance => decorClearance;
         [Tooltip("Green emissive material for the summon / banish magic. No effect if empty.")]
         [SerializeField] Material summonMaterial;
+        /// <summary>The summon / banish magic (MinionSpawner borrows it when it has none of its own).</summary>
+        public Material SummonMaterial => summonMaterial;
         [Tooltip("Seconds of delay per metre from the portal, so graves arrive and leave in a wave.")]
         [SerializeField, Min(0f)] float summonWave = 0.05f;
 
@@ -544,6 +546,7 @@ namespace GraveyardShift.Gameplay
                 if (!go.TryGetComponent(out grave)) grave = go.AddComponent<Grave>();
                 mound = go.transform.Find("Mound");
                 Settle(go.transform.Find("Headstone"), pos);
+                Settle(go.transform.Find("HeadstoneBroken"), pos); // a broken headstone's stump leans the same way
             }
             else
             {

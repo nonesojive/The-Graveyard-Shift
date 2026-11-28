@@ -31,6 +31,7 @@ namespace GraveyardShift.Tests
             typeof(Breakable), typeof(CarryStack), typeof(Grave), typeof(GraveLayout), typeof(GraveSummon), typeof(LootCue),
             typeof(LootLanding), typeof(LootPickup), typeof(Portal), typeof(WorkRegistry),
             typeof(GraveyardShift.Gameplay.Minions.MinionBrain), typeof(GraveyardShift.Gameplay.Smelting.Smelter),
+            typeof(GraveyardShift.Gameplay.Coffins.CoffinBench),
             typeof(GraveyardShift.UI.OvertimePrompt),
         };
 

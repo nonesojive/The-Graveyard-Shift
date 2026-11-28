@@ -27,13 +27,15 @@ MonoBehaviour:
     minLevel: 1
   - upgrade: {fileID: 11400000, guid: 96c61d8e8584ee54ebd70896f15bcfab, type: 2}
     minLevel: 1
-  - upgrade: {fileID: 11400000, guid: 3334b187102a5b24ea57d90815147f80, type: 2}
+  - upgrade: {fileID: 11400000, guid: 1244044a03349b64daf4c87b791084b8, type: 2}
     minLevel: 1
   links:
   - {fileID: 11400000, guid: 8e4c47f10b17bd4458cf51dfcbac0f59, type: 2}
   - {fileID: 11400000, guid: 1244044a03349b64daf4c87b791084b8, type: 2}
   - {fileID: 11400000, guid: cc5b15dca1b60834b967a571f21fe43a, type: 2}
-  treePosition: {x: -368, y: 92}
+  - {fileID: 11400000, guid: 3334b187102a5b24ea57d90815147f80, type: 2}
+  - {fileID: 11400000, guid: 3936b13161cea614283c2ab1c4ce4d43, type: 2}
+  treePosition: {x: -276, y: 92}
   area: 5
   family: 
   big: 1

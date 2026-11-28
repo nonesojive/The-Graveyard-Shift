@@ -92,6 +92,7 @@ namespace GraveyardShift.Gameplay.Audio
         {
             var id = (tool, kind) switch
             {
+                (_, WorkKind.Craft) => SoundId.PunchWood, // the coffin bench, whatever is in hand (hand speed)
                 (Equip.Hands, WorkKind.Grave) => SoundId.HandsScoop,
                 (Equip.Hands, WorkKind.Wood) => SoundId.PunchWood,
                 (Equip.Hands, WorkKind.Metal) => SoundId.PickaxeRock,
@@ -320,6 +321,9 @@ namespace GraveyardShift.Gameplay.Audio
 
             public SoundId Id => _id;
 
+            /// <summary>An extra factor on the loop's volume (the clock tick swells toward zero).</summary>
+            public float Scale = 1f;
+
             /// <summary>Fades to <paramref name="id"/> (None: fade out). A different id fades out first, then swaps.</summary>
             public void Want(SoundId id, SoundBank bank, System.Func<float> next01)
             {
@@ -358,7 +362,7 @@ namespace GraveyardShift.Gameplay.Audio
             public void Tick(float dt)
             {
                 _level = Mathf.MoveTowards(_level, _target, dt / Mathf.Max(0.01f, _fade));
-                Source.volume = _level * _baseVolume * ChannelVolume(_channel);
+                Source.volume = _level * _baseVolume * Scale * ChannelVolume(_channel);
                 // Our own flag, not Source.isPlaying: on WebGL that asks a not-yet-loaded clip for its length every frame.
                 if (_playing && _level <= 0f && _target <= 0f) { Source.Stop(); _playing = false; }
             }
@@ -403,7 +407,21 @@ namespace GraveyardShift.Gameplay.Audio
             if (++_depositsInWindow == BigDepositCount) Play(SoundId.BigDeposit, at);
         }
 
-        void OnOffDuty(MinionBrain m) => Play(SoundId.MinionsClockOff);
+        // The clock-off sting plays once a night, for the first minion off duty (fix wave 2026-11-27: it played once per
+        // minion); each minion's own sink still plays GraveSummon's banish. Keyed by the session and its night index, so
+        // a new run's Night 1 gets it again.
+        GameSession _clockOffSession, _eventsSession;
+        int _clockOffNight = -1;
+
+        void OnOffDuty(MinionBrain m)
+        {
+            var s = GameSession.Current;
+            int night = s != null && s.Clock != null ? s.Clock.NightIndex : -1;
+            if (ReferenceEquals(s, _clockOffSession) && night == _clockOffNight) return;
+            _clockOffSession = s;
+            _clockOffNight = night;
+            Play(SoundId.MinionsClockOff);
+        }
 
         void OnVolumes()
         {
@@ -420,6 +438,15 @@ namespace GraveyardShift.Gameplay.Audio
             ReleaseFinished();
 
             var s = GameSession.Current;
+            // Every GameSession.Awake clears the scene's static events (SceneStatics), this service's handlers with them
+            // (it outlives scenes and subscribed in OnEnable, before the Graveyard loaded): subscribe again once per new
+            // session (fix wave 2026-11-27, found when the clock-off sting never came in the Graveyard scene).
+            if (s != null && !ReferenceEquals(s, _eventsSession) && isActiveAndEnabled)
+            {
+                _eventsSession = s;
+                OnDisable();
+                OnEnable();
+            }
             var phase = s != null && s.Clock != null ? s.Clock.Phase : NightPhase.Idle;
             if (s != null && !_sawSession) { _sawSession = true; _phase = phase; }
             if (phase != _phase) OnPhase(_phase, phase);
@@ -475,6 +502,7 @@ namespace GraveyardShift.Gameplay.Audio
             _ambCrickets.Tick(dt);
             _ambWorkshop.Tick(dt);
             _breath.Tick(dt);
+            _tick.Scale = s != null ? TickLoudness(s.Clock.Remaining) : 1f;
             _tick.Tick(dt);
             _music.Tick(dt);
             _hum.Tick(dt);
@@ -557,6 +585,16 @@ namespace GraveyardShift.Gameplay.Audio
         /// <summary>The night timer is in its last ten seconds (the clock ticks).</summary>
         public static bool LastTenSeconds(GameSession s, NightPhase phase) =>
             s != null && phase == NightPhase.Running && s.Clock.Remaining > 0f && s.Clock.Remaining <= 10f;
+
+        /// <summary>
+        /// How loud the clock tick is with <paramref name="remaining"/> seconds left (owner, 2026-11-27): 0.2 at 10 s,
+        /// rising along a square to 1 at 0 s.
+        /// </summary>
+        public static float TickLoudness(float remaining)
+        {
+            float u = 1f - Mathf.Clamp01(remaining / 10f);
+            return Mathf.Clamp01(0.2f + 0.8f * u * u);
+        }
 
         /// <summary>The loop on the clock-tick source (tests).</summary>
         public SoundId TickId => _tick.Id;

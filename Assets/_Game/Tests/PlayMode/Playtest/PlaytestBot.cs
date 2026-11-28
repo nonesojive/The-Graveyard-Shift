@@ -108,6 +108,7 @@ namespace GraveyardShift.Tests.Playtest
             public bool Partial; // the run ended (cap, game-minutes target) before this night did
             public string LostCause = ""; // policy: the bot chose to walk down holding it; game: the night ended under it
             public float Start, RunningEnd = -1f, End = -1f, Timer;
+            public float OrientSeconds; // the stair top's countdown before the timer (in no running/overtime figure)
             public int Dug, Crosses, Trees, Ore, Blows, PickedUp, Tossed, TossMissed, PlayerItemsDeposited, AllItemsDeposited;
             public ResourceSet PlayerEarned;
             public int LostOnStairs; public double LostOnStairsValue;
@@ -641,6 +642,15 @@ namespace GraveyardShift.Tests.Playtest
         {
             // Off the top step first (the stairwell isn't on the NavMesh).
             for (float t = 0f; t < 3f && Phase == NightPhase.Generate; t += Time.deltaTime) yield return null;
+            // The stair top's orientation countdown (2026-11-27): the whole night waits 3 s, so the bot looks round
+            // the yard like a player would and starts with the timer. Its night's running time starts there too.
+            if (S.Clock.Orienting)
+            {
+                float o0 = GameT;
+                while (S.Clock.Orienting) yield return null;
+                if (_cur != null) { _cur.OrientSeconds = GameT - o0; _cur.Start = GameT; }
+                Log.Event("nightStarted", ("orientSeconds", GameT - o0));
+            }
             if (Flat(transform.position - _stairTop) > 1.2f && Flat(transform.position - _stairTop) < 4f)
                 yield return WalkTo(_stairTop, 0.6f, false, () => !IsNightPhase, 15f, "off the stairs");
             Log.Shot(_cam, "night_start", key: true);
@@ -1389,7 +1399,8 @@ namespace GraveyardShift.Tests.Playtest
                 .F("timer", n.Timer)
                 .F("runningSeconds", n.RunningSeconds)
                 .F("overtimeSeconds", n.OvertimeSeconds)
-                .F("realSecondsAt1x", n.RunningSeconds + n.OvertimeSeconds + 45f)
+                .F("orientSeconds", n.OrientSeconds)
+                .F("realSecondsAt1x", n.OrientSeconds + n.RunningSeconds + n.OvertimeSeconds + 45f)
                 .F("dug", n.Dug).F("crossesBroken", n.Crosses).F("treesFelled", n.Trees).F("oreBroken", n.Ore)
                 .F("blows", n.Blows)
                 .F("itemsPickedUp", n.PickedUp)

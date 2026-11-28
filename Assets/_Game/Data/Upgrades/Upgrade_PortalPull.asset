@@ -25,11 +25,8 @@ MonoBehaviour:
   prerequisites: []
   links:
   - {fileID: 11400000, guid: 66aad898891760b41955800f74379e25, type: 2}
-  - {fileID: 11400000, guid: d9c06bf5109af74408b3ea6b2744d299, type: 2}
-  - {fileID: 11400000, guid: ea53ab970da6d534bae8ab1cbe8120f1, type: 2}
-  - {fileID: 11400000, guid: 550270d152d6fec4cbdef7391921a05f, type: 2}
   - {fileID: 11400000, guid: 223edd6d1d094294cb41b30aef4eb576, type: 2}
-  treePosition: {x: 276, y: 0}
+  treePosition: {x: 184, y: 0}
   area: 3
   family: Portal Pull
   big: 0

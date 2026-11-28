@@ -21,6 +21,12 @@ MonoBehaviour:
     texture: {fileID: 2800000, guid: 2428e340cb825b64c8c69d2c1e96abe1, type: 3}
   - key: Miner
     texture: {fileID: 2800000, guid: f2fa6352930c26b4eb32013518ce1215, type: 3}
+  - key: Carpenter
+    texture: {fileID: 2800000, guid: b5028de46bf92bb4f8eb8ea9ad753981, type: 3}
+  - key: CoffinBench
+    texture: {fileID: 2800000, guid: 2fe94f29ab60eaa4099639667100490d, type: 3}
+  - key: CoffinCrate
+    texture: {fileID: 2800000, guid: ff5da01e37bb411458331c9604ccaa14, type: 3}
   - key: Zombie
     texture: {fileID: 2800000, guid: 8c8a95e256279584aadadbbcdab625e9, type: 3}
   - key: Lantern

@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_SecondWorkbench
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: Second Workbench
+  description: A second spot at the bench.
+  branch: 1
+  maxLevel: 1
+  costResource: 1
+  baseCost: 170
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: b89893de676ab6949808533fcd7fbc88, type: 2}
+    minLevel: 1
+  links:
+  - {fileID: 11400000, guid: 421f0643dc8c7ee48b3763df40b306d1, type: 2}
+  - {fileID: 11400000, guid: 4f1f78f67b28e974f9f6eee5c4c64fa8, type: 2}
+  - {fileID: 11400000, guid: 08da18cc0fafd1443b967343cf24006f, type: 2}
+  treePosition: {x: -276, y: 552}
+  area: 5
+  family: 
+  big: 0
+  icon: CoffinBench
+  badge: 3
+  modifiersPerLevel:
+  - stat: 71
+    op: 0
+    valuePerLevel: 1
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

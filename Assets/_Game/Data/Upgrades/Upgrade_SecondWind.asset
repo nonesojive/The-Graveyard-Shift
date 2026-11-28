@@ -25,9 +25,7 @@ MonoBehaviour:
   prerequisites: []
   links:
   - {fileID: 11400000, guid: 281d981fe75059d458208ca156068002, type: 2}
-  - {fileID: 11400000, guid: fa432e07b7f9acf4296ec38bd48c2f8f, type: 2}
-  - {fileID: 11400000, guid: e2f05047c3080d94f994d74961c97bd1, type: 2}
-  treePosition: {x: 276, y: -184}
+  treePosition: {x: 184, y: -276}
   area: 2
   family: Second Wind
   big: 0

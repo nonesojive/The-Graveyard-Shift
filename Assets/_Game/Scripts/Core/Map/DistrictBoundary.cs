@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace GraveyardShift.Core.Map
@@ -52,6 +53,45 @@ namespace GraveyardShift.Core.Map
         }
 
         public static (float x0, float z0, float x1, float z1) Segment(BoundaryEdge e) => Segment(e.Open, e.Outside);
+
+        /// <summary>
+        /// Where a side's passages go, as distances from the start of its <see cref="Segment"/> (cleared first): one in
+        /// the middle, or, for a side in <paramref name="beside"/> (pairs in either order), two, <paramref name="offset"/>
+        /// either side of the middle. The yard's south side has the crypt and its stairwell in the middle, so the way into
+        /// the Potter's Field is a passage each side of it (owner's playtest, 2026-11-27).
+        /// </summary>
+        public static void PassageCentres(Cell a, Cell b, ISet<(Cell, Cell)> beside, float offset, List<float> into)
+        {
+            into.Clear();
+            var (x0, z0, x1, z1) = Segment(a, b);
+            float mid = (float)Math.Sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0)) * 0.5f;
+            if (beside != null && (beside.Contains((a, b)) || beside.Contains((b, a))))
+            {
+                into.Add(mid - offset);
+                into.Add(mid + offset);
+            }
+            else into.Add(mid);
+        }
+
+        /// <summary>
+        /// The fence runs along a side of <paramref name="length"/> with a passage of <paramref name="width"/> centred
+        /// at each of <paramref name="centres"/> (ascending, distances from the start): the stretches left between them,
+        /// as (from, to) distances. Zero-length stretches are dropped.
+        /// </summary>
+        public static List<(float from, float to)> FenceRuns(float length, IReadOnlyList<float> centres, float width)
+        {
+            var runs = new List<(float, float)>();
+            float at = 0f, half = width * 0.5f;
+            if (centres != null)
+                foreach (float c in centres)
+                {
+                    float gapFrom = Math.Max(0f, c - half), gapTo = Math.Min(length, c + half);
+                    if (gapFrom > at + 1e-4f) runs.Add((at, gapFrom));
+                    at = Math.Max(at, gapTo);
+                }
+            if (length > at + 1e-4f) runs.Add((at, length));
+            return runs;
+        }
 
         /// <summary>
         /// Every district is on the map, open or not (owner, 2026-11-18): a fence goes round each area (the yard,

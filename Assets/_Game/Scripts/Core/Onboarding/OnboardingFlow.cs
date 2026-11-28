@@ -7,9 +7,14 @@ namespace GraveyardShift.Core.Onboarding
     /// (owner, 2026-11-22, "Your Apprenticeship"): talk to Gary (open the shop), buy Your Apprenticeship and close the
     /// shop, then Linda's farewell; Done is the official end of the onboarding (tutorialDone).
     /// </summary>
+    /// <remarks>
+    /// GraspCoin (owner's playtest, 2026-11-27: "Start with the F pull ability and work it into the tutorial"): after the
+    /// bone is in, Linda has the player hold F to pull the coin out of the pit with the Necromancer's Grasp. Done early
+    /// (any Grasp catch, or the coin already taken with E) it is skipped.
+    /// </remarks>
     public enum OnboardingStep
     {
-        Arrival, Terms, WalkOver, Dig, PickUpBone, DepositBone, DepositCoin,
+        Arrival, Terms, WalkOver, Dig, PickUpBone, DepositBone, GraspCoin, DepositCoin,
         BreakCross, BreakTree, DepositWood, Dawn, CleanUp, ClockOff, MeetGary,
         TalkToGary, BuyApprenticeship, Farewell, Done
     }
@@ -54,6 +59,7 @@ namespace GraveyardShift.Core.Onboarding
             {
                 case OnboardingStep.PickUpBone:
                 case OnboardingStep.DepositBone:
+                case OnboardingStep.GraspCoin:
                 case OnboardingStep.DepositCoin:
                 case OnboardingStep.BreakCross:
                 case OnboardingStep.BreakTree:

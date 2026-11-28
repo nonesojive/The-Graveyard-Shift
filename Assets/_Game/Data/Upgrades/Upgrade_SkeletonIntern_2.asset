@@ -25,10 +25,10 @@ MonoBehaviour:
   levelNames: []
   prerequisites: []
   links:
-  - {fileID: 11400000, guid: 9f2e6a3a34ec21c4184436566e8d39fe, type: 2}
-  - {fileID: 11400000, guid: b05d5f2d986b51345a23269715cba933, type: 2}
+  - {fileID: 11400000, guid: ef0474981c0d0f040a9739573959adf6, type: 2}
   - {fileID: 11400000, guid: e689c41a40b31214d961f7b4a296bd26, type: 2}
-  treePosition: {x: 92, y: -276}
+  - {fileID: 11400000, guid: e104d4a06aadbfd40894c361c50e8fe3, type: 2}
+  treePosition: {x: -92, y: -368}
   area: 1
   family: Skeleton Intern
   big: 0

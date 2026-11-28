@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d2681f77fd364fb44912109baae4b3ca, type: 3}
   m_Name: Loot_SplinteredCross
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.LootDef
-  displayName: Splintered Cross
+  displayName: Splintered Grave Marker
   kind: 1
   yields:
   - resource: 2

@@ -1,0 +1,7 @@
+id = "ore-rocks-gold"
+name = "SM_Ore_RocksGold"
+class = "prop"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.96

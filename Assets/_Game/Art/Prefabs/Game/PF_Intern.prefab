@@ -114,6 +114,7 @@ MonoBehaviour:
   digTool: {fileID: 6029773546669587377}
   axeTool: {fileID: 2907311006710608320}
   pickTool: {fileID: 140009384048695531}
+  hammerTool: {fileID: 0}
   awakenSeconds: 2.1850002
   carryBlendSpeed: 6
   holdBlendSpeed: 6

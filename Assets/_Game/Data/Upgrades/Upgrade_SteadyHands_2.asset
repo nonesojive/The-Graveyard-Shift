@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_SteadyHands_2
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: Steady Hands
+  description: +25% carpenter work speed.
+  branch: 1
+  maxLevel: 1
+  costResource: 0
+  baseCost: 1000
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
+    minLevel: 1
+  links:
+  - {fileID: 11400000, guid: 88b568d63bb8f444cad5dcbcc97588e2, type: 2}
+  - {fileID: 11400000, guid: b9aa475da5ce80c4194b88de2f7eb74d, type: 2}
+  - {fileID: 11400000, guid: 4e6ef263468deb641822ba65db3801c5, type: 2}
+  treePosition: {x: 0, y: 552}
+  area: 5
+  family: Steady Hands
+  big: 0
+  icon: Carpenter
+  badge: 2
+  modifiersPerLevel:
+  - stat: 76
+    op: 1
+    valuePerLevel: 0.25
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

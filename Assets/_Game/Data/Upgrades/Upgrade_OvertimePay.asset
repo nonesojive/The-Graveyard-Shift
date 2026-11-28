@@ -18,18 +18,18 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 60
+  baseCost: 81
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites: []
   links:
   - {fileID: 11400000, guid: 81a5f5612745cbc4086dcb97286b5973, type: 2}
+  - {fileID: 11400000, guid: 97ffebaf4d46fd141bf07a8015837e26, type: 2}
   - {fileID: 11400000, guid: f237dac7d41ce8d45aca5399aad8f070, type: 2}
-  - {fileID: 11400000, guid: 72b3173189447ef46ac03a539fa25293, type: 2}
   - {fileID: 11400000, guid: e2f05047c3080d94f994d74961c97bd1, type: 2}
   - {fileID: 11400000, guid: 873cd72e9211c884ea747159a3291795, type: 2}
-  treePosition: {x: 276, y: -276}
+  treePosition: {x: 276, y: -368}
   area: 2
   family: Overtime Pay
   big: 0

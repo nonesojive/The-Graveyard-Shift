@@ -82,6 +82,8 @@ namespace GraveyardShift.Core.Progression
             var placedOrder = new List<string> { centreId };
             var byId = new Dictionary<string, WebNode>();
             foreach (var n in nodes) byId[n.Id] = n;
+            var gates = new HashSet<string>();
+            foreach (var n in nodes) foreach (var h in n.Hard ?? Array.Empty<string>()) gates.Add(h);
 
             // Areas whose start waits on a gate in another area go after that area.
             var processing = new List<int>();
@@ -100,6 +102,20 @@ namespace GraveyardShift.Core.Progression
                 while (mine.Count > 0)
                 {
                     int pick = -1;
+                    // A gate that follows an in-area node goes as soon as that node is placed (2026-11-28), so it gets a
+                    // cell beside it before cheaper neighbours (a district's plot nodes) fill them.
+                    for (int i = 0; i < mine.Count && pick < 0; i++)
+                    {
+                        if (!gates.Contains(mine[i].Id)) continue;
+                        bool follows = false, ready = true;
+                        foreach (var h in mine[i].Hard ?? Array.Empty<string>())
+                        {
+                            if (!inArea.Contains(h)) continue;
+                            follows = true;
+                            if (!queued.Contains(h)) { ready = false; break; }
+                        }
+                        if (follows && ready) pick = i;
+                    }
                     for (int i = 0; i < mine.Count && pick < 0; i++)
                     {
                         bool ready = true;
@@ -124,7 +140,15 @@ namespace GraveyardShift.Core.Progression
                     if (!string.IsNullOrEmpty(n.Family) && famLast.TryGetValue(n.Family, out var fl)) anchor = fl;
                     (int x, int y)? best = null;
                     double bs = double.MaxValue;
-                    foreach (var o in occupied)
+                    // A node sits next to an in-area node it needs when a cell there is free (owner's playtest,
+                    // 2026-11-28: a gate must show once what it needs is owned, so it links to it below); else as before.
+                    // Only gates (nodes something else needs) claim those cells, so families still cluster as before.
+                    var beside = new List<(int x, int y)>();
+                    if (gates.Contains(n.Id))
+                        foreach (var h in n.Hard ?? Array.Empty<string>())
+                            if (inArea.Contains(h) && pos.TryGetValue(h, out var hp2)) beside.Add(hp2);
+                    for (int pass = beside.Count > 0 ? 0 : 1; pass < 2 && best == null; pass++)
+                    foreach (var o in pass == 0 ? beside : occupied)
                     {
                         foreach (var (dx, dy) in Nb)
                         {

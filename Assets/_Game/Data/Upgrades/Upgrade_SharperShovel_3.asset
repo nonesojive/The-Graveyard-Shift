@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 1
   maxLevel: 1
   costResource: 1
-  baseCost: 65
+  baseCost: 71
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -26,10 +26,10 @@ MonoBehaviour:
   - upgrade: {fileID: 11400000, guid: 9d7898e93063efb43b9c8cbea4a17275, type: 2}
     minLevel: 1
   links:
-  - {fileID: 11400000, guid: b93c9094d64bfd44fab984627fcbdb7d, type: 2}
-  - {fileID: 11400000, guid: e6e5027009525a441ae62baf3e7c13a7, type: 2}
+  - {fileID: 11400000, guid: 26a6f951ba699bf408ff1d49c7ef664c, type: 2}
   - {fileID: 11400000, guid: d4d17f0e2a2899344bc4b019503d3592, type: 2}
-  treePosition: {x: -368, y: -460}
+  - {fileID: 11400000, guid: 12302b7a9d01bd442b8b278a6b75f10a, type: 2}
+  treePosition: {x: -644, y: -92}
   area: 6
   family: Sharper Shovel
   big: 0

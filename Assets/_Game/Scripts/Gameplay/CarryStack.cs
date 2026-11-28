@@ -208,6 +208,8 @@ namespace GraveyardShift.Gameplay
                 if (dx * dx + dz * dz > r2) continue;
                 if (Portal.Active != null && Portal.Active.IsOnBase(at)) continue; // delivered
                 if (Smelting.Smelter.Active != null && Smelting.Smelter.Active.Holds(p)) continue; // the hearth's (eaten or waiting for room)
+                var bench = GraveyardShift.Gameplay.Coffins.CoffinBench.Active;
+                if (bench != null && bench.Holds(p)) continue; // the coffin bench's table (taken in or waiting for room)
                 TryAdd(p);
             }
         }

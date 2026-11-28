@@ -431,24 +431,226 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(SmelterCoreMax, core.Ore);
         }
 
+        /// <summary>
+        /// Overtime with Banked Coals (owner's playtest, 2026-11-27: "by the time I got resources ... to the smelter there
+        /// wasnt enough time to really smelt"): the hearth still takes ore and wood but starts no new smelt; the smelt under
+        /// way finishes and its ingot comes out; what went in is kept to the next night. The HUD line says it is stored, and
+        /// carriers bring it loads.
+        /// </summary>
         [UnityTest]
-        public IEnumerator OvertimeTakesNothing()
+        public IEnumerator OvertimeWithBankedCoals_TakesLoadsButStartsNoSmelt_AndKeepsThem()
         {
             yield return BuiltNight();
             var s = GameSession.Current;
-            // Before overtime the hearth takes ore...
-            SetOnHearth(Loot("Loot_IronOre"), new Vector3(0.3f, 0f, 0f));
-            for (float t = 0f; t < 3f && Smelter.Active.Core.Ore < 1; t += Time.deltaTime) yield return null;
-            Assert.AreEqual(1, Smelter.Active.Core.Ore, "running: the hearth took the ore");
+            s.Stats.AddModifier(new StatModifier(StatId.SmelterKeep, StatOp.Add, 1, s)); // Banked Coals
+            var core = Smelter.Active.Core;
+            var ore = Loot("Loot_IronOre");
+            var ingot = Loot("Loot_IronIngot");
+            // Running: one ore and one branch go in and a smelt starts.
+            SetOnHearth(ore, new Vector3(0.3f, 0f, 0f));
+            SetOnHearth(Loot("Loot_DeadBranch"), new Vector3(-0.3f, 0f, 0.2f));
+            for (float t = 0f; t < 3f && core.Smelting < 1; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(1, core.Smelting, "running: a smelt is under way");
+            Assert.IsTrue(Smelter.Active.TakesDeliveries, "running: carriers bring it loads");
 
-            // ...in overtime it takes nothing.
             s.Clock.Tick(s.Clock.Remaining + 1f);
             Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase);
+            yield return null;
+            Assert.IsTrue(core.Accepting, "overtime with Banked Coals: the hearth still accepts");
+            Assert.IsTrue(Smelter.Active.TakesDeliveries, "overtime with Banked Coals: carriers bring it loads");
+            StringAssert.EndsWith(Smelter.OvertimeKeptSuffix, Smelter.Active.Status());
 
-            var ore = SetOnHearth(Loot("Loot_IronOre"), Vector3.zero);
+            // Two more ore set down in overtime go in (one has the branch's spare charge) but neither starts.
+            var a = SetOnHearth(ore, Vector3.zero);
+            var b = SetOnHearth(ore, new Vector3(0f, 0f, 0.35f));
+            for (float t = 0f; t < 2f && core.Ore < 2; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(2, core.Ore, "overtime: the ore went in");
+            Assert.IsFalse(ContainsLoose(a) || ContainsLoose(b), "nothing left lying on the hearth");
+            for (float t = 0f; t < 10f && LooseOf(ingot) == 0; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(1, LooseOf(ingot), "the smelt under way finished and its ingot came out");
+            for (float t = 0f; t < 7f; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(0, core.Smelting, "no new smelt starts in overtime");
+            Assert.AreEqual(2, core.Ore);
+            Assert.AreEqual(1, core.Fuel);
+            Assert.AreEqual(1, LooseOf(ingot), "no second ingot");
+
+            // A toss from in front, aimed just past the rim: it snaps onto the hearth and goes in.
+            var tossed = TossOreFromThePorch(ore);
+            for (float t = 0f; t < 3f && core.Ore < 3; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(3, core.Ore, $"the tossed ore was captured (it lies at {tossed.transform.position})");
+
+            var night = Object.FindFirstObjectByType<NightController>();
+            night.EndNight();
+            Assert.AreEqual(3, core.Ore, "Banked Coals keeps what went in during overtime");
+            Assert.AreEqual(1, core.Fuel);
+        }
+
+        /// <summary>
+        /// The player stands 5.1 m out in front of the hearth (40 degrees round toward the lantern avenue, so neither the
+        /// spot nor the aim point is on the grave at (6.6, 10)), faces the hearth and tosses one ore: the aim point (3.2 m
+        /// ahead) is 0.5 m past the hearth's rim, inside the snap reach. Returns the tossed piece.
+        /// </summary>
+        static LootPickup TossOreFromThePorch(LootDef ore)
+        {
+            var smelter = Smelter.Active;
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
+            var carry = player.GetComponentInChildren<CarryStack>();
+            var hearth = smelter.HearthCentre;
+            var away = hearth - smelter.transform.Find("Furnace").position;
+            away.y = 0f;
+            away = Quaternion.AngleAxis(40f, Vector3.up) * away.normalized;
+            var stand = hearth + away * (smelter.HearthRadius + 0.5f + 3.2f);
+            player.Teleport(new Vector3(stand.x, hearth.y + 0.1f, stand.z), Quaternion.LookRotation(-away));
+            var piece = LootPickup.SpawnBuried(new LootItem(ore), player.transform.position, Quaternion.identity);
+            piece.Unbury();
+            Assert.IsTrue(carry.TryAdd(piece), "in your arms");
+            Assert.IsTrue(verbs.Toss(), "tossed");
+            return piece;
+        }
+
+        /// <summary>
+        /// Fix wave (2026-11-27): without Banked Coals the hearth takes nothing in overtime (it would only be destroyed at
+        /// dawn), exactly as before the playtest change: ore set on it lies there as portal loot, a toss at the furnace
+        /// comes down on the ground and is not captured, carriers take nothing to it, the smelt under way still finishes,
+        /// and the HUD line carries no overtime ending.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator OvertimeWithoutBankedCoals_TakesNothing_TossesLandOnTheGround()
+        {
+            yield return BuiltNight();
+            var s = GameSession.Current;
+            var smelter = Smelter.Active;
+            var core = smelter.Core;
+            var ore = Loot("Loot_IronOre");
+            var ingot = Loot("Loot_IronIngot");
+            SetOnHearth(ore, new Vector3(0.3f, 0f, 0f));
+            SetOnHearth(Loot("Loot_DeadBranch"), new Vector3(-0.3f, 0f, 0.2f));
+            for (float t = 0f; t < 3f && core.Smelting < 1; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(1, core.Smelting, "running: a smelt is under way");
+
+            s.Clock.Tick(s.Clock.Remaining + 1f);
+            Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase);
+            yield return null;
+            Assert.IsFalse(core.Accepting, "overtime without Banked Coals: the hearth takes nothing");
+            Assert.IsFalse(smelter.TakesDeliveries, "and carriers take everything to the portal");
+            StringAssert.DoesNotContain(Smelter.OvertimeKeptSuffix, smelter.Status());
+            StringAssert.DoesNotContain("dawn", smelter.Status());
+
+            // Set down on the hearth: it lies there, not the smelter's (carriers may take it to the portal).
+            var lying = SetOnHearth(ore, Vector3.zero);
             for (float t = 0f; t < 1f; t += Time.deltaTime) yield return null;
-            Assert.IsTrue(ContainsLoose(ore), "overtime: the hearth takes nothing");
-            Assert.AreEqual(1, Smelter.Active.Core.Ore);
+            Assert.IsTrue(ContainsLoose(lying), "ore on the hearth stays loose");
+            Assert.IsFalse(smelter.Holds(lying), "and is not the smelter's");
+            Assert.AreEqual(0, core.Ore);
+
+            // A toss at the furnace from in front: not snapped onto the hearth, comes down on the ground, not captured.
+            var piece = TossOreFromThePorch(ore);
+            Assert.IsFalse(smelter.OnHearth(piece.LandingPoint), $"not snapped onto the hearth (lands at {piece.LandingPoint})");
+            for (float t = 0f; t < 2f; t += Time.deltaTime) yield return null;
+            Assert.IsTrue(ContainsLoose(piece), "it rests on the ground");
+            Assert.AreEqual(0, core.Ore, "nothing captured in overtime without Banked Coals");
+
+            for (float t = 0f; t < 10f && LooseOf(ingot) == 0; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(1, LooseOf(ingot), "the smelt under way still finished");
+        }
+
+        /// <summary>
+        /// Fix wave (2026-11-27): the toss snap reaches only 1 m past the hearth's edge and only on the porch side. A toss
+        /// aimed at the grave south of the pad, or behind the furnace, comes down where it was thrown.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TossSnap_StaysOnThePorchSide_AndOffTheNextGrave()
+        {
+            yield return BuiltNight();
+            var smelter = Smelter.Active;
+            var ore = Loot("Loot_IronOre");
+            var hearth = smelter.HearthCentre;
+            var furnace = smelter.transform.Find("Furnace").position;
+            var away = hearth - furnace;
+            away.y = 0f;
+            away.Normalize();
+            float r = smelter.HearthRadius;
+            Assert.IsTrue(smelter.TossLandsOnHearth(ore, hearth + away * (r + 0.9f), null, hearth + away * 4f), "just past the rim in front: snaps");
+            Assert.IsFalse(smelter.TossLandsOnHearth(ore, hearth + away * (r + 1.2f), null, hearth + away * 4f), "1.2 m past the rim: no snap");
+            // The grave at (6.6, 10), south of the pad: its centre and its near end are out of reach.
+            var grave = new Vector3(6.6f, hearth.y, 10f);
+            Assert.IsFalse(smelter.TossLandsOnHearth(ore, grave, null, grave + Vector3.back), "aimed at the grave's centre");
+            Assert.IsFalse(smelter.TossLandsOnHearth(ore, grave + Vector3.forward * 0.8f, null, grave), "aimed at the grave's near half");
+            // Behind the furnace: not on the porch side, whether aimed there or thrown from there looking at the furnace.
+            var behind = furnace - away * 2.2f;
+            var furnaceCollider = smelter.transform.Find("Furnace").GetComponent<Collider>();
+            Assert.IsFalse(smelter.OnPorchSide(behind));
+            Assert.IsFalse(smelter.TossLandsOnHearth(ore, behind, null, behind - away), "aimed behind the furnace");
+            Assert.IsFalse(smelter.TossLandsOnHearth(ore, furnace, furnaceCollider, behind), "from behind, looking at the furnace");
+            Assert.IsTrue(smelter.TossLandsOnHearth(ore, furnace, furnaceCollider, hearth + away * 2f), "from the porch side, looking at the furnace");
+            // Not ore or fuel: never snaps.
+            Assert.IsFalse(smelter.TossLandsOnHearth(Loot("Loot_Bones"), hearth, furnaceCollider, hearth + away * 2f), "a bone");
+        }
+
+        /// <summary>
+        /// Owner's playtest, 2026-11-27 ("area to put something into the smelter needs adjusted, keeping missing"): a
+        /// toss of ore from spots and angles round the furnace (looking at the furnace, at the hearth, or aimed near it)
+        /// lands on the hearth and is taken in while Running. The aim point of several of these (3.2 m ahead) lies
+        /// on or behind the furnace, or beside the hearth, so a plain toss would come down off it.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TossesRoundTheFurnaceLandOnTheHearth()
+        {
+            yield return BuiltNight();
+            var smelter = Smelter.Active;
+            var core = smelter.Core;
+            var ore = Loot("Loot_IronOre");
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
+            var carry = player.GetComponentInChildren<CarryStack>();
+            var cam = verbs.GetComponentInChildren<Camera>();
+            var input = player.GetComponent<PlayerInputAdapter>();
+            if (input != null) input.enabled = false;
+            var hearth = smelter.HearthCentre;
+            var furnace = smelter.transform.Find("Furnace");
+            var away = hearth - furnace.position;
+            away.y = 0f;
+            away.Normalize();
+            var side = Vector3.Cross(Vector3.up, away);
+            var pitchField = typeof(FirstPersonMotor).GetField("_pitch", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var applyPitch = typeof(FirstPersonMotor).GetMethod("ApplyPitch", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Assert.IsNotNull(pitchField, "FirstPersonMotor._pitch was renamed: update this test");
+            Assert.IsNotNull(applyPitch, "FirstPersonMotor.ApplyPitch was renamed: update this test");
+
+            // (where to stand, what to look at)
+            var spots = new (Vector3 stand, Vector3 look, string what)[]
+            {
+                (hearth + away * 2.2f, furnace.position + Vector3.up * 1.2f, "in front, looking at the furnace (aim point on it)"),
+                (hearth + away * 1.2f, furnace.position + Vector3.up * 0.6f, "close in, looking at the mouth"),
+                (hearth + side * 2.0f + away * 0.6f, furnace.position + Vector3.up * 1.0f, "beside the hearth, looking at the furnace"),
+                (hearth - side * 2.0f + away * 0.6f, hearth, "the other side, looking down at the hearth"),
+                (hearth + away * 4.0f + side * 1.2f, hearth + side * 1.6f, "further out, aimed just past the hearth's side"),
+            };
+            foreach (var (stand, look, what) in spots)
+            {
+                var flatLook = look - stand;
+                flatLook.y = 0f;
+                player.Teleport(new Vector3(stand.x, hearth.y + 0.2f, stand.z), Quaternion.LookRotation(flatLook.normalized));
+                for (int i = 0; i < 4; i++) yield return null; // settle on the ground
+                var eye = cam.transform.position;
+                var to = look - eye;
+                float drop = -to.y;
+                to.y = 0f;
+                pitchField.SetValue(player, Mathf.Atan2(drop, to.magnitude) * Mathf.Rad2Deg);
+                applyPitch.Invoke(player, null);
+                yield return null;
+
+                var piece = LootPickup.SpawnBuried(new LootItem(ore), player.transform.position, Quaternion.identity);
+                piece.Unbury();
+                Assert.IsTrue(carry.TryAdd(piece), what);
+                int before = core.Ore;
+                Assert.IsTrue(verbs.Toss(), $"{what}: tossed");
+                for (float t = 0f; t < 3f && core.Ore == before; t += Time.deltaTime) yield return null;
+                Assert.AreEqual(before + 1, core.Ore,
+                    $"{what}: the ore landed on the hearth and went in (it lies at {piece.transform.position}, hearth {hearth}, on hearth {smelter.OnHearth(piece.transform.position)})");
+            }
+            if (input != null) input.enabled = true;
         }
 
         /// <summary>

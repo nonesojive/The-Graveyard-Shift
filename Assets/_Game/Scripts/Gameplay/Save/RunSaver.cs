@@ -46,6 +46,7 @@ namespace GraveyardShift.Gameplay.Save
                 tutorialDone = s.TutorialDone,
                 playerName = s.PlayerName,
                 garyGreeted = s.GaryGreeted,
+                contract = s.Contract,
                 walletCurrent = new double[ResourceSet.Count],
                 walletLifetime = new double[ResourceSet.Count],
             };
@@ -74,7 +75,7 @@ namespace GraveyardShift.Gameplay.Save
             {
                 if (p == null || p.Item.Def == null) continue;
                 var at = p.transform.position;
-                d.kept.Add(new KeptItem { loot = p.Item.Def.name, x = at.x, y = at.y, z = at.z, still = p.KeptStill });
+                d.kept.Add(new KeptItem { loot = p.Item.Def.name, x = at.x, y = at.y, z = at.z, still = p.KeptStill, coffins = p.Coffins });
             }
 
             if (Smelter.Active != null)
@@ -83,10 +84,23 @@ namespace GraveyardShift.Gameplay.Save
                 d.smelter = new SmelterState { ore = ore, fuel = fuel, crucibles = crucibles };
             }
 
+            // The coffin bench: only what Lumber Stockpile keeps over the Day (the table and each half-made craft);
+            // without it dawn has emptied the bench already, so it is saved empty.
+            var bench = GraveyardShift.Gameplay.Coffins.CoffinBench.Active;
+            d.bench = new BenchState();
+            if (bench != null && s.Stats.GetInt(Core.Stats.StatId.CoffinKeep) >= 1)
+            {
+                var (wood, ingots) = bench.CaptureCore();
+                d.bench.wood = wood;
+                d.bench.ingots = ingots;
+                d.bench.progress = bench.CaptureProgress();
+            }
+
             if (n != null)
             {
                 d.lastTip = n.LastTip;
                 d.minionsLastNight = n.MinionsLastNight;
+                d.benchAnnounced = n.BenchAnnounced;
             }
             else d.lastTip = -1;
             // Night 0 is not over: a save written now (the New-at-once one) must read as a Skip run, so quitting
@@ -105,6 +119,8 @@ namespace GraveyardShift.Gameplay.Save
         {
             d.tutorialDone = true;
             d.nextNight = 1;
+            d.contract = 0;
+            d.benchAnnounced = false;
             d.walletCurrent = new double[ResourceSet.Count];
             d.walletLifetime = new double[ResourceSet.Count];
             d.nodes.Clear();
@@ -168,6 +184,7 @@ namespace GraveyardShift.Gameplay.Save
             s.TutorialDone = d.tutorialDone;
             s.PlayerName = PlayerName.Sanitize(d.playerName);
             s.GaryGreeted = d.garyGreeted;
+            s.RestoreContract(d.contract);
         }
 
         /// <summary>
@@ -195,7 +212,7 @@ namespace GraveyardShift.Gameplay.Save
                 foreach (var k in d.kept)
                 {
                     if (k == null || string.IsNullOrEmpty(k.loot)) continue;
-                    if (loot.TryGetValue(k.loot, out var def)) LootPickup.SpawnKept(new LootItem(def), new Vector3(k.x, k.y, k.z), k.still);
+                    if (loot.TryGetValue(k.loot, out var def)) LootPickup.SpawnKept(new LootItem(def), new Vector3(k.x, k.y, k.z), k.still, k.CoffinCount);
                     else Debug.LogWarning($"[RunSaver] no loot '{k.loot}' for a kept piece");
                 }
             }
@@ -203,11 +220,19 @@ namespace GraveyardShift.Gameplay.Save
             if (Smelter.Active != null && d.smelter != null)
                 Smelter.Active.RestoreCore(d.smelter.ore, d.smelter.fuel, d.smelter.crucibles);
 
+            // The coffin bench's stockpiled table and crafts; an old save without it loads an empty bench.
+            var bench = GraveyardShift.Gameplay.Coffins.CoffinBench.Active;
+            if (bench != null)
+            {
+                if (d.bench != null) bench.RestoreCore(d.bench.wood, d.bench.ingots, d.bench.progress);
+                else bench.RestoreCore(0, 0, null);
+            }
+
             // Owned unlock nodes open their districts (restoring the levels fired no Purchased, so no sync ran yet).
             Object.FindFirstObjectByType<DistrictMap>()?.SyncWith(s.Districts);
 
             var n = Object.FindFirstObjectByType<NightController>();
-            if (n != null) n.RestoreMemory(d.lastTip, d.minionsLastNight);
+            if (n != null) n.RestoreMemory(d.lastTip, d.minionsLastNight, d.benchAnnounced);
         }
 
         /// <summary>

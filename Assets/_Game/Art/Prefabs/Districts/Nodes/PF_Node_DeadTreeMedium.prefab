@@ -75,6 +75,7 @@ MonoBehaviour:
   drops:
   - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
   - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
+  brokenVisual: {fileID: 0}
 --- !u!1001 &668307714715490227
 PrefabInstance:
   m_ObjectHideFlags: 0

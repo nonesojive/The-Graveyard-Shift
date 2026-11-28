@@ -21,7 +21,7 @@ namespace GraveyardShift.Gameplay.Smelting
             charges = 0;
             if (def == null) return SmeltRole.None;
             if (def.name == OreAsset) return SmeltRole.Ore;
-            if (def.yields == null || def.yields.Length == 0) return SmeltRole.None;
+            if (def.yields == null || def.yields.Length == 0) return SmeltRole.None; // empty yields (the coffin crate) are None
             double wood = 0;
             foreach (var y in def.yields)
             {

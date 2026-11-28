@@ -54,6 +54,10 @@ namespace GraveyardShift.EditorTools
         // Pickaxe (0.77 m, handle 0-0.5, head across x at 0.54-0.62): both hands near the end (the left 0.1 m below
         // the right in Pickaxing), the head's points in the swing plane (yaw 0).
         public static readonly ToolSeat PickSeat = new("PF_Tool_Pickaxe", "Pickaxe", 0.8f, new Vector3(0f, 0.15f, 0f), 0f);
+        // Hammer (KayKit goods hammer, 0.45 m: handle 0-0.2 centred on the haft, a two-faced head 0.2-0.44 across x):
+        // carpenters (Coffin Contract) grip it near the end of the handle like the axe and hammer at the bench with the
+        // Chopping clip; the head's faces lie along the swing (yaw 0, symmetric). Scale 1.1 (~0.5 m in the fist).
+        public static readonly ToolSeat HammerSeat = new("PF_Goods_Hammer", "Hammer", 1.1f, new Vector3(0f, 0.06f, 0f), 0f);
         /// <summary>KayKit's grip bone under the right hand (Rig_Medium: the skeleton minion and the rogue).</summary>
         public const string HandSlot = "handslot.r";
 
@@ -287,8 +291,10 @@ namespace GraveyardShift.EditorTools
             var shovel = HeldTool(root, slot, ShovelSeat);
             var axe = HeldTool(root, slot, AxeSeat);
             var pick = HeldTool(root, slot, PickSeat);
+            // Carpenters (the plain skeleton) hold the hammer; the intern never crafts, so its prefab gets none.
+            var hammer = outPath == InternPath ? null : HeldTool(root, slot, HammerSeat);
 
-            Wire(root, animator, anchor, awakenLength, shovel, axe, pick);
+            Wire(root, animator, anchor, awakenLength, shovel, axe, pick, hammer);
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, outPath);
             Object.DestroyImmediate(root);
             Debug.Log($"[MinionSetup] Built {outPath} (awaken {awakenLength:0.00}s).");
@@ -332,7 +338,7 @@ namespace GraveyardShift.EditorTools
 
         /// <summary>The agent, carry stack, brain and animator driver every minion has.</summary>
         static void Wire(GameObject root, Animator animator, Transform anchor, float awakenLength,
-            GameObject shovel, GameObject axe, GameObject pick)
+            GameObject shovel, GameObject axe, GameObject pick, GameObject hammer)
         {
             var agent = root.AddComponent<NavMeshAgent>();
             agent.radius = 0.3f;
@@ -354,6 +360,7 @@ namespace GraveyardShift.EditorTools
             dso.FindProperty("digTool").objectReferenceValue = shovel;
             dso.FindProperty("axeTool").objectReferenceValue = axe;
             dso.FindProperty("pickTool").objectReferenceValue = pick;
+            dso.FindProperty("hammerTool").objectReferenceValue = hammer;
             dso.FindProperty("awakenSeconds").floatValue = awakenLength * 0.95f;
             dso.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -382,7 +389,7 @@ namespace GraveyardShift.EditorTools
             anchor.localPosition = new Vector3(0f, top - 0.02f, 0f);
             if (head != null) anchor.SetParent(head, true);
 
-            Wire(root, animator, anchor, awakenLength, null, null, null);
+            Wire(root, animator, anchor, awakenLength, null, null, null, null);
             PrefabUtility.SaveAsPrefabAsset(root, ZombiePath);
             Object.DestroyImmediate(root);
             Debug.Log($"[MinionSetup] Built {ZombiePath}.");

@@ -74,6 +74,7 @@ namespace GraveyardShift.Core.Night
             Duration = Math.Max(1f, duration);
             Remaining = Duration;
             OvertimeElapsed = 0f;
+            OrientRemaining = 0f;
             TimerHeld = false;
             Set(NightPhase.Generate);
         }
@@ -87,10 +88,52 @@ namespace GraveyardShift.Core.Night
             TimerHeld = false;
         }
 
-        public void StartRunning()
+        /// <summary>
+        /// The orientation hold left (owner's playtest, 2026-11-27: "a short timer when you come up the stairs before the
+        /// night starts so you can orient yourself"): the night is Running (nightfall is over, the graves are out) but
+        /// the whole night waits, the timer, the minions, the smelter and the player's work, until it reaches 0.
+        /// </summary>
+        public float OrientRemaining { get; private set; }
+
+        /// <summary>Running with the orientation hold still counting down (see <see cref="OrientRemaining"/>).</summary>
+        public bool Orienting => Phase == NightPhase.Running && OrientRemaining > 0f;
+
+        /// <summary>The night timer is counting down: Running, past the orientation, not held (Night 0).</summary>
+        public bool IsTimerRunning => Phase == NightPhase.Running && !Orienting && !TimerHeld;
+
+        /// <summary>
+        /// Nightfall is over. <paramref name="orientSeconds"/> &gt; 0 holds the whole night that long first
+        /// (<see cref="Orienting"/>); <see cref="Advance"/> counts it down before the timer.
+        /// </summary>
+        public void StartRunning(float orientSeconds = 0f)
         {
             Require(NightPhase.Generate);
+            OrientRemaining = Math.Max(0f, orientSeconds);
             Set(NightPhase.Running);
+        }
+
+        /// <summary>Ends the orientation hold at once (tests, tools); the timer runs from the next <see cref="Advance"/>.</summary>
+        public void EndOrientation() => OrientRemaining = 0f;
+
+        /// <summary>
+        /// One frame of the night (what <c>NightController</c> calls): the orientation hold first, and whatever of
+        /// <paramref name="deltaTime"/> is left over goes to <see cref="Tick"/>. <see cref="Tick"/> itself is the raw
+        /// timer (a skip to overtime, <c>Tick(Remaining + 1)</c>, still lands in overtime during the hold).
+        /// </summary>
+        public void Advance(float deltaTime)
+        {
+            if (deltaTime <= 0f) return;
+            if (Orienting)
+            {
+                if (deltaTime < OrientRemaining)
+                {
+                    OrientRemaining -= deltaTime;
+                    return;
+                }
+                deltaTime -= OrientRemaining;
+                OrientRemaining = 0f;
+            }
+            Tick(deltaTime);
         }
 
         public void Tick(float deltaTime)
@@ -105,6 +148,7 @@ namespace GraveyardShift.Core.Night
                 // The minions' grace counts from here (a big skip to overtime, as tests and F2 do, starts it at 0).
                 OvertimeElapsed = 0f;
                 Remaining = 0f;
+                OrientRemaining = 0f;
                 Set(NightPhase.Overtime);
             }
         }
@@ -112,6 +156,7 @@ namespace GraveyardShift.Core.Night
         public void EndNight()
         {
             Require(NightPhase.Running, NightPhase.Overtime);
+            OrientRemaining = 0f;
             Set(NightPhase.Report);
         }
 

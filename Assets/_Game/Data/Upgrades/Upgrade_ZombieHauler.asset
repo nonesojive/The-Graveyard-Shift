@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 16
+  baseCost: 12
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -26,8 +26,7 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: 9f2e6a3a34ec21c4184436566e8d39fe, type: 2}
   - {fileID: 11400000, guid: 9c8dbc6fd1f741a45a41f0cb2d2496f1, type: 2}
-  - {fileID: 11400000, guid: 4ced55fcfa9cba24db402a39e3070783, type: 2}
-  treePosition: {x: 0, y: -276}
+  treePosition: {x: 92, y: -184}
   area: 1
   family: Zombie Hauler
   big: 1

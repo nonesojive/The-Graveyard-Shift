@@ -23,14 +23,14 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
+  - upgrade: {fileID: 11400000, guid: 202f2f0c62b4b34448502b6cfa3698a9, type: 2}
+    minLevel: 1
   - upgrade: {fileID: 11400000, guid: 1244044a03349b64daf4c87b791084b8, type: 2}
     minLevel: 1
   links:
-  - {fileID: 11400000, guid: 39b9068b492c9534881031b77c73c3b7, type: 2}
-  - {fileID: 11400000, guid: 7d61dc9bbf6107a40832c5f86694a422, type: 2}
   - {fileID: 11400000, guid: 1244044a03349b64daf4c87b791084b8, type: 2}
-  - {fileID: 11400000, guid: cc5b15dca1b60834b967a571f21fe43a, type: 2}
-  treePosition: {x: -276, y: 184}
+  - {fileID: 11400000, guid: ab7d2052234e2bc419e7ebed40d8ba01, type: 2}
+  treePosition: {x: -368, y: 0}
   area: 5
   family: Skeleton Logger
   big: 1

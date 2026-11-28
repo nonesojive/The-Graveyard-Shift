@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 54
+  baseCost: 40
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -26,10 +26,11 @@ MonoBehaviour:
   - upgrade: {fileID: 11400000, guid: 202f2f0c62b4b34448502b6cfa3698a9, type: 2}
     minLevel: 1
   links:
-  - {fileID: 11400000, guid: 9c8dbc6fd1f741a45a41f0cb2d2496f1, type: 2}
-  - {fileID: 11400000, guid: acdc1b34bc11d9f4e816d4cad1e0093d, type: 2}
+  - {fileID: 11400000, guid: e9b0d779538a9b84190fec089169e959, type: 2}
   - {fileID: 11400000, guid: 4ced55fcfa9cba24db402a39e3070783, type: 2}
   - {fileID: 11400000, guid: cae272aa87f936a44ab38598652a4769, type: 2}
+  - {fileID: 11400000, guid: a0e0e42ddaf5ebc4bb9049366b6f6bd9, type: 2}
+  - {fileID: 11400000, guid: bab112126b61fca4598b1667b824ec79, type: 2}
   treePosition: {x: 0, y: -460}
   area: 1
   family: Strong Backs

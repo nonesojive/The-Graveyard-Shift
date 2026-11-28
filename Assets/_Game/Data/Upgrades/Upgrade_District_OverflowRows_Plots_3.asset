@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 0
   maxLevel: 1
   costResource: 2
-  baseCost: 35
+  baseCost: 36
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -26,11 +26,12 @@ MonoBehaviour:
   - upgrade: {fileID: 11400000, guid: 32c8a00d134818a4e87b883c54a0b6b8, type: 2}
     minLevel: 1
   links:
-  - {fileID: 11400000, guid: 24afaccdea46f2646bb45dfb2ba766e7, type: 2}
+  - {fileID: 11400000, guid: fd1db46cf58c34641be558e9352595cc, type: 2}
+  - {fileID: 11400000, guid: 2aa9ef23c58d8a540bdd401c9083ba9f, type: 2}
+  - {fileID: 11400000, guid: d0cb2d55f988253489dd7ec26886b0c2, type: 2}
   - {fileID: 11400000, guid: 99f8965f55c9e2e43880a5b0ca623390, type: 2}
   - {fileID: 11400000, guid: b15858bcbb803424188f10772d2919e1, type: 2}
-  - {fileID: 11400000, guid: dc0ae5e3de891ec4ab82fd0dc95ad7be, type: 2}
-  treePosition: {x: 276, y: 368}
+  treePosition: {x: 552, y: 184}
   area: 4
   family: 'Overflow Rows: Plots'
   big: 0

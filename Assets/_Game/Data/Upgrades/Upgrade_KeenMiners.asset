@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 100
+  baseCost: 200
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -26,10 +26,9 @@ MonoBehaviour:
   - upgrade: {fileID: 11400000, guid: cc5b15dca1b60834b967a571f21fe43a, type: 2}
     minLevel: 1
   links:
+  - {fileID: 11400000, guid: 7d61dc9bbf6107a40832c5f86694a422, type: 2}
   - {fileID: 11400000, guid: f6a4532921affdd4190490c8d792a625, type: 2}
-  - {fileID: 11400000, guid: 4e6ef263468deb641822ba65db3801c5, type: 2}
-  - {fileID: 11400000, guid: cc5b15dca1b60834b967a571f21fe43a, type: 2}
-  treePosition: {x: -460, y: 276}
+  treePosition: {x: 0, y: 276}
   area: 5
   family: Keen Miners
   big: 0

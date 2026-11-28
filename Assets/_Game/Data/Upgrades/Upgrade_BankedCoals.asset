@@ -23,14 +23,13 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 8e4c47f10b17bd4458cf51dfcbac0f59, type: 2}
+  - upgrade: {fileID: 11400000, guid: a5f5d37861cae6848b81f10ea7ca7c39, type: 2}
     minLevel: 1
   links:
-  - {fileID: 11400000, guid: 8e4c47f10b17bd4458cf51dfcbac0f59, type: 2}
-  - {fileID: 11400000, guid: b9aa475da5ce80c4194b88de2f7eb74d, type: 2}
-  - {fileID: 11400000, guid: 3936b13161cea614283c2ab1c4ce4d43, type: 2}
-  - {fileID: 11400000, guid: 51167e5e6a2e05043a1a6c6b2730242e, type: 2}
-  treePosition: {x: -552, y: 92}
+  - {fileID: 11400000, guid: 8852aad769acccf4296daaabcd868c1b, type: 2}
+  - {fileID: 11400000, guid: f8a3d3343a53c854eb9e79a68ae984f7, type: 2}
+  - {fileID: 11400000, guid: a5f5d37861cae6848b81f10ea7ca7c39, type: 2}
+  treePosition: {x: -460, y: 92}
   area: 5
   family: 
   big: 0

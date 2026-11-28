@@ -1104,3 +1104,4 @@ MonoBehaviour:
   label: Dead Tree
   work: 5
   drops: []
+  brokenVisual: {fileID: 0}

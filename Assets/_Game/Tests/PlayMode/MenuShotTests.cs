@@ -59,6 +59,15 @@ namespace GraveyardShift.Tests
             yield return Shot("confirm.png");
             ConfirmDialog.Dismiss(menu.Root);
 
+            // The feedback form (owner, 2026-11-25): blank, then filled in. Nothing is sent (the shot never presses Send).
+            menu.OpenFeedback();
+            yield return Shot("feedback.png");
+            menu.Feedback.SetRating(4);
+            menu.Feedback.SetCategory(1);
+            menu.Feedback.TextBox.value = "Night 2 felt great once I had the spade, but overtime hauling dragged on a bit.";
+            yield return Shot("feedback_filled.png");
+            menu.Feedback.Close();
+
             menu.Close();
             doc.panelSettings = original;
             Object.Destroy(settings);

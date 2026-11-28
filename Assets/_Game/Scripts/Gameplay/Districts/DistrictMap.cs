@@ -65,6 +65,13 @@ namespace GraveyardShift.Gameplay.Districts
         [SerializeField, Min(0.1f)] float blockerThickness = 0.6f;
         [Tooltip("Width of the passage that opens in the middle of a side two open areas share.")]
         [SerializeField, Min(1f)] float passageWidth = 4f;
+        [Tooltip("Sides whose middle is taken (the crypt and its stairwell on the yard's south side): two passages there, " +
+                 "besideOffset either side of the middle, instead of one in it (owner's playtest, 2026-11-27).")]
+        [SerializeField] List<CellEdge> passagesBeside = new() { new CellEdge(new Vector2Int(0, -1), new Vector2Int(0, -2)) };
+        [SerializeField, Min(0f)] float besideOffset = DefaultBesideOffset;
+        /// <summary>The two passages beside the crypt: x = ±9.5 on the yard's south side (the crypt is x ±3.65, the
+        /// corner trees at x -13, -6.5, 7 and 12.6 by the fence).</summary>
+        public const float DefaultBesideOffset = 9.5f;
         [SerializeField] Color greyboxFenceColor = new(0.3f, 0.29f, 0.36f);
 
         bool[] _open = System.Array.Empty<bool>();
@@ -245,6 +252,35 @@ namespace GraveyardShift.Gameplay.Districts
             return set;
         }
 
+        public HashSet<(Cell, Cell)> BesideSet()
+        {
+            var set = new HashSet<(Cell, Cell)>();
+            foreach (var e in passagesBeside) set.Add((new Cell(e.a.x, e.a.y), new Cell(e.b.x, e.b.y)));
+            return set;
+        }
+
+        /// <summary>
+        /// The middle of every open passage (yard-local, on the ground), with the two cells whose side it is in: what the
+        /// fence leaves open between open areas. For tests and review shots.
+        /// </summary>
+        public List<(Vector3 at, Cell a, Cell b)> Passages()
+        {
+            var list = new List<(Vector3, Cell, Cell)>();
+            var areas = Areas(out var open);
+            var beside = BesideSet();
+            var centres = new List<float>(2);
+            foreach (var e in DistrictBoundary.Walls(areas, open, PermanentEdgeSet()))
+            {
+                if (!e.Gap) continue;
+                var (x0, z0, x1, z1) = DistrictBoundary.Segment(e.A, e.B);
+                var from = new Vector3(x0, 0f, z0);
+                var dir = (new Vector3(x1, 0f, z1) - from).normalized;
+                DistrictBoundary.PassageCentres(e.A, e.B, beside, besideOffset, centres);
+                foreach (float c in centres) list.Add((from + dir * c, e.A, e.B));
+            }
+            return list;
+        }
+
         /// <summary>Instantiates placements that have no scene object yet, and snaps them onto their footprint.</summary>
         public void EnsureInstances()
         {
@@ -338,17 +374,20 @@ namespace GraveyardShift.Gameplay.Districts
 
             var pillars = new HashSet<(int, int)>();
             var areas = Areas(out var open);
+            var beside = BesideSet();
+            var centres = new List<float>(2);
             foreach (var e in DistrictBoundary.Walls(areas, open, PermanentEdgeSet()))
             {
                 var (x0, z0, x1, z1) = DistrictBoundary.Segment(e.A, e.B);
                 var from = new Vector3(x0, 0f, z0);
                 var to = new Vector3(x1, 0f, z1);
                 if (!e.Gap) { BuildFence(from, to, pillars); continue; }
-                // A passage in the middle: the kits keep the middle of every side clear for it.
-                var mid = (from + to) * 0.5f;
+                // A passage in the middle (the kits keep the middle of every side clear for it), or one each side of it
+                // where the middle is taken (passagesBeside: the crypt).
+                DistrictBoundary.PassageCentres(e.A, e.B, beside, besideOffset, centres);
                 var dir = (to - from).normalized;
-                BuildFence(from, mid - dir * (passageWidth * 0.5f), pillars);
-                BuildFence(mid + dir * (passageWidth * 0.5f), to, pillars);
+                foreach (var (a, b) in DistrictBoundary.FenceRuns((to - from).magnitude, centres, passageWidth))
+                    BuildFence(from + dir * a, from + dir * b, pillars);
             }
             // Every district is fenced now: about 2,000 fence pieces and pillars. Batch them into a few draws (WebGL).
             if (Application.isPlaying) StaticBatchingUtility.Combine(_boundary.gameObject);

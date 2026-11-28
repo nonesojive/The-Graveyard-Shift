@@ -26,9 +26,8 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: 66aad898891760b41955800f74379e25, type: 2}
   - {fileID: 11400000, guid: d9c06bf5109af74408b3ea6b2744d299, type: 2}
-  - {fileID: 11400000, guid: 7c035feb13d14c74fb779769fac69478, type: 2}
-  - {fileID: 11400000, guid: 13d1a105c9d9fd04db6af8b0bbf2dd5e, type: 2}
-  treePosition: {x: 368, y: -92}
+  - {fileID: 11400000, guid: ea53ab970da6d534bae8ab1cbe8120f1, type: 2}
+  treePosition: {x: 276, y: -92}
   area: 3
   family: Bone Appetit
   big: 0

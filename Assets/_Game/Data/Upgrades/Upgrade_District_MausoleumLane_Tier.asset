@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 0
   maxLevel: 1
   costResource: 2
-  baseCost: 200
+  baseCost: 220
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -26,9 +26,8 @@ MonoBehaviour:
   - upgrade: {fileID: 11400000, guid: c0d58bcca9056f142b9b92610a08bee5, type: 2}
     minLevel: 1
   links:
-  - {fileID: 11400000, guid: d0cb2d55f988253489dd7ec26886b0c2, type: 2}
   - {fileID: 11400000, guid: 3e40d164bd13ba14eb6dc65d64b9b6a4, type: 2}
-  treePosition: {x: 460, y: 644}
+  treePosition: {x: 644, y: 368}
   area: 4
   family: 
   big: 0

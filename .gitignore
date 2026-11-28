@@ -145,3 +145,6 @@ InitTestScene*.unity*
 /Assets/_Game/Audio/*
 !/Assets/_Game/Audio/CC0/
 !/Assets/_Game/Audio/CC0.meta
+# CC-BY sounds are shareable too (credits in CC-BY/SOURCES.md, required in the game).
+!/Assets/_Game/Audio/CC-BY/
+!/Assets/_Game/Audio/CC-BY.meta

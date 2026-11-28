@@ -104,6 +104,7 @@ namespace GraveyardShift.EditorTools
             // Graves (crowds: a rolling wave, not a wall)
             S("07 Graves/Grave summoned", SoundId.GraveSummoned, true, 0.35f, 0.12f, 3, maxDistance: 35f),
             S("07 Graves/Grave banished", SoundId.GraveBanished, true, 0.35f, 0.12f, 3, maxDistance: 35f),
+            S("06 Minions/Minion sinks", SoundId.MinionSinks, true, 0.5f, 0.12f, 3, maxDistance: 35f),
             // Night flow
             S("08 Night flow/Nightfall sting", SoundId.NightfallSting, false, 0.8f, 2f, 1, pitch: 0f),
             S("08 Night flow/Clock ticking", SoundId.ClockTick, false, 0.6f, 0.5f, 1, pitch: 0f),
@@ -137,6 +138,9 @@ namespace GraveyardShift.EditorTools
             S("12 Music/Title", SoundId.MusicTitle, false, 0.6f, 0f, 1, Mus, pitch: 0f),
             S("12 Music/Night and Overtime", SoundId.MusicNight, false, 0.5f, 0f, 1, Mus, only: "Intensity 1", pitch: 0f),
             S("12 Music/Night and Overtime", SoundId.MusicOvertime, false, 0.55f, 0f, 1, Mus, only: "Main", pitch: 0f),
+            // A single-mix night track (owner's audition, 2026-11-27): plays through the night and overtime alike
+            S("12 Music/Night", SoundId.MusicNight, false, 0.5f, 0f, 1, Mus, pitch: 0f),
+            S("12 Music/Night", SoundId.MusicOvertime, false, 0.55f, 0f, 1, Mus, pitch: 0f),
             S("12 Music/Workshop day", SoundId.MusicWorkshop, false, 0.45f, 0f, 1, Mus, pitch: 0f),
             S("12 Music/Win", SoundId.MusicWin, false, 0.65f, 0f, 1, Mus, pitch: 0f),
             S("12 Music/End of demo", SoundId.MusicDemoEnd, false, 0.65f, 0f, 1, Mus, pitch: 0f),
@@ -144,6 +148,11 @@ namespace GraveyardShift.EditorTools
             S("16 Intro/Radio static", SoundId.IntroRadioStatic, false, 0.35f, 0f, 1, Mus, pitch: 0f),
             S("16 Intro/Radio jazz", SoundId.IntroRadioJazz, false, 0.55f, 0f, 1, Mus, pitch: 0f),
             S("16 Intro/Radio squirrel", SoundId.IntroRadioSquirrel, false, 0.55f, 0f, 1, Mus, pitch: 0f),
+            // More stations to flick through (owner's audition, 2026-11-27): 20 s clips, played by IntroCues once it maps them
+            S("16 Intro/Radio coffee", SoundId.IntroRadioCoffee, false, 0.55f, 0f, 1, Mus, pitch: 0f),
+            S("16 Intro/Radio funk", SoundId.IntroRadioFunk, false, 0.55f, 0f, 1, Mus, pitch: 0f),
+            S("16 Intro/Radio easy", SoundId.IntroRadioEasy, false, 0.55f, 0f, 1, Mus, pitch: 0f),
+            S("16 Intro/Radio 8bit", SoundId.IntroRadio8Bit, false, 0.55f, 0f, 1, Mus, pitch: 0f),
             S("16 Intro/Squirrel alert", SoundId.IntroAlert, false, 0.8f, 0.5f, 1, pitch: 0f),
             S("16 Intro/Tyre squeal", SoundId.IntroTyreScreech, false, 0.85f, 0.5f, 1, pitch: 0f),
             S("16 Intro/Crash", SoundId.IntroCrash, false, 1f, 0.5f, 1, pitch: 0f),

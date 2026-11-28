@@ -1,0 +1,36 @@
+# Ore wave 1 (2026-11-27, owner-approved pick): the mines' iron veins and the ore drop, replacing the greybox
+# toon blocks DistrictKit.VeinNode / IronOreLoot built. Drop-in route, CC0, no spend.
+#   Dungeon Pack 1.1 EXTRA: ArtSource/KayKit_DungeonPack_EXTRA/KayKit_Dungeon_Pack_1.1_EXTRA/Assets/gltf/
+#                           (only rocks + rocks_gold + dungeon_texture.png + License.txt extracted)
+#   Resource Bits EXTRA:    ArtSource/KayKit_ResourceBits_EXTRA/ + resource_bits_texture.png
+# Inbox per asset: <name>.gltf + <name>.bin + the pack texture named inside the .gltf.
+#
+# SCALE: forge heights are a base size; DistrictKit's wrapper (PF_Node_IronVein / PF_Node_RichIronVein,
+#   PF_LootSet_IronOre) fits them to the node's collider footprint (1.7 x 1.4 x size) and the drop to ~0.3 m.
+#   rocks and rocks_gold are the same pile (rocks_gold adds the gold flecks, 0.04 units higher), so both are
+#   forged at x0.6 of KayKit height to keep the same pile size.
+# FACING: KayKit glTF faces +Z, imported facing -Y in Blender: no yaw.
+
+# source: rocks.gltf   (146 tris, 2.84 x 1.56 x 2.74 units) - Iron Vein
+[ore-rocks]
+class = "prop"
+name = "SM_Ore_Rocks"
+height = 0.934
+
+# source: rocks_gold.gltf   (307 tris, 2.84 x 1.60 x 2.74 units) - Rich Iron Vein
+[ore-rocks-gold]
+class = "prop"
+name = "SM_Ore_RocksGold"
+height = 0.960
+
+# source: Iron_Nugget_Medium.gltf   (40 tris, 0.28 units) - set into the Iron Vein's faces, 3-4 of them
+[ore-nugget-medium]
+class = "loot"
+name = "SM_Ore_NuggetMedium"
+height = 0.2
+
+# source: Iron_Nugget_Large.gltf   (100 tris, 0.47 units) - the Iron Ore drop (Loot_IronOre)
+[ore-nugget-large]
+class = "loot"
+name = "SM_Ore_NuggetLarge"
+height = 0.3

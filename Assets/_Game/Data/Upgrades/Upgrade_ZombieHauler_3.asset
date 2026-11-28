@@ -18,17 +18,18 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 220
+  baseCost: 40
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites: []
   links:
   - {fileID: 11400000, guid: 94a82c506d437d545bab35062ba0837b, type: 2}
-  - {fileID: 11400000, guid: b3d75da9656aad245835cd9f715378ed, type: 2}
+  - {fileID: 11400000, guid: 6ef0abffd877c9b479d82cf30e1dddfa, type: 2}
+  - {fileID: 11400000, guid: 960045910d0178c45b54690b7d7cd3e5, type: 2}
+  - {fileID: 11400000, guid: a0e0e42ddaf5ebc4bb9049366b6f6bd9, type: 2}
   - {fileID: 11400000, guid: 36064920763607e47a47a8ad30814ac2, type: 2}
-  - {fileID: 11400000, guid: 6746abba650b0f14c99e63c884964eec, type: 2}
-  treePosition: {x: 184, y: -552}
+  treePosition: {x: 92, y: -460}
   area: 1
   family: Zombie Hauler
   big: 0

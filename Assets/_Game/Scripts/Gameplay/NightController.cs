@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Night;
+using GraveyardShift.Core.Onboarding;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Minions;
@@ -31,10 +32,16 @@ namespace GraveyardShift.Gameplay
         /// not in <see cref="ItemsLeft"/>.
         /// </summary>
         public readonly int ItemsKept;
+        /// <summary>Coffins shipped tonight (Coffin Contract): crates counted as they leave the bench.</summary>
+        public readonly int CoffinsShipped;
+        /// <summary>Coffins in crates left in the yard at dawn (never shipped; a crate is worth nothing, so the paper names them).</summary>
+        public readonly int CoffinsLeft;
 
         public NightReport(int night, ResourceSet earned, int graves, int deposited, int lost, int left = 0, ResourceSet leftValue = default,
-            int kept = 0)
+            int kept = 0, int coffinsShipped = 0, int coffinsLeft = 0)
         {
+            CoffinsShipped = coffinsShipped;
+            CoffinsLeft = coffinsLeft;
             Night = night;
             Earned = earned;
             GravesOpened = graves;
@@ -147,6 +154,8 @@ namespace GraveyardShift.Gameplay
         PlayerVerbs PlayerVerbs => _playerVerbs != null ? _playerVerbs : player != null ? _playerVerbs = player.GetComponent<PlayerVerbs>() : null;
 
         int _gravesOpened, _itemsDeposited, _treesFelled, _minionsLastNight;
+        int _coffinsShipped;      // tonight (Coffin Contract), counted from GameSession.CoffinsShipped
+        bool _benchAnnounced;     // the Necromancer has already announced the bulk order
         int _lastTip = -1; // last night's Tip of the Night, so it is not repeated
         bool? _lightsUnderground;
         Mailman _mailman;
@@ -158,6 +167,7 @@ namespace GraveyardShift.Gameplay
             Grave.Opened += OnGraveOpened;
             Portal.Deposited += OnDeposited;
             Breakable.Broke += OnBroke;
+            GameSession.CoffinsShipped += OnCoffinsShipped;
         }
 
         void OnDisable()
@@ -165,6 +175,7 @@ namespace GraveyardShift.Gameplay
             Grave.Opened -= OnGraveOpened;
             Portal.Deposited -= OnDeposited;
             Breakable.Broke -= OnBroke;
+            GameSession.CoffinsShipped -= OnCoffinsShipped;
             if (S != null && S.Clock != null) S.Clock.PhaseChanged -= OnPhaseChanged;
         }
 
@@ -224,19 +235,24 @@ namespace GraveyardShift.Gameplay
         public int LastTip => _lastTip;
         /// <summary>Staff count at the last clock-off (the paper's "new hire" line), for the save.</summary>
         public int MinionsLastNight => _minionsLastNight;
+        /// <summary>The bulk-order message has been printed (saved: it decides which rng draws the next paper makes).</summary>
+        public bool BenchAnnounced => _benchAnnounced;
 
         /// <summary>Continue: what the newsletter remembers from the last night.</summary>
-        public void RestoreMemory(int lastTip, int minionsLastNight)
+        public void RestoreMemory(int lastTip, int minionsLastNight, bool benchAnnounced = false)
         {
             _lastTip = lastTip;
             _minionsLastNight = minionsLastNight;
+            _benchAnnounced = benchAnnounced;
         }
 
         void Update()
         {
             var s = S;
             if (s == null || s.Clock == null) return;
-            s.Clock.Tick(Time.deltaTime);
+            // The orientation hold first (the stair top's 3-2-1), then the timer with whatever is left of the frame.
+            s.Clock.Advance(Time.deltaTime);
+            CheckStarted(s);
 
             // The director's stair lock holds by day too (the onboarding's shop steps): the top step starts no night.
             if (s.Clock.Phase == NightPhase.Day && !_stairsLocked && InZone(surfaceZone)) BeginNight();
@@ -254,6 +270,70 @@ namespace GraveyardShift.Gameplay
         const int MinionsPerFrame = 6;
 
         bool _nightReady;
+        bool _awaitingStart, _orientedTonight;
+
+        /// <summary>
+        /// The orientation countdown at the top of the stairs (owner's playtest, 2026-11-27: "a short timer when you come
+        /// up the stairs before the night starts so you can orient yourself a bit"): once nightfall is ready the whole
+        /// night is held this long (<see cref="NightClock.Orienting"/>: the timer, the minions, the smelter and the
+        /// player's work wait) while a big centre 3-2-1 and "GO" play (<see cref="OrientationFrame"/>, drawn by
+        /// <c>DawnCountdownView</c>). Not skippable. Night 0 has none (its timer is held by the onboarding instead).
+        /// </summary>
+        public const float DefaultOrientationSeconds = 3f;
+
+        /// <summary>
+        /// The hold the next nightfall uses: <see cref="DefaultOrientationSeconds"/> in the game. A test hook: the PlayMode
+        /// tests set it to 0 for the whole run (<c>Tests/PlayMode/OrientationOff</c>), and the tests that are about it set
+        /// it back. Reset on entering Play mode, so the editor never keeps a test's value.
+        /// </summary>
+        public static float OrientationSeconds = DefaultOrientationSeconds;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetOrientation() => OrientationSeconds = DefaultOrientationSeconds;
+
+        /// <summary>Fired once a night when the night really starts: the orientation is over and the timer runs (at once after <see cref="NightReady"/> with no orientation).</summary>
+        public event Action NightStarted;
+
+        /// <summary>The night is ready and past its orientation hold: the timer runs and the minions work.</summary>
+        public bool IsNightStarted => IsNightReady && !_awaitingStart;
+
+        /// <summary>For tests and tools: yields until the night has fallen and its orientation is over.</summary>
+        public IEnumerator UntilNightStarted(float timeoutSeconds = 30f)
+        {
+            float deadline = Time.realtimeSinceStartup + timeoutSeconds;
+            while (!IsNightStarted)
+            {
+                if (Time.realtimeSinceStartup > deadline)
+                    throw new TimeoutException($"The night had not started after {timeoutSeconds} s (clock phase {S?.Clock?.Phase}, orienting {S?.Clock?.Orienting})");
+                yield return null;
+            }
+        }
+
+        /// <summary>
+        /// The big centre countdown for this frame: while the orientation runs, 3-2-1; then "GO" as the timer starts
+        /// (<see cref="DawnCountdownBeat.Orientation"/>; text is an index into <see cref="DawnCountdownBeat.Texts"/>).
+        /// False when there is nothing to show. Allocates nothing.
+        /// </summary>
+        public bool OrientationFrame(out int text, out float scale, out float alpha)
+        {
+            text = DawnCountdownBeat.Go;
+            scale = 1f;
+            alpha = 0f;
+            var s = S;
+            if (!_orientedTonight || !_nightReady || s == null || s.Clock == null || s.Clock.Phase != NightPhase.Running) return false;
+            float sinceGo = s.Clock.Orienting ? 0f : s.Clock.Duration - s.Clock.Remaining;
+            return DawnCountdownBeat.Orientation(s.Clock.OrientRemaining, sinceGo, out text, out scale, out alpha);
+        }
+
+        void CheckStarted(GameSession s)
+        {
+            if (!_awaitingStart || !_nightReady || s.Clock.Orienting) return;
+            _awaitingStart = false;
+            // Full stamina as the timer starts (review fix, 2026-11-27: sprinting through the 3 s hold spent it first).
+            var verbs = PlayerVerbs;
+            if (verbs != null) verbs.Stamina.Refill();
+            NightStarted?.Invoke();
+        }
 
         /// <summary>
         /// Nightfall is over: graves and nodes placed and summoning, the NavMesh baked, kept loot back, minions up and
@@ -298,7 +378,10 @@ namespace GraveyardShift.Gameplay
             _gravesOpened = 0;
             _itemsDeposited = 0;
             _treesFelled = 0;
+            _coffinsShipped = 0;
             _nightReady = false;
+            _awaitingStart = false;
+            _orientedTonight = false;
             LootLanding.EndBatch(); // fix round 1 (M-6): a batch left open by a stopped nightfall never leaks into this one
             StartCoroutine(Nightfall(s));
         }
@@ -337,9 +420,13 @@ namespace GraveyardShift.Gameplay
             // Every night starts with full stamina (spec 2026-11-21-stamina-design), as the timer starts.
             var verbs = PlayerVerbs;
             if (verbs != null) verbs.Stamina.Refill();
-            using (s_clockMarker.Auto()) s.Clock.StartRunning();
+            float orient = Mathf.Max(0f, OrientationSeconds);
+            using (s_clockMarker.Auto()) s.Clock.StartRunning(orient);
+            _orientedTonight = orient > 0f;
+            _awaitingStart = true;
             _nightReady = true;
             NightReady?.Invoke();
+            CheckStarted(s);
         }
 
         /// <summary>
@@ -389,7 +476,10 @@ namespace GraveyardShift.Gameplay
             _gravesOpened = 0;
             _itemsDeposited = 0;
             _treesFelled = 0;
+            _coffinsShipped = 0;
             _nightReady = false;
+            _awaitingStart = false;
+            _orientedTonight = false;
             IsOnboardingNight = true;
             LootLanding.EndBatch();
             StartCoroutine(OnboardingNightfall(s));
@@ -402,9 +492,12 @@ namespace GraveyardShift.Gameplay
             yield return null;
             var verbs = PlayerVerbs;
             if (verbs != null) verbs.Stamina.Refill();
-            using (s_clockMarker.Auto()) s.Clock.StartRunning();
+            using (s_clockMarker.Auto()) s.Clock.StartRunning(); // Night 0 has no orientation hold (TimerHeld instead)
+            _orientedTonight = false;
+            _awaitingStart = true;
             _nightReady = true;
             NightReady?.Invoke();
+            CheckStarted(s);
         }
 
         /// <summary>Night 0's clock-off: no report, no newsletter, no mailman; the wallet is kept (it buys Your Apprenticeship) and the run saved.</summary>
@@ -412,6 +505,7 @@ namespace GraveyardShift.Gameplay
         {
             if (Portal.Active != null) Portal.Active.FlushOffered();
             if (Smelting.Smelter.Active != null) Smelting.Smelter.Active.EndNight();
+            if (Coffins.CoffinBench.Active != null) Coffins.CoffinBench.Active.EndNight();
             var carriers = CarryStack.All;
             for (int i = carriers.Count - 1; i >= 0; i--) carriers[i].DropAll();
             if (minions != null) minions.DespawnAll();
@@ -444,6 +538,9 @@ namespace GraveyardShift.Gameplay
         public void EndNight()
         {
             var s = S;
+            // Over: a hold still running (walked back down during the 3-2-1) never fires NightStarted later (review fix, 2026-11-27).
+            _awaitingStart = false;
+            _nightReady = false;
             if (IsOnboardingNight) { EndOnboardingNight(s); return; }
             // Whatever is already on the portal's base counts (owner, 2026-11-18); then the rest is lost.
             if (Portal.Active != null) Portal.Active.FlushOffered();
@@ -455,6 +552,8 @@ namespace GraveyardShift.Gameplay
             if (LeftBehind.LedgerOwned(s.Stats)) KeepLooseLoot();
             // The smelter keeps its hearth overnight only with Banked Coals.
             if (Smelting.Smelter.Active != null) Smelting.Smelter.Active.EndNight();
+            // The coffin bench keeps its table and half-made crafts only with Lumber Stockpile.
+            if (Coffins.CoffinBench.Active != null) Coffins.CoffinBench.Active.EndNight();
             // "Dropped on the stairs" is the player's own stack only (post-playtest fix, 2026-11-21: it used to add up
             // every minion's head too); the minions' stacks are in leftBehind.
             int lost = 0;
@@ -470,14 +569,19 @@ namespace GraveyardShift.Gameplay
 
             s.Clock.EndNight();
             LastReport = new NightReport(s.Clock.NightIndex, s.Wallet.EarnedThisNight, _gravesOpened, _itemsDeposited, lost,
-                leftBehind.Items, leftBehind.Value, leftBehind.Kept);
+                leftBehind.Items, leftBehind.Value, leftBehind.Kept, _coffinsShipped, leftBehind.Coffins);
             int staff = 0;
             foreach (var role in MinionJobs.All) staff += s.Stats.GetInt(MinionJobs.CountStat(role));
+            // The Necromancer announces the bulk order the first night the bench is on the books.
+            bool benchBuilt = s.Stats.GetInt(StatId.CoffinBenchBuilt) >= 1;
+            bool benchNew = benchBuilt && !_benchAnnounced;
+            if (benchBuilt) _benchAnnounced = true;
             LastIssue = NewsletterWriter.Write(new NewsletterContext
             {
                 Report = LastReport, Minions = staff, MinionsLastNight = _minionsLastNight,
                 TreesFelled = _treesFelled, Holding = s.Wallet.Current,
                 TipSeed = s.NightRng.Seed, Tips = TipStateBuilder.From(s, _lastTip), PlayerName = s.PlayerName,
+                BenchBuilt = benchBuilt, BenchNew = benchNew, Contract = s.Contract, ContractTarget = s.Config.contractTarget,
             }, s.NightRng.Events);
             _minionsLastNight = staff;
             _lastTip = LastIssue.TipIndex;
@@ -541,6 +645,8 @@ namespace GraveyardShift.Gameplay
         {
             // The shift whistle: the graves sink away, but what's already dug up can still be hauled in.
             if (to == NightPhase.Overtime) generator.ClearGraves();
+            // The coffin bench's table takes nothing after the timer (a craft under way can still be finished).
+            if (Coffins.CoffinBench.Active != null) Coffins.CoffinBench.Active.OnPhase(to);
             // The loot cue is dimmed while the timer runs and full in overtime (night-6 playtest), set once per change.
             LootCue.SetPhase(to);
         }
@@ -563,5 +669,6 @@ namespace GraveyardShift.Gameplay
             if (b.Kind == WorkKind.Wood && b.GetComponentInParent<Grave>() == null) _treesFelled++;
         }
         void OnDeposited(ResourceSet _, int count, CarryStack __) => _itemsDeposited += count;
+        void OnCoffinsShipped(int n) => _coffinsShipped += n;
     }
 }

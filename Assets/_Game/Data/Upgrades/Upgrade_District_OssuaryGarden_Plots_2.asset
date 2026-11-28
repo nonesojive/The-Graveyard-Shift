@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 0
   maxLevel: 1
   costResource: 2
-  baseCost: 95
+  baseCost: 100
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -26,9 +26,11 @@ MonoBehaviour:
   - upgrade: {fileID: 11400000, guid: c2927e58ad445e44082789c6bd82a9d3, type: 2}
     minLevel: 1
   links:
+  - {fileID: 11400000, guid: a8534c63e94aad54c9001019adef829e, type: 2}
+  - {fileID: 11400000, guid: f5e6fee5a3f288a4a9bf477f5e2c094f, type: 2}
   - {fileID: 11400000, guid: 8972d2f6f3dbac048b5d6d72bdc0c459, type: 2}
   - {fileID: 11400000, guid: bd131bd3614b0ff4cb7beb0296df1f7c, type: 2}
-  treePosition: {x: -92, y: 552}
+  treePosition: {x: 184, y: 644}
   area: 4
   family: 'The Ossuary Garden: Plots'
   big: 0

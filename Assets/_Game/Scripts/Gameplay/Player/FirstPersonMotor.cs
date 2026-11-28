@@ -124,7 +124,9 @@ namespace GraveyardShift.Gameplay.Player
             // Stamina (spec 2026-11-21): a sprint needs move input and stamina, and only a real sprint spends it, so
             // Shift held standing still costs nothing. Exhausted: no sprint (walking speed) until 30% is back.
             var stamina = _verbs != null ? _verbs.Stamina : null;
-            IsSprinting = _sprint && _moveInput.sqrMagnitude > 0.0001f && (stamina == null || stamina.CanSprint);
+            // The Grasp held: no sprint, walking speed, no stamina spent (owner's playtest, 2026-11-27).
+            bool grasping = _verbs != null && _verbs.IsPulling;
+            IsSprinting = _sprint && !grasping && _moveInput.sqrMagnitude > 0.0001f && (stamina == null || stamina.CanSprint);
             if (IsSprinting)
             {
                 speed *= sprintMultiplier;

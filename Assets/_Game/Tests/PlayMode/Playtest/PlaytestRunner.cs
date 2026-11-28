@@ -37,6 +37,13 @@ namespace GraveyardShift.Tests.Playtest
         public const float DefaultTimeScale = 4f;
         public const string OutRoot = "Docs/playtest/2026-11-21";
 
+        /// <summary>The bot plays the real game: the stair top's orientation countdown on (the other PlayMode tests run without it).</summary>
+        [SetUp]
+        public void OrientationOn() => GraveyardShift.Gameplay.NightController.OrientationSeconds = GraveyardShift.Gameplay.NightController.DefaultOrientationSeconds;
+
+        [TearDown]
+        public void OrientationOff() => GraveyardShift.Gameplay.NightController.OrientationSeconds = 0f;
+
         [UnityTest, Explicit("Persona playtest run: minutes to an hour; set GS_PLAYTEST_PROFILE"), Timeout(36_000_000)]
         public IEnumerator RunProfile()
         {

@@ -11,8 +11,9 @@ namespace GraveyardShift.Gameplay.Minions
     /// trigger Awaken, and optionally a layer named "Carry" whose weight follows whether anything is carried, and a
     /// right-arm layer named "Hold" (float Tool: 0 shovel, 1 axe, 2 pick) weighted in while a tool shows and the
     /// minion is neither working nor rising, so the tool is held as KayKit's Tools clips hold it, not flat forward.
-    /// Held tools: diggers the shovel, loggers the axe, miners the pickaxe; an intern shows the one for the job
-    /// it last went to; zombies hold nothing.
+    /// Held tools: diggers the shovel, loggers the axe, miners the pickaxe, carpenters the hammer (on the shoulder
+    /// like the axe, working the bench in the Chop state); an intern shows the one for the job it last went to;
+    /// zombies hold nothing.
     /// </summary>
     [RequireComponent(typeof(MinionBrain))]
     public sealed class MinionAnimator : MonoBehaviour
@@ -31,6 +32,8 @@ namespace GraveyardShift.Gameplay.Minions
         [SerializeField] GameObject axeTool;
         [Tooltip("Held pickaxe (miners, interns mining).")]
         [SerializeField] GameObject pickTool;
+        [Tooltip("Held hammer (carpenters). They work the bench with the Chop state.")]
+        [SerializeField] GameObject hammerTool;
         [Tooltip("How long the rise-from-the-ground clip holds the minion in place.")]
         [SerializeField] float awakenSeconds = 1.6f;
         [SerializeField] float carryBlendSpeed = 6f;
@@ -81,6 +84,7 @@ namespace GraveyardShift.Gameplay.Minions
             MinionRole.Digger => WorkKind.Grave,
             MinionRole.Logger => WorkKind.Wood,
             MinionRole.Miner => WorkKind.Metal,
+            MinionRole.Carpenter => WorkKind.Craft,
             MinionRole.Intern => _brain.Job ?? WorkKind.Grave,
             _ => null,
         };
@@ -96,14 +100,16 @@ namespace GraveyardShift.Gameplay.Minions
             Show(digTool, held == WorkKind.Grave);
             Show(axeTool, held == WorkKind.Wood);
             Show(pickTool, held == WorkKind.Metal);
+            Show(hammerTool, held == WorkKind.Craft);
             if (animator == null) return;
 
             float speed = _agent != null && _agent.isOnNavMesh ? _agent.velocity.magnitude : 0f;
             animator.SetFloat(SpeedId, speed, 0.1f, Time.deltaTime);
             var target = _brain.WorkTarget;
             var kind = target != null ? target.Kind : (WorkKind?)null;
-            // An old controller without the chop / mine states falls back to digging for everything.
-            bool chop = kind == WorkKind.Wood && _hasChop, mine = kind == WorkKind.Metal && _hasMine;
+            // An old controller without the chop / mine states falls back to digging for everything. Carpenters
+            // hammer at the bench with the Chop state (no clip of their own).
+            bool chop = (kind == WorkKind.Wood || kind == WorkKind.Craft) && _hasChop, mine = kind == WorkKind.Metal && _hasMine;
             animator.SetBool(DiggingId, kind != null && !chop && !mine);
             if (_hasChop) animator.SetBool(ChoppingId, chop);
             if (_hasMine) animator.SetBool(MiningId, mine);
@@ -115,7 +121,7 @@ namespace GraveyardShift.Gameplay.Minions
                 if (_risingLeft > 0f) _risingLeft -= Time.deltaTime;
                 bool holding = held != null && kind == null && _risingLeft <= 0f;
                 if (_hasTool && held != null)
-                    animator.SetFloat(ToolId, held == WorkKind.Wood ? 1f : held == WorkKind.Metal ? 2f : 0f);
+                    animator.SetFloat(ToolId, held == WorkKind.Wood || held == WorkKind.Craft ? 1f : held == WorkKind.Metal ? 2f : 0f);
                 _holdWeight = Mathf.MoveTowards(_holdWeight, holding ? 1f : 0f, holdBlendSpeed * Time.deltaTime);
                 animator.SetLayerWeight(_holdLayer, _holdWeight);
             }
@@ -130,7 +136,9 @@ namespace GraveyardShift.Gameplay.Minions
             // The agent stops short of the target; turn to face it so the tool lands on it.
             if (target != null && target.transform != null)
             {
-                var to = target.transform.position - transform.position;
+                // The bench's pivot is its pad: face the bench itself.
+                var at = target is Coffins.CoffinBench bench ? bench.WorkPoint : target.transform.position;
+                var to = at - transform.position;
                 to.y = 0f;
                 if (to.sqrMagnitude > 0.01f)
                     transform.rotation = Quaternion.RotateTowards(transform.rotation,

@@ -29,7 +29,7 @@ namespace GraveyardShift.Gameplay.Smelting
         [SerializeField] Transform mouth;
         [Tooltip("Where ingots land: off the hearth, beside the furnace.")]
         [SerializeField] Transform output;
-        [SerializeField, Min(0.1f)] float hearthRadius = 1.1f;
+        [SerializeField, Min(0.1f)] float hearthRadius = 1.4f;
         [SerializeField] LootDef ingot;
         [Tooltip("Seconds for a captured piece to fly into the mouth.")]
         [SerializeField, Min(0.05f)] float drawSeconds = 0.4f;
@@ -79,14 +79,112 @@ namespace GraveyardShift.Gameplay.Smelting
         /// Whether this loot is the smelter's while it lies where it is: ore or fuel resting on the hearth of a built,
         /// accepting smelter (about to be eaten, or refused and waiting for room). Carriers leave it alone, both the
         /// brain's search (MinionBrain.NearestFreeLoot) and walk-past auto-collect (CarryStack), so nobody takes it
-        /// back off the hearth. In overtime it is false: what still lies there is ordinary loot for the portal.
+        /// back off the hearth. In overtime the hearth accepts only with Banked Coals, and then no room opens (no new
+        /// smelt starts), so only a piece that fits now is the smelter's; a refused one is ordinary loot for the portal
+        /// again. Without Banked Coals nothing on the hearth is the smelter's in overtime (as before 2026-11-27).
         /// </summary>
         public bool Holds(LootPickup p)
         {
             if (p == null || !Built || !Core.Accepting || !isActiveAndEnabled) return false;
             if (!OnHearth(p.transform.position)) return false;
-            return SmelterIntake.Classify(p.Item.Def, out _) != SmeltRole.None;
+            var role = SmelterIntake.Classify(p.Item.Def, out int charges);
+            if (role == SmeltRole.None) return false;
+            if (Core.StartsSmelts) return true;
+            return role == SmeltRole.Ore ? Core.CanAddOre : Core.CanAddFuel(charges);
         }
+
+        /// <summary>
+        /// Whether carriers bring ore and fuel here now (<see cref="Minions.DeliveryRules.SmelterTakesDeliveries"/>):
+        /// built and accepting, and in overtime only with Banked Coals.
+        /// </summary>
+        public bool TakesDeliveries
+        {
+            get
+            {
+                if (!Built || !isActiveAndEnabled) return false;
+                var s = GameSession.Current;
+                bool overtime = s != null && s.Clock != null && s.Clock.Phase == NightPhase.Overtime;
+                return Minions.DeliveryRules.SmelterTakesDeliveries(Core.Accepting, overtime, Banked(s));
+            }
+        }
+
+        /// <summary>How far past the hearth's edge a toss may be aimed and still land on it (PlayerVerbs.Toss).</summary>
+        public const float TossSnapMargin = 1.0f;
+
+        /// <summary>
+        /// How far behind the hearth's centre (toward the furnace) the porch side starts: about the furnace's front face
+        /// (the hearth centre is ~0.75 m in front of it).
+        /// </summary>
+        public const float PorchBack = 0.7f;
+
+        /// <summary>The flat direction from the furnace out over the hearth (the porch side).</summary>
+        Vector3 PorchOut
+        {
+            get
+            {
+                var d = HearthCentre - (furnace != null ? furnace.transform.position : transform.position);
+                d.y = 0f;
+                return d.sqrMagnitude > 1e-4f ? d.normalized : Vector3.zero;
+            }
+        }
+
+        /// <summary>A point on the porch side: no further back than <see cref="PorchBack"/> behind the hearth's centre.</summary>
+        public bool OnPorchSide(Vector3 p)
+        {
+            var o = PorchOut;
+            if (o == Vector3.zero) return true;
+            var d = p - HearthCentre;
+            d.y = 0f;
+            return Vector3.Dot(d, o) >= -PorchBack;
+        }
+
+        /// <summary>
+        /// Forgiving set-down (owner's playtest, 2026-11-27: "keeping missing and wasting time"; tightened in the fix wave
+        /// the same day, 2.9 m reached the grave at (6.6, 10)): a toss of ore or fuel aimed within
+        /// <see cref="TossSnapMargin"/> of the hearth's edge on the porch side, or thrown from the porch side
+        /// (<paramref name="from"/>) while looking at the furnace or its pad (<paramref name="lookedAt"/>, the collider
+        /// under the crosshair), lands on the hearth while it accepts (in overtime only with Banked Coals).
+        /// </summary>
+        public bool TossLandsOnHearth(LootDef def, Vector3 aimed, Collider lookedAt, Vector3 from)
+        {
+            if (def == null || !Built || !Core.Accepting || !isActiveAndEnabled) return false;
+            if (SmelterIntake.Classify(def, out _) == SmeltRole.None) return false;
+            if (lookedAt != null && OnPorchSide(from) && lookedAt.GetComponentInParent<Smelter>() == this) return true;
+            if (!OnPorchSide(aimed)) return false;
+            var d = aimed - HearthCentre;
+            d.y = 0f;
+            float r = hearthRadius + TossSnapMargin;
+            return d.sqrMagnitude <= r * r;
+        }
+
+        /// <summary>
+        /// Where a toss onto the hearth lands: its centre, or the first spot of LootLanding's spiral that is clear of other
+        /// loot and well inside the hearth (so a pile spreads over the rune instead of stacking).
+        /// </summary>
+        public Vector3 HearthLanding(LootPickup self)
+        {
+            var c = HearthCentre;
+            float inside = hearthRadius * 0.7f;
+            for (int k = 0; k <= LootLanding.Steps; k++)
+            {
+                var at = k == 0 ? c : c + LootLanding.Offset(k);
+                var d = at - c;
+                d.y = 0f;
+                if (d.sqrMagnitude > inside * inside) continue;
+                if (LootLanding.Clear(at, self)) return at;
+            }
+            return c;
+        }
+
+        /// <summary>
+        /// Whether the hearth takes loads in this phase: Running, or Overtime with Banked Coals (SmelterKeep >= 1). Every
+        /// claim on the hearth (capture, <see cref="Holds"/>, <see cref="TossLandsOnHearth"/>, carriers' deliveries)
+        /// follows <see cref="SmelterCore.Accepting"/>, which this sets.
+        /// </summary>
+        public static bool AcceptsIn(NightPhase phase, bool bankedCoals) =>
+            phase == NightPhase.Running || (phase == NightPhase.Overtime && bankedCoals);
+
+        static bool Banked(GameSession s) => s != null && s.Stats != null && s.Stats.GetInt(StatId.SmelterKeep) >= 1;
 
         void Awake()
         {
@@ -116,11 +214,15 @@ namespace GraveyardShift.Gameplay.Smelting
             }
 
             float dt = Time.deltaTime;
-            Core.Accepting = phase == NightPhase.Running;
-            if (phase == NightPhase.Running) CaptureFromHearth();
+            // Running takes loads and smelts. Overtime starts no new smelt (the smelts under way finish) and takes loads
+            // only with Banked Coals, which keeps them for tomorrow (owner's playtest and the fix wave, 2026-11-27):
+            // without it a load taken in overtime would only be destroyed at dawn, so the hearth takes nothing then.
+            Core.Accepting = AcceptsIn(phase, Banked(s));
+            Core.StartsSmelts = phase == NightPhase.Running;
+            if (Core.Accepting) CaptureFromHearth();
             DrawIn(dt);
 
-            if (night)
+            if (night && !s.Clock.Orienting) // the stair top's countdown holds the whole night (2026-11-27)
             {
                 float speed = s.Stats.Get(StatId.SmeltSpeed);
                 if (speed <= 0f) speed = 1f; // older content without the stat
@@ -271,15 +373,15 @@ namespace GraveyardShift.Gameplay.Smelting
             else if (Core.Smelting == 0 && Core.Ore == 0) line = $"Smelter: fuel for {Core.Fuel}. Needs ore";
             else line = "Smelter: " + Contents() + (Core.Smelting > 0 ? ", smelting" : "");
 
-            if (phase == NightPhase.Overtime)
-            {
-                line += ". Takes nothing after dark";
-                if (keep && !empty) line += ", banked for tomorrow";
-            }
-            else if (Core.OreRoom == 0) line += ". Hearth full";
+            if (Core.OreRoom == 0) line += ". Hearth full";
+            // Overtime with Banked Coals: it still takes loads but smelts nothing new, and keeps them (fix wave
+            // 2026-11-27). Without Banked Coals it takes nothing in overtime, so there is nothing to warn about.
+            if (phase == NightPhase.Overtime && Core.Accepting) line += OvertimeKeptSuffix;
             return line;
         }
 
+        /// <summary>The overtime ending of <see cref="Status"/> while the hearth takes loads (Banked Coals).</summary>
+        public const string OvertimeKeptSuffix = " · storing for tomorrow";
         string Contents() => $"{Core.Ore} ore, fuel for {Core.Fuel}";
 
         /// <summary>

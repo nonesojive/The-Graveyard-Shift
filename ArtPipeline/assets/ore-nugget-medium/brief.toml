@@ -1,0 +1,7 @@
+id = "ore-nugget-medium"
+name = "SM_Ore_NuggetMedium"
+class = "loot"
+route = "dropin"
+kind = "prop"
+yaw_deg = 0.0
+height_m = 0.2

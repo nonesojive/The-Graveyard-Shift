@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using GraveyardShift.Core.Rng;
 using GraveyardShift.Core.Stats;
@@ -29,7 +29,7 @@ namespace GraveyardShift.EditorTools
         // KayKit fence span after AssetForge scaling (metres along its local X).
         const float FenceSpan = 2.22f;
 
-        // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Game prefabs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ───────────────────────────── Game prefabs ─────────────────────────────
 
         [MenuItem("Graveyard Shift/Art/Build Game Prefabs", priority = 21)]
         public static void BuildGamePrefabs()
@@ -76,10 +76,17 @@ namespace GraveyardShift.EditorTools
             // The smelter's ingot (AssetForge, iron-ingot): a cast bar, modelled flat, so it lies as it is; 1.5x and in
             // steel so it reads at night (critic pass 16), glowing hot as it drops out of the smelter (HotIngot).
             var ingot = Ingot();
+            // The coffin bench's crate (Coffin Contract, Task 3): the KayKit coffin on two log skids.
+            var coffinCrate = CoffinCrate();
 
             // Wood you break out of the yard: a small dead tree lying down reads as a branch; a cross lying down.
             var branch = Pieces("PF_LootSet_DeadBranch", ("PF_Tree_Dead_Small", new Vector3(0f, 0.04f, 0.25f), new Vector3(-90f, 0f, 0f), 0.32f));
             var splinters = Pieces("PF_LootSet_SplinteredCross", ("PF_GraveMarker_A", new Vector3(0f, 0.04f, 0.2f), new Vector3(-90f, 0f, 20f), 0.5f));
+            // A broken headstone's chips (2026-11-27): the cracked KayKit headstone, small and lying on its back, with a
+            // chip of the plain stone beside it.
+            var chips = Pieces("PF_LootSet_StoneChips",
+                ("PF_Grave_A_Dug", new Vector3(0f, 0.03f, 0.05f), new Vector3(-90f, 0f, 25f), 0.34f),
+                ("PF_Gravestone", new Vector3(0.16f, 0.02f, -0.12f), new Vector3(-80f, 0f, -40f), 0.18f));
 
             AssignLoot("Loot_Bones", bones);
             AssignLoot("Loot_GoldTooth", gold);
@@ -106,29 +113,34 @@ namespace GraveyardShift.EditorTools
             AssignLoot("Loot_Pitchfork", pitchfork);
             AssignLoot("Loot_GraveSign", sign);
             if (ingot != null) AssignLoot("Loot_IronIngot", ingot);
+            if (coffinCrate != null) AssignLoot("Loot_CoffinCrate", coffinCrate);
             AssignLoot("Loot_DeadBranch", branch);
             AssignLoot("Loot_SplinteredCross", splinters);
+            AssignLoot("Loot_StoneChips", chips);
 
             // Graves last: each pit is sized from the loot its type can roll (GraveLayout.SizePit), so the loot
             // models above must be assigned first.
-            // Tier 0: a wooden cross. Tier 1: KayKit headstone, cracked when dug. Tier 2: a bigger stone.
+            // Tier 0: a wooden grave marker. Tier 1: KayKit headstone, its cracked stump left when broken. Tier 2: a bigger stone.
             GraveLayout.ClearCache();
             AssignGrave("Grave_Shallow", GraveSet("PF_GraveSet_Shallow", "PF_GraveMarker_A", null, 1.3f, "Grave_Shallow", breakableMarker: true));
-            AssignGrave("Grave_Plain", GraveSet("PF_GraveSet_Plain", "PF_Grave_A", "PF_Grave_A_Dug", 1f, "Grave_Plain"));
-            AssignGrave("Grave_FamilyPlot", GraveSet("PF_GraveSet_FamilyPlot", "PF_Grave_B", null, 1.2f, "Grave_FamilyPlot"));
+            // Since 2026-11-27 the headstones break too (kind Metal, Headstone Chips): the plain grave's cracked headstone is
+            // no longer its dug look (the stone stands, breakable, beside the open pit) but what is left when it breaks.
+            AssignGrave("Grave_Plain", GraveSet("PF_GraveSet_Plain", "PF_Grave_A", null, 1f, "Grave_Plain", breakableMarker: true, brokenHeadstone: "PF_Grave_A_Dug"));
+            AssignGrave("Grave_FamilyPlot", GraveSet("PF_GraveSet_FamilyPlot", "PF_Grave_B", null, 1.2f, "Grave_FamilyPlot", breakableMarker: true));
             AssetDatabase.SaveAssets();
             Debug.Log("[YardDressing] Game prefabs built and assigned.");
         }
 
         /// <summary>
-        /// Root (Grave + colliders) â†’ Headstone (forge prefab, inscription facing local -Z),
+        /// Root (Grave + colliders) → Headstone (forge prefab, inscription facing local -Z),
         /// Mound (sinks while digging), Dug (inactive: an open hole, plus a cracked headstone if given).
-        /// The generator turns graves 180Â°, so the inscription faces the portal.
+        /// The generator turns graves 180°, so the inscription faces the portal.
         /// </summary>
         /// <summary>The built-in "Not Walkable" NavMesh area.</summary>
         const int NotWalkableArea = 1;
 
-        static GameObject GraveSet(string name, string headstone, string dugHeadstone, float headstoneScale, string typeAsset, bool breakableMarker = false)
+        static GameObject GraveSet(string name, string headstone, string dugHeadstone, float headstoneScale, string typeAsset, bool breakableMarker = false,
+            string brokenHeadstone = null)
         {
             // The pit is sized so everything the type can roll fits, goods on and around the body (owner, 2026-11-17).
             var type = AssetDatabase.LoadAssetAtPath<GraveTypeDef>($"{DataRoot}/Graves/{typeAsset}.asset");
@@ -268,11 +280,22 @@ namespace GraveyardShift.EditorTools
             // Colliders: the mound's on the root (the work raycast resolves the Grave with GetComponentInParent).
             // A breakable marker (the shallow grave's wooden cross) gets its own collider and a Breakable, so
             // aiming at the cross works the cross; the Grave configures it from its type each night.
+            // Since 2026-11-27 the plain and family-plot headstones are breakable markers too (stone: kind Metal).
             Breakable marker = null;
             if (breakableMarker)
             {
                 AddBox(stone, stone);
                 marker = stone.AddComponent<Breakable>();
+                if (brokenHeadstone != null)
+                {
+                    // What is left standing once it breaks: a sibling (the headstone itself goes away), no collider.
+                    var stump = Nest(brokenHeadstone, root.transform, stone.transform.localPosition, 180f, Vector3.one * headstoneScale, "HeadstoneBroken");
+                    foreach (var c in stump.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+                    stump.SetActive(false);
+                    var mso = new SerializedObject(marker);
+                    mso.FindProperty("brokenVisual").objectReferenceValue = stump;
+                    mso.ApplyModifiedPropertiesWithoutUndo();
+                }
             }
             else AddBox(root, stone);
             AddBox(root, mound);
@@ -542,6 +565,51 @@ namespace GraveyardShift.EditorTools
             return m;
         }
 
+        /// <summary>The coffin crate's length (m): a coffin small enough to carry, bigger than a corpse is wide.</summary>
+        public const float CrateLength = 0.95f;
+
+        /// <summary>
+        /// <c>PF_LootSet_CoffinCrate</c> (Coffin Contract, Task 3): the KayKit coffin (<c>PF_Coffin</c>, the one by the
+        /// crypt and in the workshop), long side along local Z, scaled to <see cref="CrateLength"/>, on two KayKit logs
+        /// (<c>PF_Res_WoodLog</c>) laid across it as a pallet. Its own colours; no glow. Null (greybox) while either
+        /// forge prefab is missing.
+        /// </summary>
+        static GameObject CoffinCrate()
+        {
+            const string coffin = "PF_Coffin", log = "PF_Res_WoodLog";
+            foreach (var need in new[] { coffin, log })
+                if (AssetDatabase.LoadAssetAtPath<GameObject>($"{ForgeDir}/{need}.prefab") == null)
+                {
+                    Debug.LogWarning($"[YardDressing] {need} not imported yet; PF_LootSet_CoffinCrate stays greybox");
+                    return null;
+                }
+            var root = new GameObject("PF_LootSet_CoffinCrate");
+            var box = Nest(coffin, root.transform, Vector3.zero, 0f, Vector3.one, "Coffin");
+            var b = LocalBounds(root, box);
+            if (b.size.x > b.size.z) { box.transform.localRotation = Quaternion.Euler(0f, 90f, 0f); b = LocalBounds(root, box); }
+            box.transform.localScale = Vector3.one * (CrateLength / b.size.z);
+            b = LocalBounds(root, box);
+
+            float skidTop = 0f;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var skid = Nest(log, root.transform, Vector3.zero, 0f, Vector3.one, "Skid");
+                var lb = LocalBounds(root, skid);
+                if (lb.size.z > lb.size.x) { skid.transform.localRotation = Quaternion.Euler(0f, 90f, 0f); lb = LocalBounds(root, skid); }
+                // Across the coffin, a little wider than it; thin enough to read as a pallet's runner.
+                float s = b.size.x * 1.15f / lb.size.x;
+                skid.transform.localScale = new Vector3(s, Mathf.Min(s, 0.07f / Mathf.Max(0.001f, lb.size.y)), s);
+                lb = LocalBounds(root, skid);
+                skid.transform.localPosition += new Vector3(-lb.center.x, -lb.min.y, side * b.size.z * 0.3f - lb.center.z);
+                skidTop = Mathf.Max(skidTop, lb.size.y);
+            }
+            b = LocalBounds(root, box);
+            box.transform.localPosition += new Vector3(-b.center.x, skidTop - b.min.y, -b.center.z);
+            var all = LocalBounds(root, root);
+            Debug.Log($"[YardDressing] PF_LootSet_CoffinCrate: {all.size.x:0.00} x {all.size.y:0.00} x {all.size.z:0.00} m");
+            return Save(root);
+        }
+
         /// <summary>A loot prefab made of several forge models: (prefab, position, euler, scale).</summary>
         static GameObject Pieces(string name, params (string model, Vector3 pos, Vector3 euler, float scale)[] parts)
         {
@@ -590,7 +658,7 @@ namespace GraveyardShift.EditorTools
             EditorUtility.SetDirty(def);
         }
 
-        // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Yard dressing â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ───────────────────────────── Yard dressing ─────────────────────────────
 
         /// <summary>
         /// KayKit fence along the three low walls, then the set dressing under <paramref name="decor"/>:
@@ -684,7 +752,7 @@ namespace GraveyardShift.EditorTools
                 Nest("PF_Fence_Pillar", parent, from + d * ((float)i / n), yaw, Vector3.one, "FencePillar");
         }
 
-        // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Review (batch mode) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ───────────────────────────── Review (batch mode) ─────────────────────────────
 
         /// <summary>
         /// For agents without an open editor: Unity.exe -batchmode -executeMethod
@@ -886,7 +954,7 @@ namespace GraveyardShift.EditorTools
             Debug.Log($"[YardDressing] Review shots written to {outDir}/review_*.png ({graves.Count} graves, dug: {(plain != null ? plain.name : "none")}).");
         }
 
-        // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ───────────────────────────── Helpers ─────────────────────────────
 
         internal static GameObject Nest(string forgePrefab, Transform parent, Vector3 localPos, float yaw, Vector3 scale, string name)
         {
@@ -923,7 +991,7 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>Bounds of <paramref name="target"/>'s meshes in <paramref name="host"/>'s local space.</summary>
-        static Bounds LocalBounds(GameObject host, GameObject target)
+        internal static Bounds LocalBounds(GameObject host, GameObject target)
         {
             var min = Vector3.one * float.MaxValue;
             var max = Vector3.one * float.MinValue;

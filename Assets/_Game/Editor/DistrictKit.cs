@@ -330,10 +330,12 @@ namespace GraveyardShift.EditorTools
             d["AutumnPine"] = NodeDef("AutumnPine", "Autumn Pine", WorkKind.Wood, 8f, 1.6f, new[] { branch, branch, branch, branch },
                 TreeNode("PF_Node_AutumnPine", "PF_Tree_Pine_Orange_Medium", 1.3f, 0.22f));
             // Iron veins: 7 s / 10 s at speed 1 (14 / 20 s bare-handed; a pickaxe later).
+            // Ore wave 1 (2026-11-27, owner-approved): KayKit Dungeon EXTRA rock piles (forge batch kaykit-ore-wave1);
+            // the greybox blocks stay as the fallback until the forge prefabs are imported.
             d["IronVein"] = NodeDef("IronVein", "Iron Vein", WorkKind.Metal, 7f, 1.3f, new[] { ore, ore },
-                VeinNode("PF_Node_IronVein", 1f, 4, mGlintIron, 4141));
+                KayKitVein("PF_Node_IronVein", OreRocks, 1f, 4, 4141) ?? VeinNode("PF_Node_IronVein", 1f, 4, mGlintIron, 4141));
             d["RichIronVein"] = NodeDef("RichIronVein", "Rich Iron Vein", WorkKind.Metal, 10f, 1.6f, new[] { ore, ore, ore, ore },
-                VeinNode("PF_Node_RichIronVein", 1.4f, 7, mGlintGold, 5151));
+                KayKitVein("PF_Node_RichIronVein", OreRocksGold, 1.4f, 0, 5151) ?? VeinNode("PF_Node_RichIronVein", 1.4f, 7, mGlintGold, 5151));
             return d;
         }
 
@@ -367,6 +369,96 @@ namespace GraveyardShift.EditorTools
             cap.center = new Vector3(0f, b.max.y * 0.5f, 0f);
             cap.radius = trunk;
             root.AddComponent<Breakable>();
+            return SavePrefab(root, $"{NodePrefabDir}/{name}.prefab");
+        }
+
+        // Forge prefabs of the ore wave (ArtPipeline/batches/kaykit-ore-wave1.toml). AssetForge replaces them wholesale
+        // on every import, so these wrappers only nest them.
+        public const string OreRocks = "PF_Ore_Rocks", OreRocksGold = "PF_Ore_RocksGold",
+            OreNuggetMedium = "PF_Ore_NuggetMedium", OreNuggetLarge = "PF_Ore_NuggetLarge";
+        const string ForgePrefabDir = "Assets/_Game/Art/Prefabs";
+
+        /// <summary>The node's collider footprint at size 1 (x, z); unchanged from the greybox vein.</summary>
+        static readonly Vector2 VeinFootprint = new Vector2(1.7f, 1.4f);
+        /// <summary>How far past the collider's Z edge the pile may reach (m at size 1): the pile is nearly square.</summary>
+        const float VeinOverhangZ = 0.1f;
+        /// <summary>The ore drop's height (m).</summary>
+        public const float OreDropHeight = 0.3f;
+
+        static bool ForgeHas(string prefab) => AssetDatabase.LoadAssetAtPath<GameObject>($"{ForgePrefabDir}/{prefab}.prefab") != null;
+
+        /// <summary>
+        /// The KayKit rock pile under <c>Visual</c>, scaled uniformly to the node's footprint
+        /// (<see cref="VeinFootprint"/> x <paramref name="size"/>, Z may overhang <see cref="VeinOverhangZ"/>), centred, on the
+        /// ground; <paramref name="nuggets"/> medium iron nuggets set into its faces (found by rays at a temporary mesh
+        /// collider, so they sit on the surface). The root keeps the greybox vein's box collider and <see cref="Breakable"/>,
+        /// so node counts, reach and the summon are unchanged. Null while the forge prefabs aren't imported.
+        /// </summary>
+        static GameObject KayKitVein(string name, string pile, float size, int nuggets, int seed)
+        {
+            if (!ForgeHas(pile) || (nuggets > 0 && !ForgeHas(OreNuggetMedium)))
+            {
+                Debug.LogWarning($"[DistrictKit] {pile}/{OreNuggetMedium} not imported yet; {name} stays greybox");
+                return null;
+            }
+            var rng = new System.Random(seed);
+            var root = new GameObject(name);
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(root.transform, false);
+            var rocks = YardDressing.Nest(pile, visual, Vector3.zero, 0f, Vector3.one, "Rocks");
+            var b = WorldBounds(rocks);
+            float s = size * Mathf.Min(VeinFootprint.x / b.size.x, (VeinFootprint.y + 2f * VeinOverhangZ) / b.size.z);
+            rocks.transform.localScale = Vector3.one * s;
+            b = WorldBounds(rocks);
+            rocks.transform.localPosition -= new Vector3(b.center.x, b.min.y, b.center.z);
+            b = WorldBounds(rocks);
+
+            if (nuggets > 0)
+            {
+                // A temporary collider on the pile's meshes to find its faces; removed before saving.
+                var temp = new List<MeshCollider>();
+                foreach (var mf in rocks.GetComponentsInChildren<MeshFilter>())
+                {
+                    var mc = mf.gameObject.AddComponent<MeshCollider>();
+                    mc.sharedMesh = mf.sharedMesh;
+                    temp.Add(mc);
+                }
+                Physics.SyncTransforms();
+                for (int i = 0; i < nuggets; i++)
+                {
+                    // Round the pile, on its front half's faces, at a third to two thirds of its height.
+                    float a = (i + 0.5f) * Mathf.PI * 2f / nuggets + Range(rng, -0.35f, 0.35f);
+                    var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    float h = b.min.y + b.size.y * Range(rng, 0.3f, 0.65f);
+                    var from = new Vector3(b.center.x, h, b.center.z) + dir * (b.extents.magnitude + 1f);
+                    bool hit = false;
+                    foreach (var mc in temp)
+                    {
+                        if (!mc.Raycast(new Ray(from, -dir), out var rh, 10f)) continue;
+                        // 0.28-0.36 m: at 0.2 m they vanished on a 0.9 m pile in the first kit shots.
+                        float n = Range(rng, 1.4f, 1.8f) * size;
+                        var nug = YardDressing.Nest(OreNuggetMedium, visual, Vector3.zero, 0f, Vector3.one * n, "Nugget");
+                        // Up along the face's normal, sunk partly into it so it reads as set in the rock.
+                        nug.transform.rotation = Quaternion.FromToRotation(Vector3.up, rh.normal) * Quaternion.Euler(0f, Range(rng, 0f, 360f), 0f);
+                        var nb = WorldBounds(nug);
+                        nug.transform.position = rh.point - rh.normal * (nb.extents.y * 0.4f);
+                        hit = true;
+                        break;
+                    }
+                    if (!hit) Debug.LogWarning($"[DistrictKit] {name}: nugget {i} found no face");
+                }
+                foreach (var mc in temp) Object.DestroyImmediate(mc);
+            }
+
+            var box = root.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.5f * size, 0f);
+            box.size = new Vector3(VeinFootprint.x, 1f, VeinFootprint.y) * size;
+            root.AddComponent<Breakable>();
+            int tris = 0;
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>())
+                if (mf.sharedMesh != null) tris += (int)(mf.sharedMesh.GetIndexCount(0) / 3);
+            var all = WorldBounds(root);
+            Debug.Log($"[DistrictKit] {name}: pile x{s:0.000}, {all.size.x:0.00} x {all.size.y:0.00} x {all.size.z:0.00} m, {tris} tris");
             return SavePrefab(root, $"{NodePrefabDir}/{name}.prefab");
         }
 
@@ -421,6 +513,24 @@ namespace GraveyardShift.EditorTools
             def.greyboxColor = new Color(0.55f, 0.33f, 0.24f);
             def.yields = new[] { new ResourceAmount(Resource.Metal, 1) };
 
+            // Ore wave 1: the KayKit large iron nugget at OreDropHeight, a chunky blue-grey lump (the ingot is a long bar).
+            // Its palette material is the Toon shader, so the loot cue's rim works on it.
+            if (ForgeHas(OreNuggetLarge))
+            {
+                var lump = new GameObject("PF_LootSet_IronOre");
+                var nug = YardDressing.Nest(OreNuggetLarge, lump.transform, Vector3.zero, 25f, Vector3.one, "Nugget");
+                // Laid on its side (owner, 2026-11-27: upright it read as an egg); OreDropHeight is now its long side.
+                nug.transform.localRotation = Quaternion.Euler(0f, 25f, 0f) * Quaternion.Euler(0f, 0f, 90f);
+                var nb = WorldBounds(nug);
+                nug.transform.localScale *= OreDropHeight / Mathf.Max(nb.size.x, nb.size.z);
+                nb = WorldBounds(nug);
+                nug.transform.localPosition -= new Vector3(nb.center.x, nb.min.y, nb.center.z);
+                def.stackHeight = nb.size.y;
+                def.prefab = SavePrefab(lump, $"{PrefabDir}/Loot/PF_LootSet_IronOre.prefab");
+                EditorUtility.SetDirty(def);
+                return def;
+            }
+            Debug.LogWarning($"[DistrictKit] {OreNuggetLarge} not imported yet; PF_LootSet_IronOre stays greybox");
             var root = new GameObject("PF_LootSet_IronOre");
             var chunk = Prim(PrimitiveType.Cube, "Chunk", root.transform, new Vector3(0f, 0.12f, 0f), new Vector3(0.3f, 0.22f, 0.26f),
                 new Vector3(12f, 25f, -8f), mOreRock);
@@ -525,6 +635,14 @@ namespace GraveyardShift.EditorTools
         static void PottersField(Site s)
         {
             s.GridPaths(1.0f, 1.0f, mPathMud);
+            // The yard's south side (this district's east cell's north edge, local x 0..30) has the crypt in its middle, so
+            // its passages are either side of it (DistrictMap.passagesBeside, owner's playtest 2026-11-27): a mud path from
+            // each down to the row path, keeping the plots off the way in.
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float px = 15f + side * GraveyardShift.Gameplay.Districts.DistrictMap.DefaultBesideOffset;
+                s.PathStrip(Rect.MinMaxRect(px - 1.0f, 0f, px + 1.0f, s.Hz), mPathMud, 0.015f);
+            }
             // Two cells (owner, 2026-11-17: every grave district has room for 15 fixed plots and its dressing):
             // the dressing below is the one-cell layout, built in one cell; the other is plots round its own crossing.
             s.DressIn(-15f, 0f);

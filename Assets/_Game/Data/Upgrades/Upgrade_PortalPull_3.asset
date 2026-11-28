@@ -18,17 +18,17 @@ MonoBehaviour:
   branch: 3
   maxLevel: 1
   costResource: 0
-  baseCost: 250
+  baseCost: 880
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites: []
   links:
-  - {fileID: 11400000, guid: e8f3d26f10689e64cbcf3d7e29ee58c8, type: 2}
-  - {fileID: 11400000, guid: d4985a0400ddf5c4e9a59f75bc248b65, type: 2}
+  - {fileID: 11400000, guid: 17db16ce13479544b88eb10eb25e89eb, type: 2}
+  - {fileID: 11400000, guid: a0bb3fc83913aa74c98d146c8e89e804, type: 2}
   - {fileID: 11400000, guid: 13d1a105c9d9fd04db6af8b0bbf2dd5e, type: 2}
   - {fileID: 11400000, guid: 31f382790c2214c4cb55f90f0926b2c3, type: 2}
-  treePosition: {x: 552, y: -92}
+  treePosition: {x: 460, y: -276}
   area: 3
   family: Portal Pull
   big: 0

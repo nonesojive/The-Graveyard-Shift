@@ -26,10 +26,8 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: 32c8a00d134818a4e87b883c54a0b6b8, type: 2}
   - {fileID: 11400000, guid: 938c0d9676de5eb448117c5b26920a68, type: 2}
-  - {fileID: 11400000, guid: dc0ae5e3de891ec4ab82fd0dc95ad7be, type: 2}
   - {fileID: 11400000, guid: 51548ef545b531e48aed497498c39ded, type: 2}
-  - {fileID: 11400000, guid: 429705cfe4201eb40b148eef3f322cef, type: 2}
-  treePosition: {x: 92, y: 184}
+  treePosition: {x: 184, y: 92}
   area: 4
   family: Deeper Records
   big: 0

@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 230
+  baseCost: 800
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -27,10 +27,10 @@ MonoBehaviour:
     minLevel: 1
   links:
   - {fileID: 11400000, guid: e9b0d779538a9b84190fec089169e959, type: 2}
-  - {fileID: 11400000, guid: d834e8e74d953b04cb523659c20c626b, type: 2}
-  - {fileID: 11400000, guid: a3b64b2d3c84b944cb3ba76704f493b6, type: 2}
-  - {fileID: 11400000, guid: 38307d489264ca24fb360c2022d2d03f, type: 2}
-  treePosition: {x: -184, y: -552}
+  - {fileID: 11400000, guid: 81c776045f4514c44afe89caea61700f, type: 2}
+  - {fileID: 11400000, guid: 9691372f7e162a74a9e4e8e1156583da, type: 2}
+  - {fileID: 11400000, guid: 63fb0d48298725b40bfa7c82f81c5f37, type: 2}
+  treePosition: {x: 0, y: -644}
   area: 1
   family: Brisk Interns
   big: 0

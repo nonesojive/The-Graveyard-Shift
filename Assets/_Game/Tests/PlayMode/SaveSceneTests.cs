@@ -194,6 +194,56 @@ namespace GraveyardShift.Tests
             CollectionAssert.AreEqual(a, b2, "night 2 after Continue:\n" + string.Join("\n", b2) + "\n\nnever stopped:\n" + string.Join("\n", a));
         }
 
+        static string PaperText(NewsletterIssue issue) =>
+            string.Join("\n--\n", issue.Sections.Select(x => x.Heading + ": " + x.Body));
+
+        /// <summary>
+        /// Task 8 review: the bulk-order announcement is part of what a night reads (its branch makes no rng draw), so it is saved.
+        /// Announce on night 1 with nothing shipped (Contract 0), save, Continue: night 2's paper is the one a run that never
+        /// stopped prints, and the order is not announced twice.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator BenchAnnounced_SurvivesContinue_EvenWithNothingShipped()
+        {
+            RunRequest.StartNew(777);
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            var night = Object.FindFirstObjectByType<NightController>();
+            Assert.AreEqual(0, s.Contract);
+            // Night 1's paper is the onboarding message, so the bench comes after it (the real order: bought in a Day).
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            night.EndNight();
+            yield return ReadTheReport(night);
+            s.Upgrades.SetLevel(Node(s, "Upgrade_CoffinBench"), 1);
+
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            night.EndNight();
+            StringAssert.Contains("bulk order", PaperText(night.LastIssue), "the bench's first night announces the order");
+            Assert.IsTrue(night.BenchAnnounced);
+            yield return ReadTheReport(night);
+            RunSaver.Save();
+            var saved = ReadSave();
+            Assert.IsTrue(saved.benchAnnounced, "the flag is saved");
+            Assert.AreEqual(0, saved.contract);
+
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            night.EndNight();
+            string unbroken = PaperText(night.LastIssue);
+            StringAssert.DoesNotContain("bulk order", unbroken, "announced once");
+
+            RunRequest.Continue(saved);
+            yield return ClockOffTests.LoadScene();
+            night = Object.FindFirstObjectByType<NightController>();
+            Assert.IsTrue(night.BenchAnnounced, "the flag came back");
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            night.EndNight();
+            Assert.AreEqual(unbroken, PaperText(night.LastIssue), "the continued night 2's paper is the unbroken run's");
+        }
+
         [UnityTest]
         public IEnumerator New_WritesASaveAtOnce()
         {

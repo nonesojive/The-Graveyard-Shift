@@ -18,16 +18,13 @@ MonoBehaviour:
   branch: 4
   maxLevel: 1
   costResource: 0
-  baseCost: 300
+  baseCost: 1000
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites: []
   links:
   - {fileID: 11400000, guid: 97ffebaf4d46fd141bf07a8015837e26, type: 2}
-  - {fileID: 11400000, guid: eda5cf3f2bf31d84aa526e1d2ef150d2, type: 2}
-  - {fileID: 11400000, guid: f237dac7d41ce8d45aca5399aad8f070, type: 2}
-  - {fileID: 11400000, guid: ff4e5ad857e7c3a48bb5c6d9f80bc903, type: 2}
   treePosition: {x: 460, y: -368}
   area: 2
   family: Slow Dawn

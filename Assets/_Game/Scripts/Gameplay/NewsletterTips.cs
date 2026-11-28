@@ -20,6 +20,8 @@ namespace GraveyardShift.Gameplay
         Pick = 1 << 5,
         OvertimePay = 1 << 6,
         Ledger = 1 << 7,
+        /// <summary>The Coffin Contract's bench: fresh once built, while the contract is young (<see cref="TipStateBuilder.BenchTipUntil"/>).</summary>
+        CoffinBench = 1 << 8,
     }
 
     /// <summary>
@@ -63,34 +65,43 @@ namespace GraveyardShift.Gameplay
         /// <summary>The last night of the basics-only stretch.</summary>
         public const int EarlyNights = 3;
 
+        public const string ContractTipBench = "Two wood and an ingot make a coffin. Set them on the bench and get sawing.";
+        public const string ContractTipCarpenters = "Carpenters work the bench through overtime. Haulers will take the crates in.";
+
         public static readonly IReadOnlyList<NewsletterTip> All = new NewsletterTip[]
         {
             // ── Basics (nights 1-3).
-            new("Remains pay Power. Grave goods pay Metal, and sometimes Wood; crosses and dead branches pay Wood. Spend each where the tree asks for it.", basic: true),
+            new("Remains pay Power. Grave goods pay Metal, and sometimes Wood; grave markers and dead branches pay Wood. Spend each where the tree asks for it.", basic: true),
             new("Loot pays only once it rests on the portal's glowing base. Face the base and press E while aiming at nothing to toss the top of your stack onto it.", basic: true),
             new("If E answers \"Too full\", that item will not fit in your arms. Set your stack on the portal base first, then come back for it.", basic: true),
             new("Your shift ends when you walk back down the crypt stairs, not when the timer does. Anything still in your arms at that point is lost, so set it on the base first.", basic: true),
-            new("Every shallow grave wears a wooden cross. Aim at the cross rather than the grave and punch it out for a Splintered Cross (1 Wood); the grave can still be dug.", basic: true),
+            new("Every shallow grave has a wooden grave marker. Aim at the marker, not the grave, and punch it out for a Splintered Grave Marker (1 Wood); the grave can still be dug.", basic: true),
             new("The Necromancer's counter (E, in the workshop) opens the upgrade tree. A thick border means you can afford the node, and the nodes just past it show as question marks.", basic: true),
             new("Digging a grave out leaves its loot lying in the pit. Aim at it and press E to pick it up.", basic: true),
             new("Dead trees in the yard can be felled bare-handed for Dead Branches (2 Wood each). They stay down for the rest of the run.", basic: true),
             new("Slow Dawn nodes add seconds to the night, and the first one is cheap. A longer night is more Power.", basic: true),
             new("Your arms hold a limited number of slots, and a corpse takes more room than a bone. An empty stack can always take one item, however big.", basic: true),
+            new("Hold F for the Necromancer's Grasp: loose loot within 4 m flies into your arms, as much as fits. It puts your tool away for you.", basic: true),
 
             // ── General.
-            new("When the timer ends, your minions keep working for a grace period (10 seconds to start), set down what they carry, then stand off duty by the portal. After that, only you haul."),
+            new("When the timer ends, your minions work on for a grace period (10 seconds to start), set down what they carry, then sink back into the ground. Zombie haulers keep hauling until you clock off."),
             new("In overtime the HUD counts what is left to haul, lying or on the way. Once it says \"Nothing left to haul\", return to the crypt and clock off."),
             new("Keys 1 to 4 (or the mouse wheel) switch between hands, digging tool, axe and pick, once you own them. Each tool works only its own job; hands do everything, slowly."),
 
             // ── About what is reachable and not yet used.
-            new("Staff who learn the Necromancer's Grasp may hold F to draw loose loot into their arms from a distance. It hangs off Bone Appetit I on the tree.", TipFeature.Grasp),
+            // The Grasp is every intern's from the first shift (owner's playtest, 2026-11-27); the tip pitches its boosts.
+            new("Long Grasp nodes, in the Portal area of the tree, reach the Necromancer's Grasp 1.5 m further each. Firm Grasp makes the loot fly to you faster.", TipFeature.Grasp),
             new("Each district beyond the fence has its own Open node on the tree. Opening one brings its graves, trees or ore from the next night.", TipFeature.Districts),
             new("Bare hands dig slowly. The Garden Spade (Metal, on the Tools branch) is the first Digging Tool and doubles your digging power.", TipFeature.DiggingTool),
-            new("A Hatchet chops trees and crosses faster than bare hands. It hangs off the Garden Spade; press 3 to hold it.", TipFeature.Axe),
+            new("A Hatchet chops trees and grave markers faster than bare hands. It hangs off the Garden Spade; press 3 to hold it.", TipFeature.Axe),
             new("An Old Pick mines ore faster than bare hands, and ore pays Metal. It hangs off the Garden Spade; press 4 to hold it.", TipFeature.Pick),
             new("Build the Smelter (Wood, after the Old Pick) and feed its hearth ore and wood: each ingot pays 3 Metal where raw ore pays 1. The hearth holds 8 of each.", TipFeature.Smelter, fullOnly: true),
             new("Overtime Pay nodes, off Zombie Hauler I, lengthen the minions' grace after the timer. The first adds 10 seconds.", TipFeature.OvertimePay, fullOnly: true),
             new("The Night Watchman's Ledger keeps the loose loot lying in the yard when you clock off for the next night. Anything carried or in the air is lost as before.", TipFeature.Ledger, fullOnly: true),
+
+            // ── The Coffin Contract (full game only; the bench comes after the smelter). Copy: ContractCopy's owner edits these.
+            new(ContractTipBench, TipFeature.CoffinBench, fullOnly: true),
+            new(ContractTipCarpenters, TipFeature.CoffinBench, fullOnly: true),
         };
 
         /// <summary>The longest tip, for the paper's fit test.</summary>

@@ -135,6 +135,8 @@ namespace GraveyardShift.Core.Save
             parsed.kept ??= new System.Collections.Generic.List<KeptItem>();
             parsed.smelter ??= new SmelterState();
             parsed.smelter.crucibles ??= Array.Empty<float>();
+            parsed.bench ??= new BenchState();
+            parsed.bench.progress ??= Array.Empty<float>();
             d = parsed;
             return LoadResult.Ok;
         }

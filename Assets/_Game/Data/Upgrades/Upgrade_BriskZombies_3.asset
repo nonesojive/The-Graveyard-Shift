@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 320
+  baseCost: 360
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -26,9 +26,9 @@ MonoBehaviour:
   - upgrade: {fileID: 11400000, guid: 202f2f0c62b4b34448502b6cfa3698a9, type: 2}
     minLevel: 1
   links:
-  - {fileID: 11400000, guid: 2e1a41dcf9a9d024cb8eb90bd6e8e818, type: 2}
+  - {fileID: 11400000, guid: 290125a31e2646642aa2637c6f8944aa, type: 2}
   - {fileID: 11400000, guid: 1093b39395e676046b2d7ddd43abc702, type: 2}
-  treePosition: {x: -184, y: -644}
+  treePosition: {x: 276, y: -552}
   area: 1
   family: Brisk Zombies
   big: 0

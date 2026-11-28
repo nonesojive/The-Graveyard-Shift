@@ -21,8 +21,14 @@ namespace GraveyardShift.Intro
         public const float Length = 25f - RemovedBeat;
         public const float FadeEnd = 2f;
         public const float RadioStart = 2f;
-        public const float SquirrelStart = 8f;
-        public const float SurpriseStart = 10f;
+        /// <summary>
+        /// The squirrel darts into the lane (owner playtest 2026-11-27: "the time from when the squirrel comes out to
+        /// when it alerts to when the car swerves away is too long"). Seen at 10.0 s, the alert ("!" and its sound)
+        /// 0.45 s later, the swerve 0.55 s after that; the crash stays on <see cref="CutTime"/>. It was 8 / 10 / 11 s.
+        /// </summary>
+        public const float SquirrelStart = 10f;
+        /// <summary>The alert: the "!" and the squirrel-alert sound.</summary>
+        public const float SurpriseStart = 10.45f;
         public const float SwerveStart = 11f;
         /// <summary>The crash: the car's nose meets the tree on this frame; cut to black, the crash cue, and the Graveyard starts loading.</summary>
         public const float CutTime = 12.5f - RemovedBeat;
@@ -34,8 +40,23 @@ namespace GraveyardShift.Intro
         /// <summary>The flash is full white here; the yard activates under it.</summary>
         public const float ActivateAt = 23.4f - RemovedBeat;
 
-        /// <summary>The station flips (2-8 s): <see cref="RadioDisplay.Stations"/> index by time.</summary>
-        public const float Flip1 = 3.0f, Flip2 = 3.6f, Flip3 = 6.4f;
+        /// <summary>
+        /// The radio's schedule (owner playtest 2026-11-27: two stations and a long final static; cycle more stations):
+        /// at each <see cref="Flips"/> time the dial moves to the matching <see cref="FlipStations"/> index
+        /// (<see cref="RadioDisplay.Stations"/>: 0 jazz, 1 static, 2 Squirrel Facts, 3 coffee, 4 funk, 5 easy, 6 8-bit).
+        /// About 0.35 s of static between stations; Squirrel Facts is on from 9.35 s, through the squirrel's appearance
+        /// (<see cref="SquirrelStart"/>), the alert and the swerve, and goes to static 0.15 s before the crash.
+        /// </summary>
+        public static readonly float[] Flips =
+            { 3.0f, 3.35f, 4.2f, 4.55f, 5.4f, 5.75f, 6.6f, 6.95f, 7.8f, 8.15f, 9.0f, 9.35f, 11.85f };
+        public static readonly int[] FlipStations =
+            { 1, 3, 1, 4, 1, 5, 1, 6, 1, 0, 1, 2, 1 };
+
+        /// <summary>
+        /// The tunnel's rush (owner playtest 2026-11-27: "some kind of sound for the light tunnel"): from the pinpoint
+        /// (<see cref="PinpointStart"/>) through the tunnel and its loop until the flash. True for the times it plays.
+        /// </summary>
+        public static bool RushOn(float t) => t >= PinpointStart && t < FlashStart;
 
         const float PinpointRadius = 0.004f, FullRadius = 1.3f, OverRadius = 1.8f;
 
@@ -54,10 +75,9 @@ namespace GraveyardShift.Intro
 
         public static int StationAt(float t)
         {
-            if (t < Flip1) return 0;
-            if (t < Flip2) return 1;
-            if (t < Flip3) return 2;
-            return 3;
+            int station = 0;
+            for (int i = 0; i < Flips.Length && t >= Flips[i]; i++) station = FlipStations[i];
+            return station;
         }
 
         /// <summary>How much of the screen is black outside the light: the fade in, then the crash from <see cref="CutTime"/> on.</summary>

@@ -10,7 +10,7 @@ namespace GraveyardShift.Intro
     /// </summary>
     public sealed class RadioDisplay : MonoBehaviour
     {
-        public static readonly string[] Stations = { "SMOOTH JAZZ 88.1", "STATIC", "SQUIRREL FACTS FM", "STATIC" };
+        public static readonly string[] Stations = { "SMOOTH JAZZ 88.1", "STATIC", "SQUIRREL FACTS FM", "COFFEE HOUSE 94.3", "FUNK 101.5", "EASY 99.9", "8-BIT FM" };
 
         public const int Columns = 18, GlyphW = 5, GlyphH = 7, Pad = 3;
         public const int TexWidth = Columns * (GlyphW + 1) + Pad * 2 - 1, TexHeight = GlyphH + Pad * 2;
@@ -142,6 +142,7 @@ namespace GraveyardShift.Intro
             '7' => new[] { "#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..." },
             '8' => new[] { ".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###." },
             '9' => new[] { ".###.", "#...#", "#...#", ".####", "....#", "....#", ".###." },
+            '-' => new[] { ".....", ".....", ".....", ".###.", ".....", ".....", "....." },
             '.' => new[] { ".....", ".....", ".....", ".....", ".....", ".##..", ".##.." },
             _ => null,
         };

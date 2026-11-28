@@ -60,7 +60,7 @@ namespace GraveyardShift.Core.Stats
         MinerSwingSpeed = 54,
         MinerMoveSpeed = 55,
 
-        // The Necromancer's Grasp (2026-11-18): hold F to draw loose loot into your hands. 0 range = not learned.
+        // The Necromancer's Grasp (2026-11-18): hold F to draw loose loot into your hands. Owned from the start since 2026-11-27 (base 4 m, 3 m/s); 0 range would turn it off.
         PullRange = 56,     // metres
         PullStrength = 57,  // metres per second items fly at you
 
@@ -79,5 +79,16 @@ namespace GraveyardShift.Core.Stats
         StaminaMax = 65,       // the pool (base 100; Second Wind adds)
         StaminaCost = 66,      // multiplier on sprint and blow costs (base 1; Steady Breath takes 15% off each)
         StaminaRegen = 67,     // refill per second once resting (base 25)
+
+        // The Coffin Bench (Coffin Contract, 2026-11-26): wood and iron ingots in, coffins out.
+        CoffinBenchBuilt = 68,    // 1 once the bench is built
+        CoffinKeep = 69,          // 1 = Lumber Stockpile: wood, ingots and progress survive the night
+        CraftSpeed = 70,          // multiplier on crafting speed (base 1)
+        CoffinSpots = 71,         // crafting spots at the bench (base 1, at most 4)
+        CoffinsPerCraft = 72,     // coffins one finished craft makes (base 1)
+        BenchSupply = 73,         // 1 = carriers feed the bench
+        MinionCarpenters = 74,    // skeleton carpenters (base 0)
+        CarpenterMoveSpeed = 75,  // carpenters' walking speed (base 3)
+        CarpenterWorkSpeed = 76,  // carpenters' crafting speed (base 0.5)
     }
 }

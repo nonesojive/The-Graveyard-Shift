@@ -188,7 +188,8 @@ namespace GraveyardShift.Tests.Playtest
                 var tool = bot.ToolFor(WorkKind.Grave);
                 float rate = PlayerVerbs.SpeedFor(tool, stats) * PlayerVerbs.SwingFor(tool, stats);
                 float dig = t.Grave.Type != null ? t.Grave.Type.digTime * (1f - t.Grave.Progress) : 2f;
-                var wood = bot.ToolFor(WorkKind.Wood);
+                // The marker's own kind: a shallow grave's wooden marker (wood), a headstone (metal, 2026-11-27).
+                var wood = bot.ToolFor(t.Grave.Type != null ? t.Grave.Type.markerKind : WorkKind.Wood);
                 float cross = t.Grave.Type != null && t.Grave.Type.markerWork > 0
                     ? t.Grave.Type.markerWork / Mathf.Max(0.05f, PlayerVerbs.SpeedFor(wood, stats) * PlayerVerbs.SwingFor(wood, stats)) : 0f;
                 return dig / Mathf.Max(0.05f, rate) + cross;

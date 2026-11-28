@@ -180,11 +180,11 @@ namespace GraveyardShift.Tests
         };
 
         /// <summary>
-        /// A longer grace lets the zombie keep hauling the diggers' loot in overtime beside the player (after a 10 s
-        /// grace only the player hauls), so more of it comes in before the cap.
+        /// Owner's playtest (2026-11-26): zombie haulers haul through all of overtime, whatever the gatherers' grace, so
+        /// Overtime Pay no longer changes what the zombies bring in (it was: a longer grace hauled more).
         /// </summary>
         [Test]
-        public void Sim_OvertimePayHaulsMore()
+        public void Sim_ZombiesHaulThroughOvertime_WhateverTheGrace()
         {
             var config = Config();
             var plain = Sim(config, 4, 1, waitForAll: true);
@@ -196,9 +196,8 @@ namespace GraveyardShift.Tests
             paid.Run();
             UnityEngine.Debug.Log($"[OvertimeTests] 10 s grace: dug {plain.Results[0].GravesDug}, lost {plain.Results[0].LootLost}, earned {plain.Results[0].Earned.power}, overtime {plain.Results[0].OvertimeSeconds:0.0}; " +
                                   $"130 s: dug {paid.Results[0].GravesDug}, lost {paid.Results[0].LootLost}, earned {paid.Results[0].Earned.power}, overtime {paid.Results[0].OvertimeSeconds:0.0}");
-            Assert.Greater(plain.Results[0].LootLost, 0, "with a 10 s grace some of the diggers' loot is never hauled");
-            Assert.Less(paid.Results[0].LootLost, plain.Results[0].LootLost, "a 130 s grace hauls more of it");
-            Assert.Greater(paid.Results[0].Earned.power, plain.Results[0].Earned.power);
+            Assert.AreEqual(plain.Results[0].LootLost, paid.Results[0].LootLost, "the zombies haul the same with a 10 s or a 130 s grace");
+            Assert.Greater(plain.Results[0].Earned.power, 0);
         }
 
         /// <summary>

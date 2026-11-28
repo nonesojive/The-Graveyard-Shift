@@ -404,8 +404,9 @@ namespace GraveyardShift.Tests
             s.Stats.AddModifier(new StatModifier(StatId.ToolTier, StatOp.Add, 1, s));
         }
 
+        // Owner's playtest, 2026-11-27: "pressing to pick up an item should auto switch to hands" (and the Grasp too).
         [UnityTest]
-        public IEnumerator EWithAToolRefusesLoot_AndSaysSwitchToHands()
+        public IEnumerator EWithAToolSwitchesToHands_AndPicksUpInTheSamePress()
         {
             yield return Night();
             var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
@@ -419,18 +420,17 @@ namespace GraveyardShift.Tests
             var bone = Drop(Loot("Loot_Bones"), cam.transform.position + cam.transform.forward * 2f - Vector3.up * 0.15f);
             yield return Settle(bone);
             Assert.AreSame(bone, verbs.LookedAtLoot);
+            Assert.AreEqual(hud.InteractKeyLabel, hud.LootHint(), "the hint is the key cap, no 'switch to hands'");
             Assert.IsTrue(carry.CanFit(bone));
             int before = carry.Count;
-            Assert.IsFalse(verbs.Interact(), "E does nothing to loot with a tool out");
-            Assert.AreEqual(before, carry.Count);
-            Assert.IsTrue(bone.IsCollectable, "the bone stays where it lies");
-            Assert.AreEqual(Time.time, verbs.LastNeedHandsAt);
-            Assert.AreEqual(PlayerVerbs.NeedHandsLine, hud.LootHint());
-            Assert.IsFalse(verbs.PickUp());
+            Assert.IsTrue(verbs.Interact(), "E puts the tool away and picks the bone up");
+            Assert.AreEqual(Equip.Hands, verbs.Equipped);
+            Assert.AreEqual(before + 1, carry.Count);
+            Assert.AreSame(bone, carry.Top);
         }
 
         [UnityTest]
-        public IEnumerator EWithAToolAimedAtNothingDoesNotToss()
+        public IEnumerator EWithAToolAndAStack_AimedAtNothing_SwitchesAndTosses()
         {
             yield return Night();
             var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
@@ -449,14 +449,179 @@ namespace GraveyardShift.Tests
             yield return null;
             Assert.IsNull(verbs.LookedAtLoot);
             Assert.AreEqual(2, carry.Count);
-            Assert.IsFalse(verbs.Interact());
-            Assert.IsFalse(verbs.Toss());
-            Assert.AreEqual(2, carry.Count, "nothing was tossed");
-            Assert.AreEqual(0, LootPickup.FlyingCount);
+            Assert.IsTrue(verbs.Interact(), "E puts the tool away and tosses");
+            Assert.AreEqual(Equip.Hands, verbs.Equipped);
+            Assert.AreEqual(1, carry.Count, "the top of the stack was tossed");
+            Assert.AreEqual(1, LootPickup.FlyingCount);
         }
 
         [UnityTest]
-        public IEnumerator GraspWithAToolDoesNothing_AndSwitchingDropsPulled()
+        public IEnumerator EWithAToolAndNothingToDo_KeepsTheTool()
+        {
+            yield return Night();
+            var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
+            var carry = Player.GetComponentInChildren<CarryStack>();
+            BuySpade();
+            yield return null;
+            verbs.Select(Equip.Digger);
+            Player.Teleport(Player.transform.position, Quaternion.Euler(0f, 180f, 0f));
+            yield return null;
+            yield return null;
+            Assert.IsNull(verbs.LookedAtLoot);
+            Assert.AreEqual(0, carry.Count);
+            Assert.IsFalse(verbs.Interact(), "no loot and an empty stack: nothing to do");
+            Assert.AreEqual(Equip.Digger, verbs.Equipped, "the tool stays in hand");
+        }
+
+        /// <summary>A yard grave whose own body (not its marker) is under the crosshair, the player 1.5 m off it, or fails.</summary>
+        static IEnumerator AimAtAGrave(PlayerVerbs verbs, Camera cam, System.Action<Grave> found)
+        {
+            Grave pick = null;
+            for (float w = 0f; w < 4f && pick == null; w += Time.deltaTime)
+            {
+                foreach (var g in Grave.All)
+                    if (g != null && g.IsDiggable && g.Type != null && g.Type.markerLoot == null) { pick = g; break; }
+                if (pick == null) foreach (var g in Grave.All) if (g != null && g.IsDiggable) { pick = g; break; }
+                yield return null;
+            }
+            Assert.IsNotNull(pick, "a diggable grave");
+            // Try each side until the crosshair is on the grave itself (a shallow grave's marker is a wood target).
+            foreach (var dir in new[] { Vector3.back, Vector3.forward, Vector3.left, Vector3.right })
+            {
+                var at = pick.transform.position;
+                var feet = at + dir * 1.5f + Vector3.up * 0.1f;
+                yield return OvertimeLookShotTests.View(Player, cam, feet, at, 0.2f);
+                yield return null;
+                cam.transform.LookAt(at);
+                yield return null;
+                if (ReferenceEquals(verbs.Target, pick)) { found(pick); yield break; }
+            }
+            Assert.Fail($"never got the crosshair on {pick.name} (target {verbs.Target})");
+        }
+
+        /// <summary>
+        /// Fix wave (2026-11-27): auto-hands no longer leaves bare hands out. Shovel out, E picks loot up (hands), then
+        /// holding work on a grave takes the shovel back out and digs at shovel speed.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AfterAutoHands_TheNextDigTakesTheShovelBackOut()
+        {
+            yield return Night();
+            var s = GameSession.Current;
+            var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
+            var cam = verbs.GetComponentInChildren<Camera>();
+            var input = Player.GetComponent<PlayerInputAdapter>();
+            if (input != null) input.enabled = false;
+            BuySpade();
+            s.Stats.AddModifier(new StatModifier(StatId.DigSpeed, StatOp.Add, 0.5f, s)); // the Garden Spade's +0.5
+            yield return null;
+            verbs.Select(Equip.Digger);
+            var bone = Drop(Loot("Loot_Bones"), cam.transform.position + cam.transform.forward * 2f - Vector3.up * 0.15f);
+            yield return Settle(bone);
+            Assert.IsTrue(verbs.Interact(), "E picks the bone up");
+            Assert.AreEqual(Equip.Hands, verbs.Equipped, "with bare hands");
+            Assert.AreEqual(Equip.Digger, verbs.ToolBeforeHands, "remembering the shovel");
+
+            Grave grave = null;
+            yield return AimAtAGrave(verbs, cam, g => grave = g);
+            float before = grave.Progress;
+            bool landed = false;
+            for (float t = 0f; t < 3f && !landed; t += Time.deltaTime)
+            {
+                cam.transform.LookAt(grave.transform.position);
+                landed = verbs.Swing(Time.deltaTime, true);
+                if (t == 0f) Assert.AreEqual(Equip.Digger, verbs.Equipped, "the press took the shovel back out");
+                yield return null;
+            }
+            verbs.Swing(Time.deltaTime, false);
+            Assert.IsTrue(landed, "a blow landed");
+            Assert.AreEqual(Equip.Digger, verbs.Equipped);
+            Assert.IsNull(verbs.ToolBeforeHands, "the memory is used up");
+            float shovelBlow = 1f / PlayerVerbs.BaseStrokeRate(Equip.Digger) * PlayerVerbs.SpeedFor(Equip.Digger, s.Stats);
+            float handBlow = 1f / PlayerVerbs.BaseStrokeRate(Equip.Hands) * PlayerVerbs.SpeedFor(Equip.Hands, s.Stats);
+            Assert.Greater(shovelBlow, handBlow, "a shovel blow digs more than a bare-hand one");
+            float expected = shovelBlow / grave.Type.digTime;
+            Assert.AreEqual(expected, grave.Progress - before, expected * 0.05f + 1e-4f, "one blow at shovel speed");
+            if (input != null) input.enabled = true;
+        }
+
+        /// <summary>Picking a slot after auto-hands forgets the remembered tool: the next dig is with what the player chose.</summary>
+        [UnityTest]
+        public IEnumerator AfterAutoHands_AManualSlotChangeClearsTheMemory()
+        {
+            yield return Night();
+            var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
+            var cam = verbs.GetComponentInChildren<Camera>();
+            var input = Player.GetComponent<PlayerInputAdapter>();
+            if (input != null) input.enabled = false;
+            BuySpade();
+            yield return null;
+            verbs.Select(Equip.Digger);
+            var bone = Drop(Loot("Loot_Bones"), cam.transform.position + cam.transform.forward * 2f - Vector3.up * 0.15f);
+            yield return Settle(bone);
+            Assert.IsTrue(verbs.Interact());
+            Assert.AreEqual(Equip.Digger, verbs.ToolBeforeHands);
+            verbs.Select(Equip.Hands); // key 1: the player chose hands
+            Assert.IsNull(verbs.ToolBeforeHands, "a manual slot pick clears it");
+            verbs.Cycle(1);
+            verbs.Cycle(-1);
+            Assert.AreEqual(Equip.Hands, verbs.Equipped);
+
+            Grave grave = null;
+            yield return AimAtAGrave(verbs, cam, g => grave = g);
+            verbs.Swing(Time.deltaTime, true);
+            Assert.AreEqual(Equip.Hands, verbs.Equipped, "hands stay out: the player chose them");
+            verbs.Swing(Time.deltaTime, false);
+            if (input != null) input.enabled = true;
+        }
+
+        /// <summary>E on loot that doesn't fit, with a tool out: refused, and the tool stays in hand (and nothing is remembered).</summary>
+        [UnityTest]
+        public IEnumerator RefusedPickUp_KeepsTheTool()
+        {
+            yield return Night();
+            var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
+            var cam = verbs.GetComponentInChildren<Camera>();
+            var carry = Player.GetComponentInChildren<CarryStack>();
+            var corpse = LootPickup.SpawnBuried(new LootItem(Loot("Loot_FreshCorpse")), Player.transform.position, Quaternion.identity);
+            corpse.Unbury();
+            Assert.IsTrue(carry.TryAdd(corpse), "a corpse fills the stack");
+            BuySpade();
+            yield return null;
+            verbs.Select(Equip.Digger);
+            var bone = Drop(Loot("Loot_Bones"), cam.transform.position + cam.transform.forward * 2f - Vector3.up * 0.15f);
+            yield return Settle(bone);
+            Assert.AreSame(bone, verbs.LookedAtLoot);
+            Assert.IsFalse(carry.CanFit(bone));
+            Assert.IsFalse(verbs.Interact(), "E refuses");
+            Assert.AreEqual(Equip.Digger, verbs.Equipped, "the shovel stays in hand");
+            Assert.IsNull(verbs.ToolBeforeHands);
+            Assert.AreEqual(1, carry.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator GraspPressedWithAToolSwitchesToHands_AndPulls()
+        {
+            yield return Night();
+            var s = GameSession.Current;
+            var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
+            s.Stats.AddModifier(new StatModifier(StatId.PullRange, StatOp.Add, 6f, s));
+            BuySpade();
+            yield return null;
+            verbs.Select(Equip.Digger);
+            var bone = Drop(Loot("Loot_Bones"), Player.transform.position + Player.transform.forward * 4f);
+            yield return Settle(bone);
+            verbs.Pull(0.02f, false);
+            verbs.Pull(0.02f, true); // the press
+            Assert.AreEqual(Equip.Hands, verbs.Equipped, "F put the tool away");
+            Assert.IsTrue(verbs.IsPulling, "and the Grasp draws at once");
+            Assert.IsNotNull(bone.ClaimedBy, "the bone is in the Grasp");
+            verbs.Pull(0.02f, false);
+        }
+
+        /// <summary>Taking a tool out while the Grasp is held lets go of what it drew (the press, not the hold, switches).</summary>
+        [UnityTest]
+        public IEnumerator SwitchingToAToolMidGraspDropsPulled()
         {
             yield return Night();
             var s = GameSession.Current;
@@ -474,10 +639,10 @@ namespace GraveyardShift.Tests
             verbs.Pull(0.02f, true);
             Assert.IsFalse(verbs.IsPulling, "a tool in hand: the Grasp lets go");
             Assert.IsNull(bone.ClaimedBy, "the pulled item is loose again");
-            // And with the tool out it draws nothing new.
-            yield return Settle(bone);
+            // Still held, the tool stays out and draws nothing new (only a fresh press switches back to hands).
             verbs.Pull(0.02f, true);
             Assert.IsFalse(verbs.IsPulling);
+            Assert.AreEqual(Equip.Digger, verbs.Equipped);
             Assert.IsNull(bone.ClaimedBy);
         }
 

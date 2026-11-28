@@ -17,17 +17,15 @@ MonoBehaviour:
   spawnWeight: 4
   digTime: 5
   remainsTable:
-  - loot: {fileID: 11400000, guid: 1882e5cb7dfd2154ea67e44783a48021, type: 2}
-    weight: 25
   - loot: {fileID: 11400000, guid: 52f3362270033d0429b4d646503be2ed, type: 2}
     weight: 45
   - loot: {fileID: 11400000, guid: 488bf08636a8a464e999deb9e9e0f0ab, type: 2}
-    weight: 25
+    weight: 40
   - loot: {fileID: 11400000, guid: 1a2b5b033d23b184fbd67eeb946bbcbe, type: 2}
-    weight: 5
+    weight: 15
   goodsRolls: 2
-  goodsChance: 0.45
-  goodsPityStep: 0.04
+  goodsChance: 0.7
+  goodsPityStep: 0.05
   goodsTable:
   - loot: {fileID: 11400000, guid: 91386067929ced24a8af3b48eec3b17a, type: 2}
     weight: 4
@@ -57,8 +55,10 @@ MonoBehaviour:
     weight: 0.5
   - loot: {fileID: 11400000, guid: 2ba20d604fbfd3b4bb1f312d790855b4, type: 2}
     weight: 1
-  markerLoot: {fileID: 0}
-  markerWork: 0
+  markerLoot: {fileID: 11400000, guid: a510eb8fe501ae84dac53925d8471356, type: 2}
+  markerWork: 2.8
+  markerKind: 2
+  markerLabel: Headstone
   pitSize: {x: 1.3, y: 2.2}
   pitDepth: 1
   prefab: {fileID: 342609897610169681, guid: f30dddb514ff19b4482c0298e3f6ffd0, type: 3}

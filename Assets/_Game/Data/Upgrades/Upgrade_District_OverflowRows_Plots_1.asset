@@ -26,13 +26,10 @@ MonoBehaviour:
   - upgrade: {fileID: 11400000, guid: 32c8a00d134818a4e87b883c54a0b6b8, type: 2}
     minLevel: 1
   links:
-  - {fileID: 11400000, guid: 32c8a00d134818a4e87b883c54a0b6b8, type: 2}
   - {fileID: 11400000, guid: 99f8965f55c9e2e43880a5b0ca623390, type: 2}
-  - {fileID: 11400000, guid: 938c0d9676de5eb448117c5b26920a68, type: 2}
-  - {fileID: 11400000, guid: a2497a3887884e447a2a12ea49367cb8, type: 2}
-  - {fileID: 11400000, guid: ff069fce494aad645b1ae85e7675dbbf, type: 2}
-  - {fileID: 11400000, guid: 38a6c3062e920ae478bed86fd104075b, type: 2}
-  treePosition: {x: 92, y: 368}
+  - {fileID: 11400000, guid: dc0ae5e3de891ec4ab82fd0dc95ad7be, type: 2}
+  - {fileID: 11400000, guid: 786279be394b8dc478649d57f8f7dd84, type: 2}
+  treePosition: {x: 460, y: 92}
   area: 4
   family: 'Overflow Rows: Plots'
   big: 0

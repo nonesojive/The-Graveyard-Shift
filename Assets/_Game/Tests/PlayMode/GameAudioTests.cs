@@ -14,6 +14,16 @@ namespace GraveyardShift.Tests
     /// </summary>
     public class GameAudioTests
     {
+        [Test]
+        public void ClockTick_GetsLouderTowardZero()
+        {
+            Assert.AreEqual(0.2f, GameAudio.TickLoudness(10f), 1e-4, "20% at ten seconds left");
+            Assert.AreEqual(0.4f, GameAudio.TickLoudness(5f), 1e-4, "0.2 + 0.8 * 0.25 at five");
+            Assert.AreEqual(1f, GameAudio.TickLoudness(0f), 1e-4, "full at zero");
+            Assert.AreEqual(0.2f, GameAudio.TickLoudness(30f), 1e-4, "clamped before the last ten seconds");
+            Assert.AreEqual(1f, GameAudio.TickLoudness(-1f), 1e-4, "clamped past zero");
+        }
+
         [UnityTest]
         public IEnumerator Nightfall_StingsSummonsAndHums_AndTheWorkshopDoorShutsBehindYou()
         {

@@ -74,7 +74,7 @@ namespace GraveyardShift.Gameplay.Progression
 
         /// <summary>
         /// A node's value, as the relative change its modifiers make to the stats now (each capped at 2: a first minion
-        /// or a learned Grasp counts as a big step); district nodes count 0.6; a node that changes nothing 0.3.
+        /// counts as a big step); district nodes count 0.6; a node that changes nothing 0.3.
         /// </summary>
         public static double Value(UpgradeDef u, StatSheet stats)
         {

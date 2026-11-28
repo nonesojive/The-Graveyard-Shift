@@ -78,6 +78,9 @@ namespace GraveyardShift.EditorTools
         /// <summary>Minutes the summary reports lifetime Power and nodes owned at (the last night ending by then).</summary>
         public static readonly float[] SummaryMinutes = { 20f, 60f, 120f };
 
+        /// <summary>Minutes the contract line reports coffins shipped at (the last night ending by then; Task 7).</summary>
+        public static readonly float[] ContractMinutes = { 120f, 180f, 240f, 300f, 360f };
+
         /// <summary>
         /// The long-run report. The win, the end (tree owned / demo end), the longest dry stretch, the sellable count
         /// and the overtime come from <see cref="SimPacing.Analyze"/>, the same definition the pacing tests use; only
@@ -87,8 +90,8 @@ namespace GraveyardShift.EditorTools
         {
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/_Game/Data/GameConfig.asset");
             var sb = new StringBuilder();
-            sb.AppendLine($"Long run{(demo ? " (browser demo)" : "")}: {nights} nights, win at {config.winPowerThreshold:N0} lifetime Power, " +
-                          $"a night = timer + overtime (cap {ProgressionSim.DefaultOvertimeCap:0} s) + {DayOverheadSeconds} s per day");
+            sb.AppendLine($"Long run{(demo ? " (browser demo)" : "")}: {nights} nights, win at {config.contractTarget:N0} coffins shipped, " +
+                          $"a night = timer + overtime (cap {ProgressionSim.DefaultOvertimeCap:0} s) + {DayOverheadSeconds} s per day + {SimPacing.OrientationSeconds} s stair-top countdown");
             var power = new System.Collections.Generic.List<double>[SummaryMinutes.Length];
             var owned = new System.Collections.Generic.List<double>[SummaryMinutes.Length];
             for (int i = 0; i < SummaryMinutes.Length; i++) { power[i] = new(); owned[i] = new(); }
@@ -105,6 +108,12 @@ namespace GraveyardShift.EditorTools
             var ownedAtWin = new System.Collections.Generic.List<double>();
             var overtimeShares = new System.Collections.Generic.List<double>(); // overtime minutes / minutes to the win (demo: its end)
             var summary = new StringBuilder();
+            var contractLines = new StringBuilder();
+            var gaps = new System.Collections.Generic.List<double>();
+            var contractAt = new System.Collections.Generic.List<double>[ContractMinutes.Length];
+            for (int i = 0; i < ContractMinutes.Length; i++) contractAt[i] = new();
+            var districtNights = new System.Collections.Generic.List<double>();
+            var districtMinutes = new System.Collections.Generic.List<double>();
             for (ulong seed = 1; seed <= (ulong)seeds; seed++)
             {
                 var settings = ProgressionSim.Settings.Default;
@@ -119,13 +128,32 @@ namespace GraveyardShift.EditorTools
                 double minutes = 0, shopMinutes = 0; // shopMinutes: with PurchaseSeconds per node bought
                 double winAtShop = -1, outAtShop = -1;
                 var at = new (double power, int owned)[SummaryMinutes.Length];
+                var coffinsAt = new long[ContractMinutes.Length];
+                var lastBought = new System.Collections.Generic.List<string>(); // the last nodes bought, up to the whole tree
+                var benchAt = new System.Collections.Generic.List<string>();    // when each coffin node was bought
+                int firstDistrictNight = -1; // the night whose day bought the first district's Open node (mid-game pacing)
+                double firstDistrictMinute = -1;
                 foreach (var r in sim.Results)
                 {
                     minutes += SimPacing.NightMinutes(r);
+                    if (firstDistrictNight < 0)
+                        foreach (var id in r.BoughtIds)
+                            if (id.StartsWith("Upgrade_District_") && id.IndexOf('_', "Upgrade_District_".Length) < 0)
+                            { firstDistrictNight = r.Night; firstDistrictMinute = minutes; break; }
+                    if (!ranOut || r.Night <= pace.EndNight)
+                        foreach (var id in r.BoughtIds)
+                        {
+                            lastBought.Add(id.Replace("Upgrade_", ""));
+                            if (lastBought.Count > 5) lastBought.RemoveAt(0);
+                            if (id.Contains("MassProduction") || id.Contains("Carpenter") || id.Contains("CoffinBench") || id.Contains("SecondWorkbench") || id.Contains("BenchSupply"))
+                                benchAt.Add($"{id.Replace("Upgrade_", "")}@{minutes:0}");
+                        }
                     shopMinutes += SimPacing.NightMinutes(r) + PurchaseSeconds * r.Bought.Count / 60.0;
                     for (int i = 0; i < SummaryMinutes.Length; i++)
                         if (minutes <= SummaryMinutes[i]) at[i] = (r.LifetimePower, r.Owned);
-                    sb.AppendLine($"  night {r.Night,3}  dug {r.GravesDug,3}  crosses {r.CrossesBroken,2}  bought {r.Bought.Count,2}  night {r.NightSeconds,5:0}s +{r.OvertimeSeconds,3:0}s overtime  t {minutes,6:0.0} min  lifetime Power {r.LifetimePower,12:N0}  owned {r.Owned,3}  earned {r.Earned.ToGainString()}" +
+                    for (int i = 0; i < ContractMinutes.Length; i++)
+                        if (minutes <= ContractMinutes[i]) coffinsAt[i] = r.Contract;
+                    sb.AppendLine($"  night {r.Night,3}  dug {r.GravesDug,3}  crosses {r.CrossesBroken,2}  bought {r.Bought.Count,2}  night {r.NightSeconds,5:0}s +{r.OvertimeSeconds,3:0}s overtime  t {minutes,6:0.0} min  contract {r.Contract,6:N0} (+{r.CoffinsMade} made)  lifetime Power {r.LifetimePower,12:N0}  owned {r.Owned,3}  earned {r.Earned.ToGainString()}" +
                                   $"  trees {r.TreesFelled} (+{r.WoodFromTrees:0} Wood)  ore {r.OreMined} (+{r.MetalFromOre:0} Metal, {r.IngotsSmelted} ingots)  lost {r.LootLost} ({r.PowerLost:0} Power)" + (r.LootKept > 0 ? $"  kept {r.LootKept} ({r.PowerKept:0} Power)" : ""));
                     if (verbose) sb.AppendLine($"    exact earned {r.Earned.power:0.#} {r.Earned.metal:0.#} {r.Earned.wood:0.#} t {minutes:0.00}");
                     if (verbose && r.Bought.Count > 0) sb.AppendLine($"    bought {string.Join(", ", r.Bought)}");
@@ -160,6 +188,16 @@ namespace GraveyardShift.EditorTools
                 if (won) ownedAtWin.Add(pace.OwnedAtWin);
                 double upTo = demo ? pace.EndMinute : pace.WinMinute;
                 if (upTo > 0) overtimeShares.Add(pace.OvertimeMinutes / upTo);
+                double gap = won && ranOut ? pace.WinMinute - pace.AllOwnedMinute : double.NaN;
+                if (!double.IsNaN(gap)) gaps.Add(gap);
+                for (int i = 0; i < ContractMinutes.Length; i++) contractAt[i].Add(coffinsAt[i]);
+                contractLines.Append($"  contract seed {seed,2}: win {(won ? pace.WinMinute.ToString("0.0") : "none")} all-owned {(ranOut ? pace.AllOwnedMinute.ToString("0.0") : "never")} gap {(double.IsNaN(gap) ? "-" : gap.ToString("0.0"))} dry {pace.LongestDry} busiest {pace.BusiestDay}");
+                for (int i = 0; i < ContractMinutes.Length; i++) contractLines.Append($" @{ContractMinutes[i]:0} {coffinsAt[i]}");
+                contractLines.Append($" first-district night {firstDistrictNight} ({firstDistrictMinute:0.0} min)");
+                if (firstDistrictNight > 0) { districtNights.Add(firstDistrictNight); districtMinutes.Add(firstDistrictMinute); }
+                if (won && pace.UnownedAtWin.Count > 0) contractLines.Append($" unowned-at-win {string.Join(",", pace.UnownedAtWin)}");
+                contractLines.AppendLine();
+                if (verbose) contractLines.AppendLine($"    last bought {string.Join(" ", lastBought)}; bench nodes {string.Join(" ", benchAt)}");
                 summary.Append($"  seed {seed,2}: win {(won ? $"{pace.WinMinute:0.0} min" : "none"),-10} all owned {(ranOut ? $"{pace.EndMinute:0.0} min" : "no"),-10}");
                 for (int i = 0; i < SummaryMinutes.Length; i++) summary.Append($"  @{SummaryMinutes[i]:0}m {at[i].power,12:N0} Power {at[i].owned,3} owned");
                 summary.AppendLine($"  never bought {never.Count}  night 1 {pace.Night1Graves} graves {pace.Night1Crosses} crosses  busiest day after night 3 {pace.BusiestDay}  owned at win {(won ? pace.OwnedAtWin.ToString() : "-")}  longest dry {pace.LongestDry} nights  overtime {pace.OvertimeMinutes:0.0} min  Power lost {lostShare:P1}" +
@@ -178,6 +216,15 @@ namespace GraveyardShift.EditorTools
             sb.Append($"; overtime {Median(overtimes):0.0} min ({Median(overtimeShares):P1} of the minutes); Power lost {Median(lostShares):P1}");
             sb.Append($"; night 1 {n1Graves.Average():0.00} graves, {n1Crosses.Average():0.00} crosses (mean); busiest day after night 3 {Median(busiest):0} (max {(busiest.Count > 0 ? busiest.Max() : 0):0})");
             sb.Append($"; owned at win {(ownedAtWin.Count > 0 ? Median(ownedAtWin).ToString("0") : "-")}");
+            sb.AppendLine();
+            sb.AppendLine("Contract (per seed: minutes, win - all owned, longest dry, busiest day after night 3, coffins shipped at each minute)");
+            sb.Append(contractLines);
+            sb.Append($"  contract median: win {(wins.Count > 0 ? Median(wins).ToString("0.0") : "-")} (range {(wins.Count > 0 ? wins.Min().ToString("0.0") : "-")}-{(wins.Count > 0 ? wins.Max().ToString("0.0") : "-")})" +
+                      $" all-owned {(outs.Count > 0 ? Median(outs).ToString("0.0") : "-")} gap {(gaps.Count > 0 ? Median(gaps).ToString("0.0") : "-")} (range {(gaps.Count > 0 ? gaps.Min().ToString("0.0") : "-")}..{(gaps.Count > 0 ? gaps.Max().ToString("0.0") : "-")})" +
+                      $" dry max {(dries.Count > 0 ? dries.Max() : 0):0} busiest max {(busiest.Count > 0 ? busiest.Max() : 0):0} overtime {Median(overtimeShares):P1} lost {Median(lostShares):P1}");
+            for (int i = 0; i < ContractMinutes.Length; i++) sb.Append($" @{ContractMinutes[i]:0} {Median(contractAt[i]):0}");
+            if (districtNights.Count > 0)
+                sb.Append($" first-district night {Median(districtNights):0.#} (range {districtNights.Min():0}-{districtNights.Max():0}, {Median(districtMinutes):0.0} min)");
             sb.AppendLine();
             sb.AppendLine($"  median with {PurchaseSeconds:0} s a purchase: win {(winsShop.Count > 0 ? $"{Median(winsShop):0.0} min (max {winsShop.Max():0.0})" : "none")};" +
                           $" all owned {(outsShop.Count > 0 ? $"{Median(outsShop):0.0} min (max {outsShop.Max():0.0})" : "never")}");

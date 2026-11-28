@@ -25,11 +25,11 @@ MonoBehaviour:
   prerequisites: []
   links:
   - {fileID: 11400000, guid: 0ae2e6b2433a09e499044cd25ffd53c9, type: 2}
-  - {fileID: 11400000, guid: 957f7fec03a5adc48a6c0d9b4157eb46, type: 2}
-  - {fileID: 11400000, guid: 9520ca91fa4c495479ec62dc828b9134, type: 2}
+  - {fileID: 11400000, guid: a8594c6c4924c33468f087c6c1e43c1e, type: 2}
+  - {fileID: 11400000, guid: 771255f5ac543504990830bcaf234e9d, type: 2}
+  - {fileID: 11400000, guid: 264cd376d4ce5eb42b3e91edec480dc8, type: 2}
   - {fileID: 11400000, guid: 226257181765f4b4998c1eb80f94f2d1, type: 2}
-  - {fileID: 11400000, guid: 3334b187102a5b24ea57d90815147f80, type: 2}
-  treePosition: {x: -276, y: -92}
+  treePosition: {x: -276, y: -368}
   area: 6
   family: Grave-Robber Boots
   big: 0

@@ -5,6 +5,7 @@ using System.IO;
 using GraveyardShift.Core.Perf;
 using GraveyardShift.Core.Save;
 using GraveyardShift.Gameplay;
+using GraveyardShift.Gameplay.Audio;
 using GraveyardShift.Gameplay.Save;
 using GraveyardShift.Intro;
 using NUnit.Framework;
@@ -107,8 +108,15 @@ namespace GraveyardShift.Tests
             Assert.That(IntroSequence.Length, Is.InRange(24f, 25f), "about 25 s, or a little shorter");
             Assert.AreEqual(IntroBeat.FadeIn, IntroBeats.At(1f));
             Assert.AreEqual(IntroBeat.Radio, IntroBeats.At(5f));
-            Assert.AreEqual(IntroBeat.Squirrel, IntroBeats.At(9f));
+            Assert.AreEqual(IntroBeat.Radio, IntroBeats.At(9.9f), "the squirrel comes out late, so its beats are quick");
+            Assert.AreEqual(IntroBeat.Squirrel, IntroBeats.At(10.2f));
             Assert.AreEqual(IntroBeat.Surprise, IntroBeats.At(10.5f));
+            // Owner playtest 2026-11-27: seen, alert, swerve, quick and natural.
+            Assert.That(IntroBeats.SurpriseStart - IntroBeats.SquirrelStart, Is.InRange(0.3f, 0.5f), "the alert comes 0.3-0.5 s after it is seen");
+            Assert.That(IntroBeats.SwerveStart - IntroBeats.SurpriseStart, Is.InRange(0.3f, 0.6f), "the swerve 0.3-0.6 s after the alert");
+            Assert.AreEqual(IntroBeats.SurpriseStart, IntroSequence.AlertTime, "the alert sound with the \"!\"");
+            foreach (float hop in IntroSequence.HopTimes)
+                Assert.That(hop, Is.InRange(IntroBeats.SquirrelStart, IntroBeats.SwerveStart), "every hop inside the squirrel's beats");
             Assert.AreEqual(IntroBeat.Swerve, IntroBeats.At(11.5f));
             Assert.AreEqual(IntroBeat.Black, IntroBeats.At(12.5f));
             Assert.AreEqual(IntroBeat.Pinpoint, IntroBeats.At(16.5f));
@@ -139,14 +147,23 @@ namespace GraveyardShift.Tests
         [Test]
         public void Radio_FlipsThroughTheStations_InOrder()
         {
-            CollectionAssert.AreEqual(new[] { "SMOOTH JAZZ 88.1", "STATIC", "SQUIRREL FACTS FM", "STATIC" }, RadioDisplay.Stations);
+            CollectionAssert.AreEqual(new[] { "SMOOTH JAZZ 88.1", "STATIC", "SQUIRREL FACTS FM", "COFFEE HOUSE 94.3", "FUNK 101.5", "EASY 99.9", "8-BIT FM" }, RadioDisplay.Stations);
             var seen = new List<int>();
-            for (float t = 2f; t < 8f; t += 0.05f)
+            for (float t = 2f; t < IntroBeats.CutTime; t += 0.01f)
             {
                 int s = IntroBeats.StationAt(t);
                 if (seen.Count == 0 || seen[seen.Count - 1] != s) seen.Add(s);
             }
-            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, seen, "every station, in order, between 2 and 8 s");
+            CollectionAssert.AreEqual(new[] { 0, 1, 3, 1, 4, 1, 5, 1, 6, 1, 0, 1, 2, 1 }, seen, "jazz, four new stations with static between, jazz again, then Squirrel Facts up to the crash");
+            for (float t = IntroBeats.SquirrelStart - 0.3f; t < IntroBeats.CutTime - 0.2f; t += 0.01f)
+                Assert.AreEqual(2, IntroBeats.StationAt(t), $"Squirrel Facts is on from just before the squirrel appears, through the alert and the swerve (t {t:0.00})");
+            for (int i = 0; i < IntroBeats.Flips.Length; i++)
+            {
+                if (IntroBeats.FlipStations[i] != 1) continue;
+                float end = i + 1 < IntroBeats.Flips.Length ? IntroBeats.Flips[i + 1] : IntroBeats.CutTime;
+                Assert.LessOrEqual(end - IntroBeats.Flips[i], 0.4f + 1e-4f, "every static is short");
+            }
+            Assert.LessOrEqual(IntroBeats.CutTime - IntroBeats.Flips[IntroBeats.Flips.Length - 1], 0.4f, "no long static before the crash");
             foreach (var st in RadioDisplay.Stations)
                 foreach (char c in st) Assert.IsTrue(RadioDisplay.HasGlyph(c), $"the LCD font draws '{c}'");
         }
@@ -297,6 +314,42 @@ namespace GraveyardShift.Tests
         /// <summary>PF_City_Tree's trunk axis in the model's own units (it is off the pivot), and its radius at hood height once scaled 1.8x (IntroSetup).</summary>
         static readonly Vector3 TrunkCentre = new(-0.18f, 0.3f, 0.26f);
         const float TrunkRadius = 0.58f;
+
+        [Test]
+        public void TunnelRush_RunsFromThePinpointToTheFlash()
+        {
+            Assert.IsFalse(IntroBeats.RushOn(IntroBeats.CutTime + 1f), "silent in the black hold");
+            Assert.IsTrue(IntroBeats.RushOn(IntroBeats.PinpointStart), "starts as the pinpoint grows (14.5 s)");
+            Assert.AreEqual(14.5f, IntroBeats.PinpointStart, 1e-4);
+            Assert.IsTrue(IntroBeats.RushOn(IntroBeats.TunnelLoopStart), "through the tunnel's loop");
+            Assert.IsTrue(IntroBeats.RushOn(IntroBeats.FlashStart - 0.01f));
+            Assert.IsFalse(IntroBeats.RushOn(IntroBeats.FlashStart), "ends at the flash");
+        }
+
+        /// <summary>Owner playtest 2026-11-27: "there should be some kind of sound for the light tunnel".</summary>
+        [UnityTest]
+        public IEnumerator TunnelRush_PlaysThroughTheLightAndTheLoop()
+        {
+            yield return LoadIntro();
+            var s = IntroSequence.Active;
+            IntroSequence.LoadProgress = () => 0.4f; // never ready: the tunnel loops
+            s.Seek(IntroBeats.PinpointStart - 0.4f);
+            int bank0 = GameAudio.Requests(Core.Audio.SoundId.IntroTunnelRush);
+            yield return WaitRealtime(3f, () => s.Time >= IntroBeats.PinpointStart - 0.05f);
+            Assert.AreEqual(0, s.Cues.RushRequests, "no rush in the black hold");
+            yield return WaitRealtime(3f, () => s.Time >= IntroBeats.PinpointStart + 1f);
+            int first = s.Cues.RushRequests;
+            Assert.That(first, Is.GreaterThanOrEqualTo(3), "the rush starts with the pinpoint and re-triggers");
+            Assert.AreEqual(first, GameAudio.Requests(Core.Audio.SoundId.IntroTunnelRush) - bank0, "each a request for the bank's tunnel rush");
+
+            s.Seek(IntroBeats.FlashStart - 0.2f); // reaches the tunnel's end unready, so it loops back
+            yield return WaitRealtime(3f, () => s.TunnelLooped);
+            Assert.IsTrue(s.TunnelLooped);
+            int looped = s.Cues.RushRequests;
+            yield return WaitRealtime(1f, () => false);
+            Assert.That(s.Cues.RushRequests, Is.GreaterThan(looped), "and keeps going while the tunnel loops");
+            Assert.IsTrue(s.Cues.RushPlaying);
+        }
 
         /// <summary>Final review 4: one long frame (a WebGL hitch) does not skip the white's fade-out.</summary>
         [UnityTest]
