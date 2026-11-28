@@ -1,0 +1,133 @@
+{
+  "name": "spooky",
+  "bpm": 72.5,
+  "music": [
+    {
+      "src": "music/chosen/spooky_cut60.wav",
+      "from": 0.0,
+      "to": 18.207
+    },
+    {
+      "src": "music/chosen/recruitment_cut60.wav",
+      "from": 2.9867,
+      "to": 17.9867
+    },
+    {
+      "silence": 0.6
+    },
+    {
+      "src": "music/chosen/recruitment_cut60.wav",
+      "from": 53.99,
+      "to": 63.0
+    }
+  ],
+  "end_at": 42.8,
+  "shots": [
+    {
+      "id": "W_fog_headstone",
+      "beats": 6,
+      "ph": "Review/pass18/3_ground_close.png"
+    },
+    {
+      "id": "W_moon_sky",
+      "beats": 4,
+      "ph": "Review/pass18/5_sky.png"
+    },
+    {
+      "id": "W_portal_fog",
+      "beats": 4,
+      "ph": "Review/pass18/4_portal.png"
+    },
+    {
+      "id": "W_mound_twitch",
+      "in": 0,
+      "beats": 4,
+      "ph": "Review/pass18/pit_dug_side.png"
+    },
+    {
+      "id": "W_rise_close",
+      "in": 0,
+      "beats": 4,
+      "ph": "Docs/summon_2026-11-11.png"
+    },
+    {
+      "id": "W_skeleton_cheerful",
+      "beats": 5,
+      "card": {
+        "text": "Relax. It's just the Graveyard Shift.",
+        "style": "cta"
+      },
+      "ph": "Docs/minions_2026-11-11.png",
+      "bpm": 80.0,
+      "in": 2.2,
+      "clip": "W_skeleton_work"
+    },
+    {
+      "id": "FP_dig",
+      "beats": 4,
+      "ph": "Review/tactile/dig_thunk.png",
+      "bpm": 80.0,
+      "clip": "FP_corpse",
+      "in": 0.3
+    },
+    {
+      "id": "W_zombies_haul",
+      "beats": 3,
+      "ph": "Review/title_draft/hero_side_low.png",
+      "in": 0.2,
+      "bpm": 80.0
+    },
+    {
+      "id": "UI_newspaper",
+      "beats": 3,
+      "ph": "Review/playtest2/report_long_1920x1080.png",
+      "bpm": 80.0
+    },
+    {
+      "id": "W_workshop_gary",
+      "beats": 2,
+      "ph": "Docs/workshop_dungeon_2026-11-11.png",
+      "bpm": 80.0,
+      "lift": [
+        1.35,
+        1.15,
+        1.15
+      ]
+    },
+    {
+      "id": "W_busy_yard",
+      "full_id": "W_busy_full",
+      "beats": 3.8,
+      "ph": "Review/title_draft/hero_portal_close.png",
+      "bpm": 80.0
+    },
+    {
+      "id": "TITLE",
+      "beats": 7,
+      "card": {
+        "text": "Every night, the dead get a fresh start. So do you.",
+        "small": "Play free in your browser  ·  itch.io",
+        "style": "logo"
+      },
+      "full_card": {
+        "text": "Every night, the dead get a fresh start. So do you.",
+        "small": "Coming to Steam  ·  Wishlist now",
+        "style": "logo"
+      },
+      "ph": "Review/pass18/6_crypt.png",
+      "dim": 0.55,
+      "clip": "W_portal_fog",
+      "bpm": 80.0
+    },
+    {
+      "id": "BUTTON_mailman",
+      "beats": 5,
+      "card": {
+        "text": "You've got mail.",
+        "style": "cta"
+      },
+      "ph": "Review/playtest2/mailman_from_stairfoot.png",
+      "bpm": 80.0
+    }
+  ]
+}

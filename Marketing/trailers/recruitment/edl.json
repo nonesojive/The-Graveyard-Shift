@@ -1,0 +1,181 @@
+{
+  "name": "recruitment",
+  "bpm": 80.0,
+  "music": [
+    {
+      "src": "music/chosen/recruitment_cut60.wav",
+      "from": 0.0,
+      "to": 35.5
+    },
+    {
+      "silence": 0.5
+    },
+    {
+      "src": "music/chosen/recruitment_cut60.wav",
+      "from": 53.99,
+      "to": 63.0
+    }
+  ],
+  "end_at": 44.25,
+  "shots": [
+    {
+      "id": "W_yard_dusk",
+      "in": 0,
+      "beats": 4,
+      "card": {
+        "text": "Afterlife Necromancer Industries is hiring.",
+        "style": "ad"
+      },
+      "ph": "Review/pass18/7_overview.png"
+    },
+    {
+      "id": "W_stairtop_push",
+      "beats": 4,
+      "card": {
+        "text": "Position: Night Shift.",
+        "small": "Graveyard. Nights. Very quiet neighbours.",
+        "style": "ad"
+      },
+      "ph": "Review/pass18/1_stairtop.png"
+    },
+    {
+      "id": "FP_dig",
+      "beats": 4,
+      "card": {
+        "text": "Responsibilities: light digging.",
+        "style": "ad"
+      },
+      "ph": "Review/tactile/dig_thunk.png",
+      "clip": "FP_corpse",
+      "in": 0.0
+    },
+    {
+      "id": "FP_carry",
+      "in": 2.7,
+      "beats": 4,
+      "card": {
+        "text": "Some lifting.",
+        "style": "ad"
+      },
+      "ph": "Docs/loot_2026-11-11.png",
+      "clip": "FP_corpse"
+    },
+    {
+      "id": "FP_deposit",
+      "beats": 4,
+      "card": {
+        "text": "A customer-facing role.",
+        "style": "ad"
+      },
+      "ph": "Review/tactile/portal_draw.png",
+      "clip": "FP_corpse",
+      "in": 8.0
+    },
+    {
+      "id": "W_zombies_haul",
+      "beats": 4,
+      "card": {
+        "text": "Benefits: a supportive team.",
+        "style": "ad"
+      },
+      "ph": "Docs/minions_2026-11-11.png",
+      "in": 0.2
+    },
+    {
+      "id": "W_rise",
+      "in": 1.4,
+      "beats": 4,
+      "card": {
+        "text": "Room to grow.",
+        "style": "ad"
+      },
+      "ph": "Docs/summon_2026-11-11.png"
+    },
+    {
+      "id": "W_district_open",
+      "beats": 4,
+      "card": {
+        "text": "Flexible locations.",
+        "style": "ad"
+      },
+      "ph": "Review/pass18/8_districts.png"
+    },
+    {
+      "id": "W_workshop_gary",
+      "beats": 4,
+      "card": {
+        "text": "Training provided.*",
+        "small": "Meet Gary. Gary is your manager now.",
+        "style": "ad"
+      },
+      "ph": "Docs/workshop_dungeon_2026-11-11.png",
+      "lift": [
+        1.35,
+        1.15,
+        1.15
+      ]
+    },
+    {
+      "id": "UI_tree",
+      "beats": 3,
+      "card": {
+        "text": "Career development.",
+        "style": "ad",
+        "y": 0.3
+      },
+      "ph": "Review/menus/pause.png"
+    },
+    {
+      "id": "UI_newspaper",
+      "beats": 3,
+      "card": {
+        "text": "Weekly performance reviews.",
+        "style": "ad"
+      },
+      "ph": "Review/playtest2/report_long_1920x1080.png"
+    },
+    {
+      "id": "W_busy_yard",
+      "full_id": "W_busy_full",
+      "beats": 6,
+      "card": {
+        "text": "Apply tonight.",
+        "style": "ad"
+      },
+      "full_card": {
+        "text": "Apply tonight.",
+        "small": "In the full game: the smelter, every district, the whole crew.",
+        "style": "ad"
+      },
+      "ph": "Review/title_draft/hero_portal_close.png"
+    },
+    {
+      "id": "TITLE",
+      "beats": 6,
+      "card": {
+        "text": "Every night, the dead get a fresh start. So do you.",
+        "small": "Play free in your browser  ·  itch.io",
+        "style": "logo"
+      },
+      "full_card": {
+        "text": "Every night, the dead get a fresh start. So do you.",
+        "small": "Coming to Steam  ·  Wishlist now",
+        "style": "logo"
+      },
+      "ph": "Review/title_draft/hero_stair_high.png",
+      "dim": 0.55,
+      "clip": "W_yard_dusk_busy"
+    },
+    {
+      "id": "BUTTON_smallprint",
+      "beats": 5,
+      "card": {
+        "text": "*Free trial. Terms apply. Forever.",
+        "style": "cta"
+      },
+      "ph": "Review/tips/tip_night5_1920x1080.png",
+      "dim": 0.65,
+      "clip": "W_lonely_grave"
+    }
+  ]
+}

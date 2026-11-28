@@ -1,0 +1,13 @@
+﻿# Licensed music (Ovani Sound, Humble Bundle): never in the public repo
+music/
+# Raw captures and frames
+captures/raw/
+*.mov
+
+# Large or regenerable (sources for the exports below; rebuilt by the tools)
+captures/stills/
+captures/logs/
+trailers/review/
+trailers/*/animatic_*.mp4
+.pytest_cache/
+__pycache__/

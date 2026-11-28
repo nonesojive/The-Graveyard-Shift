@@ -1,0 +1,33 @@
+{
+  "_source": "Marketing/spec.md tables; Steamworks docs and itch.io creator docs read 2026-11-22",
+  "items": [
+    {"store": "steam", "path": "store/steam/header_capsule.png", "w": 920, "h": 430, "formats": ["png", "jpg"]},
+    {"store": "steam", "path": "store/steam/small_capsule.png", "w": 462, "h": 174, "formats": ["png", "jpg"]},
+    {"store": "steam", "path": "store/steam/main_capsule.png", "w": 1232, "h": 706, "formats": ["png", "jpg"]},
+    {"store": "steam", "path": "store/steam/vertical_capsule.png", "w": 748, "h": 896, "formats": ["png", "jpg"]},
+    {"store": "steam", "path": "store/steam/page_background.png", "w": 1438, "h": 810, "formats": ["png", "jpg"]},
+    {"store": "steam", "path": "store/steam/library_capsule.png", "w": 600, "h": 900, "formats": ["png"]},
+    {"store": "steam", "path": "store/steam/library_header.png", "w": 920, "h": 430, "formats": ["png"]},
+    {"store": "steam", "path": "store/steam/library_hero.png", "w": 3840, "h": 1240, "formats": ["png"]},
+    {"store": "steam", "path": "store/steam/library_logo.png", "w": 1280, "h": null, "formats": ["png"], "alpha": true},
+    {"store": "steam", "path": "store/steam/shortcut_icon.png", "w": 512, "h": 512, "formats": ["png"]},
+    {"store": "steam", "path": "store/steam/app_icon.jpg", "w": 184, "h": 184, "formats": ["jpg"], "alpha": false},
+    {"store": "steam", "path": "store/steam/event_cover.png", "w": 800, "h": 450, "formats": ["png", "jpg"]},
+    {"store": "steam", "path": "store/steam/event_header.png", "w": 1920, "h": 622, "formats": ["png", "jpg"]},
+    {"store": "steam", "glob": "screenshots/steam/*.png", "w": 1920, "h": 1080, "formats": ["png"], "min_count": 5},
+
+    {"store": "itch", "path": "store/itch/cover.png", "w": 630, "h": 500, "formats": ["png", "jpg"]},
+    {"store": "itch", "path": "store/itch/banner.png", "w": 960, "h": 300, "formats": ["png"], "alpha": true},
+    {"store": "itch", "path": "store/itch/background.png", "w": 1920, "h": 1080, "formats": ["png", "jpg"]},
+    {"store": "itch", "glob": "screenshots/itch/*.png", "w": 1920, "h": 1080, "formats": ["png"], "min_count": 3},
+    {"store": "itch", "glob": "gifs/*.gif", "w": 640, "h": null, "formats": ["gif"], "max_mb": 5, "min_count": 2},
+
+    {"store": "both", "path": "trailers/recruitment_demo.mp4", "video": {"w": 1920, "h": 1080, "fps": 30, "min_s": 40, "max_s": 45, "min_kbps": 5000, "vcodec": "h264", "acodec": "aac"}},
+    {"store": "both", "path": "trailers/recruitment_full.mp4", "video": {"w": 1920, "h": 1080, "fps": 30, "min_s": 40, "max_s": 45, "min_kbps": 5000, "vcodec": "h264", "acodec": "aac"}},
+    {"store": "both", "path": "trailers/growth_demo.mp4", "video": {"w": 1920, "h": 1080, "fps": 30, "min_s": 40, "max_s": 45, "min_kbps": 5000, "vcodec": "h264", "acodec": "aac"}},
+    {"store": "both", "path": "trailers/growth_full.mp4", "video": {"w": 1920, "h": 1080, "fps": 30, "min_s": 40, "max_s": 45, "min_kbps": 5000, "vcodec": "h264", "acodec": "aac"}},
+    {"store": "both", "path": "trailers/spooky_demo.mp4", "video": {"w": 1920, "h": 1080, "fps": 30, "min_s": 40, "max_s": 45, "min_kbps": 5000, "vcodec": "h264", "acodec": "aac"}},
+    {"store": "both", "path": "trailers/spooky_full.mp4", "video": {"w": 1920, "h": 1080, "fps": 30, "min_s": 40, "max_s": 45, "min_kbps": 5000, "vcodec": "h264", "acodec": "aac"}},
+    {"store": "both", "glob": "trailers/*_thumb.png", "w": 1920, "h": 1080, "formats": ["png", "jpg"], "min_count": 6}
+  ]
+}

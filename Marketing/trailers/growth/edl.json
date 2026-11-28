@@ -1,0 +1,145 @@
+{
+  "name": "growth",
+  "bpm": 90.98,
+  "music": [
+    {
+      "src": "music/chosen/growth_cut60.wav",
+      "from": 0.0,
+      "to": 36.3
+    },
+    {
+      "silence": 0.6
+    },
+    {
+      "src": "music/chosen/growth_cut60.wav",
+      "from": 60.65,
+      "to": 68.2
+    }
+  ],
+  "end_at": 44.19,
+  "shots": [
+    {
+      "id": "W_lonely_grave",
+      "beats": 6,
+      "card": {
+        "text": "Night 1",
+        "style": "cta"
+      },
+      "ph": "Review/pass18/2_yard_eye.png"
+    },
+    {
+      "id": "FP_dig_bare",
+      "beats": 5,
+      "ph": "Review/tactile/dig_windup.png"
+    },
+    {
+      "id": "FP_carry",
+      "in": 0,
+      "beats": 3,
+      "ph": "Docs/loot_2026-11-11.png"
+    },
+    {
+      "id": "FP_deposit",
+      "beats": 3,
+      "ph": "Review/tactile/portal_draw.png"
+    },
+    {
+      "id": "W_stairtop_push",
+      "beats": 3,
+      "ph": "Review/pass18/1_stairtop.png"
+    },
+    {
+      "id": "W_rise",
+      "in": 1.4,
+      "beats": 5,
+      "ph": "Docs/summon_2026-11-11.png"
+    },
+    {
+      "id": "W_minions_dig",
+      "beats": 2,
+      "ph": "Docs/minions_2026-11-11.png"
+    },
+    {
+      "id": "W_zombies_haul",
+      "beats": 2,
+      "ph": "Review/title_draft/hero_side_low.png",
+      "in": 0.2
+    },
+    {
+      "id": "W_skeleton_cheerful",
+      "ph": "Docs/minions_2026-11-11.png",
+      "beats": 2,
+      "clip": "W_skeleton_work",
+      "in": 4.0
+    },
+    {
+      "id": "UI_tree",
+      "ph": "Review/menus/pause.png",
+      "beats": 3
+    },
+    {
+      "id": "W_district_open",
+      "beats": 5,
+      "ph": "Review/pass18/8_districts.png"
+    },
+    {
+      "id": "W_logger",
+      "full_id": "W_smelter",
+      "beats": 2,
+      "ph": "Review/playtest3/deadwood_dressing_vs_node.png",
+      "full_ph": "Review/pass18/smelter_burning_wide.png"
+    },
+    {
+      "id": "W_portal_flood",
+      "beats": 2,
+      "ph": "Review/title_draft/hero_portal_close.png"
+    },
+    {
+      "id": "W_busy_top",
+      "beats": 5,
+      "card": {
+        "text": "Night 9",
+        "style": "cta"
+      },
+      "full_card": {
+        "text": "Night 40",
+        "style": "cta"
+      },
+      "ph": "Review/pass18/9_map_high.png",
+      "full_id": "W_busy_top_full"
+    },
+    {
+      "id": "W_busy_yard",
+      "full_id": "W_busy_full",
+      "ph": "Review/title_draft/hero_portal_close.png",
+      "beats": 3
+    },
+    {
+      "id": "W_yard_dusk_busy",
+      "beats": 5,
+      "ph": "Review/title_draft/hero_stair_high.png"
+    },
+    {
+      "id": "TITLE",
+      "beats": 8,
+      "card": {
+        "text": "Every night, the dead get a fresh start. So do you.",
+        "small": "Play free in your browser  ·  itch.io",
+        "style": "logo"
+      },
+      "full_card": {
+        "text": "Every night, the dead get a fresh start. So do you.",
+        "small": "Coming to Steam  ·  Wishlist now",
+        "style": "logo"
+      },
+      "ph": "Review/title_draft/hero_portal_close.png",
+      "dim": 0.55,
+      "clip": "W_portal_flood"
+    },
+    {
+      "id": "BUTTON_topple",
+      "beats": 3,
+      "ph": "Docs/minions_2026-11-11.png"
+    }
+  ]
+}
