@@ -164,7 +164,7 @@ namespace GraveyardShift.EditorTools
         public static void BuildWebGLDemo()
         {
             PrepareWebGL();
-            Build(BuildTarget.WebGL, "Builds/WebGL_Demo", BuildTargetGroup.WebGL);
+            if (!BuildWebGLChecked("Builds/WebGL_Demo") && Application.isBatchMode) EditorApplication.Exit(1);
         }
 
         public const string BenchDefine = "GS_BENCH";
@@ -188,7 +188,48 @@ namespace GraveyardShift.EditorTools
                 var defines = before.Split(';').Select(d => d.Trim()).Where(d => d.Length > 0).ToList();
                 if (!defines.Contains(BenchDefine)) defines.Add(BenchDefine);
                 PlayerSettings.SetScriptingDefineSymbols(target, string.Join(";", defines));
-                ok = BuildOnly(BuildTarget.WebGL, "Builds/WebGL_Bench", BuildTargetGroup.WebGL);
+                ok = BuildWebGLChecked("Builds/WebGL_Bench");
+            }
+            finally
+            {
+                PlayerSettings.SetScriptingDefineSymbols(target, before);
+                AssetDatabase.SaveAssets();
+                Debug.Log($"[Release] scripting defines for WebGL restored: \"{before}\"");
+            }
+            if (Application.isBatchMode && !ok) EditorApplication.Exit(1);
+        }
+
+        public const string FullDefine = "GS_FULL";
+
+        /// <summary>
+        /// The full game in the browser (owner, 2026-11-28: "the public windows package but for web"): the browser demo's
+        /// build exactly (Browser quality, gzip with the fallback, not a Development build) plus GS_FULL, so Edition is
+        /// Full and the whole tree is sold. The define is added for this build only and put back afterwards.
+        /// Batch: -executeMethod GraveyardShift.EditorTools.ReleaseBuilds.BuildWebGLFull -quit. Output Builds/WebGL_Full.
+        /// </summary>
+        [MenuItem("Graveyard Shift/Release/Build Full Game (WebGL)", priority = 215)]
+        public static void BuildWebGLFull() => BuildWebGLWith("Builds/WebGL_Full", FullDefine);
+
+        /// <summary>
+        /// The browser bench on the full game: BuildWebGLFull plus GS_BENCH (?bench=1, &amp;views=1; see BrowserBench), so
+        /// the late full game can be measured in a browser. Batch:
+        /// -executeMethod GraveyardShift.EditorTools.ReleaseBuilds.BuildWebGLFullBench -quit. Output Builds/WebGL_FullBench.
+        /// </summary>
+        [MenuItem("Graveyard Shift/Release/Build Full Game Bench (WebGL)", priority = 216)]
+        public static void BuildWebGLFullBench() => BuildWebGLWith("Builds/WebGL_FullBench", FullDefine, BenchDefine);
+
+        static void BuildWebGLWith(string path, params string[] extra)
+        {
+            PrepareWebGL();
+            var target = UnityEditor.Build.NamedBuildTarget.WebGL;
+            string before = PlayerSettings.GetScriptingDefineSymbols(target);
+            bool ok = false;
+            try
+            {
+                var defines = before.Split(';').Select(d => d.Trim()).Where(d => d.Length > 0).ToList();
+                foreach (var d in extra) if (!defines.Contains(d)) defines.Add(d);
+                PlayerSettings.SetScriptingDefineSymbols(target, string.Join(";", defines));
+                ok = BuildWebGLChecked(path);
             }
             finally
             {
@@ -293,6 +334,70 @@ namespace GraveyardShift.EditorTools
             File.Delete(file);
             Debug.Log($"[Release] removed {file} (the browser demo shows the still)");
             return true;
+        }
+
+        /// <summary>
+        /// Builds a WebGL player and checks the toon shader kept every lit variant; rebuilds once if it didn't.
+        /// Found 2026-11-28: the first WebGL build of a batch session had URP's scriptable stripping halve the Toon
+        /// shader's ToonForward pass (64 -> 32 variants; URP Lit and Simple Lit halved too, so one lighting keyword was
+        /// judged unused), and every toon object drew black in the browser. The same command run again kept all 64.
+        /// The cause inside URP is unknown, so the build checks its own log instead of trusting it.
+        /// </summary>
+        static bool BuildWebGLChecked(string path)
+        {
+            for (int attempt = 1; attempt <= 2; attempt++)
+            {
+                long logStart = LogLength();
+                if (!BuildOnly(BuildTarget.WebGL, path, BuildTargetGroup.WebGL)) return false;
+                string verdict = ToonStrippingVerdict(logStart);
+                if (verdict == null) return true;
+                if (attempt == 1) Debug.LogWarning($"[Release] {verdict}: building again (the first WebGL build of a session can strip the toon shader's lighting)");
+                else Debug.LogError($"[Release] {verdict} again: this build would draw toon objects black in the browser. Build it once more before shipping.");
+            }
+            return false;
+        }
+
+        static long LogLength()
+        {
+            try { var f = new FileInfo(Application.consoleLogPath); return f.Exists ? f.Length : 0; }
+            catch { return 0; }
+        }
+
+        /// <summary>
+        /// Null if the log written since <paramref name="from"/> shows the Toon shader's ToonForward pass with as many
+        /// variants after URP's scriptable stripping as after the built-in stripping (or the log can't be read: no
+        /// verdict, no rebuild). Otherwise a short description of the loss.
+        /// </summary>
+        static string ToonStrippingVerdict(long from)
+        {
+            string text;
+            try
+            {
+                using var fs = new FileStream(Application.consoleLogPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                if (from > 0 && from <= fs.Length) fs.Seek(from, SeekOrigin.Begin);
+                using var sr = new StreamReader(fs);
+                text = sr.ReadToEnd();
+            }
+            catch (System.Exception e) { Debug.LogWarning("[Release] couldn't read the build log to check shader stripping: " + e.Message); return null; }
+            int at = text.LastIndexOf("Compiling shader \"GraveyardShift/Toon\"", System.StringComparison.Ordinal);
+            if (at < 0) { Debug.LogWarning("[Release] the build log has no Toon shader block: stripping not checked"); return null; }
+            int pass = text.IndexOf("Pass \"ToonForward\"", at, System.StringComparison.Ordinal);
+            if (pass < 0) return null;
+            int builtIn = NumberAfter(text, "After built-in stripping:", pass), scripted = NumberAfter(text, "After scriptable stripping:", pass);
+            if (builtIn < 0 || scripted < 0) return null;
+            Debug.Log($"[Release] Toon ToonForward variants: {builtIn} after built-in stripping, {scripted} after URP's");
+            return scripted < builtIn ? $"URP stripped the Toon shader's lit pass from {builtIn} to {scripted} variants" : null;
+        }
+
+        static int NumberAfter(string text, string label, int from)
+        {
+            int i = text.IndexOf(label, from, System.StringComparison.Ordinal);
+            if (i < 0) return -1;
+            i += label.Length;
+            while (i < text.Length && text[i] == ' ') i++;
+            int start = i;
+            while (i < text.Length && char.IsDigit(text[i])) i++;
+            return i > start && int.TryParse(text.Substring(start, i - start), out int n) ? n : -1;
         }
 
         static void Build(BuildTarget target, string path, BuildTargetGroup group)
