@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e10dc8fe523bbb2419f344ca0451471a, type: 3}
   m_Name: FeedbackConfig
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.FeedbackConfig
-  endpointUrl: 
+  endpointUrl: https://script.google.com/macros/s/AKfycbwdC_p_B4bCxO3dVHr_UILO7SxH0QnEbs9HCEmmv8y74Nblu3Win3h7RPJrFrD_V6smzg/exec
   timeoutSeconds: 20
