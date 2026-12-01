@@ -10,7 +10,7 @@ namespace GraveyardShift.Tests
             Assert.IsEmpty(p); Assert.IsTrue(t.TryGet("a.b", out var s)); Assert.AreEqual("Hello", s); Assert.AreEqual("note", t.ContextOf("a.b")); }
         [Test] public void Parse_QuotedCellWithCommaQuoteAndNewline() { var t = LocTable.Parse("key,text,context\nk,\"a, \"\"b\"\"\nc\",\n", out _);
             t.TryGet("k", out var s); Assert.AreEqual("a, \"b\"\nc", s); }
-        [Test] public void Parse_ToleratesBomAndCrlf() { var t = LocTable.Parse("﻿key,text,context\r\nk,v,\r\n", out var p); Assert.IsEmpty(p); t.TryGet("k", out var s); Assert.AreEqual("v", s); }
+        [Test] public void Parse_ToleratesBomAndCrlf() { var t = LocTable.Parse("\uFEFFkey,text,context\r\nk,v,\r\n", out var p); Assert.IsEmpty(p); t.TryGet("k", out var s); Assert.AreEqual("v", s); }
         [Test] public void Parse_ReportsDuplicateAndEmptyAndMalformed() { LocTable.Parse("key,text,context\nk,a,\nk,b,\ne,,\n\"bad\n", out var p);
             Assert.That(p, Has.Some.Contains("duplicate").And.Some.Contains("empty").And.Some.Contains("malformed")); }
         [Test] public void Parse_MissingHeader_IsAProblem() { LocTable.Parse("k,v,\n", out var p); Assert.That(p, Has.Some.Contains("header")); }

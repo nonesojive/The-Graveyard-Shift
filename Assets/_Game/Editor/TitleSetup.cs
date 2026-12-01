@@ -131,6 +131,7 @@ namespace GraveyardShift.EditorTools
                 var sb = new System.Text.StringBuilder();
                 for (char c = ' '; c <= '~'; c++) sb.Append(c);
                 sb.Append("·°×—–…’‘“”");
+                sb.Append(GraveyardShift.Core.Localization.PseudoLoc.MappedCharacters); // the pseudo-language's accents (qps)
                 return sb.ToString();
             }
         }
@@ -152,10 +153,19 @@ namespace GraveyardShift.EditorTools
         /// character the menus can show is in it. A character outside the set would draw as a gap: add it to
         /// <see cref="MenuCharacters"/> and run <i>Graveyard Shift/Art/Bake Menu Fonts</i> after emptying the asset.
         /// </summary>
+        /// <summary>True when every <see cref="MenuCharacters"/> character is in the asset's lookup table (else it is rebaked).</summary>
+        static bool HasEveryMenuCharacter(FontAsset fa)
+        {
+            fa.ReadFontAssetDefinition();
+            foreach (char c in MenuCharacters)
+                if (!fa.characterLookupTable.ContainsKey(c)) return false;
+            return true;
+        }
+
         static bool MakeStatic(FontAsset fa)
         {
             if (fa == null) return false;
-            if (fa.atlasPopulationMode == AtlasPopulationMode.Static && fa.characterTable.Count >= 95) return false;
+            if (fa.atlasPopulationMode == AtlasPopulationMode.Static && fa.characterTable.Count >= 95 && HasEveryMenuCharacter(fa)) return false;
             fa.atlasPopulationMode = AtlasPopulationMode.Dynamic;
             fa.ClearFontAssetData(false);
             fa.TryAddCharacters(MenuCharacters, out string missing);

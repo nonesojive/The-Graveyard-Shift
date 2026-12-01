@@ -38,7 +38,7 @@ namespace GraveyardShift.Core.Localization
             var table = new LocTable();
             if (string.IsNullOrEmpty(csv)) { problems.Add("line 1: missing header row (key,text,context)"); return table; }
 
-            int i = csv.Length > 0 && csv[0] == '﻿' ? 1 : 0;
+            int i = csv.Length > 0 && csv[0] == '\uFEFF' ? 1 : 0;
             int line = 1;
             bool header = true;
             var cells = new List<string>(3);
