@@ -1,1 +1,7 @@
 key,text,context
+num.group,",","Thousands separator in grouped numbers like 6,969. Translate to the character your language uses."
+num.decimal,.,"Decimal mark in short numbers like 1.2M. Translate to the character your language uses."
+num.suffix.k,K,"Short suffix for thousands in numbers like 1.2K. Keep it as short as you can."
+num.suffix.m,M,"Short suffix for millions in numbers like 34.5M. Keep it as short as you can."
+num.suffix.b,B,"Short suffix for billions in numbers like 123B. Keep it as short as you can."
+num.suffix.t,T,"Short suffix for trillions in numbers like 1.5T. Keep it as short as you can."

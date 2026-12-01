@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using GraveyardShift.Core.Localization;
 
 namespace GraveyardShift.Core.Economy
 {
@@ -9,8 +10,35 @@ namespace GraveyardShift.Core.Economy
         static readonly string[] Suffixes = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" };
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
+        // The language's separators and the K/M/B/T suffixes, read from Loc (num.*) and cached: refreshed only when
+        // Loc.Generation moves (Init, SetLanguage, ResetForTests). Missing keys keep the invariant defaults.
+        static int s_generation = -1;
+        static string s_group = ",", s_decimal = ".";
+        static readonly string[] s_suffixes = (string[])Suffixes.Clone();
+
+        static void Refresh()
+        {
+            int gen = Loc.Generation;
+            if (gen == s_generation) return;
+            s_group = ","; s_decimal = ".";
+            s_suffixes[1] = "K"; s_suffixes[2] = "M"; s_suffixes[3] = "B"; s_suffixes[4] = "T";
+            if (Loc.IsReady)
+            {
+                s_group = Pick("num.group", s_group);
+                s_decimal = Pick("num.decimal", s_decimal);
+                s_suffixes[1] = Pick("num.suffix.k", "K");
+                s_suffixes[2] = Pick("num.suffix.m", "M");
+                s_suffixes[3] = Pick("num.suffix.b", "B");
+                s_suffixes[4] = Pick("num.suffix.t", "T");
+            }
+            s_generation = gen;
+        }
+
+        static string Pick(string key, string fallback) => Loc.Has(key) ? Loc.Get(key) : fallback;
+
         public static string Short(double value)
         {
+            Refresh();
             if (double.IsNaN(value)) return "NaN";
             if (double.IsInfinity(value)) return value > 0 ? "∞" : "-∞";
             if (value < 0) return "-" + Short(-value);
@@ -27,13 +55,20 @@ namespace GraveyardShift.Core.Economy
             if (scaled < 100)
             {
                 scaled = Math.Floor(scaled * 10 + 1e-9) / 10;
-                return scaled.ToString("0.#", Inv) + Suffixes[tier];
+                string s = scaled.ToString("0.#", Inv);
+                if (s_decimal != ".") s = s.Replace(".", s_decimal);
+                return s + s_suffixes[tier];
             }
-            return Math.Floor(scaled + 1e-9).ToString("0", Inv) + Suffixes[tier];
+            return Math.Floor(scaled + 1e-9).ToString("0", Inv) + s_suffixes[tier];
         }
 
-        /// <summary>A whole count with comma thousands separators ("6,969"), invariant culture. Allocates: cache the result.</summary>
-        public static string Thousands(long value) => value.ToString("N0", Inv);
+        /// <summary>A whole count with the language's group separator ("6,969" in English). Allocates: cache the result.</summary>
+        public static string Thousands(long value)
+        {
+            Refresh();
+            string s = value.ToString("N0", Inv);
+            return s_group == "," ? s : s.Replace(",", s_group);
+        }
 
         /// <summary>mm:ss for the night clock.</summary>
         public static string Clock(float seconds)

@@ -29,6 +29,10 @@ namespace GraveyardShift.Core.Localization
 
         public static string Language { get { EnsureReady(); return s_language; } }
 
+        /// <summary>Bumps whenever the tables behind <see cref="Get"/> may have changed (Init, SetLanguage, ResetForTests).
+        /// Reading it never initialises Loc, so caches can compare it cheaply and refresh when it moves.</summary>
+        public static int Generation { get; private set; }
+
         /// <summary>Loads English and <paramref name="code"/> from <paramref name="src"/>. Does not raise <see cref="Changed"/>.</summary>
         public static void Init(ILocSource src, string code)
         {
@@ -37,7 +41,11 @@ namespace GraveyardShift.Core.Localization
             s_english = LoadTable(Languages.English, true);
             LoadCurrent(code);
             s_ready = true;
+            Generation++;
         }
+
+        /// <summary>True once tables are loaded (by <see cref="Init"/> or the first lookup).</summary>
+        public static bool IsReady => s_ready;
 
         public static void SetLanguage(string code)
         {
@@ -45,6 +53,7 @@ namespace GraveyardShift.Core.Localization
             if (string.IsNullOrEmpty(code) || string.Equals(code, s_language, StringComparison.Ordinal)) return;
             string before = s_language;
             LoadCurrent(code);
+            Generation++;
             if (!string.Equals(before, s_language, StringComparison.Ordinal)) Changed?.Invoke();
         }
 
@@ -96,6 +105,7 @@ namespace GraveyardShift.Core.Localization
             s_ready = false;
             s_warned.Clear();
             Changed = null;
+            Generation++;
         }
 
         // ---- internals ----
