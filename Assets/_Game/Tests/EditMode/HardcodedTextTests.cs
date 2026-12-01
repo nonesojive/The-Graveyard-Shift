@@ -202,6 +202,8 @@ namespace GraveyardShift.Tests
             "Core/Localization/PseudoLoc.cs",
             "Gameplay/Localization/LocBoot.cs",
             "Gameplay/Localization/StreamingLocSource.cs",
+            "UI/OptionsView.cs",
+            "UI/LocBinder.cs",
         };
 
         internal static string ScriptsDir => Application.dataPath + "/_Game/Scripts";
