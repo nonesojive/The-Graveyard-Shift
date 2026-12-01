@@ -36,7 +36,7 @@ namespace GraveyardShift.Core.Localization
         {
             problems = new List<string>();
             var table = new LocTable();
-            if (string.IsNullOrEmpty(csv)) { problems.Add("line 1: missing header row (key,text,context)"); return table; }
+            if (string.IsNullOrEmpty(csv)) { problems.Add("line 1: missing header row (key,text,context)"); return table; } // loc-ok: dev-facing
 
             int i = csv.Length > 0 && csv[0] == '\uFEFF' ? 1 : 0;
             int line = 1;
@@ -86,7 +86,7 @@ namespace GraveyardShift.Core.Localization
 
                 if (inQuotes)
                 {
-                    problems.Add("line " + startLine + ": malformed row (a quote is never closed)");
+                    problems.Add("line " + startLine + ": malformed row (a quote is never closed)"); // loc-ok: dev-facing
                     break; // the rest of the file is inside that quote
                 }
                 cells.Add(cell.ToString());
@@ -95,7 +95,7 @@ namespace GraveyardShift.Core.Localization
                 {
                     header = false;
                     if (cells.Count != 3 || cells[0] != HeaderKey || cells[1] != HeaderText || cells[2] != HeaderContext)
-                        problems.Add("line " + startLine + ": missing header row (expected key,text,context)");
+                        problems.Add("line " + startLine + ": missing header row (expected key,text,context)"); // loc-ok: dev-facing
                     continue; // a wrong first row is dropped; the rest is read as data
                 }
 
@@ -103,26 +103,26 @@ namespace GraveyardShift.Core.Localization
 
                 if (junkAfterQuote)
                 {
-                    problems.Add("line " + startLine + ": malformed row (text after a closing quote)");
+                    problems.Add("line " + startLine + ": malformed row (text after a closing quote)"); // loc-ok: dev-facing
                     continue;
                 }
                 if (cells.Count < 2 || cells.Count > 3)
                 {
-                    problems.Add("line " + startLine + ": malformed row (expected key,text,context, got " + cells.Count + " cells)");
+                    problems.Add("line " + startLine + ": malformed row (expected key,text,context, got " + cells.Count + " cells)"); // loc-ok: dev-facing
                     continue;
                 }
                 string key = cells[0], text = cells[1], ctx = cells.Count == 3 ? cells[2] : string.Empty;
                 if (key.Length == 0)
                 {
-                    problems.Add("line " + startLine + ": malformed row (empty key)");
+                    problems.Add("line " + startLine + ": malformed row (empty key)"); // loc-ok: dev-facing
                     continue;
                 }
                 if (table._text.ContainsKey(key))
                 {
-                    problems.Add("line " + startLine + ": duplicate key '" + key + "' (the first one is kept)");
+                    problems.Add("line " + startLine + ": duplicate key '" + key + "' (the first one is kept)"); // loc-ok: dev-facing
                     continue;
                 }
-                if (text.Length == 0) problems.Add("line " + startLine + ": empty text for '" + key + "'");
+                if (text.Length == 0) problems.Add("line " + startLine + ": empty text for '" + key + "'"); // loc-ok: dev-facing
                 table._text[key] = text;
                 table._context[key] = ctx;
                 table._keys.Add(key);
