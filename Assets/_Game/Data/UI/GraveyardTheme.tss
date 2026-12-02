@@ -91,7 +91,7 @@
 .gs-menu-btn { height: 44px; margin: 5px 0; font-size: 20px; }
 
 .gs-tabs { flex-direction: row; margin: 6px 0 10px 0; border-bottom-width: 2px; border-bottom-color: rgb(40, 33, 44); }
-.gs-tab { flex-grow: 1; padding: 0 8px 0 8px; margin: 0 3px 0 3px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; height: 34px; font-size: 17px; background-color: rgb(204, 196, 170); color: rgb(90, 80, 86); }
+.gs-tab { flex-grow: 1; margin: 0 3px 0 3px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; height: 34px; font-size: 17px; background-color: rgb(204, 196, 170); color: rgb(90, 80, 86); }
 .gs-tab-on { background-color: rgb(236, 231, 210); color: rgb(33, 26, 36); border-bottom-color: rgb(236, 231, 210); margin-bottom: -2px; height: 36px; }
 
 .gs-options-scroll { height: 360px; }

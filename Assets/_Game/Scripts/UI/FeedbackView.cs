@@ -194,6 +194,7 @@ namespace GraveyardShift.UI
                 b.AddToClassList("gs-tab");
                 b.AddToClassList(LocBinder.FitClass);
                 EqualShare(b);
+                b.style.paddingLeft = 8; b.style.paddingRight = 8; // five equal shares are narrow: the words get the room
                 rateRow.Add(b);
                 _ratings[i] = b;
             }
@@ -216,7 +217,9 @@ namespace GraveyardShift.UI
 
             panel.Add(Heading(L.Key("feedback.heading.more")));
             _text = new TextField { name = "Feedback_Text", multiline = true, maxLength = FeedbackService.MaxTextLength };
-            Paper(_text, 104);
+            Paper(_text, 56); // its least height: it takes the room the rest of the form leaves, up to 130 px
+            _text.style.height = 130;
+            _text.style.flexShrink = 1;
             _text.verticalScrollerVisibility = ScrollerVisibility.Auto;
             panel.Add(_text);
 
@@ -263,10 +266,12 @@ namespace GraveyardShift.UI
             _send.AddToClassList(LocBinder.FitClass);
             footer.Add(_send);
 
-            // Nothing in the form may be squeezed: at 720p its rows and buttons used to give up a few pixels each (the pause
-            // form is the tallest, with the screenshot row), which a longer translation made worse. The memo box is
-            // shorter (Paper(_text, ...)) to pay for the room.
-            foreach (var child in panel.Children()) child.style.flexShrink = 0;
+            // Nothing in the form is squeezed: at 720p its rows and buttons used to give up a few pixels each (the pause form is
+            // the tallest, with the screenshot row), which a longer translation made worse. Only the memo box gives (130 px
+            // when there is room, down to 56), and the rows and buttons keep their height.
+            foreach (var child in panel.Children()) if (child != _text) child.style.flexShrink = 0;
+            LocBinder.FitTogether(_ratings); // the five ratings read in one size, the smallest any of them needs
+            LocBinder.FitTogether(_cats);
         }
 
         /// <summary>One button of a row of equals: the row's width in equal shares whatever the words say (a long translation shrinks its font, <see cref="LocBinder.FitClass"/>, and cannot push the row wider than the form).</summary>

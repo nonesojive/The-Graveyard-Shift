@@ -51,7 +51,7 @@ namespace GraveyardShift.Tests
             return found;
         }
 
-        static bool Visible(VisualElement e)
+        internal static bool Visible(VisualElement e)
         {
             if (e.resolvedStyle.visibility == Visibility.Hidden) return false;
             for (var v = e; v != null; v = v.hierarchy.parent)
@@ -73,11 +73,11 @@ namespace GraveyardShift.Tests
             if (wraps && need.x > cr.width + Slack)
             {
                 // It wraps: its height at its width is its line count, and that must fit the element's own box.
-                need = e.MeasureTextSize(e.text, cr.width, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined);
+                // (a couple of pixels wider than the box: at a fractional panel scale such as 768/720 the layout wraps a hair later than the measure)
+                need = e.MeasureTextSize(e.text, cr.width + 2f * Slack, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined);
             }
             else if (need.x > cr.width + Slack) return $"text {need.x:0} wide, room {cr.width:0}";
             else wraps = false;
-            if (need.x > cr.width + Slack) return $"text {need.x:0} wide, room {cr.width:0}";
             if (wraps)
             {
                 // A wrapped text's height is its line count: it must fit the element's own box (the line box may use the padding).
@@ -113,12 +113,14 @@ namespace GraveyardShift.Tests
 
     /// <summary>
     /// Every converted screen fits its text in the pseudo-language (<c>qps</c>: every line wrapped in [ ], accented and
-    /// padded to 1.4x) and in English, at 1280x720 and 1920x1080 (localization Task 9). The screens: the title, its two
+    /// padded to 1.4x) and in English, at 1280x720, 1920x1080 and 1024x768 (localization Task 9). The screens: the title, its two
     /// questions, Options (each tab), the feedback form, the Esc menu, its question, the Day and overtime prompts.
     /// <para>Screen size: the shared panel (<c>PS_UpgradeTree</c>, scale with screen size, 1280x720 reference) is pointed
     /// at a RenderTexture of the case's size for the run, which is how batch mode (no game view) gets a panel of a known
-    /// size; put back afterwards. Both sizes are 16:9, so the panel's scale is 1 and 1.5 and the layout in panel units is
-    /// the same: the second case proves the scaling, the first is the real one.</para>
+    /// size; put back afterwards. The run asserts the panel really has the case's size (its laid-out size in panel units: the
+    /// panel matches the screen's height to 720, so its width is 720 x w / h). The two 16:9 cases (1280x720, 1920x1080) share
+    /// ONE layout in panel units (scale 1 and 1.5): the second only proves the scaling. 1024x768 is the case that changes
+    /// the layout: a 960 x 720 panel, narrower and squarer.</para>
     /// Screenshots of each screen in <c>qps</c> at 1280x720 go to <c>Review/loc/qps_*.png</c> (git-ignored).
     /// </summary>
     public class TextFitTests
@@ -167,24 +169,37 @@ namespace GraveyardShift.Tests
             SaveStore.PathOverride = null;
             Time.timeScale = 1f;
             ReleasePanel();
+            if (_hostGo != null) Object.Destroy(_hostGo);
+            if (_hostSettings != null) Object.Destroy(_hostSettings);
+            if (_hostRt != null) { _hostRt.Release(); Object.Destroy(_hostRt); }
             if (_back != null) Object.Destroy(_back);
             try { if (Directory.Exists(_folder)) Directory.Delete(_folder, true); } catch (IOException) { }
         }
 
         // ───────────────────────── the cases ─────────────────────────
 
-        [UnityTest]
-        public IEnumerator EveryConvertedScreen_FitsInPseudo([Values(1280, 1920)] int w)
+        /// <summary>The screen sizes: two 16:9 (one layout in panel units, scale 1 and 1.5) and one 4:3 (a different layout).</summary>
+        public static readonly string[] Sizes = { "1280x720", "1920x1080", "1024x768" };
+
+        static void Parse(string size, out int w, out int h)
         {
-            int h = w * 9 / 16;
-            yield return Run(Pseudo, w, h, shots: w == 1280);
+            var p = size.Split('x');
+            w = int.Parse(p[0]);
+            h = int.Parse(p[1]);
+        }
+
+        [UnityTest]
+        public IEnumerator EveryConvertedScreen_FitsInPseudo([ValueSource(nameof(Sizes))] string size)
+        {
+            Parse(size, out int w, out int h);
+            yield return Run(Pseudo, w, h, shots: w == 1280 && h == 720);
             Report(Pseudo, w, h);
         }
 
         [UnityTest]
-        public IEnumerator EveryConvertedScreen_FitsInEnglish([Values(1280, 1920)] int w)
+        public IEnumerator EveryConvertedScreen_FitsInEnglish([ValueSource(nameof(Sizes))] string size)
         {
-            int h = w * 9 / 16;
+            Parse(size, out int w, out int h);
             yield return Run(Languages.English, w, h, shots: false);
             Report(Languages.English, w, h);
         }
@@ -253,6 +268,161 @@ namespace GraveyardShift.Tests
 #endif
         }
 
+        // ───────────────────────── the helper checks itself, and the shrink on its own ─────────────────────────
+
+        GameObject _hostGo;
+        PanelSettings _hostSettings;
+        RenderTexture _hostRt;
+
+        /// <summary>A bare panel (the game's theme, a 1280x720 target) to build small cases in; destroyed in TearDown.</summary>
+        VisualElement NewHost()
+        {
+#if UNITY_EDITOR
+            var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelPath);
+            _hostSettings = Object.Instantiate(asset);
+            _hostRt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32);
+            _hostSettings.targetTexture = _hostRt;
+            _hostGo = new GameObject("FitHost", typeof(UIDocument));
+            _hostGo.GetComponent<UIDocument>().panelSettings = _hostSettings;
+            return _hostGo.GetComponent<UIDocument>().rootVisualElement;
+#else
+            return null;
+#endif
+        }
+
+        static VisualElement Case(VisualElement host, float width)
+        {
+            var box = new VisualElement();
+            box.style.width = width;
+            host.Add(box);
+            return box;
+        }
+
+        static Label Line(VisualElement parent, string text, bool wrap)
+        {
+            var l = new Label(text);
+            l.style.fontSize = 18;
+            l.style.whiteSpace = wrap ? WhiteSpace.Normal : WhiteSpace.NoWrap;
+            parent.Add(l);
+            return l;
+        }
+
+        /// <summary>
+        /// TextFit gates every screen, so it must be able to fail: text too wide for its box, a wrapped text too tall for a
+        /// fixed height and a box wider than its parent are each reported; a short text and a wrapping text that fits are not.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TextFit_ReportsRealOverflow_AndStaysQuietOtherwise()
+        {
+            var host = NewHost();
+            yield return null;
+            const string longText = "A long line that cannot fit in sixty pixels";
+
+            var wide = Case(host, 60);
+            Line(wide, longText, wrap: false);
+            var tall = Case(host, 120);
+            var tallLabel = Line(tall, longText, wrap: true);
+            tallLabel.style.height = 20; // three lines of text in one line's height
+            var poking = Case(host, 50);
+            var pokingLabel = Line(poking, "x", wrap: false);
+            pokingLabel.style.width = 100; // the text fits its label, the label does not fit its parent
+
+            var fitting = Case(host, 200);
+            Line(fitting, "Fits", wrap: false);
+            var wrapping = Case(host, 120);
+            Line(wrapping, longText, wrap: true); // wraps, and its box grows to hold the lines
+            var ownLine = Case(host, 400);
+            Line(ownLine, "Fits on one line even though it may wrap", wrap: true);
+            for (int i = 0; i < 6; i++) yield return null;
+
+            var wideFound = new List<string>(TextFit.Overflows(wide));
+            Assert.AreEqual(1, wideFound.Count, "a 60 px nowrap label with a long text overflows");
+            StringAssert.Contains(longText, wideFound[0]);
+            Assert.IsNotEmpty(new List<string>(TextFit.Overflows(tall)), "a wrapped text taller than its fixed box overflows");
+            Assert.IsNotEmpty(new List<string>(TextFit.Overflows(poking)), "a box wider than its parent overflows");
+
+            Assert.IsEmpty(new List<string>(TextFit.OverflowsWithReason(fitting)), "a short text fits");
+            Assert.IsEmpty(new List<string>(TextFit.OverflowsWithReason(wrapping)), "a wrapping text that fits (it grows taller) is fine");
+            Assert.IsEmpty(new List<string>(TextFit.OverflowsWithReason(ownLine)), "a wrapping element whose text fits on one line is fine");
+        }
+
+        /// <summary>
+        /// A plain <see cref="ConfirmDialog.Show"/> (its buttons' text comes from the constructor, not a binder) still shrinks
+        /// a long answer: <c>gs-fit</c> is watched on those buttons by the dialog itself.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ConfirmDialog_PlainShow_ShrinksALongAnswer()
+        {
+            var host = NewHost();
+            yield return null;
+            ConfirmDialog.Show(host, "Question?", "An answer that is far too long for any button of the dialog to hold", "No", null);
+            for (int i = 0; i < 10; i++) yield return null;
+            var yes = host.Q<Button>(ConfirmDialog.YesName);
+            var no = host.Q<Button>(ConfirmDialog.NoName);
+            Assert.Less(yes.resolvedStyle.fontSize, 17.9f, "the long answer shrank");
+            Assert.GreaterOrEqual(yes.resolvedStyle.fontSize, 18f * 0.8f - 0.1f, "by at most a fifth");
+            Assert.AreEqual(18f, no.resolvedStyle.fontSize, 0.01f, "a short answer keeps its size");
+            ConfirmDialog.Dismiss(host);
+        }
+
+        /// <summary>
+        /// Back to English after a longer language: every <c>gs-fit</c> text on each open screen has its original font size
+        /// again (the binder resets on a refresh, and the geometry pass grows a text back that has room).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator SwitchingBackToEnglish_RestoresEveryFittedFontSize()
+        {
+#if UNITY_EDITOR
+            UsePanel(1280, 720);
+            _panel.colorClearValue = Color.black;
+            WriteSave(4, 4335);
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(TitleScene, new LoadSceneParameters(LoadSceneMode.Single));
+            yield return Settle();
+            var t = TitleScreen.Active;
+            var failures = new List<string>();
+            int shrunkInPseudo = 0;
+
+            IEnumerator Round(string screen, VisualElement root, System.Action narrow = null, System.Action widen = null)
+            {
+                var before = new Dictionary<TextElement, float>();
+                foreach (var e in root.Query<TextElement>(className: LocBinder.FitClass).ToList())
+                    if (TextFit.Visible(e)) before[e] = e.resolvedStyle.fontSize;
+                Assert.IsNotEmpty(before, screen + ": has gs-fit texts");
+                Loc.SetLanguage(Pseudo);
+                narrow?.Invoke(); // a layout too narrow for any language: the fonts must give, and come back when it widens
+                for (int i = 0; i < 14; i++) yield return null;
+                foreach (var kv in before) if (kv.Key.resolvedStyle.fontSize < kv.Value - 0.1f) shrunkInPseudo++;
+                widen?.Invoke();
+                Loc.SetLanguage(Languages.English);
+                for (int i = 0; i < 14; i++) yield return null;
+                foreach (var kv in before)
+                    if (Mathf.Abs(kv.Key.resolvedStyle.fontSize - kv.Value) > 0.1f)
+                        failures.Add($"{screen}: '{kv.Key.text}' is {kv.Key.resolvedStyle.fontSize} px, was {kv.Value}");
+            }
+
+            yield return Round("title", t.Root);
+            t.OpenOptions();
+            yield return Settle();
+            yield return Round("options", t.Options.Root);
+            t.Options.Close();
+            yield return Settle();
+            t.OpenFeedback();
+            yield return Settle();
+            var form = t.Feedback.Root.Q("FeedbackPanel");
+            yield return Round("feedback", t.Feedback.Root, () => form.style.width = 330, () => form.style.width = 640);
+            t.Feedback.Close();
+            yield return Settle();
+            t.NewShift();
+            yield return Settle();
+            yield return Round("question", t.Root);
+
+            Assert.IsEmpty(failures, "English fonts not restored:\n  " + string.Join("\n  ", failures));
+            Assert.Greater(shrunkInPseudo, 0, "the pseudo-language shrank at least one text, so the round trip proved something");
+#else
+            yield break;
+#endif
+        }
+
         void Report(string lang, int w, int h)
         {
             Assert.IsEmpty(_found, $"{lang} {w}x{h}: {_found.Count} text(s) do not fit:\n  " + string.Join("\n  ", _found));
@@ -263,14 +433,7 @@ namespace GraveyardShift.Tests
         IEnumerator Run(string lang, int w, int h, bool shots)
         {
 #if UNITY_EDITOR
-            _panel = UnityEditor.AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelPath);
-            Assert.IsNotNull(_panel, PanelPath);
-            _oldTarget = _panel.targetTexture;
-            _oldClear = _panel.clearColor;
-            _oldClearValue = _panel.colorClearValue;
-            _rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
-            _panel.targetTexture = _rt;
-            _panel.clearColor = true;
+            UsePanel(w, h);
             if (shots) Directory.CreateDirectory(_shotDir);
             Loc.SetLanguage(lang);
 
@@ -281,6 +444,7 @@ namespace GraveyardShift.Tests
             yield return Settle();
             var t = TitleScreen.Active;
             Assert.IsNotNull(t, "the title screen");
+            AssertPanelSize(t.Root, w, h);
             yield return Check("title", t.Root, shots, "title");
 
             t.OpenOptions();
@@ -306,6 +470,8 @@ namespace GraveyardShift.Tests
             t.OpenFeedback();
             yield return Settle();
             yield return Check("title feedback", t.Feedback.Root, shots, "title_feedback");
+            AssertOneSize(t.Feedback.Root, "Feedback_Rate");
+            AssertOneSize(t.Feedback.Root, "Feedback_Cat_");
             t.Feedback.Close();
             yield return Settle();
 
@@ -330,6 +496,7 @@ namespace GraveyardShift.Tests
             yield return Settle();
             menu.Open();
             yield return Settle();
+            AssertPanelSize(menu.Root, w, h);
             yield return Check("pause menu", menu.Root, shots, "pause");
 
             menu.OpenOptions();
@@ -367,6 +534,38 @@ namespace GraveyardShift.Tests
 #else
             yield break;
 #endif
+        }
+
+        /// <summary>Points the shared panel at a RenderTexture of <paramref name="w"/> x <paramref name="h"/> (put back by <see cref="ReleasePanel"/>).</summary>
+        void UsePanel(int w, int h)
+        {
+#if UNITY_EDITOR
+            _panel = UnityEditor.AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelPath);
+            Assert.IsNotNull(_panel, PanelPath);
+            _oldTarget = _panel.targetTexture;
+            _oldClear = _panel.clearColor;
+            _oldClearValue = _panel.colorClearValue;
+            _rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+            _panel.targetTexture = _rt;
+            _panel.clearColor = true;
+#endif
+        }
+
+        /// <summary>The panel really is the case's size: it matches the screen's height to 720 units, so it is 720 x w / h units wide. A target texture that was ignored would leave the batch window's own size here.</summary>
+        static void AssertPanelSize(VisualElement root, int w, int h)
+        {
+            var size = root.panel.visualTree.layout;
+            Assert.AreEqual(720f * w / h, size.width, 2f, $"panel width in units for {w}x{h}");
+            Assert.AreEqual(720f, size.height, 2f, $"panel height in units for {w}x{h}");
+        }
+
+        /// <summary>The buttons whose name starts with <paramref name="prefix"/> read in one font size (they are fitted as a group).</summary>
+        void AssertOneSize(VisualElement root, string prefix)
+        {
+            var sizes = new List<float>();
+            foreach (var b in root.Query<Button>().ToList()) if (b.name != null && b.name.StartsWith(prefix)) sizes.Add(b.resolvedStyle.fontSize);
+            Assert.Greater(sizes.Count, 1, prefix);
+            foreach (float s in sizes) if (Mathf.Abs(s - sizes[0]) > 0.1f) { _found.Add(prefix + ": the buttons differ in font size: " + string.Join(", ", sizes)); break; }
         }
 
         void ReleasePanel()

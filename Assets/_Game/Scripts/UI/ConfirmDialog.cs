@@ -63,6 +63,7 @@ namespace GraveyardShift.UI
             }) { text = no, name = NoName };
             noButton.AddToClassList("gs-btn");
             noButton.AddToClassList(LocBinder.FitClass);
+            LocBinder.WatchFit(noButton); // their text comes from the constructor, not a binder: fit them on layout too
             var yesButton = new Button(() =>
             {
                 Dismiss(host);
@@ -70,6 +71,7 @@ namespace GraveyardShift.UI
             }) { text = yes, name = YesName };
             yesButton.AddToClassList("gs-btn");
             yesButton.AddToClassList(LocBinder.FitClass);
+            LocBinder.WatchFit(yesButton);
             if (dangerYes) yesButton.AddToClassList("gs-btn-danger");
             row.Add(yesButton);
             row.Add(noButton);
