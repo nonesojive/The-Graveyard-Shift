@@ -1,4 +1,5 @@
 using GraveyardShift.Core.Economy;
+using GraveyardShift.Core.Localization;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay;
@@ -313,6 +314,7 @@ namespace GraveyardShift.UI
         void Update()
         {
             var kb = Keyboard.current; // the debug F-keys only; Esc and E come from the Pause and Interact actions
+            SyncLanguage();
             ResolveActions();
             bool pausePressed = _pause != null && _pause.WasPressedThisFrame();
             bool interactPressed = _interact != null && _interact.WasPressedThisFrame();
@@ -402,7 +404,7 @@ namespace GraveyardShift.UI
         }
 
         /// <summary>The Day's stairs line (playtest 2026-11-22: no night number).</summary>
-        public const string DayPromptText = "Climb the stairs to start your next Shift";
+        public static string DayPromptText => Loc.Get("hud.prompt.day");
 
         /// <summary>
         /// The prompt's line this frame (null = hidden): the overtime line, or in the Day the stairs line. Hidden while
@@ -595,7 +597,9 @@ namespace GraveyardShift.UI
 
         void DrawDay(GameSession s, float w, float h)
         {
-            GUI.Label(new Rect(16, 12, 500, 40), $"Day {s.Clock.NightIndex + 1} — the workshop", _big);
+            int day = s.Clock.NightIndex + 1;
+            if (_dayTitle == null || day != _dayTitleKey) { _dayTitleKey = day; _dayTitle = Loc.Format("hud.day.title", ("day", day)); }
+            GUI.Label(new Rect(16, 12, 500, 40), _dayTitle, _big);
             DrawWallet(s, WalletTop);
             GUI.Label(new Rect(w * 0.5f - 6, h * 0.5f - 14, 20, 30), "+", _big);
             DrawStaminaBar(w, h); // the same rules in the workshop (spec: keep it simple)
@@ -612,9 +616,9 @@ namespace GraveyardShift.UI
         const float RefusedLineSeconds = 1.5f;
 
         /// <summary>The counter's NPC prompt, beside the Interact key cap.</summary>
-        public const string TalkToGaryText = "Talk to Gary";
+        public static string TalkToGaryText => Loc.Get("hud.prompt.talkToGary");
         /// <summary>The mailman's prompt, beside the Interact key cap.</summary>
-        public const string TakeReportText = "Take your shift report";
+        public static string TakeReportText => Loc.Get("hud.prompt.takeReport");
 
         /// <summary>
         /// The hint under the crosshair for loot (null = none): the Interact key alone, "[E]" (playtest 2026-11-22: no
@@ -633,8 +637,27 @@ namespace GraveyardShift.UI
 
         // The 60 fps floor (Task 4): OnGUI runs twice a frame, so every HUD line is rebuilt only when what it shows
         // changes; in steady play the night HUD builds no strings. Keys are the values each line is made of.
-        string _titleLine, _purseLine, _carryLine, _slotsLine, _targetLine, _smelterLine;
+        string _titleLine, _purseLine, _carryLine, _slotsLine, _targetLine, _smelterLine, _dayTitle;
         long _titleKey = long.MinValue, _carryKey = long.MinValue, _slotsKey = long.MinValue;
+        int _dayTitleKey = int.MinValue;
+
+        // Localization groundwork (Task 8): every converted line is cached with the language generation it was built
+        // in. Loc.Generation moves on every language switch, and one check per frame (Update, and OvertimeLine for a
+        // caller that asks between frames) forgets the lines so each is rebuilt once, in the new language.
+        int _langGeneration = int.MinValue;
+
+        void SyncLanguage()
+        {
+            int gen = Loc.Generation;
+            if (gen == _langGeneration) return;
+            _langGeneration = gen;
+            _titleLine = null; _titleKey = long.MinValue;
+            _purseLine = null;
+            _slotsLine = null; _slotsKey = long.MinValue;
+            _targetLine = null; _targetKey = int.MinValue;
+            _dayTitle = null; _dayTitleKey = int.MinValue;
+            _haulLine = null; _haulShown = new HaulLeft(-1, -1);
+        }
         double _purseP = double.NaN, _purseM = double.NaN, _purseW = double.NaN;
         int _targetKey = int.MinValue, _smelterKey = int.MinValue, _benchKey = int.MinValue;
         string _benchLine;
@@ -646,7 +669,9 @@ namespace GraveyardShift.UI
             if (_titleLine == null || key != _titleKey)
             {
                 _titleKey = key;
-                _titleLine = overtime ? $"Night {s.Clock.NightIndex}   OVERTIME" : $"Night {s.Clock.NightIndex}   {NumberFormat.Clock(s.Clock.Remaining)}";
+                _titleLine = overtime
+                    ? Loc.Format("hud.night.overtime", ("night", s.Clock.NightIndex))
+                    : Loc.Format("hud.night.timer", ("night", s.Clock.NightIndex), ("time", NumberFormat.Clock(s.Clock.Remaining)));
             }
             return _titleLine;
         }
@@ -856,7 +881,9 @@ namespace GraveyardShift.UI
                     if (_targetLine == null || key != _targetKey)
                     {
                         _targetKey = key;
-                        _targetLine = "needs bare hands (1)" + (has ? $" or your {SlotName(s, proper)}" : "");
+                        _targetLine = has
+                            ? Loc.Format("hud.target.needsHandsOr", ("tool", SlotName(s, proper)))
+                            : Loc.Get("hud.target.needsHands");
                     }
                     GUI.Label(new Rect(w * 0.5f - 210, h * 0.5f + 24, 420, 24), _targetLine, _centreLabel);
                 }
@@ -975,6 +1002,7 @@ namespace GraveyardShift.UI
         /// </summary>
         public string OvertimeLine()
         {
+            SyncLanguage();
             var left = HaulLeft.Count();
             if (_haulLine == null || left.Lying != _haulShown.Lying || left.OnTheWay != _haulShown.OnTheWay)
             {
@@ -1136,15 +1164,16 @@ namespace GraveyardShift.UI
 
         static string SlotName(GameSession s, Equip tool) => tool switch
         {
-            Equip.Hands => "Hands",
-            Equip.Digger => s.Stats.GetInt(Core.Stats.StatId.ToolTier) switch { 1 => "Garden Spade", 2 => "Wooden Shovel", _ => "Iron Shovel" },
-            Equip.Axe => s.Stats.GetInt(Core.Stats.StatId.AxeTier) switch { 1 => "Hatchet", 2 => "Woodsman's Axe", _ => "Iron Axe" },
-            Equip.Pick => s.Stats.GetInt(Core.Stats.StatId.PickTier) switch { 1 => "Old Pick", 2 => "Iron Pick", _ => "Steel Pick" },
+            Equip.Hands => Loc.Get("tool.hands"),
+            Equip.Digger => s.Stats.GetInt(Core.Stats.StatId.ToolTier) switch { 1 => Loc.Get("tool.gardenSpade"), 2 => Loc.Get("tool.woodenShovel"), _ => Loc.Get("tool.ironShovel") },
+            Equip.Axe => s.Stats.GetInt(Core.Stats.StatId.AxeTier) switch { 1 => Loc.Get("tool.hatchet"), 2 => Loc.Get("tool.woodsmansAxe"), _ => Loc.Get("tool.ironAxe") },
+            Equip.Pick => s.Stats.GetInt(Core.Stats.StatId.PickTier) switch { 1 => Loc.Get("tool.oldPick"), 2 => Loc.Get("tool.ironPick"), _ => Loc.Get("tool.steelPick") },
             _ => tool.ToString(),
         };
 
+        // The wallet's words, drawn only when the resource icons are missing (and in the fallback shop).
         static string Purse(GameSession s) =>
-            $"Power  {NumberFormat.Short(s.Wallet.Get(Resource.Power))}     Metal  {NumberFormat.Short(s.Wallet.Get(Resource.Metal))}     Wood  {NumberFormat.Short(s.Wallet.Get(Resource.Wood))}";
+            $"{Loc.Get("res.power")}  {NumberFormat.Short(s.Wallet.Get(Resource.Power))}     {Loc.Get("res.metal")}  {NumberFormat.Short(s.Wallet.Get(Resource.Metal))}     {Loc.Get("res.wood")}  {NumberFormat.Short(s.Wallet.Get(Resource.Wood))}";
 
         void EnsureStyles()
         {

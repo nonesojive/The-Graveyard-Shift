@@ -24,7 +24,8 @@ namespace GraveyardShift.Tests
             var s = GameSession.Current;
             var hud = Object.FindFirstObjectByType<GreyboxHud>();
             Assert.AreEqual(NightPhase.Day, s.Clock.Phase);
-            Assert.AreEqual("Climb the stairs to start your next Shift", GreyboxHud.DayPromptText);
+            Assert.AreEqual(GraveyardShift.Core.Localization.Loc.Get("hud.prompt.day"), GreyboxHud.DayPromptText);
+            Assert.AreEqual("Climb the stairs to start your next Shift", GreyboxHud.DayPromptText, "the English wording the owner approved");
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
             var counter = GameObject.Find("ShopZone").transform.position;
             var middle = GameObject.Find("MailmanSpot").transform.position + Vector3.up * 0.05f;

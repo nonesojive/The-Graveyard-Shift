@@ -116,3 +116,28 @@ feedback.status.sent,[Tháñk ýöü! Séñt tö thé ñíght shíft's máñág�
 feedback.status.saved,[Tháñk ýöü! Sávéd: ít'll bé séñt ñéxt tímé ýöü'ré öñlíñé.~~~~~~~~~~~~~~~~~~~~~~~],Shown on the feedback form when there was no connection: the feedback is kept and sent later.
 feedback.status.tooSoon,[Tháñks! Gívé ít á féw séçöñds béföré thé ñéxt öñé.~~~~~~~~~~~~~~~~~~~~],Shown on the feedback form when the player sends a second one too quickly.
 feedback.status.empty,[Píçk á rátíñg ör wríté á féw wörds fírst.~~~~~~~~~~~~~~~~~],Shown on the feedback form when the player presses Send with nothing filled in.
+hud.prompt.day,[Çlímb thé stáírs tö stárt ýöür ñéxt Shíft~~~~~~~~~~~~~~~~~],"Top-centre prompt in the workshop between nights, telling the player to climb the crypt stairs to begin the next night."
+hud.prompt.overtime,[Rétürñ tö thé çrýpt tö éñd ýöür shíft~~~~~~~~~~~~~~~],Top-centre prompt once the night's timer has run out: go back down the crypt stairs to end the shift.
+hud.prompt.talkToGary,[Tálk tö Gárý~~~~~],"Prompt beside the interact key when standing at the counter of Gary, the Necromancer who runs the shop. Gary is a name."
+hud.prompt.takeReport,[Táké ýöür shíft répört~~~~~~~~~],"Prompt beside the interact key when standing by the mailman, who hands over the night's newsletter (the shift report)."
+hud.night.timer,[Ñíght {night}   {time}~~~~~~~~~],"Top-left title during a night. {night} is the night number, {time} is the time left, like 3:45. Keep the three spaces."
+hud.night.overtime,[Ñíght {night}   ÖVÉRTÍMÉ~~~~~~~~~~],"Top-left title during overtime, after the timer has run out. {night} is the night number. Keep the three spaces."
+hud.day.title,[Dáý {day} — thé wörkshöp~~~~~~~~~~],Top-left title in the workshop between nights. {day} is the number of the day.
+hud.target.needsHands,[ñééds báré háñds (1)~~~~~~~~],Shown under the crosshair when the tool in hand cannot work what is aimed at. (1) is the key that selects bare hands.
+hud.target.needsHandsOr,[ñééds báré háñds (1) ör ýöür {tool}~~~~~~~~~~~~~~],"Shown under the crosshair when the tool in hand cannot work what is aimed at. (1) is the key for bare hands, {tool} is the name of the tool that does work it (such as Hatchet)."
+hud.loot.tooFull,[Töö füll — sét ýöür stáçk öñ thé pörtál básé~~~~~~~~~~~~~~~~~~],Shown under the crosshair when the player's arms are full and they press pick up. The portal base is the rune slab in front of the portal.
+hud.haul.counts,[{lying} lýíñg · {coming} öñ thé wáý~~~~~~~~~~~~~~],"Small line in overtime. {lying} is how many items lie on the ground still to carry, {coming} is how many are already being carried or are on their way."
+hud.haul.none,[Ñöthíñg léft tö háül — héád döwñ thé stáírs~~~~~~~~~~~~~~~~~~],Small line in overtime when every item has been hauled: the player can end the shift.
+tool.hands,[Háñds~~],Name of the bare-hands slot in the tool bar at the bottom right.
+tool.gardenSpade,[Gárdéñ Spádé~~~~~],Tool bar name of the first digging tool (a small spade).
+tool.woodenShovel,[Wöödéñ Shövél~~~~~~],Tool bar name of the second digging tool.
+tool.ironShovel,[Íröñ Shövél~~~~~],Tool bar name of the third digging tool.
+tool.hatchet,[Hátçhét~~~],"Tool bar name of the first axe, which chops wood."
+tool.woodsmansAxe,[Wöödsmáñ's Áxé~~~~~~],Tool bar name of the second axe.
+tool.ironAxe,[Íröñ Áxé~~~~],Tool bar name of the third axe.
+tool.oldPick,[Öld Píçk~~~~],"Tool bar name of the first pickaxe, which mines ore."
+tool.ironPick,[Íröñ Píçk~~~~],Tool bar name of the second pickaxe.
+tool.steelPick,[Stéél Píçk~~~~],Tool bar name of the third pickaxe.
+res.power,[Pöwér~~],"Word for the Power resource in the wallet line, used when the resource icons are missing. Short."
+res.metal,[Métál~~],"Word for the Metal resource in the wallet line, used when the resource icons are missing. Short."
+res.wood,[Wööd~~],"Word for the Wood resource in the wallet line, used when the resource icons are missing. Short."

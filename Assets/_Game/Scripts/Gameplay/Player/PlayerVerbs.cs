@@ -301,7 +301,7 @@ namespace GraveyardShift.Gameplay.Player
         }
 
         /// <summary>The HUD line when E is aimed at loot that doesn't fit (post-playtest fix, 2026-11-21).</summary>
-        public const string TooFullLine = "Too full — set your stack on the portal base";
+        public static string TooFullLine => Core.Localization.Loc.Get("hud.loot.tooFull");
 
         /// <summary>
         /// The last <see cref="Interact"/> was refused: aimed at loot that doesn't fit (Time.time of the press, or

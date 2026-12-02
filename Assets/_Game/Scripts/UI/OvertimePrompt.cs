@@ -22,7 +22,7 @@ namespace GraveyardShift.UI
     public sealed class OvertimePrompt : MonoBehaviour
     {
         /// <summary>The overtime line.</summary>
-        public const string Text = "Return to the crypt to end your shift";
+        public static string Text => Core.Localization.Loc.Get("hud.prompt.overtime");
 
         static readonly Color TextColour = new(0.93f, 0.97f, 0.92f);
         static readonly Color HazeTint = new(0.05f, 0.055f, 0.065f); // near-neutral dark: no saturated green
@@ -117,7 +117,7 @@ namespace GraveyardShift.UI
         {
             Build();
             if (_root == null) return;
-            _warm = new Label(Text + "\n0 lying · 0 on the way — Nothing left to haul, head down the stairs 123456789 Climb Night")
+            _warm = new Label(Text + "\n" + Core.Localization.Loc.Get("hud.haul.none") + " " + Core.Localization.Loc.Get("hud.prompt.day") + " 0123456789")
                 { name = "Warmup", pickingMode = PickingMode.Ignore };
             _warm.style.position = Position.Absolute;
             _warm.style.fontSize = 18;

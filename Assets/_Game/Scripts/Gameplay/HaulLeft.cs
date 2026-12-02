@@ -44,7 +44,7 @@ namespace GraveyardShift.Gameplay
 
         /// <summary>The overtime HUD line, e.g. "3 lying · 5 on the way".</summary>
         public string Line() => Nothing
-            ? "Nothing left to haul — head down the stairs"
-            : $"{Lying} lying · {OnTheWay} on the way";
+            ? Core.Localization.Loc.Get("hud.haul.none")
+            : Core.Localization.Loc.Format("hud.haul.counts", ("lying", Lying), ("coming", OnTheWay));
     }
 }
