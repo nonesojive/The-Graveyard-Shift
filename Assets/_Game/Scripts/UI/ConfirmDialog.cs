@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GraveyardShift.Core.Localization;
 using UnityEngine.UIElements;
 
 namespace GraveyardShift.UI
@@ -39,7 +40,7 @@ namespace GraveyardShift.UI
             var scrim = new VisualElement { name = RootName };
             scrim.AddToClassList("gs-scrim");
             scrim.AddToClassList("gs-scrim-dialog");
-            scrim.userData = disabled;
+            scrim.userData = new State { Disabled = disabled };
 
             var card = new VisualElement();
             card.AddToClassList("gs-panel");
@@ -79,6 +80,32 @@ namespace GraveyardShift.UI
             first.Focus();
         }
 
+        /// <summary>What a dialog remembers on its scrim: the host children it disabled, and (for <see cref="ShowKeys"/>) the binder that keeps its texts in the language.</summary>
+        sealed class State
+        {
+            public List<VisualElement> Disabled;
+            public LocBinder Binder;
+        }
+
+        /// <summary>
+        /// As <see cref="Show(VisualElement, string, string, string, Action, Action, bool, bool)"/>, with the three texts given as
+        /// table keys: they are looked up now and again on every language change while the dialog is up (the binder stops
+        /// listening when the dialog closes or its panel goes).
+        /// </summary>
+        public static void ShowKeys(VisualElement host, string textKey, string yesKey, string noKey, Action onYes, Action onNo = null,
+            bool focusYes = false, bool dangerYes = true)
+        {
+            Show(host, Loc.Get(textKey), Loc.Get(yesKey), Loc.Get(noKey), onYes, onNo, focusYes, dangerYes);
+            var scrim = host?.Q(RootName);
+            if (scrim == null || !(scrim.userData is State state)) return;
+            var binder = new LocBinder();
+            binder.Bind(scrim.Q<Label>(TextName), textKey);
+            binder.Bind(scrim.Q<Button>(YesName), yesKey);
+            binder.Bind(scrim.Q<Button>(NoName), noKey);
+            state.Binder = binder;
+            scrim.RegisterCallback<DetachFromPanelEvent>(_ => binder.Dispose()); // a scene unloaded with the question up
+        }
+
         /// <summary>True while a dialog is up on the host.</summary>
         public static bool IsShowing(VisualElement host) => host != null && host.Q(RootName) != null;
 
@@ -93,8 +120,11 @@ namespace GraveyardShift.UI
             LastDismissFrame = UnityEngine.Time.frameCount;
             var panel = scrim.panel;
             panel?.focusController?.focusedElement?.Blur();
-            if (scrim.userData is List<VisualElement> disabled)
-                foreach (var el in disabled) el.SetEnabled(true);
+            if (scrim.userData is State state)
+            {
+                state.Binder?.Dispose();
+                foreach (var el in state.Disabled) el.SetEnabled(true);
+            }
             scrim.RemoveFromHierarchy();
             return true;
         }

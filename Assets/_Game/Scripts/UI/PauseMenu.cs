@@ -1,4 +1,5 @@
 using System;
+using GraveyardShift.Core.Localization;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Gameplay;
 using GraveyardShift.Gameplay.Player;
@@ -24,7 +25,9 @@ namespace GraveyardShift.UI
     public sealed class PauseMenu : MonoBehaviour
     {
         public const string ResumeName = "Pause_Resume", OptionsName = "Pause_Options", FeedbackName = "Pause_Feedback", ReturnName = "Pause_Return", QuitName = "Pause_Quit";
-        public const string LeaveText = "Leave now? Tonight's work is lost.";
+
+        /// <summary>The "Leave now?" question in the current language (a property: the text lives in the table).</summary>
+        public static string LeaveText => Loc.Get("menu.pause.leave");
 
         public static PauseMenu Active { get; private set; }
 
@@ -44,6 +47,7 @@ namespace GraveyardShift.UI
         Button _resume, _options, _feedback, _return, _quit;
         OptionsView _optionsView;
         FeedbackView _feedbackView;
+        LocBinder _binder;
         int _lastBackFrame = -1;
 
         public bool IsOpen { get; private set; }
@@ -79,10 +83,15 @@ namespace GraveyardShift.UI
         void OnDisable()
         {
             if (Active == this) Active = null;
+            _binder?.Dispose();
             Unfreeze();
         }
 
-        void OnDestroy() => Unfreeze();
+        void OnDestroy()
+        {
+            _binder?.Dispose();
+            Unfreeze();
+        }
 
         /// <summary>A scene change must never leave the game frozen.</summary>
         void Unfreeze()
@@ -100,6 +109,8 @@ namespace GraveyardShift.UI
             Build();
             if (_root == null) return;
             IsOpen = true;
+            _binder.Attach();
+            _binder.Refresh(); // the language may have changed while the menu was closed
             _lastBackFrame = Time.frameCount; // the Esc that opened it must not also close it this frame
             _menu.style.display = DisplayStyle.Flex;
             _quit.style.display = IsWebGL ? DisplayStyle.None : DisplayStyle.Flex;
@@ -114,6 +125,7 @@ namespace GraveyardShift.UI
             _optionsView?.Close();
             _feedbackView?.Close();
             IsOpen = false;
+            _binder.Dispose();
             _menu.style.display = DisplayStyle.None;
             UpgradeTreeView.ReleasePointerAndFocus(_root);
             Time.timeScale = 1f;
@@ -205,7 +217,7 @@ namespace GraveyardShift.UI
             Exit(true);
         }
 
-        void Ask(Action onYes) => ConfirmDialog.Show(_root, LeaveText, "Leave", "Stay", onYes);
+        void Ask(Action onYes) => ConfirmDialog.ShowKeys(_root, L.Key("menu.pause.leave"), L.Key("menu.pause.leave.yes"), L.Key("menu.pause.leave.no"), onYes);
 
         void Leave(bool save)
         {
@@ -237,6 +249,9 @@ namespace GraveyardShift.UI
             _root = _doc != null ? _doc.rootVisualElement : null;
             if (_root == null) return;
             _root.Clear();
+            _binder?.Dispose();
+            _binder = new LocBinder();
+            _root.RegisterCallback<DetachFromPanelEvent>(_ => _binder?.Dispose()); // a scene unloaded with the menu open
             MenuStyle.UseMenuFont(_root); MenuStyle.UseMenuSounds(_root); // the menu, Options and the question in the menus' font (IM Fell English)
             _root.pickingMode = PickingMode.Ignore;
             _root.style.position = Position.Absolute;
@@ -252,19 +267,21 @@ namespace GraveyardShift.UI
             card.AddToClassList("gs-menu");
             _menu.Add(card);
 
-            var title = new Label("PAUSED");
+            var title = new Label();
             title.AddToClassList("gs-title");
+            _binder.Bind(title, L.Key("menu.pause.title"));
             card.Add(title);
-            var sub = new Label("The dead can wait.");
+            var sub = new Label();
             sub.AddToClassList("gs-dim");
             sub.AddToClassList("gs-subtitle");
+            _binder.Bind(sub, L.Key("menu.pause.subtitle"));
             card.Add(sub);
 
-            _resume = MenuButton(card, "Resume", ResumeName, Resume);
-            _options = MenuButton(card, "Options", OptionsName, OpenOptions);
-            _feedback = MenuButton(card, "Feedback", FeedbackName, OpenFeedback);
-            _return = MenuButton(card, "Return to Menu", ReturnName, ReturnToMenu);
-            _quit = MenuButton(card, "Quit", QuitName, QuitGame);
+            _resume = MenuButton(card, L.Key("menu.pause.resume"), ResumeName, Resume);
+            _options = MenuButton(card, L.Key("menu.pause.options"), OptionsName, OpenOptions);
+            _feedback = MenuButton(card, L.Key("menu.pause.feedback"), FeedbackName, OpenFeedback);
+            _return = MenuButton(card, L.Key("menu.pause.return"), ReturnName, ReturnToMenu);
+            _quit = MenuButton(card, L.Key("menu.pause.quit"), QuitName, QuitGame);
 
             var map = actions != null ? actions : PlayerInputAdapter.SharedActions;
             _optionsView = new OptionsView(_root, map, !IsWebGL) { CloseOnCancel = false };
@@ -274,9 +291,10 @@ namespace GraveyardShift.UI
             _root.RegisterCallback<NavigationCancelEvent>(e => { if (IsOpen) { Back(); e.StopPropagation(); } });
         }
 
-        static Button MenuButton(VisualElement card, string text, string name, Action click)
+        Button MenuButton(VisualElement card, string key, string name, Action click)
         {
-            var b = new Button(click) { text = text, name = name };
+            var b = new Button(click) { name = name };
+            _binder.Bind(b, key);
             b.AddToClassList("gs-btn");
             b.AddToClassList("gs-menu-btn");
             card.Add(b);

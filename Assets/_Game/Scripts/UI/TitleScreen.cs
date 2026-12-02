@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using GraveyardShift.Core.Localization;
 using GraveyardShift.Core.Save;
 using GraveyardShift.Gameplay.Player;
 using GraveyardShift.Gameplay.Progression;
@@ -37,11 +38,12 @@ namespace GraveyardShift.UI
         public const string VideoFile = "title_drift.mp4";
         public const string GameScene = "Graveyard";
         public const string IntroScene = "Intro";
-        public const string OnboardQuestion = "Start with the intro and onboarding?";
-        public const string OnboardYes = "Yes, onboard me", OnboardSkip = "Skip it";
-        public const string NewShiftQuestion = "Start a new shift? Your current run will be lost.";
         public const string ContinueName = "Title_Continue", NewShiftName = "Title_NewShift", OptionsName = "Title_Options", FeedbackName = "Title_Feedback", QuitName = "Title_Quit";
-        public const string Tagline = "Every night, the dead get a fresh start. So do you.";
+
+        /// <summary>The questions and the tagline in the current language (properties: the text lives in the table).</summary>
+        public static string OnboardQuestion => Loc.Get("menu.title.onboard.question");
+        public static string NewShiftQuestion => Loc.Get("menu.title.newShift.confirm");
+        public static string Tagline => Loc.Get("menu.title.tagline");
         public const float FadeSeconds = 0.45f;
         const int VideoWidth = 1280, VideoHeight = 720;
 
@@ -68,6 +70,7 @@ namespace GraveyardShift.UI
         Label _continueLine;
         OptionsView _optionsView;
         FeedbackView _feedbackView;
+        LocBinder _binder;
         SaveData _save;
         VideoPlayer _video;
         RenderTexture _videoTexture;
@@ -96,12 +99,14 @@ namespace GraveyardShift.UI
         public FeedbackView Feedback => _feedbackView;
         public Button FeedbackButton => _feedback;
 
-        /// <summary>"Night 4 · 1 h 12 m": the night to play next and the time played (hours only once there is one).</summary>
+        /// <summary>"Night 4 · 1 h 12 m": the night to play next and the time played (hours only once there is one), in the current language.</summary>
         public static string ContinueLineFor(int nextNight, double playSeconds)
         {
             long minutes = (long)Math.Max(0.0, Math.Floor(playSeconds / 60.0));
             long h = minutes / 60, m = minutes % 60;
-            return h > 0 ? $"Night {nextNight} · {h} h {m} m" : $"Night {nextNight} · {m} m";
+            return h > 0
+                ? Loc.Format("menu.title.continueInfo", ("night", nextNight), ("hours", h), ("minutes", m))
+                : Loc.Format("menu.title.continueInfoShort", ("night", nextNight), ("minutes", m));
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -136,6 +141,7 @@ namespace GraveyardShift.UI
 
         void OnDestroy()
         {
+            _binder?.Dispose();
             if (_video != null)
             {
                 _video.prepareCompleted -= OnVideoPrepared;
@@ -184,7 +190,7 @@ namespace GraveyardShift.UI
         public void NewShift()
         {
             if (_leaving) return;
-            if (_save != null) ConfirmDialog.Show(_ui, NewShiftQuestion, "New Shift", "Keep It", AskOnboard);
+            if (_save != null) ConfirmDialog.ShowKeys(_ui, L.Key("menu.title.newShift.confirm"), L.Key("menu.title.newShift.yes"), L.Key("menu.title.newShift.no"), AskOnboard);
             else AskOnboard();
         }
 
@@ -192,7 +198,8 @@ namespace GraveyardShift.UI
         void AskOnboard()
         {
             if (_leaving) return;
-            ConfirmDialog.Show(_ui, OnboardQuestion, OnboardYes, OnboardSkip, () => StartNewRun(true), () => StartNewRun(false), focusYes: true, dangerYes: false);
+            ConfirmDialog.ShowKeys(_ui, L.Key("menu.title.onboard.question"), L.Key("menu.title.onboard.yes"), L.Key("menu.title.onboard.skip"),
+                () => StartNewRun(true), () => StartNewRun(false), focusYes: true, dangerYes: false);
         }
 
         void StartNewRun(bool onboard)
@@ -275,6 +282,9 @@ namespace GraveyardShift.UI
             if (_doc == null) _doc = GetComponent<UIDocument>();
             _root = _doc.rootVisualElement;
             _root.Clear();
+            _binder?.Dispose();
+            _binder = new LocBinder();
+            _root.RegisterCallback<DetachFromPanelEvent>(_ => _binder?.Dispose()); // the scene is leaving
             _root.style.position = Position.Absolute;
             _root.style.left = 0; _root.style.right = 0; _root.style.top = 0; _root.style.bottom = 0;
             _root.style.backgroundColor = Color.black;
@@ -308,23 +318,26 @@ namespace GraveyardShift.UI
             var logo = new VisualElement();
             logo.AddToClassList("gs-title-logo");
             _column.Add(logo);
+            // The logo is the game's name in its own display font (Creepster): a brand, not table text.
             logo.Add(LogoLine("THE GRAVEYARD", "gs-title-logo-top"));
             logo.Add(LogoLine("SHIFT", "gs-title-logo-big"));
-            var tagline = new Label(Tagline);
+            var tagline = new Label();
             tagline.AddToClassList("gs-title-tagline");
+            _binder.Bind(tagline, L.Key("menu.title.tagline"));
             _column.Add(tagline);
 
             var menu = new VisualElement();
             menu.AddToClassList("gs-title-menu");
             _column.Add(menu);
-            _continue = Item(menu, "Continue", ContinueName, ContinueRun);
-            _continueLine = new Label(_save != null ? ContinueLineFor(_save.nextNight, _save.playSeconds) : "") { name = "Title_ContinueLine" };
+            _continue = Item(menu, L.Key("menu.title.continue"), ContinueName, ContinueRun);
+            _continueLine = new Label { name = "Title_ContinueLine" };
+            _binder.BindText(_continueLine, () => _save != null ? ContinueLineFor(_save.nextNight, _save.playSeconds) : "");
             _continueLine.AddToClassList("gs-title-line");
             menu.Add(_continueLine);
-            _newShift = Item(menu, "New Shift", NewShiftName, NewShift);
-            _options = Item(menu, "Options", OptionsName, OpenOptions);
-            _feedback = Item(menu, "Feedback", FeedbackName, OpenFeedback);
-            _quit = Item(menu, "Quit", QuitName, QuitGame);
+            _newShift = Item(menu, L.Key("menu.title.newShift"), NewShiftName, NewShift);
+            _options = Item(menu, L.Key("menu.title.options"), OptionsName, OpenOptions);
+            _feedback = Item(menu, L.Key("menu.title.feedback"), FeedbackName, OpenFeedback);
+            _quit = Item(menu, L.Key("menu.title.quit"), QuitName, QuitGame);
 
             if (_save == null)
             {
@@ -381,7 +394,7 @@ namespace GraveyardShift.UI
             return l;
         }
 
-        static Button Item(VisualElement parent, string text, string name, Action click)
+        Button Item(VisualElement parent, string key, string name, Action click)
         {
             var b = new Button(click) { name = name, text = "" };
             // Playtest 2026-11-22 (owner: "hover highlight ... currently just a grey/white box. Maybe like a gravestone
@@ -400,8 +413,9 @@ namespace GraveyardShift.UI
             b.Add(plate);
             var left = new VisualElement { pickingMode = PickingMode.Ignore };
             left.AddToClassList("gs-title-mark");
-            var label = new Label(text) { pickingMode = PickingMode.Ignore };
+            var label = new Label { pickingMode = PickingMode.Ignore };
             label.AddToClassList("gs-title-item-text");
+            _binder.Bind(label, key);
             var right = new VisualElement { pickingMode = PickingMode.Ignore };
             right.AddToClassList("gs-title-mark");
             b.Add(left);

@@ -204,6 +204,10 @@ namespace GraveyardShift.Tests
             "Gameplay/Localization/StreamingLocSource.cs",
             "UI/OptionsView.cs",
             "UI/LocBinder.cs",
+            "UI/TitleScreen.cs",
+            "UI/PauseMenu.cs",
+            "UI/ConfirmDialog.cs",
+            "UI/FeedbackView.cs",
         };
 
         internal static string ScriptsDir => Application.dataPath + "/_Game/Scripts";

@@ -68,3 +68,51 @@ options.bind.axe,[Áxé~~],Key binding row label: the key that selects the axe.
 options.bind.pickaxe,[Píçkáxé~~~],Key binding row label: the key that selects the pickaxe.
 options.bind.alt,[{label} (ált)~~~~~~],"Second key bound to an action, for example the arrow keys beside WASD. {label} is the action name, such as Move forward."
 options.bind.press,[Préss á kéý…~~~~~],Shown on a key binding button while the game waits for the player to press the new key.
+menu.title.tagline,"[Évérý ñíght, thé déád gét á frésh stárt. Sö dö ýöü.~~~~~~~~~~~~~~~~~~~~~]","The game's tagline under the logo on the title screen. Keep the two-beat rhythm: the dead start fresh, and so does the player."
+menu.title.continue,[Çöñtíñüé~~~~],Title screen button: loads the saved run. Only shown when there is a save.
+menu.title.continueInfo,[Ñíght {night} · {hours} h {minutes} m~~~~~~~~~~~~~~~],"Small line under Continue on the title screen: the night the saved run will play next and the time played so far. {night} is a number, {hours} and {minutes} are numbers; h and m are the abbreviations for hours and minutes."
+menu.title.continueInfoShort,[Ñíght {night} · {minutes} m~~~~~~~~~~~],"Same line as the Continue info, used when less than an hour has been played. {night} and {minutes} are numbers; m is the abbreviation for minutes."
+menu.title.newShift,[Ñéw Shíft~~~~],Title screen button: starts a new run (the work shift is the game's run). Also the label of the yes button in the question below.
+menu.title.options,[Öptíöñs~~~],Title screen button: opens the Options screen.
+menu.title.feedback,[Féédbáçk~~~~],Title screen button: opens the feedback form.
+menu.title.quit,[Qüít~~],Title screen button: closes the game. Not shown in the browser.
+menu.title.newShift.confirm,[Stárt á ñéw shíft? Ýöür çürréñt rüñ wíll bé löst.~~~~~~~~~~~~~~~~~~~~],Question on the title screen when the player starts a new run while a saved run exists. Answered with the two buttons below.
+menu.title.newShift.yes,[Ñéw Shíft~~~~],Button that confirms starting a new run and loses the saved one.
+menu.title.newShift.no,[Kéép Ít~~~],Button that cancels the question and keeps the saved run.
+menu.title.onboard.question,[Stárt wíth thé íñtrö áñd öñböárdíñg?~~~~~~~~~~~~~~~],Question asked when a new run starts: whether to play the intro and the guided first night. Answered with the two buttons below.
+menu.title.onboard.yes,"[Ýés, öñböárd mé~~~~~~]",Button that plays the intro and the guided first night.
+menu.title.onboard.skip,[Skíp ít~~~],Button that skips the intro and the guided first night and goes straight to the graveyard.
+menu.pause.title,[PÁÜSÉD~~~],Heading of the Esc menu. Capital letters in English.
+menu.pause.subtitle,[Thé déád çáñ wáít.~~~~~~~~],Joke line under the Esc menu's heading: nothing is urgent while the game is paused.
+menu.pause.resume,[Résümé~~~],Esc menu button: closes the menu and carries on playing.
+menu.pause.options,[Öptíöñs~~~],Esc menu button: opens the Options screen.
+menu.pause.feedback,[Féédbáçk~~~~],Esc menu button: opens the feedback form.
+menu.pause.return,[Rétürñ tö Méñü~~~~~~],Esc menu button: goes back to the title screen.
+menu.pause.quit,[Qüít~~],Esc menu button: closes the game. Not shown in the browser.
+menu.pause.leave,[Léávé ñöw? Töñíght's wörk ís löst.~~~~~~~~~~~~~~],Question in the Esc menu when the player leaves in the middle of a night: the night's progress is not saved. Answered with the two buttons below.
+menu.pause.leave.yes,[Léávé~~],Button that confirms leaving in the middle of a night.
+menu.pause.leave.no,[Stáý~~],Button that cancels leaving and goes back to the game.
+feedback.title,[FÉÉDBÁÇK~~~~],Heading of the feedback form. Capital letters in English.
+feedback.subtitle,[Téll máñágéméñt whát ýöü thíñk. Wé réád évérý öñé.~~~~~~~~~~~~~~~~~~~~],"Line under the feedback form's heading. 'Management' is the game's joke employer, the Necromancer's company."
+feedback.heading.rate,[HÖW'S THÉ SHÍFT?~~~~~~~],Section heading above the 1 to 5 rating buttons. 'Shift' is the game's work shift. Capital letters in English.
+feedback.heading.about,[WHÁT ÍS ÍT ÁBÖÜT?~~~~~~~],"Section heading above the category buttons (Bug, Balance, Confusing, Idea, Other). Capital letters in English."
+feedback.heading.more,[TÉLL ÜS MÖRÉ~~~~~],Section heading above the free text box of the feedback form. Capital letters in English.
+feedback.heading.contact,[ÇÖÑTÁÇT (ÖPTÍÖÑÁL)~~~~~~~~],Section heading above the optional contact box (an email or a name) of the feedback form. Capital letters in English.
+feedback.rating.1,[1  Áwfül~~~~],"Rating button 1 of 5: the worst. Keep the number first, then two spaces and a short word."
+feedback.rating.2,[2  Méh~~~],"Rating button 2 of 5. Keep the number first, then two spaces and a short word."
+feedback.rating.3,[3  Ökáý~~~],"Rating button 3 of 5. Keep the number first, then two spaces and a short word."
+feedback.rating.4,[4  Gööd~~~],"Rating button 4 of 5. Keep the number first, then two spaces and a short word."
+feedback.rating.5,[5  Gréát~~~~],"Rating button 5 of 5: the best. Keep the number first, then two spaces and a short word."
+feedback.category.bug,[Büg~~],Feedback category button: something is broken.
+feedback.category.balance,[Báláñçé~~~],"Feedback category button: the game is too easy, too hard or too slow somewhere."
+feedback.category.confusing,[Çöñfüsíñg~~~~],Feedback category button: something was hard to understand.
+feedback.category.idea,[Ídéá~~],Feedback category button: a suggestion.
+feedback.category.other,[Öthér~~],Feedback category button: anything else.
+feedback.screenshot,[Íñçlüdé á sçrééñshöt öf whéré Í ám~~~~~~~~~~~~~~],Checkbox label on the feedback form: attaches a picture of the game view. Only shown when there is a game view to capture.
+feedback.context,"[Séñt wíth ít: gámé vérsíöñ, ñíght, pláý tímé, üpgrádés öwñéd, wállét, frámé ráté, sçrééñ sízé áñd gráphíçs çárd. Ñöthíñg élsé áböüt ýöü.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]",Small print on the feedback form listing the technical details sent along with the message. Keep the list complete and the promise that nothing else is sent.
+feedback.cancel,[Çáñçél~~~],Button on the feedback form: closes it without sending.
+feedback.send,[Séñd~~],Button on the feedback form: sends the feedback.
+feedback.status.sent,[Tháñk ýöü! Séñt tö thé ñíght shíft's máñágéméñt.~~~~~~~~~~~~~~~~~~~~],Shown on the feedback form after the feedback was sent. 'Night shift's management' is the game's joke employer.
+feedback.status.saved,[Tháñk ýöü! Sávéd: ít'll bé séñt ñéxt tímé ýöü'ré öñlíñé.~~~~~~~~~~~~~~~~~~~~~~~],Shown on the feedback form when there was no connection: the feedback is kept and sent later.
+feedback.status.tooSoon,[Tháñks! Gívé ít á féw séçöñds béföré thé ñéxt öñé.~~~~~~~~~~~~~~~~~~~~],Shown on the feedback form when the player sends a second one too quickly.
+feedback.status.empty,[Píçk á rátíñg ör wríté á féw wörds fírst.~~~~~~~~~~~~~~~~~],Shown on the feedback form when the player presses Send with nothing filled in.
