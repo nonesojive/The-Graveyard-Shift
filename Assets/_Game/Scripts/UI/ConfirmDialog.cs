@@ -62,12 +62,14 @@ namespace GraveyardShift.UI
                 onNo?.Invoke();
             }) { text = no, name = NoName };
             noButton.AddToClassList("gs-btn");
+            noButton.AddToClassList(LocBinder.FitClass);
             var yesButton = new Button(() =>
             {
                 Dismiss(host);
                 onYes?.Invoke();
             }) { text = yes, name = YesName };
             yesButton.AddToClassList("gs-btn");
+            yesButton.AddToClassList(LocBinder.FitClass);
             if (dangerYes) yesButton.AddToClassList("gs-btn-danger");
             row.Add(yesButton);
             row.Add(noButton);

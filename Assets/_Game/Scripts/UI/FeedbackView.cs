@@ -192,13 +192,15 @@ namespace GraveyardShift.UI
                 var b = new Button(() => SetRating(r)) { name = "Feedback_Rate" + r };
                 _binder.Bind(b, RatingKeys[i]);
                 b.AddToClassList("gs-tab");
-                b.style.flexGrow = 1;
+                b.AddToClassList(LocBinder.FitClass);
+                EqualShare(b);
                 rateRow.Add(b);
                 _ratings[i] = b;
             }
 
             panel.Add(Heading(L.Key("feedback.heading.about")));
             var catRow = Row();
+            catRow.style.flexWrap = Wrap.Wrap;
             panel.Add(catRow);
             for (int i = 0; i < Categories.Length; i++)
             {
@@ -206,14 +208,15 @@ namespace GraveyardShift.UI
                 var b = new Button(() => SetCategory(c)) { name = "Feedback_Cat_" + Categories[i] };
                 _binder.Bind(b, CategoryKeys[i]);
                 b.AddToClassList("gs-tab");
-                b.style.flexGrow = 1;
+                b.AddToClassList(LocBinder.FitClass);
+                b.style.flexGrow = 1; // the words set their widths (as before); the row wraps if a language needs more than the form's width
                 catRow.Add(b);
                 _cats[i] = b;
             }
 
             panel.Add(Heading(L.Key("feedback.heading.more")));
             _text = new TextField { name = "Feedback_Text", multiline = true, maxLength = FeedbackService.MaxTextLength };
-            Paper(_text, 130);
+            Paper(_text, 104);
             _text.verticalScrollerVisibility = ScrollerVisibility.Auto;
             panel.Add(_text);
 
@@ -252,11 +255,27 @@ namespace GraveyardShift.UI
             _cancel = new Button(Close) { name = "Feedback_Cancel" };
             _binder.Bind(_cancel, L.Key("feedback.cancel"));
             _cancel.AddToClassList("gs-btn");
+            _cancel.AddToClassList(LocBinder.FitClass);
             footer.Add(_cancel);
             _send = new Button(() => Send()) { name = "Feedback_Send" };
             _binder.Bind(_send, L.Key("feedback.send"));
             _send.AddToClassList("gs-btn");
+            _send.AddToClassList(LocBinder.FitClass);
             footer.Add(_send);
+
+            // Nothing in the form may be squeezed: at 720p its rows and buttons used to give up a few pixels each (the pause
+            // form is the tallest, with the screenshot row), which a longer translation made worse. The memo box is
+            // shorter (Paper(_text, ...)) to pay for the room.
+            foreach (var child in panel.Children()) child.style.flexShrink = 0;
+        }
+
+        /// <summary>One button of a row of equals: the row's width in equal shares whatever the words say (a long translation shrinks its font, <see cref="LocBinder.FitClass"/>, and cannot push the row wider than the form).</summary>
+        static void EqualShare(Button b)
+        {
+            b.style.flexGrow = 1;
+            b.style.flexShrink = 1;
+            b.style.flexBasis = 0;
+            b.style.minWidth = 0;
         }
 
         static VisualElement Row()

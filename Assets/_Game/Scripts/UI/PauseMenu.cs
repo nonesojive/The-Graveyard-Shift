@@ -297,6 +297,7 @@ namespace GraveyardShift.UI
             _binder.Bind(b, key);
             b.AddToClassList("gs-btn");
             b.AddToClassList("gs-menu-btn");
+            b.AddToClassList(LocBinder.FitClass);
             card.Add(b);
             return b;
         }

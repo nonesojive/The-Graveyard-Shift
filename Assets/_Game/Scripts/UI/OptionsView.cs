@@ -178,6 +178,7 @@ namespace GraveyardShift.UI
                 var tab = new Button(() => SelectTab(index)) { name = "Opt_Tab_" + TabNames[i] };
                 _binder.Bind(tab, TabKeys[i]);
                 tab.AddToClassList("gs-tab");
+                tab.AddToClassList(LocBinder.FitClass);
                 tab.RegisterCallback<FocusInEvent>(_ => { if (SelectedTab != index) SelectTab(index); });
                 tabRow.Add(tab);
                 _tabs[i] = tab;
@@ -204,10 +205,12 @@ namespace GraveyardShift.UI
             var reset = new Button(AskReset) { name = "Opt_Reset" };
             _binder.Bind(reset, L.Key("options.reset"));
             reset.AddToClassList("gs-btn");
+            reset.AddToClassList(LocBinder.FitClass);
             footer.Add(reset);
             var back = new Button(Close) { name = "Opt_Back" };
             _binder.Bind(back, L.Key("options.back"));
             back.AddToClassList("gs-btn");
+            back.AddToClassList(LocBinder.FitClass);
             footer.Add(back);
         }
 

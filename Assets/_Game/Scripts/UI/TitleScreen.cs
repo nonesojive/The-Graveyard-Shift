@@ -415,6 +415,7 @@ namespace GraveyardShift.UI
             left.AddToClassList("gs-title-mark");
             var label = new Label { pickingMode = PickingMode.Ignore };
             label.AddToClassList("gs-title-item-text");
+            label.AddToClassList(LocBinder.FitClass);
             _binder.Bind(label, key);
             var right = new VisualElement { pickingMode = PickingMode.Ignore };
             right.AddToClassList("gs-title-mark");
