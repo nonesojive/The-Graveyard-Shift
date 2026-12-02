@@ -127,8 +127,11 @@ namespace GraveyardShift.UI
             if (Active == this) Active = null;
         }
 
-        void Start()
+        // A coroutine so a WebGL build can wait for the language tables (LocBoot's preload) before the first build; elsewhere
+        // Pending is never true and it runs through in the first frame, as before.
+        System.Collections.IEnumerator Start()
         {
+            while (GraveyardShift.Gameplay.Localization.LocBoot.Pending) yield return null;
             Time.timeScale = 1f;
             UnityEngine.Cursor.lockState = CursorLockMode.None;
             UnityEngine.Cursor.visible = true;

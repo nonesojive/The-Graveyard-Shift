@@ -7,8 +7,8 @@ namespace GraveyardShift.Gameplay.Localization
 {
     /// <summary>
     /// Reads <c>StreamingAssets/Localization/&lt;code&gt;.csv</c> from disk (UTF-8). Not on WebGL: there the files need a web
-    /// request, so it says so once and the game stays English (the browser demo's loader is later work behind
-    /// <see cref="ILocSource"/>).
+    /// request, so it says so once. The browser build preloads the tables with
+    /// <see cref="PreloadedLocSource"/> instead (<see cref="LocBoot"/>).
     /// </summary>
     public sealed class StreamingLocSource : ILocSource
     {

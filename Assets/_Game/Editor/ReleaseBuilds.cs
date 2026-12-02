@@ -417,10 +417,15 @@ namespace GraveyardShift.EditorTools
 
         static bool StashScriptFonts()
         {
-            RestoreScriptFonts();
+            RestoreScriptFonts(true);
             string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ScriptFontsAssets));
             if (!Directory.Exists(dir)) return false;
             Directory.CreateDirectory(StashDir);
+            // A stale stash that RestoreScriptFonts refused to restore (the Assets copy won): this build's stash replaces it.
+            string old = Path.Combine(StashDir, "ScriptFonts");
+            if (Directory.Exists(old)) Directory.Delete(old, true);
+            string oldMeta = old + ".meta";
+            if (File.Exists(oldMeta)) File.Delete(oldMeta);
             Directory.Move(dir, Path.Combine(StashDir, "ScriptFonts"));
             if (File.Exists(dir + ".meta")) File.Move(dir + ".meta", Path.Combine(StashDir, "ScriptFonts.meta"));
             AssetDatabase.Refresh();
@@ -428,12 +433,21 @@ namespace GraveyardShift.EditorTools
             return true;
         }
 
-        static void RestoreScriptFonts()
+        /// <param name="stale">True at the start of a build: a stash found then is a leftover of a build that did not finish (warn). False after our own build: the normal put-back.</param>
+        static void RestoreScriptFonts(bool stale = false)
         {
             string stash = Path.Combine(StashDir, "ScriptFonts");
             if (!Directory.Exists(stash)) return;
             string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ScriptFontsAssets));
-            if (!Directory.Exists(dir)) Directory.Move(stash, dir);
+            if (Directory.Exists(dir))
+            {
+                // Both exist: keep the Assets copy (the stash may be older), leave the stash for a person to look at.
+                Debug.LogWarning("[Release] A script-font stash is left in " + StashDir + " but " + ScriptFontsAssets +
+                    " exists too: keeping the Assets copy, not restoring the stash.");
+                return;
+            }
+            if (stale) Debug.LogWarning("[Release] Restoring the per-script fonts from a stale stash (an earlier WebGL build did not finish).");
+            Directory.Move(stash, dir);
             string meta = Path.Combine(StashDir, "ScriptFonts.meta");
             if (File.Exists(meta) && !File.Exists(dir + ".meta")) File.Move(meta, dir + ".meta");
             AssetDatabase.Refresh();
@@ -442,6 +456,7 @@ namespace GraveyardShift.EditorTools
         /// <summary>Builds and logs the summary; true if it succeeded. Never exits, so a caller's finally still runs.</summary>
         static bool BuildOnly(BuildTarget target, string path, BuildTargetGroup group)
         {
+            RestoreScriptFonts(true); // a WebGL build killed midway leaves them stashed; any build starts with them back
             TitleSetup.EnsureBuildScenes(); // Title, Intro, then Graveyard, in every build
             FeedbackSetup.Report(); // the feedback button's address (made if missing; a warning when it isn't set)
             if (!File.Exists(IntroSetup.SquirrelPrefabPath))

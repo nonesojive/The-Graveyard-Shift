@@ -20,7 +20,7 @@ namespace GraveyardShift.Core.Localization
         static ILocSource s_source;
         static LocTable s_current, s_english;
         static string s_language = Languages.English;
-        static bool s_ready;
+        static bool s_ready, s_deferred;
         static readonly HashSet<string> s_warned = new HashSet<string>();
         static readonly StringBuilder s_sb = new StringBuilder(128);
 
@@ -36,6 +36,7 @@ namespace GraveyardShift.Core.Localization
         /// <summary>Loads English and <paramref name="code"/> from <paramref name="src"/>. Does not raise <see cref="Changed"/>.</summary>
         public static void Init(ILocSource src, string code)
         {
+            s_deferred = false;
             s_source = src;
             s_warned.Clear();
             s_english = LoadTable(Languages.English, true);
@@ -46,6 +47,15 @@ namespace GraveyardShift.Core.Localization
 
         /// <summary>True once tables are loaded (by <see cref="Init"/> or the first lookup).</summary>
         public static bool IsReady => s_ready;
+
+        /// <summary>The tables are on their way (WebGL preload): until <see cref="Init"/>, lookups show <c>[key]</c> instead of
+        /// self-initialising from a source that can't read anything there.</summary>
+        public static void Defer()
+        {
+            s_deferred = true;
+            s_ready = false;
+            Generation++;
+        }
 
         public static void SetLanguage(string code)
         {
@@ -109,7 +119,7 @@ namespace GraveyardShift.Core.Localization
         {
             s_source = null; s_current = null; s_english = null;
             s_language = Languages.English;
-            s_ready = false;
+            s_ready = false; s_deferred = false;
             s_warned.Clear();
             Changed = null;
             Generation++;
@@ -119,7 +129,7 @@ namespace GraveyardShift.Core.Localization
 
         static void EnsureReady()
         {
-            if (s_ready) return;
+            if (s_ready || s_deferred) return;
             // Edit mode, editor tools, tests: nobody ran LocBoot. English only.
             Init(new StreamingLocSource(), Languages.English);
         }
