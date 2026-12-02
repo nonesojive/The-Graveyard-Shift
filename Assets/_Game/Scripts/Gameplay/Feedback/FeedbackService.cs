@@ -46,6 +46,8 @@ namespace GraveyardShift.Gameplay.Feedback
         public static Func<string, bool> FakeSend;
         /// <summary>Test hook: replaces the local folder (Windows) for the pending and sent copies.</summary>
         public static string OverrideDir;
+        /// <summary>Test hook: replaces the endpoint from <see cref="FeedbackConfig"/>. null = use the config, "" = no address (nothing is ever posted).</summary>
+        public static string OverrideEndpoint;
 
         static float s_lastSubmit = -999f;
         static Runner s_runner;
@@ -53,7 +55,7 @@ namespace GraveyardShift.Gameplay.Feedback
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            Submitted = null; SendFinished = null; FakeSend = null; OverrideDir = null;
+            Submitted = null; SendFinished = null; FakeSend = null; OverrideDir = null; OverrideEndpoint = null;
             s_lastSubmit = -999f; s_runner = null;
         }
 
@@ -175,6 +177,7 @@ namespace GraveyardShift.Gameplay.Feedback
         {
             get
             {
+                if (OverrideEndpoint != null) return OverrideEndpoint.Trim();
                 var c = FeedbackConfig.Load();
                 return c != null ? (c.endpointUrl ?? "").Trim() : "";
             }
