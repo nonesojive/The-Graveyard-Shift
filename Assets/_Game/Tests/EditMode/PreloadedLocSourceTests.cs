@@ -60,6 +60,69 @@ namespace GraveyardShift.Tests
             Assert.IsFalse(Loc.HasTable("de"));
         }
 
+        /// <summary>Fails (null) the first <c>failures</c> times it is asked for English; answers normally after. <c>NeverAnswers</c>: yields forever.</summary>
+        sealed class FlakyFetcher : ILocFetcher
+        {
+            public int Failures, EnglishAsks;
+            public bool NeverAnswers;
+            public IEnumerator Fetch(string code, Action<string> done)
+            {
+                if (code == "en") EnglishAsks++;
+                if (NeverAnswers) { while (true) yield return null; }
+                yield return null;
+                if (code == "en" && EnglishAsks <= Failures) { done(null); yield break; }
+                done("key,text,context\na,Hello,\n");
+            }
+        }
+
+        // A clock that moves one second per look, so a 10 s timeout takes ~10 steps, not 10 real seconds.
+        static Func<float> Ticking() { float t = 0f; return () => t += 1f; }
+
+        static PreloadedLocSource RunWith(ILocFetcher f, params string[] codes)
+        {
+            PreloadedLocSource result = null;
+            var it = PreloadedLocSource.Load(f, codes, s => result = s, 10f, Ticking());
+            int guard = 0;
+            while (it.MoveNext()) Assert.Less(++guard, 1000, "Load must end by itself");
+            return result;
+        }
+
+        [Test] public void Load_RetriesEnglishOnceAfterAFailure()
+        {
+            var f = new FlakyFetcher { Failures = 1 };
+            var s = RunWith(f, "en");
+            Assert.AreEqual(2, f.EnglishAsks);
+            Assert.IsTrue(s.Has("en"), "the retry got English");
+        }
+
+        [Test] public void Load_GivesUpOnEnglishAfterOneRetry_AndStillFinishes()
+        {
+            var f = new FlakyFetcher { Failures = 5 };
+            var s = RunWith(f, "en", "ru");
+            Assert.AreEqual(2, f.EnglishAsks, "one try and one retry, no more");
+            Assert.IsFalse(s.Has("en"));
+            Assert.IsTrue(s.Has("ru"), "the other languages are still asked");
+        }
+
+        [Test] public void Load_AFetchThatNeverAnswers_TimesOut_AndTheTitleCanOpen()
+        {
+            var f = new FlakyFetcher { NeverAnswers = true };
+            PreloadedLocSource s = null;
+            Assert.DoesNotThrow(() => s = RunWith(f, "en"));
+            Assert.IsNotNull(s, "done is still called, with whatever arrived");
+            Assert.AreEqual(2, f.EnglishAsks, "the stall counted as a failure, then one retry");
+            Assert.IsFalse(s.Has("en"));
+        }
+
+        [Test] public void Load_AFailedOtherLanguage_WarnsOnce_AndIsNotRetried()
+        {
+            var f = new FakeFetcher();
+            f.Files["en"] = "key,text,context\n";
+            UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Warning, new System.Text.RegularExpressions.Regex("could not fetch.*de"));
+            Run(f, "en", "de");
+            Assert.AreEqual(1, f.Asked.FindAll(c => c == "de").Count);
+        }
+
         [Test] public void Load_AsksEachCodeOnce_InOrder_AndSkipsEmptyCodes()
         {
             var f = new FakeFetcher();

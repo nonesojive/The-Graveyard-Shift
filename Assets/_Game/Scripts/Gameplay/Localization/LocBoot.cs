@@ -53,11 +53,13 @@ namespace GraveyardShift.Gameplay.Localization
                 string url = Application.streamingAssetsPath + "/Localization/" + code + ".csv";
                 using (var req = UnityWebRequest.Get(url))
                 {
+                    req.timeout = Mathf.CeilToInt(PreloadedLocSource.DefaultTimeoutSeconds); // a stall becomes a failure
                     yield return req.SendWebRequest();
                     if (req.result == UnityWebRequest.Result.Success) done(req.downloadHandler.text);
                     else
                     {
-                        if (code == Languages.English) Debug.LogError("Localization: could not fetch " + url + ": " + req.error);
+                        // PreloadedLocSource.Load warns once for a failed language (English's failure is logged by Loc.Init).
+                        Debug.Log("Localization: fetching " + url + " failed: " + req.error);
                         done(null);
                     }
                 }
