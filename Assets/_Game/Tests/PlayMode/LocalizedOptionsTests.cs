@@ -18,11 +18,13 @@ namespace GraveyardShift.Tests
     /// </summary>
     public class LocalizedOptionsTests
     {
-        /// <summary>Every language code gets English's table, so choosing Deutsch loads "de" without a translation existing yet.</summary>
+        /// <summary>A source that has a table for exactly en, de and qps (each is English's text), so the Language row lists those and no others.</summary>
         sealed class AnyLanguage : ILocSource
         {
+            static readonly HashSet<string> Codes = new HashSet<string> { "en", "de", "qps" };
             readonly string _english = File.ReadAllText(Path.Combine(Application.streamingAssetsPath, "Localization", "en.csv"));
-            public bool TryRead(string code, out string csv) { csv = _english; return true; }
+            public bool Has(string code) => Codes.Contains(code);
+            public bool TryRead(string code, out string csv) { csv = Has(code) ? _english : null; return csv != null; }
         }
 
         string _savedLanguage;
@@ -67,10 +69,11 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(text, button.text, "the Language row lists " + text);
         }
 
-        /// <summary>Text that is allowed not to start with "[" in the pseudo-language: key caps, language names and numbers.</summary>
+        /// <summary>Text that is allowed not to start with "[" in the pseudo-language: key caps, native language names (not Auto) and numbers.</summary>
         static bool Exempt(TextElement e)
         {
-            if (e.name != null && (e.name.StartsWith("Opt_Bind_") || e.name == "Opt_Language")) return true;
+            if (e.name != null && e.name.StartsWith("Opt_Bind_")) return true;
+            if (e.name == "Opt_Language") { foreach (var l in Languages.All) if (l.NativeName == e.text) return true; }
             foreach (char c in e.text) if (char.IsLetter(c)) return false;
             return true; // "1.00", "90°", "100%", "1920 × 1080"
         }
@@ -168,7 +171,7 @@ namespace GraveyardShift.Tests
         }
 
         [UnityTest]
-        public IEnumerator LanguageRow_ListsTheNativeNames_AndOnlyTheEditorShowsThePseudoLanguage()
+        public IEnumerator LanguageRow_ListsOnlyLanguagesWithATable()
         {
             Loc.Init(new AnyLanguage(), Languages.English);
             yield return OpenOptions();
@@ -181,10 +184,28 @@ namespace GraveyardShift.Tests
                 Press(button);
                 if (button.text == seen[0]) break;
             }
-            CollectionAssert.Contains(seen, "日本語");
-            CollectionAssert.Contains(seen, "Português (Brasil)");
-            CollectionAssert.Contains(seen, "[Ṕšéúðó]", "the editor lists the pseudo-language");
+            CollectionAssert.AreEqual(new[] { Loc.Get("options.language.auto"), "English", "Deutsch", "[Ṕšéúðó]" }, seen,
+                "Auto, then English, Deutsch and the pseudo-language (editor): the source has en, de and qps only");
+            CollectionAssert.DoesNotContain(seen, "日本語", "a language without a table is not offered");
             Assert.AreEqual("", GameSettings.Language, "the loop ended back on Auto");
+            PauseMenu.Active.Close();
+        }
+
+        [UnityTest]
+        public IEnumerator LanguageRow_WithTheShippedTables_OffersNoLanguageThatIsMissing()
+        {
+            yield return OpenOptions();
+            var button = PauseMenu.Active.Options.Root.Q<Button>("Opt_Language");
+            var seen = new List<string>();
+            for (int i = 0; i < 20; i++)
+            {
+                seen.Add(button.text);
+                Press(button);
+                if (button.text == seen[0]) break;
+            }
+            foreach (var info in Languages.All)
+                Assert.AreEqual(File.Exists(Path.Combine(Application.streamingAssetsPath, "Localization", info.Code + ".csv")),
+                    seen.Contains(info.NativeName) || info.Code == "en" && seen.Contains("English"), info.Code);
             PauseMenu.Active.Close();
         }
     }

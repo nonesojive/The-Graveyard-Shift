@@ -64,6 +64,13 @@ namespace GraveyardShift.Core.Localization
             return Missing(key);
         }
 
+        /// <summary>True when a table exists for language <paramref name="code"/> (English always). For lists of choosable languages.</summary>
+        public static bool HasTable(string code)
+        {
+            EnsureReady();
+            return string.Equals(code, Languages.English, StringComparison.Ordinal) || (s_source != null && s_source.Has(code));
+        }
+
         public static bool Has(string key)
         {
             EnsureReady();

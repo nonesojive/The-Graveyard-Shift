@@ -22,7 +22,8 @@ namespace GraveyardShift.UI
     /// <c>display:none</c> and has no per-frame work.</para>
     /// <para>All text is looked up by key (<see cref="Loc"/>) through a <see cref="LocBinder"/>, which sets it again when
     /// the language changes while the screen is open. Key caps come from the Input System's display strings, and the
-    /// language names are written in their own language, so neither is a key.</para>
+    /// language names are written in their own language, so neither is a key. The Language row lists only the
+    /// languages that have a table (<see cref="Loc.HasTable"/>).</para>
     /// </summary>
     public sealed class OptionsView
     {
@@ -155,6 +156,7 @@ namespace GraveyardShift.UI
                 Close();
                 e.StopPropagation();
             });
+            _root.RegisterCallback<DetachFromPanelEvent>(_ => _binder.Dispose()); // a scene unloaded with Options open
             _host.Add(_root);
 
             var panel = new VisualElement { name = "OptionsPanel" };
@@ -354,7 +356,8 @@ namespace GraveyardShift.UI
         };
 
         /// <summary>The languages the choice lists after Auto: every shipped one, the pseudo-language only in the editor and development builds.</summary>
-        static bool Listed(LanguageInfo info) => info.Code != Languages.Pseudo || Application.isEditor || Debug.isDebugBuild;
+        static bool Listed(LanguageInfo info) =>
+            Loc.HasTable(info.Code) && (info.Code != Languages.Pseudo || Application.isEditor || Debug.isDebugBuild);
 
         void BuildControls(VisualElement pane)
         {

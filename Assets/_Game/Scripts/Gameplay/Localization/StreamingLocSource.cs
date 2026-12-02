@@ -14,6 +14,16 @@ namespace GraveyardShift.Gameplay.Localization
     {
         static bool s_warnedWebGl;
 
+        public bool Has(string code)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return false;
+#else
+            try { return File.Exists(Path.Combine(Application.streamingAssetsPath, "Localization", code + ".csv")); }
+            catch (Exception) { return false; }
+#endif
+        }
+
         public bool TryRead(string code, out string csv)
         {
             csv = null;
