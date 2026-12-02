@@ -125,6 +125,12 @@ namespace GraveyardShift.Core.Localization
             Generation++;
         }
 
+        /// <summary>Every Play session starts clean (Enter Play Mode without domain reload keeps statics, so stale <see cref="Changed"/>
+        /// handlers and tables would survive). Runs before <c>LocBoot</c> loads the real tables; <see cref="Generation"/> only moves
+        /// forward, so caches keyed on it (NumberFormat, LanguageFonts) refresh.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => ResetForTests();
+
         // ---- internals ----
 
         static void EnsureReady()

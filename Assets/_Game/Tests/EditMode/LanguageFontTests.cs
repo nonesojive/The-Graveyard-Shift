@@ -54,7 +54,7 @@ namespace GraveyardShift.Tests
             var missing = new StringBuilder();
             foreach (char c in chars)
             {
-                if (c < ' ' || c == '﻿' || char.IsSurrogate(c) || c == ' ') continue;
+                if (c < ' ' || c == '\uFEFF' || char.IsSurrogate(c) || c == '\u00A0') continue;
                 if (!root.HasCharacter(c, true)) missing.Append(Show(c)).Append(' ');
             }
             Assert.AreEqual(string.Empty, missing.ToString(), what + " (" + root.name + " chain) has no glyph for");

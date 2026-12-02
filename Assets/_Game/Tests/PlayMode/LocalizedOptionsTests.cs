@@ -166,7 +166,7 @@ namespace GraveyardShift.Tests
             Assert.AreEqual("de", Loc.Language);
             StepLanguageTo(options, Loc.Get("options.language.auto"));
             Assert.AreEqual("", GameSettings.Language, "Auto is saved as an empty choice");
-            Assert.AreEqual(LanguagePick.Resolve("", Application.systemLanguage), Loc.Language);
+            Assert.AreEqual(LanguagePick.Resolve("", Application.systemLanguage, Loc.HasTable), Loc.Language);
             PauseMenu.Active.Close();
         }
 

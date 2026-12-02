@@ -128,6 +128,8 @@ hud.target.needsHandsOr,[ñééds báré háñds (1) ör ýöür {tool}~~~~~~~~~
 hud.loot.tooFull,[Töö füll — sét ýöür stáçk öñ thé pörtál básé~~~~~~~~~~~~~~~~~~],Shown under the crosshair when the player's arms are full and they press pick up. The portal base is the rune slab in front of the portal.
 hud.haul.counts,[{lying} lýíñg · {coming} öñ thé wáý~~~~~~~~~~~~~~],"Small line in overtime. {lying} is how many items lie on the ground still to carry, {coming} is how many are already being carried or are on their way."
 hud.haul.none,[Ñöthíñg léft tö háül — héád döwñ thé stáírs~~~~~~~~~~~~~~~~~~],Small line in overtime when every item has been hauled: the player can end the shift.
+hud.grasp,[Ñéçrömáñçér's Grásp~~~~~~~~],Small label in the middle of the screen while the player holds the pull key (F) and loot flies into their hands. The Necromancer's Grasp is the name of the pull ability; Necromancer is a character.
+intro.skip,[Höld {key} tö skíp~~~~~~~~],"Bottom-right prompt during the opening cutscene. {key} is the name of the interact key (E by default), shown as a plain word. Pressing and holding the key skips the cutscene."
 tool.hands,[Háñds~~],Name of the bare-hands slot in the tool bar at the bottom right.
 tool.gardenSpade,[Gárdéñ Spádé~~~~~],Tool bar name of the first digging tool (a small spade).
 tool.woodenShovel,[Wöödéñ Shövél~~~~~~],Tool bar name of the second digging tool.

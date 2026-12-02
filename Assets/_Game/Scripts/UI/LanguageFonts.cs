@@ -56,6 +56,7 @@ namespace GraveyardShift.UI
         {
             s_table = null; s_tableTried = false;
             System.Array.Clear(s_scripts, 0, s_scripts.Length); System.Array.Clear(s_tried, 0, s_tried.Length);
+            s_unloadQueued = false;
             s_generation = int.MinValue; s_pinned = false; s_applied = false; s_extra = 0; s_current = FontSet.Latin;
         }
 
@@ -106,6 +107,19 @@ namespace GraveyardShift.UI
             Apply(current, also.ToArray());
         }
 
+        /// <summary>Empties both base fonts' fallback lists whatever was cached (a build must not see script fonts attached by a Play session), and forgets what was applied.</summary>
+        public static void ClearFallbacks()
+        {
+            var t = Table;
+            if (t != null)
+            {
+                if (t.titleBase != null && t.titleBase.fallbackFontAssetTable != null) t.titleBase.fallbackFontAssetTable.Clear();
+                if (t.bodyBase != null && t.bodyBase.fallbackFontAssetTable != null) t.bodyBase.fallbackFontAssetTable.Clear();
+            }
+            s_applied = false; s_pinned = false; s_extra = 0; s_current = FontSet.Latin; s_generation = int.MinValue;
+            System.Array.Clear(s_scripts, 0, s_scripts.Length); System.Array.Clear(s_tried, 0, s_tried.Length);
+        }
+
         /// <summary>Attaches <paramref name="current"/>'s script fonts only (none for Latin).</summary>
         public static void Apply(FontSet current) => Apply(current, null);
 
@@ -132,8 +146,31 @@ namespace GraveyardShift.UI
                 if (s_scripts[(int)set] != null) { s_scripts[(int)set] = null; released = true; }
                 s_tried[(int)set] = false;
             }
-            if (released && Application.isPlaying) Resources.UnloadUnusedAssets();
+            // Not now: the HUD still holds the old IMGUI Font until its own SyncLanguage runs (next Update), and an unload this
+            // frame would find it still referenced. Only when a script asset was actually let go.
+            if (released && Application.isPlaying) QueueUnload();
         }
+
+        static bool s_unloadQueued;
+
+        static void QueueUnload()
+        {
+            if (s_unloadQueued) return;
+            s_unloadQueued = true;
+            var go = new GameObject("LanguageFontsUnload") { hideFlags = HideFlags.HideAndDontSave };
+            go.AddComponent<UnloadRunner>().StartCoroutine(UnloadLater(go));
+        }
+
+        static System.Collections.IEnumerator UnloadLater(GameObject go)
+        {
+            yield return null; // the screens and the HUD resync (and drop their old fonts) in these frames
+            yield return null;
+            s_unloadQueued = false;
+            if (go != null) Object.Destroy(go);
+            Resources.UnloadUnusedAssets();
+        }
+
+        sealed class UnloadRunner : MonoBehaviour { }
 
         static void Reorder(FontAsset root, FontSet current, uint extra, bool title)
         {

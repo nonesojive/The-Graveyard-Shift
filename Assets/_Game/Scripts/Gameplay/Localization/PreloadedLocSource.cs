@@ -36,10 +36,12 @@ namespace GraveyardShift.Gameplay.Localization
         public const float DefaultTimeoutSeconds = 10f;
 
         /// <summary>
-        /// Fetches each distinct non-empty code in order through <paramref name="fetcher"/> (a coroutine: yield it), then hands
-        /// over the source. A fetch that has not answered after <paramref name="timeoutSeconds"/> on <paramref name="clock"/>
-        /// (real time by default; tests pass a fake) is abandoned and counts as failed. English is tried once more after a
-        /// failure; another language that fails is skipped with one warning. Always ends, and always calls <paramref name="done"/>.
+        /// Fetches every distinct non-empty code through <paramref name="fetcher"/> at the same time (one coroutine: yield it),
+        /// then hands over the source. A fetch that has not answered after <paramref name="timeoutSeconds"/> on
+        /// <paramref name="clock"/> (real time by default; tests pass a fake) is dropped (its enumerator disposed, which ends the
+        /// web request) and counts as failed. The clock is checked here every frame, so it works however the fetcher waits. English
+        /// is tried once more after a failure; another language that fails is skipped with one warning. So the whole load takes
+        /// at most two timeouts (20 s), whatever the network does. Always ends, and always calls <paramref name="done"/>.
         /// </summary>
         public static IEnumerator Load(ILocFetcher fetcher, IEnumerable<string> codes, Action<PreloadedLocSource> done,
             float timeoutSeconds = DefaultTimeoutSeconds, Func<float> clock = null)
@@ -47,28 +49,63 @@ namespace GraveyardShift.Gameplay.Localization
             clock = clock ?? (() => UnityEngine.Time.realtimeSinceStartup);
             var source = new PreloadedLocSource();
             var asked = new HashSet<string>(StringComparer.Ordinal);
+            var jobs = new List<Job>();
             foreach (string code in codes)
+                if (!string.IsNullOrEmpty(code) && asked.Add(code)) jobs.Add(new Job(fetcher, code, clock()));
+
+            while (Step(jobs, timeoutSeconds, clock)) yield return null;
+
+            if (asked.Contains(Languages.English) && !jobs.Exists(j => j.Code == Languages.English && j.Text != null))
             {
-                if (string.IsNullOrEmpty(code) || !asked.Add(code)) continue;
-                string text = null;
-                int tries = code == Languages.English ? 2 : 1;
-                for (int attempt = 0; attempt < tries && text == null; attempt++)
-                {
-                    bool answered = false;
-                    var it = fetcher.Fetch(code, t => { text = t; answered = true; });
-                    float start = clock();
-                    while (!answered && it.MoveNext())
-                    {
-                        yield return it.Current;
-                        if (!answered && clock() - start > timeoutSeconds) break;
-                    }
-                    (it as IDisposable)?.Dispose(); // ends an abandoned web request (its using block)
-                }
-                if (text == null && code != Languages.English)
-                    UnityEngine.Debug.LogWarning("Localization: could not fetch '" + code + ".csv'; that language stays unavailable.");
-                source.Add(code, text);
+                var retry = new List<Job> { new Job(fetcher, Languages.English, clock()) };
+                while (Step(retry, timeoutSeconds, clock)) yield return null;
+                jobs.RemoveAll(j => j.Code == Languages.English);
+                jobs.AddRange(retry);
+            }
+
+            foreach (var j in jobs)
+            {
+                if (j.Text == null && j.Code != Languages.English)
+                    UnityEngine.Debug.LogWarning("Localization: could not fetch '" + j.Code + ".csv'; that language stays unavailable.");
+                source.Add(j.Code, j.Text);
             }
             done(source);
+        }
+
+        sealed class Job
+        {
+            public readonly string Code;
+            public readonly float Start;
+            public IEnumerator Run;
+            public string Text;
+            public bool Answered, Finished;
+
+            public Job(ILocFetcher fetcher, string code, float start)
+            {
+                Code = code; Start = start;
+                Run = fetcher.Fetch(code, t => { Text = t; Answered = true; });
+            }
+
+            public void Finish()
+            {
+                Finished = true;
+                (Run as IDisposable)?.Dispose(); // ends an abandoned web request (its using block)
+                Run = null;
+            }
+        }
+
+        /// <summary>Advances every unfinished job one step; true while any is still going.</summary>
+        static bool Step(List<Job> jobs, float timeoutSeconds, Func<float> clock)
+        {
+            bool any = false;
+            for (int i = 0; i < jobs.Count; i++)
+            {
+                var j = jobs[i];
+                if (j.Finished) continue;
+                if (j.Answered || clock() - j.Start > timeoutSeconds || !j.Run.MoveNext()) j.Finish();
+                else any = true;
+            }
+            return any;
         }
     }
 }

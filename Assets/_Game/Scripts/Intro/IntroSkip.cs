@@ -1,3 +1,4 @@
+using GraveyardShift.Core.Localization;
 using GraveyardShift.Gameplay.Player;
 using GraveyardShift.UI;
 using UnityEngine;
@@ -34,7 +35,7 @@ namespace GraveyardShift.Intro
     /// <summary>
     /// The intro's skip (intro/onboarding Task 10; spec "In-intro skip"): hold Interact (E by default; read through a
     /// copy of the project's Interact action, never the keyboard) for a second and the intro jumps to the Graveyard's
-    /// load and activation (<see cref="IntroSequence.Skip"/>). Bottom right, "Hold E to skip" beside a small ring that
+    /// load and activation (<see cref="IntroSequence.Skip"/>). Bottom right, the "intro.skip" line ("Hold E to skip") beside a small ring that
     /// fills while held, in the menus' static font (<see cref="MenuStyle"/>; the prompt is printable ASCII, a rebound
     /// key's name too or it falls back to E). Hidden at the hand-off. Allocates nothing per frame (the ring is redrawn
     /// only while its fill changes).
@@ -43,7 +44,6 @@ namespace GraveyardShift.Intro
     public sealed class IntroSkip : MonoBehaviour
     {
         public const string PromptName = "IntroSkip_Prompt", RingName = "IntroSkip_Ring", LabelName = "IntroSkip_Label";
-        public const string PromptFormat = "Hold {0} to skip";
         public const float ShowAfter = 0.6f;
         const float IdleOpacity = 0.6f;
 
@@ -125,7 +125,7 @@ namespace GraveyardShift.Intro
                     break;
                 }
             }
-            return string.Format(PromptFormat, key);
+            return Loc.Format("intro.skip", ("key", key));
         }
 
         static bool IsPlainAscii(string s)

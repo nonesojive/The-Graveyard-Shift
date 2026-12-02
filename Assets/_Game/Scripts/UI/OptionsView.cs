@@ -223,7 +223,7 @@ namespace GraveyardShift.UI
                 if (_rebinding) GraveyardShift.Gameplay.Player.Rebinding.Cancel(); // a key still being chosen must not outlive the reset
                 GameSettings.ResetToDefaults();
                 if (_actions != null) GraveyardShift.Gameplay.Player.Rebinding.ResetAll(_actions);
-                Loc.SetLanguage(LanguagePick.Resolve(GameSettings.Language, Application.systemLanguage)); // the language is back to Auto
+                Loc.SetLanguage(LanguagePick.Resolve(GameSettings.Language, Application.systemLanguage, Loc.HasTable)); // the language is back to Auto
                 RefreshAll();
                 _root.schedule.Execute(() => _tabs[SelectedTab].Focus()).StartingIn(0);
             });
@@ -381,7 +381,7 @@ namespace GraveyardShift.UI
                 {
                     string code = i == 0 ? "" : _languages[i - 1].Code;
                     GameSettings.Language = code;
-                    Loc.SetLanguage(LanguagePick.Resolve(code, Application.systemLanguage));
+                    Loc.SetLanguage(LanguagePick.Resolve(code, Application.systemLanguage, Loc.HasTable));
                 },
                 i => i == 0 ? Loc.Get("options.language.auto") : _languages[i - 1].NativeName);
 

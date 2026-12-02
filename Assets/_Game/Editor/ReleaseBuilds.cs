@@ -472,6 +472,18 @@ namespace GraveyardShift.EditorTools
         static string s_stashed;
         static bool s_warnedBoth;
 
+        // A build killed while the fonts were stashed would leave the editor without them (Play mode English-only, the folder
+        // shown as deleted in git status) until the next build; put them back as soon as the editor loads instead.
+        [InitializeOnLoadMethod]
+        static void RestoreStaleStashOnLoad()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                if (s_stashed != null || BuildPipeline.isBuildingPlayer) return; // our own build is mid-way
+                RestoreScriptFonts(true);
+            };
+        }
+
         /// <summary>Builds and logs the summary; true if it succeeded. Never exits, so a caller's finally still runs.</summary>
         static bool BuildOnly(BuildTarget target, string path, BuildTargetGroup group)
         {
@@ -501,6 +513,9 @@ namespace GraveyardShift.EditorTools
             }
             BuildReport report;
             bool stashed = target == BuildTarget.WebGL && StashScriptFonts();
+            // The base font assets' in-memory fallback lists may still name the script fonts (a Play session attached them): empty them,
+            // or the WebGL player would pull the stashed assets back in through those references.
+            if (stashed) GraveyardShift.UI.LanguageFonts.ClearFallbacks();
             try
             {
                 report = BuildPipeline.BuildPlayer(new BuildPlayerOptions

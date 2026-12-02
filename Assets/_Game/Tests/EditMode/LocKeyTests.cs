@@ -95,15 +95,20 @@ namespace GraveyardShift.Tests
             table.Keys.Where(k => string.IsNullOrWhiteSpace(table.ContextOf(k))).ToList();
 
         /// <summary>Every language CSV in <paramref name="folder"/> except English and the pseudo-language, parsed.</summary>
-        public static List<KeyValuePair<string, LocTable>> OtherTables(string folder)
+        public static List<KeyValuePair<string, LocTable>> OtherTables(string folder) => OtherTables(folder, out _);
+
+        /// <summary>As above; <paramref name="problems"/> lists every parse problem of every table as "code: problem".</summary>
+        public static List<KeyValuePair<string, LocTable>> OtherTables(string folder, out List<string> problems)
         {
+            problems = new List<string>();
             var list = new List<KeyValuePair<string, LocTable>>();
             if (!Directory.Exists(folder)) return list;
             foreach (var path in Directory.GetFiles(folder, "*.csv").OrderBy(p => p))
             {
                 string code = Path.GetFileNameWithoutExtension(path);
                 if (code == Languages.English || code == Languages.Pseudo) continue;
-                list.Add(new KeyValuePair<string, LocTable>(code, LocTable.Parse(File.ReadAllText(path), out _)));
+                list.Add(new KeyValuePair<string, LocTable>(code, LocTable.Parse(File.ReadAllText(path), out var found)));
+                foreach (var f in found) problems.Add(code + ": " + f);
             }
             return list;
         }
@@ -141,6 +146,15 @@ namespace GraveyardShift.Tests
             Assert.AreEqual("en", Loc.Language);
         }
 
+        [Test] public void PseudoTable_IsCurrent()
+        {
+            string path = TablesDir + "/qps.csv";
+            Assert.IsTrue(File.Exists(path), "qps.csv is missing: run Graveyard Shift > Localization > Build Pseudo Language");
+            string expected = PseudoLoc.MakeTable(English(out _)).Replace("\r\n", "\n");
+            string actual = File.ReadAllText(path).Replace("\r\n", "\n");
+            Assert.AreEqual(expected, actual, "qps.csv is out of date with en.csv: run Graveyard Shift > Localization > Build Pseudo Language (batch: -executeMethod GraveyardShift.EditorTools.LocalizationTools.BuildPseudo -quit) and commit it");
+        }
+
         [Test] public void EveryKeyUsedInCode_IsInEnglish()
         {
             var en = English(out _);
@@ -153,6 +167,26 @@ namespace GraveyardShift.Tests
                         missing.Add(path.Substring(HardcodedTextTests.ScriptsDir.Length + 1).Replace('\\', '/') + ":" + use.Line + " " + use.Key);
             }
             Assert.IsEmpty(missing, "Keys used in code but not in en.csv:\n  " + string.Join("\n  ", missing));
+        }
+
+        [Test] public void OtherTables_HaveNoParseProblems()
+        {
+            LocTableChecks.OtherTables(TablesDir, out var problems);
+            Assert.IsEmpty(problems, "a translation CSV that does not parse cleanly:\n  " + string.Join("\n  ", problems));
+        }
+
+        [Test] public void OtherTables_ReportsAParseProblem_ForABrokenCsv()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "gs_loc_broken_" + System.Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                File.WriteAllText(Path.Combine(dir, "ru.csv"), "key,text,context\nonly.one.column\na,\"unterminated,\n");
+                LocTableChecks.OtherTables(dir, out var problems);
+                Assert.IsNotEmpty(problems, "the check must be able to fail");
+                StringAssert.StartsWith("ru: ", problems[0]);
+            }
+            finally { Directory.Delete(dir, true); }
         }
 
         [Test] public void OtherTables_HaveNoKeysEnglishLacks()

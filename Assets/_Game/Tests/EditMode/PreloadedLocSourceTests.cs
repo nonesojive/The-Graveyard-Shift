@@ -130,5 +130,48 @@ namespace GraveyardShift.Tests
             Run(f, "en", "en", "", null, "qps");
             CollectionAssert.AreEqual(new[] { "en", "qps" }, f.Asked);
         }
-    }
+
+        /// <summary>A fetch that is never answered and never yields anything useful (a stalled request); records that Load disposed it.</summary>
+        sealed class StalledOpFetcher : ILocFetcher
+        {
+            public int Asks;
+            public bool Disposed;
+            public IEnumerator Fetch(string code, Action<string> done)
+            {
+                Asks++;
+                try { while (true) yield return null; }
+                finally { Disposed = true; }
+            }
+        }
+
+        [Test] public void Load_AFetcherThatYieldsAnOperationThatNeverCompletes_StillEndsWithinTheTimeout()
+        {
+            UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Warning, new System.Text.RegularExpressions.Regex("could not fetch.*ru"));
+            var f = new StalledOpFetcher();
+            float now = 0f;
+            PreloadedLocSource result = null;
+            var it = PreloadedLocSource.Load(f, new[] { "en", "ru" }, s => result = s, 10f, () => now);
+            int frames = 0;
+            while (it.MoveNext())
+            {
+                now += 1f; // one second a frame
+                Assert.Less(++frames, 40, "Load must end by itself");
+            }
+            Assert.IsNotNull(result);
+            Assert.LessOrEqual(now, 24f, "two 10 s timeouts at most (the English retry), fetched together not one after another");
+            Assert.AreEqual(3, f.Asks, "en, ru together, then one English retry");
+            Assert.IsTrue(f.Disposed, "the abandoned request is disposed");
+            Assert.IsFalse(result.Has("en"));
+        }
+
+        [Test] public void Load_FetchesAllCodesAtTheSameTime()
+        {
+            UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Warning, new System.Text.RegularExpressions.Regex("could not fetch.*qps"));
+            var f = new FakeFetcher();
+            f.Files["en"] = "key,text,context\n"; f.Files["ru"] = "key,text,context\n";
+            var it = PreloadedLocSource.Load(f, new[] { "en", "ru", "qps" }, s => { });
+            it.MoveNext();
+            CollectionAssert.AreEqual(new[] { "en", "ru", "qps" }, f.Asked, "all started in the first frame");
+            while (it.MoveNext()) { }
+        }    }
 }

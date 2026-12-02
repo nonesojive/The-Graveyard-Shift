@@ -20,11 +20,28 @@ namespace GraveyardShift.Core.Localization
             return Languages.English;
         }
 
-        /// <summary>The code to start in. <paramref name="saved"/> is <c>GameSettings.Language</c> ("" = Auto).</summary>
-        public static string Resolve(string saved, SystemLanguage system)
-        {
-            if (!string.IsNullOrEmpty(saved) && Languages.TryGet(saved, out _)) return saved;
+        /// <summary>The pseudo-language is a development aid: a release build ignores a saved <c>qps</c>. Tests set this to check both.</summary>
+        public static Func<bool> PseudoAllowed = () => Debug.isDebugBuild || Application.isEditor;
 
+        /// <summary>
+        /// The code to start in. <paramref name="saved"/> is <c>GameSettings.Language</c> ("" = Auto). A saved code must be a known
+        /// language (the pseudo-language only where <see cref="PseudoAllowed"/>) and, when <paramref name="hasTable"/> is given,
+        /// have a table; otherwise the choice falls through to Auto. Steam's and the system's language likewise fall back to
+        /// English when they have no table, so the game never starts in a language it cannot show. Null <paramref name="hasTable"/>
+        /// means "assume every shipped language has one" (the WebGL preload, before anything is fetched).
+        /// </summary>
+        public static string Resolve(string saved, SystemLanguage system, Func<string, bool> hasTable = null)
+        {
+            if (!string.IsNullOrEmpty(saved) && Languages.TryGet(saved, out _)
+                && (saved != Languages.Pseudo || PseudoAllowed()) && (hasTable == null || hasTable(saved)))
+                return saved;
+
+            string auto = Auto(system);
+            return hasTable == null || hasTable(auto) ? auto : Languages.English;
+        }
+
+        static string Auto(SystemLanguage system)
+        {
             var steam = SteamLanguage;
             if (steam != null)
             {

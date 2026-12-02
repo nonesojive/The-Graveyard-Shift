@@ -46,7 +46,7 @@ namespace GraveyardShift.EditorTools
             ConfigureStill();
             var creepster = FontFor(CreepsterTtf, CreepsterAsset);
             var fell = FontFor(FellTtf, FellAsset);
-            LocalizationTools.BakeLanguageFonts(); // idempotent: keeps the per-script fallbacks on the two assets above
+            LocalizationTools.BakeLanguageFonts(); // idempotent: bakes the per-script font assets (the two assets above carry no fallbacks; LanguageFonts attaches them at run time)
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             // Load after NewScene: switching scenes unloads unreferenced assets.
@@ -142,7 +142,7 @@ namespace GraveyardShift.EditorTools
         public static void BakeMenuFonts()
         {
             BakeBaseFonts();
-            LocalizationTools.BakeLanguageFonts(); // the per-script fallbacks hang off these two assets
+            LocalizationTools.BakeLanguageFonts(); // the per-script font assets LanguageFonts attaches to these two
         }
 
         /// <summary>The two base font assets only (Creepster, IM Fell English), static; <see cref="LocalizationTools.BakeLanguageFonts"/> calls this first.</summary>
@@ -153,14 +153,6 @@ namespace GraveyardShift.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        /// <summary>
-        /// Static, not dynamic (final fix wave): a dynamic font asset has its atlas written back into the asset on use (the
-        /// editor does it after every Play run; 52k lines of diff each time), so a commit carried whatever glyphs the last
-        /// session had drawn. A static atlas of <see cref="MenuCharacters"/> never changes in play, renders the same in the
-        /// editor, Windows and WebGL (nothing is rasterised at run time, and WebGL needs no TTF in memory), and every
-        /// character the menus can show is in it. A character outside the set would draw as a gap: add it to
-        /// <see cref="MenuCharacters"/> and run <i>Graveyard Shift/Art/Bake Menu Fonts</i> after emptying the asset.
-        /// </summary>
         /// <summary>True when every <see cref="MenuCharacters"/> character is in the asset's lookup table (else it is rebaked).</summary>
         static bool HasEveryMenuCharacter(FontAsset fa)
         {
@@ -170,6 +162,14 @@ namespace GraveyardShift.EditorTools
             return true;
         }
 
+        /// <summary>
+        /// Static, not dynamic (final fix wave): a dynamic font asset has its atlas written back into the asset on use (the
+        /// editor does it after every Play run; 52k lines of diff each time), so a commit carried whatever glyphs the last
+        /// session had drawn. A static atlas of <see cref="MenuCharacters"/> never changes in play, renders the same in the
+        /// editor, Windows and WebGL (nothing is rasterised at run time, and WebGL needs no TTF in memory), and every
+        /// character the menus can show is in it. A character outside the set would draw as a gap: add it to
+        /// <see cref="MenuCharacters"/> and run <i>Graveyard Shift/Art/Bake Menu Fonts</i> after emptying the asset.
+        /// </summary>
         static bool MakeStatic(FontAsset fa)
         {
             if (fa == null) return false;

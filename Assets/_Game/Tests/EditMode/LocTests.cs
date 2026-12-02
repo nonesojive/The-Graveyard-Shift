@@ -168,5 +168,67 @@ namespace GraveyardShift.Tests
             LanguagePick.SteamLanguage = null;
             Assert.AreEqual("ru", LanguagePick.Resolve("tlh", SystemLanguage.Russian));
         }
+
+        [Test] public void Resolve_SystemLanguageWithoutATable_IsEnglish()
+        {
+            LanguagePick.SteamLanguage = null;
+            Assert.AreEqual("en", LanguagePick.Resolve("", SystemLanguage.Russian, code => code == "en"));
+            Assert.AreEqual("ru", LanguagePick.Resolve("", SystemLanguage.Russian, code => true));
+        }
+
+        [Test] public void Resolve_SavedCodeWithoutATable_FallsThroughToAuto()
+        {
+            LanguagePick.SteamLanguage = null;
+            Assert.AreEqual("de", LanguagePick.Resolve("ru", SystemLanguage.German, code => code == "de" || code == "en"));
+            Assert.AreEqual("en", LanguagePick.Resolve("ru", SystemLanguage.Russian, code => code == "en"));
+        }
+
+        [Test] public void Boot_ACodeWithNoTable_StartsInEnglish_WithAWarningNotAnError()
+        {
+            LanguagePick.SteamLanguage = null;
+            var src = Source(Csv("a,Hello,"));
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("saved language 'ru'"));
+            GraveyardShift.Gameplay.Localization.LocBoot.Start(src, "ru", SystemLanguage.English);
+            Assert.AreEqual("en", Loc.Language);
+            Assert.AreEqual("Hello", Loc.Get("a"));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test] public void Boot_ASystemLanguageWithNoTable_StartsInEnglish_Silently()
+        {
+            LanguagePick.SteamLanguage = null;
+            GraveyardShift.Gameplay.Localization.LocBoot.Start(Source(Csv("a,Hello,")), "", SystemLanguage.Russian);
+            Assert.AreEqual("en", Loc.Language);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test] public void Resolve_SavedPseudo_IsRejectedInAReleaseBuild()
+        {
+            var before = LanguagePick.PseudoAllowed;
+            try
+            {
+                LanguagePick.SteamLanguage = null;
+                LanguagePick.PseudoAllowed = () => false;
+                Assert.AreEqual("en", LanguagePick.Resolve("qps", SystemLanguage.English));
+                LanguagePick.PseudoAllowed = () => true;
+                Assert.AreEqual("qps", LanguagePick.Resolve("qps", SystemLanguage.English));
+            }
+            finally { LanguagePick.PseudoAllowed = before; }
+        }
+
+        [Test] public void ResetStatics_ClearsHandlersAndTables()
+        {
+            Loc.Init(Source(Csv("a,Hello,"), Csv("a,Privet,")), "ru");
+            int calls = 0;
+            Loc.Changed += () => calls++;
+            var reset = typeof(Loc).GetMethod("ResetStatics", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            Assert.IsNotNull(reset, "Loc needs a [RuntimeInitializeOnLoadMethod] reset (CLAUDE.md rule 6)");
+            Assert.IsNotNull(System.Attribute.GetCustomAttribute(reset, typeof(RuntimeInitializeOnLoadMethodAttribute)));
+            reset.Invoke(null, null);
+            Assert.IsFalse(Loc.IsReady);
+            Loc.Init(Source(Csv("a,Hello,"), Csv("a,Privet,")), "en");
+            Loc.SetLanguage("ru");
+            Assert.AreEqual(0, calls, "the old handler was dropped");
+        }
     }
 }

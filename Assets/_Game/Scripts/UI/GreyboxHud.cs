@@ -674,7 +674,12 @@ namespace GraveyardShift.UI
             _targetLine = null; _targetKey = int.MinValue;
             _dayTitle = null; _dayTitleKey = int.MinValue;
             _haulLine = null; _haulShown = new HaulLeft(-1, -1);
+            _graspLine = null;
         }
+
+        string _graspLine;
+        /// <summary>The label under the crosshair while the Grasp pulls, cached per language (no string building per frame).</summary>
+        string GraspLine => _graspLine ?? (_graspLine = "<color=#7CFF9A>" + Loc.Get("hud.grasp") + "</color>");
         double _purseP = double.NaN, _purseM = double.NaN, _purseW = double.NaN;
         int _targetKey = int.MinValue, _smelterKey = int.MinValue, _benchKey = int.MinValue;
         string _benchLine;
@@ -914,7 +919,7 @@ namespace GraveyardShift.UI
                     GUI.Label(new Rect(w * 0.5f - 210, h * 0.5f + (line != null ? 48 : 24), 420, 24), benchNeeds, _centreLabel);
             }
             if (verbs != null && verbs.IsPulling)
-                GUI.Label(new Rect(w * 0.5f - 90, h * 0.5f - 50, 220, 24), "<color=#7CFF9A>Necromancer's Grasp</color>", _label);
+                GUI.Label(new Rect(w * 0.5f - 90, h * 0.5f - 50, 220, 24), GraspLine, _label);
             DrawSlots(s, w, h);
             DrawCarry(w, h);
             DrawStaminaBar(w, h);

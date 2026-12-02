@@ -18,28 +18,42 @@ namespace GraveyardShift.Gameplay.Localization
         /// <summary>True while the WebGL preload is still running. Always false elsewhere.</summary>
         public static bool Pending { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => Pending = false;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
-            string code = LanguagePick.Resolve(GameSettings.Language, Application.systemLanguage);
+            string saved = GameSettings.Language;
+            var system = Application.systemLanguage;
 #if UNITY_WEBGL && !UNITY_EDITOR
+            // Only languages that can exist are fetched: English, the pick, and the pseudo-language in a development build.
             Pending = true;
             Loc.Defer();
-            var codes = new List<string> { Languages.English, code };
+            var codes = new List<string> { Languages.English, LanguagePick.Resolve(saved, system) };
             if (Debug.isDebugBuild) codes.Add(Languages.Pseudo);
             var go = new GameObject("LocPreload");
             Object.DontDestroyOnLoad(go);
-            go.AddComponent<Runner>().StartCoroutine(Preload(codes, code));
+            go.AddComponent<Runner>().StartCoroutine(Preload(codes, saved, system));
 #else
-            Loc.Init(new StreamingLocSource(), code);
+            Start(new StreamingLocSource(), saved, system);
 #endif
         }
 
-        static IEnumerator Preload(List<string> codes, string code)
+        /// <summary>Starts in English, then the chosen language when it has a table; a saved choice with none falls back to Auto with a warning.</summary>
+        public static void Start(ILocSource source, string saved, SystemLanguage system)
+        {
+            string code = LanguagePick.Resolve(saved, system, source.Has);
+            if (!string.IsNullOrEmpty(saved) && code != saved)
+                Debug.LogWarning("Localization: the saved language '" + saved + "' has no table here; starting in '" + code + "' (Auto).");
+            Loc.Init(source, code);
+        }
+
+        static IEnumerator Preload(List<string> codes, string saved, SystemLanguage system)
         {
             PreloadedLocSource source = null;
             yield return PreloadedLocSource.Load(new WebFetcher(), codes, s => source = s);
-            Loc.Init(source ?? new PreloadedLocSource(), code);
+            Start(source ?? new PreloadedLocSource(), saved, system);
             Pending = false;
         }
 
@@ -53,8 +67,11 @@ namespace GraveyardShift.Gameplay.Localization
                 string url = Application.streamingAssetsPath + "/Localization/" + code + ".csv";
                 using (var req = UnityWebRequest.Get(url))
                 {
-                    req.timeout = Mathf.CeilToInt(PreloadedLocSource.DefaultTimeoutSeconds); // a stall becomes a failure
-                    yield return req.SendWebRequest();
+                    req.timeout = Mathf.CeilToInt(PreloadedLocSource.DefaultTimeoutSeconds); // a backstop; Load's own clock check is the real deadline
+                    var op = req.SendWebRequest();
+                    // Poll, never yield the operation itself: a stalled request would then hold this coroutine, and
+                    // PreloadedLocSource.Load, which gives up on a fetch by disposing it, could never get to it.
+                    while (!op.isDone) yield return null;
                     if (req.result == UnityWebRequest.Result.Success) done(req.downloadHandler.text);
                     else
                     {

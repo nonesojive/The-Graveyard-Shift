@@ -23,8 +23,10 @@ namespace GraveyardShift.Tests
         }
 
         static readonly string[] ExcludedLineMarkers =
-            { "Debug.Log", "[Tooltip(", "AddToClassList(", "name =", "Q<", "Q(", "#if" };
+            { "Debug.Log", "[Tooltip(", "AddToClassList(", "Q<", "Q(", "#if" };
 
+        // `name = "Foo"` assigns an element name, which a player never sees; only that literal is exempt, not its line.
+        static readonly Regex NameAssign = new Regex(@"\bname\s*=\s*""((?:[^""\\]|\\.)*)""");
         static readonly Regex LocOk = new Regex(@"//\s*loc-ok");
         static readonly Regex Sentence = new Regex(@"^[A-Z][a-z']+( [A-Za-z'.,!?—-]+)+$");
         static readonly Regex LowerWord = new Regex(@"\b[a-z]{2,}\b");
@@ -47,6 +49,13 @@ namespace GraveyardShift.Tests
             return LocOk.IsMatch(lineText);
         }
 
+        static bool IsNameLiteral(Literal lit)
+        {
+            foreach (Match m in NameAssign.Matches(lit.LineText))
+                if (m.Groups[1].Value == lit.Text) return true;
+            return false;
+        }
+
         /// <summary>A sentence-shaped literal (capital, then words) or one with a space and a lowercase word.</summary>
         public static bool LooksEnglish(string literal) =>
             Sentence.IsMatch(literal) || (literal.IndexOf(' ') >= 0 && LowerWord.IsMatch(literal));
@@ -57,7 +66,7 @@ namespace GraveyardShift.Tests
             var found = new List<string>();
             foreach (var lit in Literals(source))
             {
-                if (lit.Text.Length == 0 || LineExcluded(lit.LineText)) continue;
+                if (lit.Text.Length == 0 || LineExcluded(lit.LineText) || IsNameLiteral(lit)) continue;
                 if (LooksEnglish(lit.Text)) found.Add(lit.Line + ":\"" + lit.Text + "\"");
             }
             return found;
@@ -209,6 +218,7 @@ namespace GraveyardShift.Tests
             "UI/ConfirmDialog.cs",
             "UI/FeedbackView.cs",
             "UI/OvertimePrompt.cs",
+            "Intro/IntroSkip.cs",
         };
 
         internal static string ScriptsDir => Application.dataPath + "/_Game/Scripts";
@@ -259,7 +269,6 @@ namespace GraveyardShift.Tests
                 "Debug.Log(\"Something went wrong here\");",
                 "[Tooltip(\"How fast the thing goes\")]",
                 "el.AddToClassList(\"big red button\");",
-                "root.name = \"Pause menu root\";",
                 "var b = root.Q<Button>(\"close the window\");",
                 "var b = root.Q(\"close the window\");",
                 "#if UNITY_EDITOR && \"some long define text\"",
@@ -269,6 +278,15 @@ namespace GraveyardShift.Tests
             foreach (var l in lines)
                 Assert.IsEmpty(LocSourceScan.EnglishLiterals(l), l);
             Assert.AreEqual(1, LocSourceScan.EnglishLiterals("problems.Add(\"line 1: bad row here\");").Count, "no marker, no exclusion");
+        }
+
+        [Test] public void Scan_ExemptsOnlyTheLiteralAssignedToName()
+        {
+            Assert.IsEmpty(LocSourceScan.EnglishLiterals("root.name = \"Pause menu root\";"));
+            var hits = LocSourceScan.EnglishLiterals("var b = new Button(OnClick) { text = \"New Shift\", name = \"X\" };");
+            Assert.AreEqual(1, hits.Count, "the text literal on a line with name = is still flagged");
+            StringAssert.Contains("New Shift", hits[0]);
+            Assert.IsEmpty(LocSourceScan.EnglishLiterals("new Button { name = \"Pause menu root\" };"));
         }
 
         [Test] public void Scan_IgnoresComments()

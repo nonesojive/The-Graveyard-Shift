@@ -121,7 +121,8 @@ namespace GraveyardShift.Tests
     /// panel matches the screen's height to 720, so its width is 720 x w / h). The two 16:9 cases (1280x720, 1920x1080) share
     /// ONE layout in panel units (scale 1 and 1.5): the second only proves the scaling. 1024x768 is the case that changes
     /// the layout: a 960 x 720 panel, narrower and squarer.</para>
-    /// Screenshots of each screen in <c>qps</c> at 1280x720 go to <c>Review/loc/qps_*.png</c> (git-ignored).
+    /// Screenshots of each screen in <c>qps</c> at 1280x720 go to <c>Review/loc/qps_*.png</c> (git-ignored) from the Explicit
+    /// <c>EveryConvertedScreen_PseudoShots</c> only.
     /// </summary>
     public class TextFitTests
     {
@@ -192,8 +193,16 @@ namespace GraveyardShift.Tests
         public IEnumerator EveryConvertedScreen_FitsInPseudo([ValueSource(nameof(Sizes))] string size)
         {
             Parse(size, out int w, out int h);
-            yield return Run(Pseudo, w, h, shots: w == 1280 && h == 720);
+            yield return Run(Pseudo, w, h, shots: false);
             Report(Pseudo, w, h);
+        }
+
+        /// <summary>The pseudo-language screenshots at 1280x720 (<c>Review/loc/qps_*.png</c>). Explicit: a normal run writes no Review files.</summary>
+        [UnityTest, Explicit("Writes screenshots to Review/loc; run with -testFilter EveryConvertedScreen_PseudoShots")]
+        public IEnumerator EveryConvertedScreen_PseudoShots()
+        {
+            yield return Run(Pseudo, 1280, 720, shots: true);
+            Report(Pseudo, 1280, 720);
         }
 
         [UnityTest]
