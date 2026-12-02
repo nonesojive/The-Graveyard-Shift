@@ -646,11 +646,26 @@ namespace GraveyardShift.UI
         // caller that asks between frames) forgets the lines so each is rebuilt once, in the new language.
         int _langGeneration = int.MinValue;
 
+        /// <summary>The legacy body font for IMGUI text in <paramref name="set"/> (same TTF as the UI Toolkit body fallback); null = IMGUI's default font.</summary>
+        public static Font BodyFontFor(FontSet set) => LanguageFonts.BodyFontFor(set);
+
+        Font _imguiFont;
+
+        // Every style takes the current script's body font (null puts the skin's default back).
+        void ApplyFont()
+        {
+            var all = new[] { _big, _feedStyle, _gainStyle, _keyCapStyle, _promptStyle, _carryStyle, _centreLabel, _label, _walletLabel, _slotsStyle, _haulStyle, _paperTitle, _paperEdition, _paperHeading, _paperBody };
+            for (int i = 0; i < all.Length; i++) if (all[i] != null) all[i].font = _imguiFont;
+        }
+
         void SyncLanguage()
         {
             int gen = Loc.Generation;
             if (gen == _langGeneration) return;
             _langGeneration = gen;
+            LanguageFonts.Sync(); // the UI Toolkit fallbacks follow the language too
+            _imguiFont = BodyFontFor(LanguageFonts.CurrentSet);
+            ApplyFont();
             _titleLine = null; _titleKey = long.MinValue;
             _purseLine = null;
             _slotsLine = null; _slotsKey = long.MinValue;
@@ -1202,6 +1217,7 @@ namespace GraveyardShift.UI
             _paperHeading.normal.textColor = new Color(0.55f, 0.95f, 0.6f);
             _paperBody = new GUIStyle(GUI.skin.label) { richText = true, wordWrap = true, fontSize = 15 };
             _paperBody.normal.textColor = new Color(0.9f, 0.9f, 0.88f);
+            ApplyFont();
         }
     }
 }

@@ -143,6 +143,7 @@ namespace GraveyardShift.UI
         {
             if (_attached) return;
             _attached = true;
+            LanguageFonts.Sync(); // the font fallbacks may be stale if the language was set before anything listened
             Loc.Changed += Refresh;
         }
 
@@ -177,6 +178,7 @@ namespace GraveyardShift.UI
         /// <summary>Sets every bound text again.</summary>
         public void Refresh()
         {
+            LanguageFonts.Sync(); // before the texts: handlers of Loc.Changed run in no fixed order
             for (int i = 0; i < _entries.Count; i++)
             {
                 var e = _entries[i];

@@ -46,6 +46,7 @@ namespace GraveyardShift.EditorTools
             ConfigureStill();
             var creepster = FontFor(CreepsterTtf, CreepsterAsset);
             var fell = FontFor(FellTtf, FellAsset);
+            LocalizationTools.BakeLanguageFonts(); // idempotent: keeps the per-script fallbacks on the two assets above
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             // Load after NewScene: switching scenes unloads unreferenced assets.
@@ -139,6 +140,13 @@ namespace GraveyardShift.EditorTools
         /// <summary>Batch/menu entry: turns both font assets into static atlases (idempotent), leaving them compact.</summary>
         [MenuItem("Graveyard Shift/Art/Bake Menu Fonts", priority = 2)]
         public static void BakeMenuFonts()
+        {
+            BakeBaseFonts();
+            LocalizationTools.BakeLanguageFonts(); // the per-script fallbacks hang off these two assets
+        }
+
+        /// <summary>The two base font assets only (Creepster, IM Fell English), static; <see cref="LocalizationTools.BakeLanguageFonts"/> calls this first.</summary>
+        public static void BakeBaseFonts()
         {
             FontFor(CreepsterTtf, CreepsterAsset);
             FontFor(FellTtf, FellAsset);
