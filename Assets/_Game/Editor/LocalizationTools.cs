@@ -33,37 +33,44 @@ namespace GraveyardShift.EditorTools
 
         // ---------------------------------------------------------------------------------------------------------
         // Language fonts (Task 10). Each script the base fonts (Creepster, IM Fell English) cannot draw gets a themed
-        // static font asset per role (title, body), listed as fallbacks of the base asset. Owner's picks, 2026-12-02.
+        // static font asset per role (title, body). The base assets serialize no fallbacks: Resources/ScriptFonts/<set>.asset
+        // holds one script's fonts and LanguageFonts attaches them at run time, on demand. Owner's picks, 2026-12-02.
         // ---------------------------------------------------------------------------------------------------------
 
         const string FontRoot = "Assets/_Game/Art/Fonts";
         public const string TablePath = "Assets/_Game/Resources/LanguageFonts.asset";
+        public const string ScriptFolder = "Assets/_Game/Resources/ScriptFonts";
+        const int MaxAtlas = 2048;
 
         /// <summary>One TTF baked to one static atlas, serving the listed scripts.</summary>
         sealed class FontUnit
         {
             public string Family, Ttf;
-            public int Atlas;
+            public int Point;
             public FontSet[] Sets;
             public string TtfPath => FontRoot + "/" + Family + "/" + Ttf;
             public string AssetPath => FontRoot + "/" + Family + "/FA_" + Family + ".asset";
+            public string AssetName => "FA_" + Family;
         }
 
-        static FontUnit U(string family, string ttf, int atlas, params FontSet[] sets) => new FontUnit { Family = family, Ttf = ttf, Atlas = atlas, Sets = sets };
+        static FontUnit U(string family, string ttf, int point, params FontSet[] sets) => new FontUnit { Family = family, Ttf = ttf, Point = point, Sets = sets };
 
-        static readonly FontUnit RubikWetPaint = U("RubikWetPaint", "RubikWetPaint-Regular.ttf", 1024, FontSet.LatinExtended, FontSet.Cyrillic);
-        static readonly FontUnit EbGaramond = U("EBGaramond", "EBGaramond-Variable.ttf", 1024, FontSet.Latin, FontSet.LatinExtended, FontSet.Cyrillic);
-        static readonly FontUnit ZhiMangXing = U("ZhiMangXing", "ZhiMangXing-Regular.ttf", 2048, FontSet.SimplifiedChinese);
-        static readonly FontUnit ZcoolXiaoWei = U("ZCOOLXiaoWei", "ZCOOLXiaoWei-Regular.ttf", 2048, FontSet.SimplifiedChinese);
-        static readonly FontUnit ReggaeOne = U("ReggaeOne", "ReggaeOne-Regular.ttf", 2048, FontSet.Japanese);
-        static readonly FontUnit ZenOldMincho = U("ZenOldMincho", "ZenOldMincho-Regular.ttf", 2048, FontSet.Japanese);
-        static readonly FontUnit Gugi = U("Gugi", "Gugi-Regular.ttf", 2048, FontSet.Korean);
-        static readonly FontUnit NanumMyeongjo = U("NanumMyeongjo", "NanumMyeongjo-Regular.ttf", 2048, FontSet.Korean);
+        // Latin-script faces sample at the base fonts' 90. The CJK faces at 64: their glyphs are big and many, and the
+        // atlas is sized to what is baked, so a smaller sample keeps the pages small (the SDF still looks sharp at the
+        // 20-58 px the menus draw).
+        static readonly FontUnit RubikWetPaint = U("RubikWetPaint", "RubikWetPaint-Regular.ttf", 90, FontSet.LatinExtended, FontSet.Cyrillic);
+        static readonly FontUnit EbGaramond = U("EBGaramond", "EBGaramond-Variable.ttf", 90, FontSet.Cyrillic);
+        static readonly FontUnit ZhiMangXing = U("ZhiMangXing", "ZhiMangXing-Regular.ttf", 64, FontSet.SimplifiedChinese);
+        static readonly FontUnit ZcoolXiaoWei = U("ZCOOLXiaoWei", "ZCOOLXiaoWei-Regular.ttf", 64, FontSet.SimplifiedChinese);
+        static readonly FontUnit ReggaeOne = U("ReggaeOne", "ReggaeOne-Regular.ttf", 64, FontSet.Japanese);
+        static readonly FontUnit ZenOldMincho = U("ZenOldMincho", "ZenOldMincho-Regular.ttf", 64, FontSet.Japanese);
+        static readonly FontUnit Gugi = U("Gugi", "Gugi-Regular.ttf", 64, FontSet.Korean);
+        static readonly FontUnit NanumMyeongjo = U("NanumMyeongjo", "NanumMyeongjo-Regular.ttf", 64, FontSet.Korean);
 
-        /// <summary>The fallback order (also the order of <see cref="LanguageFontTable.slots"/>): title unit, body unit (null: the base body font draws it).</summary>
+        /// <summary>Title unit and body unit per script (null: the base font draws it; Polish body is IM Fell's own).</summary>
         static readonly (FontSet set, FontUnit title, FontUnit body)[] Plan =
         {
-            (FontSet.LatinExtended, RubikWetPaint, EbGaramond), // IM Fell has no Polish letters or the pseudo-language's accents: EB Garamond draws them
+            (FontSet.LatinExtended, RubikWetPaint, null),
             (FontSet.Cyrillic, RubikWetPaint, EbGaramond),
             (FontSet.SimplifiedChinese, ZhiMangXing, ZcoolXiaoWei),
             (FontSet.Japanese, ReggaeOne, ZenOldMincho),
@@ -104,11 +111,14 @@ namespace GraveyardShift.EditorTools
             return sb.ToString();
         }
 
-        /// <summary>The characters a font serving <paramref name="sets"/> is baked with: ASCII, the sets' shipped tables, their native names (Ruling K) and the coverage strings.</summary>
+        /// <summary>
+        /// The characters a fallback font serving <paramref name="sets"/> is baked with: the sets' shipped tables, their
+        /// native names (Ruling K) and the coverage strings. ASCII is left out: the base fonts draw it, so a fallback
+        /// atlas would never be asked for it.
+        /// </summary>
         public static string CharactersFor(params FontSet[] sets)
         {
             var seen = new SortedSet<char>();
-            for (char c = ' '; c <= '~'; c++) seen.Add(c);
             string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", Folder));
             foreach (var set in sets)
             {
@@ -121,117 +131,188 @@ namespace GraveyardShift.EditorTools
                 }
                 Collect(seen, CoverageFor(set));
             }
+            seen.RemoveWhere(c => c <= '~');
             var sb = new StringBuilder();
             foreach (char c in seen) sb.Append(c);
             return sb.ToString();
         }
 
+        /// <summary>What IM Fell's own atlas needs beyond the menu characters: Polish and the Latin languages' native names.</summary>
+        static string BodyExtras()
+        {
+            var set = new SortedSet<char>();
+            Collect(set, CoverageFor(FontSet.LatinExtended));
+            foreach (var lang in Languages.All)
+                if (lang.Fonts == FontSet.Latin || lang.Fonts == FontSet.LatinExtended) Collect(set, lang.NativeName);
+            return string.Join(string.Empty, set);
+        }
+
         /// <summary>
-        /// Makes (or tops up) the eight static font assets, lists them as fallbacks of FA_Creepster and FA_IMFellEnglish and
-        /// writes <see cref="TablePath"/>. Idempotent: an asset that already has every character, and a fallback list that
-        /// is already right, are left untouched (no rewrite, no diff). Also run by the Title scene build and
-        /// <i>Art/Bake Menu Fonts</i>. Batch: <c>-executeMethod GraveyardShift.EditorTools.LocalizationTools.BakeLanguageFonts -quit</c>.
+        /// Makes (or tops up) the eight static font assets sized to their characters, the five per-script asset files and
+        /// the small table, and puts IM Fell's Polish letters into its own atlas. The base assets keep no fallbacks.
+        /// Idempotent: an asset that already holds exactly what a fresh bake would is left untouched (no rewrite, no diff).
+        /// Also run by the Title scene build and <i>Art/Bake Menu Fonts</i>. Batch:
+        /// <c>-executeMethod GraveyardShift.EditorTools.LocalizationTools.BakeLanguageFonts -quit</c>.
         /// </summary>
         [MenuItem("Graveyard Shift/Localization/Bake Language Fonts")]
         public static void BakeLanguageFonts()
         {
-            TitleSetup.BakeBaseFonts(); // the base assets exist and are static before anything hangs off them
+            TitleSetup.BakeBaseFonts(); // the base assets exist and are static before anything else
             var titleBase = AssetDatabase.LoadAssetAtPath<FontAsset>(TitleSetup.CreepsterAsset);
             var bodyBase = AssetDatabase.LoadAssetAtPath<FontAsset>(TitleSetup.FellAsset);
             if (titleBase == null || bodyBase == null) { Debug.LogError("[Fonts] the base font assets are missing"); return; }
 
-            // The Options Language row draws every native name in the body font: the Latin ones (ç, ñ, ê) need the base atlas.
-            var latinNames = new SortedSet<char>();
-            foreach (var lang in Languages.All)
-                if (lang.Fonts == FontSet.Latin || lang.Fonts == FontSet.LatinExtended) Collect(latinNames, lang.NativeName);
-            EnsureCharacters(bodyBase, string.Join(string.Empty, latinNames));
+            // IM Fell's TTF has the Polish letters; only its static atlas lacked them. Creepster has none (Rubik Wet Paint draws Polish titles).
+            EnsureCharacters(bodyBase, BodyExtras());
 
             var made = new Dictionary<FontUnit, FontAsset>();
             foreach (var step in Plan)
-            {
                 foreach (var unit in new[] { step.title, step.body })
                     if (unit != null && !made.ContainsKey(unit)) made[unit] = EnsureUnit(unit);
-            }
 
+            // The small always-loaded table.
             var table = AssetDatabase.LoadAssetAtPath<LanguageFontTable>(TablePath);
             bool create = table == null;
             if (create) table = ScriptableObject.CreateInstance<LanguageFontTable>();
             table.titleBase = titleBase;
             table.bodyBase = bodyBase;
-            table.slots = new LanguageFontTable.Slot[Plan.Length];
-            for (int i = 0; i < Plan.Length; i++)
-            {
-                var step = Plan[i];
-                table.slots[i] = new LanguageFontTable.Slot
-                {
-                    set = step.set,
-                    title = step.title != null ? made[step.title] : null,
-                    body = step.body != null ? made[step.body] : null,
-                    imguiBody = step.body != null ? AssetDatabase.LoadAssetAtPath<Font>(step.body.TtfPath) : null,
-                };
-            }
             if (create) AssetDatabase.CreateAsset(table, TablePath);
             EditorUtility.SetDirty(table);
 
-            SetFallbacks(table, titleBase, bodyBase);
+            // One asset per script, loaded on demand (and left out of the WebGL builds).
+            if (!AssetDatabase.IsValidFolder(ScriptFolder)) AssetDatabase.CreateFolder("Assets/_Game/Resources", "ScriptFonts");
+            foreach (var step in Plan)
+            {
+                string path = ScriptFolder + "/" + step.set + ".asset";
+                var sf = AssetDatabase.LoadAssetAtPath<ScriptFonts>(path);
+                bool fresh = sf == null;
+                if (fresh) sf = ScriptableObject.CreateInstance<ScriptFonts>();
+                sf.set = step.set;
+                sf.title = step.title != null ? made[step.title] : null;
+                sf.body = step.body != null ? made[step.body] : null;
+                sf.imguiBody = step.body != null ? AssetDatabase.LoadAssetAtPath<Font>(step.body.TtfPath) : null;
+                if (fresh) AssetDatabase.CreateAsset(sf, path);
+                EditorUtility.SetDirty(sf);
+            }
+
+            // The base assets serialize no fallbacks.
+            foreach (var b in new[] { titleBase, bodyBase })
+                if (b.fallbackFontAssetTable != null && b.fallbackFontAssetTable.Count > 0) { b.fallbackFontAssetTable.Clear(); EditorUtility.SetDirty(b); }
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             LogSizes(made);
         }
 
-        static void SetFallbacks(LanguageFontTable table, FontAsset titleBase, FontAsset bodyBase)
+        /// <summary>A trial bake of <paramref name="chars"/> into a dynamic asset at atlas size <paramref name="size"/>.</summary>
+        static FontAsset Trial(Font font, int point, string chars, int size, out string missing)
         {
-            var before = new List<FontAsset>[] { new List<FontAsset>(titleBase.fallbackFontAssetTable ?? new List<FontAsset>()), new List<FontAsset>(bodyBase.fallbackFontAssetTable ?? new List<FontAsset>()) };
-            LanguageFonts.ApplyTo(table, FontSet.Latin); // the saved order is the fixed one; the game re-orders it in memory per language
-            if (!before[0].SequenceEqualRef(titleBase.fallbackFontAssetTable)) EditorUtility.SetDirty(titleBase);
-            if (!before[1].SequenceEqualRef(bodyBase.fallbackFontAssetTable)) EditorUtility.SetDirty(bodyBase);
+            var fa = FontAsset.CreateFontAsset(font, point, 9, GlyphRenderMode.SDFAA, size, size, AtlasPopulationMode.Dynamic, true);
+            missing = string.Empty;
+            if (fa != null && chars.Length > 0) fa.TryAddCharacters(chars, out missing);
+            return fa;
         }
 
-        static bool SequenceEqualRef(this List<FontAsset> a, List<FontAsset> b)
+        static void Discard(FontAsset fa)
         {
-            if (b == null || a.Count != b.Count) return false;
-            for (int i = 0; i < a.Count; i++) if (!ReferenceEquals(a[i], b[i])) return false;
-            return true;
+            if (fa == null) return;
+            foreach (var tex in fa.atlasTextures) if (tex != null) Object.DestroyImmediate(tex);
+            if (fa.material != null) Object.DestroyImmediate(fa.material);
+            Object.DestroyImmediate(fa);
+        }
+
+        /// <summary>The smallest power-of-two atlas (256 up, at most 2048) that holds the characters on one page; more pages only past 2048.</summary>
+        static FontAsset Fit(Font font, int point, string chars, out int size, out string missing)
+        {
+            size = 256;
+            while (true)
+            {
+                var fa = Trial(font, point, chars, size, out missing);
+                if (fa == null) return null;
+                if (fa.atlasTextures.Length == 1 || size >= MaxAtlas) return fa;
+                Discard(fa);
+                size *= 2;
+            }
+        }
+
+        static FontUnit UnitFor(FontAsset fa)
+        {
+            foreach (var step in Plan)
+                foreach (var u in new[] { step.title, step.body })
+                    if (u != null && u.AssetName == fa.name) return u;
+            return null;
+        }
+
+        /// <summary>The atlas size a fresh bake of <paramref name="fa"/> would pick (the smallest that holds its characters). For tests.</summary>
+        public static int FitSizeFor(FontAsset fa)
+        {
+            var u = UnitFor(fa);
+            if (u == null) return 0;
+            var font = AssetDatabase.LoadAssetAtPath<Font>(u.TtfPath);
+            var trial = Fit(font, u.Point, CharactersFor(u.Sets), out int size, out _);
+            Discard(trial);
+            return size;
         }
 
         static FontAsset EnsureUnit(FontUnit unit)
         {
-            var fa = AssetDatabase.LoadAssetAtPath<FontAsset>(unit.AssetPath);
-            if (fa == null)
+            var font = AssetDatabase.LoadAssetAtPath<Font>(unit.TtfPath);
+            if (font == null) { Debug.LogError("[Fonts] no font at " + unit.TtfPath); return null; }
+            string chars = CharactersFor(unit.Sets);
+            var trial = Fit(font, unit.Point, chars, out int size, out string missing);
+            if (trial == null) { Debug.LogError("[Fonts] could not make a font asset from " + unit.TtfPath); return null; }
+            if (!string.IsNullOrEmpty(missing)) Debug.LogWarning("[Fonts] " + unit.AssetName + " has no glyph for: " + missing);
+
+            var existing = AssetDatabase.LoadAssetAtPath<FontAsset>(unit.AssetPath);
+            if (existing != null && SameAs(existing, trial, size)) { Discard(trial); return existing; }
+            if (existing != null) AssetDatabase.DeleteAsset(unit.AssetPath); // a bigger set (new translations) or a different size: bake again
+
+            trial.name = unit.AssetName;
+            trial.atlasPopulationMode = AtlasPopulationMode.Static;
+            for (int i = 0; i < trial.atlasTextures.Length; i++)
             {
-                var font = AssetDatabase.LoadAssetAtPath<Font>(unit.TtfPath);
-                if (font == null) { Debug.LogError("[Fonts] no font at " + unit.TtfPath); return null; }
-                fa = FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA, unit.Atlas, unit.Atlas, AtlasPopulationMode.Dynamic, true);
-                if (fa == null) { Debug.LogError("[Fonts] could not make a font asset from " + unit.TtfPath); return null; }
-                fa.name = "FA_" + unit.Family;
-                AssetDatabase.CreateAsset(fa, unit.AssetPath);
-                if (fa.material != null) { fa.material.name = fa.name + " Material"; AssetDatabase.AddObjectToAsset(fa.material, fa); }
-                AssetDatabase.SaveAssets();
+                var tex = trial.atlasTextures[i];
+                tex.name = unit.AssetName + " Atlas" + (trial.atlasTextures.Length > 1 ? " " + i : string.Empty);
+                tex.Apply(false, true); // no CPU copy in the build: a static atlas is only ever read by the GPU
             }
-            EnsureCharacters(fa, CharactersFor(unit.Sets));
-            return fa;
+            AssetDatabase.CreateAsset(trial, unit.AssetPath);
+            foreach (var tex in trial.atlasTextures) AssetDatabase.AddObjectToAsset(tex, trial);
+            if (trial.material != null) { trial.material.name = unit.AssetName + " Material"; AssetDatabase.AddObjectToAsset(trial.material, trial); }
+            EditorUtility.SetDirty(trial);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.ImportAsset(unit.AssetPath);
+            return AssetDatabase.LoadAssetAtPath<FontAsset>(unit.AssetPath);
         }
 
-        /// <summary>Adds the characters the static asset lacks (dynamic while adding, static again after), keeps every new atlas page inside the asset. False if nothing needed adding.</summary>
+        /// <summary>True when the saved asset is what <paramref name="trial"/> would be: static, same size and page count, non-readable, same characters.</summary>
+        static bool SameAs(FontAsset saved, FontAsset trial, int size)
+        {
+            if (saved.atlasPopulationMode != AtlasPopulationMode.Static) return false;
+            if (saved.atlasTextures == null || saved.atlasTextures.Length != trial.atlasTextures.Length) return false;
+            foreach (var tex in saved.atlasTextures) if (tex == null || tex.width != size || tex.isReadable) return false;
+            saved.ReadFontAssetDefinition();
+            if (saved.characterTable.Count != trial.characterTable.Count) return false;
+            foreach (var ch in trial.characterTable) if (!saved.characterLookupTable.ContainsKey(ch.unicode)) return false;
+            return true;
+        }
+
+        /// <summary>Adds the characters the (base) asset lacks: dynamic while adding, static again after, every new atlas page kept inside the asset.</summary>
         static bool EnsureCharacters(FontAsset fa, string chars)
         {
             fa.ReadFontAssetDefinition();
             var want = new StringBuilder();
             foreach (char c in chars) if (!fa.characterLookupTable.ContainsKey(c)) want.Append(c);
-            if (want.Length == 0 && fa.atlasPopulationMode == AtlasPopulationMode.Static) return false;
-            if (want.Length > 0)
-            {
-                fa.atlasPopulationMode = AtlasPopulationMode.Dynamic;
-                fa.TryAddCharacters(want.ToString(), out string missing);
-                if (!string.IsNullOrEmpty(missing)) Debug.LogWarning("[Fonts] " + fa.name + " has no glyph for: " + missing);
-            }
+            if (want.Length == 0) return false;
+            fa.atlasPopulationMode = AtlasPopulationMode.Dynamic;
+            fa.TryAddCharacters(want.ToString(), out string missing);
+            if (!string.IsNullOrEmpty(missing)) Debug.LogWarning("[Fonts] " + fa.name + " has no glyph for: " + missing);
             fa.atlasPopulationMode = AtlasPopulationMode.Static;
             foreach (var tex in fa.atlasTextures)
             {
                 if (tex == null) continue;
                 if (string.IsNullOrEmpty(AssetDatabase.GetAssetPath(tex)))
                 {
-                    tex.name = fa.name + " Atlas" + (fa.atlasTextures.Length > 1 ? " " + System.Array.IndexOf(fa.atlasTextures, tex) : string.Empty);
+                    tex.name = fa.name + " Atlas " + System.Array.IndexOf(fa.atlasTextures, tex);
                     AssetDatabase.AddObjectToAsset(tex, fa);
                 }
                 EditorUtility.SetDirty(tex);
@@ -246,10 +327,11 @@ namespace GraveyardShift.EditorTools
         {
             foreach (var kv in made)
             {
-                string path = kv.Key.AssetPath;
-                long bytes = File.Exists(path) ? new FileInfo(path).Length : 0;
                 var fa = kv.Value;
-                Debug.Log($"[Fonts] {fa.name}: {fa.characterTable.Count} characters, {fa.atlasTextures.Length} atlas page(s) of {kv.Key.Atlas} px, {bytes / 1024} KB on disk, source {new FileInfo(kv.Key.TtfPath).Length / 1024} KB");
+                if (fa == null) continue;
+                long bytes = File.Exists(kv.Key.AssetPath) ? new FileInfo(kv.Key.AssetPath).Length : 0;
+                var t0 = fa.atlasTextures[0];
+                Debug.Log($"[Fonts] {fa.name}: {fa.characterTable.Count} characters, {fa.atlasTextures.Length} page(s) of {t0.width} px, readable={t0.isReadable}, {bytes / 1024} KB on disk, TTF {new FileInfo(kv.Key.TtfPath).Length / 1024} KB");
             }
         }
 

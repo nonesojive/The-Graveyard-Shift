@@ -40,7 +40,7 @@ namespace GraveyardShift.Core.Localization
             new LanguageInfo("ja", "日本語", SystemLanguage.Japanese, "japanese", FontSet.Japanese),
             new LanguageInfo("pt-BR", "Português (Brasil)", SystemLanguage.Portuguese, "brazilian", FontSet.Latin),
             new LanguageInfo("pl", "Polski", SystemLanguage.Polish, "polish", FontSet.LatinExtended),
-            new LanguageInfo("qps", "[Ṕšéúðó]", SystemLanguage.Unknown, string.Empty, FontSet.Latin),
+            new LanguageInfo("qps", "[Pšéúðó]", SystemLanguage.Unknown, string.Empty, FontSet.Latin),
         };
 
         public static IReadOnlyList<LanguageInfo> All => _all;

@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using GraveyardShift.Core.Localization;
 using UnityEngine;
@@ -7,37 +6,57 @@ using UnityEngine.TextCore.Text;
 namespace GraveyardShift.UI
 {
     /// <summary>
-    /// Keeps the base font assets' fallback lists in the current language's order. Every script's fallback stays in the
-    /// list at all times (the Options Language row shows every language's native name, whatever the current one is), but
-    /// the current language's own script comes first. That matters for the Han characters Chinese and Japanese share:
-    /// with the fixed order alone a Japanese line would draw its kanji in the Chinese font.
-    /// <see cref="Sync"/> is cheap (one int compare) and is called by the screens and the HUD; it also runs on
-    /// <see cref="Loc.Changed"/>.
+    /// Attaches the current language's script fonts to the base font assets' fallback lists (the base assets serialize no
+    /// fallbacks) and loads that script's assets on demand from <c>Resources/ScriptFonts</c>. An English session loads no
+    /// script font at all. While Options is open <see cref="PinLanguageRow"/> also attaches the scripts of every language
+    /// the Language row lists, since it draws each name in its own script. A build without the assets (the WebGL builds)
+    /// finds nothing to load and draws the base fonts only, without a log line.
+    /// <see cref="Sync"/> is cheap (one int compare); the screens and the HUD call it, and it runs on <see cref="Loc.Changed"/>.
+    /// The current script goes first, which matters for the Han characters Chinese and Japanese share.
     /// </summary>
     public static class LanguageFonts
     {
-        public const string ResourceName = "LanguageFonts";
+        public const string TableResource = "LanguageFonts";
+        public const string ScriptFolder = "ScriptFonts";
+
+        /// <summary>The fallback order of the scripts.</summary>
+        static readonly FontSet[] Order = { FontSet.LatinExtended, FontSet.Cyrillic, FontSet.SimplifiedChinese, FontSet.Japanese, FontSet.Korean };
 
         static LanguageFontTable s_table;
-        static bool s_loaded;
+        static bool s_tableTried;
+        static readonly ScriptFonts[] s_scripts = new ScriptFonts[6];
+        static readonly bool[] s_tried = new bool[6];
         static int s_generation = int.MinValue;
-        static FontSet s_applied = FontSet.Latin;
-        static bool s_didApply;
+        static bool s_pinned;
+        static FontSet s_current = FontSet.Latin;
+        static uint s_extra; // bit per FontSet attached besides the current one
+        static bool s_applied;
 
-        /// <summary>The baked table, or null before the first bake.</summary>
+        /// <summary>The always-loaded table, or null before the first bake.</summary>
         public static LanguageFontTable Table
         {
             get
             {
-                if (!s_loaded) { s_loaded = true; s_table = Resources.Load<LanguageFontTable>(ResourceName); }
+                if (!s_tableTried) { s_tableTried = true; s_table = Resources.Load<LanguageFontTable>(TableResource); }
                 return s_table;
             }
+        }
+
+        /// <summary>The fonts of one script, loaded on first ask; null when the build has none (Latin, or the WebGL builds).</summary>
+        public static ScriptFonts ScriptFor(FontSet set)
+        {
+            int i = (int)set;
+            if (set == FontSet.Latin) return null;
+            if (!s_tried[i]) { s_tried[i] = true; s_scripts[i] = Resources.Load<ScriptFonts>(ScriptFolder + "/" + set); }
+            return s_scripts[i];
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            s_table = null; s_loaded = false; s_generation = int.MinValue; s_didApply = false;
+            s_table = null; s_tableTried = false;
+            System.Array.Clear(s_scripts, 0, s_scripts.Length); System.Array.Clear(s_tried, 0, s_tried.Length);
+            s_generation = int.MinValue; s_pinned = false; s_applied = false; s_extra = 0; s_current = FontSet.Latin;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -47,62 +66,97 @@ namespace GraveyardShift.UI
             Loc.Changed += Sync;
         }
 
+#if UNITY_EDITOR
+        // The editor keeps asset objects between Play runs: leave the base fonts' in-memory lists empty, as on disk.
+        [UnityEditor.InitializeOnLoadMethod]
+        static void EditorHook()
+        {
+            UnityEditor.EditorApplication.playModeStateChanged += st =>
+            {
+                if (st == UnityEditor.PlayModeStateChange.ExitingPlayMode || st == UnityEditor.PlayModeStateChange.EnteredEditMode) { s_pinned = false; Apply(FontSet.Latin); }
+            };
+        }
+#endif
+
         /// <summary>The script font set of the current language.</summary>
         public static FontSet CurrentSet => Languages.TryGet(Loc.Language, out var info) ? info.Fonts : FontSet.Latin;
 
-        /// <summary>Re-orders the fallbacks when the language changed since the last call.</summary>
+        /// <summary>Attaches the right scripts when the language changed since the last call.</summary>
         public static void Sync()
         {
             int gen = Loc.Generation;
             if (gen == s_generation) return;
             s_generation = gen;
-            Apply(CurrentSet);
+            Refresh();
         }
 
-        /// <summary>Puts <paramref name="current"/>'s script first in both base fonts' fallback lists.</summary>
-        public static void Apply(FontSet current)
+        /// <summary>While Options is open (true on open, false on close; safe to repeat): the Language row draws every listed language's name in its own script.</summary>
+        public static void PinLanguageRow(bool on)
+        {
+            s_pinned = on;
+            Refresh();
+        }
+
+        static void Refresh()
+        {
+            var current = CurrentSet;
+            if (!s_pinned) { Apply(current); return; }
+            var also = new List<FontSet>();
+            foreach (var lang in Languages.All) if (Loc.HasTable(lang.Code)) also.Add(lang.Fonts);
+            Apply(current, also.ToArray());
+        }
+
+        /// <summary>Attaches <paramref name="current"/>'s script fonts only (none for Latin).</summary>
+        public static void Apply(FontSet current) => Apply(current, null);
+
+        /// <summary>Attaches <paramref name="current"/>'s script fonts first, then those of <paramref name="also"/>, in the fixed order.</summary>
+        public static void Apply(FontSet current, FontSet[] also)
         {
             var t = Table;
             if (t == null) return;
-            if (s_didApply && s_applied == current) return;
-            ApplyTo(t, current);
-            s_applied = current; s_didApply = true;
+            uint extra = 0;
+            if (also != null) foreach (var s in also) extra |= 1u << (int)s;
+            extra &= ~(1u << (int)current);
+            if (s_applied && s_current == current && s_extra == extra) return;
+            s_applied = true; s_current = current; s_extra = extra;
+
+            Reorder(t.titleBase, current, extra, true);
+            Reorder(t.bodyBase, current, extra, false);
+
+            // Let go of the scripts no longer attached, so their atlases and fonts can unload.
+            bool released = false;
+            for (int i = 0; i < Order.Length; i++)
+            {
+                var set = Order[i];
+                if (set == current || (extra & (1u << (int)set)) != 0) continue;
+                if (s_scripts[(int)set] != null) { s_scripts[(int)set] = null; released = true; }
+                s_tried[(int)set] = false;
+            }
+            if (released && Application.isPlaying) Resources.UnloadUnusedAssets();
         }
 
-        /// <summary>Re-orders <paramref name="table"/>'s base fonts for <paramref name="current"/>, whether or not it is the table in use. The bake and tests call this.</summary>
-        public static void ApplyTo(LanguageFontTable table, FontSet current)
-        {
-            Reorder(table.titleBase, table, current, true);
-            Reorder(table.bodyBase, table, current, false);
-            if (table == s_table) { s_applied = current; s_didApply = true; }
-        }
-
-        static void Reorder(FontAsset root, LanguageFontTable table, FontSet current, bool title)
+        static void Reorder(FontAsset root, FontSet current, uint extra, bool title)
         {
             if (root == null) return;
             var list = root.fallbackFontAssetTable;
             if (list == null) root.fallbackFontAssetTable = list = new List<FontAsset>();
             list.Clear();
-            var first = table.SlotFor(current);
-            if (first != null) Add(list, title ? first.title : first.body);
-            for (int i = 0; i < table.slots.Length; i++)
-            {
-                var s = table.slots[i];
-                if (s != null) Add(list, title ? s.title : s.body);
-            }
+            Add(list, ScriptFor(current), title);
+            for (int i = 0; i < Order.Length; i++)
+                if ((extra & (1u << (int)Order[i])) != 0) Add(list, ScriptFor(Order[i]), title);
         }
 
-        static void Add(List<FontAsset> list, FontAsset fa)
+        static void Add(List<FontAsset> list, ScriptFonts s, bool title)
         {
+            var fa = s == null ? null : (title ? s.title : s.body);
             if (fa != null && !list.Contains(fa)) list.Add(fa);
         }
 
-        /// <summary>The legacy body <see cref="Font"/> for IMGUI text in <paramref name="set"/>; null means IMGUI's default font draws it (Latin, Latin Extended).</summary>
+        /// <summary>The legacy body <see cref="Font"/> for IMGUI text in <paramref name="set"/>; null means IMGUI's default font draws it (Latin, Latin Extended, builds without the assets).</summary>
         public static Font BodyFontFor(FontSet set)
         {
-            var t = Table;
-            var slot = t != null ? t.SlotFor(set) : null;
-            return slot != null ? slot.imguiBody : null;
+            var s = ScriptFor(set);
+            return s != null ? s.imguiBody : null;
         }
     }
 }

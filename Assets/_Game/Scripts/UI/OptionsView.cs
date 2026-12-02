@@ -78,6 +78,7 @@ namespace GraveyardShift.UI
             Build();
             _onClose = onClose;
             IsOpen = true;
+            LanguageFonts.PinLanguageRow(true); // the Language row draws each listed name in its own script
             _binder.Attach();
             _binder.Refresh(); // the language may have changed while the screen was closed
             _root.style.display = DisplayStyle.Flex;
@@ -90,6 +91,7 @@ namespace GraveyardShift.UI
         {
             if (!IsOpen) return;
             IsOpen = false;
+            LanguageFonts.PinLanguageRow(false);
             _binder.Dispose();
             if (_rebinding) GraveyardShift.Gameplay.Player.Rebinding.Cancel();
             ConfirmDialog.Dismiss(_root);
@@ -156,7 +158,7 @@ namespace GraveyardShift.UI
                 Close();
                 e.StopPropagation();
             });
-            _root.RegisterCallback<DetachFromPanelEvent>(_ => _binder.Dispose()); // a scene unloaded with Options open
+            _root.RegisterCallback<DetachFromPanelEvent>(_ => { _binder.Dispose(); LanguageFonts.PinLanguageRow(false); }); // a scene unloaded with Options open
             _host.Add(_root);
 
             var panel = new VisualElement { name = "OptionsPanel" };

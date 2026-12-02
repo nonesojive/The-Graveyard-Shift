@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 946f864557a3fc542a4a9d67fd8c336d, type: 3}
+  m_Name: Korean
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.UI.ScriptFonts
+  set: 5
+  title: {fileID: 11400000, guid: fce9420d9eae79f47b8226844a6b76fe, type: 2}
+  body: {fileID: 11400000, guid: 7f80d982a38db2340b7df19451158409, type: 2}
+  imguiBody: {fileID: 12800000, guid: 6915ccdc42ec80a4ab5fb37d91d98e29, type: 3}

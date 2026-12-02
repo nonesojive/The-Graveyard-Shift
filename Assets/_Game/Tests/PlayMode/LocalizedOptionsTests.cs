@@ -184,7 +184,7 @@ namespace GraveyardShift.Tests
                 Press(button);
                 if (button.text == seen[0]) break;
             }
-            CollectionAssert.AreEqual(new[] { Loc.Get("options.language.auto"), "English", "Deutsch", "[Ṕšéúðó]" }, seen,
+            CollectionAssert.AreEqual(new[] { Loc.Get("options.language.auto"), "English", "Deutsch", "[Pšéúðó]" }, seen,
                 "Auto, then English, Deutsch and the pseudo-language (editor): the source has en, de and qps only");
             CollectionAssert.DoesNotContain(seen, "日本語", "a language without a table is not offered");
             Assert.AreEqual("", GameSettings.Language, "the loop ended back on Auto");

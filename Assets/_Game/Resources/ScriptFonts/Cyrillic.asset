@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 946f864557a3fc542a4a9d67fd8c336d, type: 3}
+  m_Name: Cyrillic
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.UI.ScriptFonts
+  set: 2
+  title: {fileID: 11400000, guid: fc38eee7d1a018a4d911595e282cf30f, type: 2}
+  body: {fileID: 11400000, guid: 6040c6c2a641f1347ba9dfef11b9e672, type: 2}
+  imguiBody: {fileID: 12800000, guid: def2e4ad82311fa4a8cf8c54f523e583, type: 3}

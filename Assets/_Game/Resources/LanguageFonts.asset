@@ -14,24 +14,3 @@ MonoBehaviour:
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.UI.LanguageFontTable
   titleBase: {fileID: 11400000, guid: 290a384863ef416418af9801280c40c2, type: 2}
   bodyBase: {fileID: 11400000, guid: b268d69b8195e444db4a4fb55482c188, type: 2}
-  slots:
-  - set: 1
-    title: {fileID: 11400000, guid: fc38eee7d1a018a4d911595e282cf30f, type: 2}
-    body: {fileID: 11400000, guid: 6040c6c2a641f1347ba9dfef11b9e672, type: 2}
-    imguiBody: {fileID: 12800000, guid: def2e4ad82311fa4a8cf8c54f523e583, type: 3}
-  - set: 2
-    title: {fileID: 11400000, guid: fc38eee7d1a018a4d911595e282cf30f, type: 2}
-    body: {fileID: 11400000, guid: 6040c6c2a641f1347ba9dfef11b9e672, type: 2}
-    imguiBody: {fileID: 12800000, guid: def2e4ad82311fa4a8cf8c54f523e583, type: 3}
-  - set: 3
-    title: {fileID: 11400000, guid: 48cff9ed6245f2b4f85ad24db576342e, type: 2}
-    body: {fileID: 11400000, guid: e7569209c6ef7114fa935ca2b8071586, type: 2}
-    imguiBody: {fileID: 12800000, guid: 996787b15f5c97345b2b2c081919c779, type: 3}
-  - set: 4
-    title: {fileID: 11400000, guid: ffd7c80a4c9fb6848b0d73eab43df751, type: 2}
-    body: {fileID: 11400000, guid: ae2fcf109ccd68a4bb5bf06c06a3ed42, type: 2}
-    imguiBody: {fileID: 12800000, guid: b6de4eb447831654fafc7a1f83f5206e, type: 3}
-  - set: 5
-    title: {fileID: 11400000, guid: fce9420d9eae79f47b8226844a6b76fe, type: 2}
-    body: {fileID: 11400000, guid: 7f80d982a38db2340b7df19451158409, type: 2}
-    imguiBody: {fileID: 12800000, guid: 6915ccdc42ec80a4ab5fb37d91d98e29, type: 3}
