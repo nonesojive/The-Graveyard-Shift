@@ -139,6 +139,12 @@ namespace GraveyardShift.Gameplay.Minions
         // Overtime: no graves or nodes left, but the carriers still ferry loose loot to the portal.
         static bool IsWorkPhase(NightPhase p) => p == NightPhase.Running || p == NightPhase.Overtime;
 
+        /// <summary>SPIKE (necro powers): a summon's time is up. Same as the overtime grace ending: set down, then sink away.</summary>
+        public void EndSummon()
+        {
+            if (!_clockedOut && _state != State.OffDuty) ClockOut();
+        }
+
         /// <summary>The grace is over: drop any work at once; a carrier still sets down what it holds.</summary>
         void ClockOut()
         {

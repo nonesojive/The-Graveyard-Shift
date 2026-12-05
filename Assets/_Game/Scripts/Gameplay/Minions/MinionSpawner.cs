@@ -45,11 +45,37 @@ namespace GraveyardShift.Gameplay.Minions
         /// <summary>Where tonight's minions were put down, in spawn order (they walk off; tests compare nightfalls by these).</summary>
         public IReadOnlyList<Vector3> SpawnPoints => _spawnPoints;
 
+        /// <summary>
+        /// SPIKE (necro powers, throwaway): a minion raised from a grave by a cast, at <paramref name="at"/>. Kept in
+        /// <see cref="Active"/> so clock-off despawns it like the nightly crew.
+        /// </summary>
+        public MinionBrain SpawnSummoned(MinionRole role, Vector3 at)
+        {
+            var s = GameSession.Current;
+            if (s == null) return null;
+            if (!NavMesh.SamplePosition(at, out var hit, 3f, NavMesh.AllAreas)) return null;
+            var source = role switch
+            {
+                MinionRole.Hauler when zombiePrefab != null => zombiePrefab,
+                MinionRole.Intern when internPrefab != null => internPrefab,
+                _ => prefab,
+            };
+            MinionBrain brain = source != null
+                ? Instantiate(source, hit.position, Quaternion.identity, transform)
+                : BuildGreybox(role, hit.position);
+            brain.name = MinionJobs.Title(role) + " (summoned)";
+            brain.Init(role, portal, s.Stats, OffDutyMagic());
+            Audio.GameAudio.Play(Core.Audio.SoundId.SkeletonRises, hit.position);
+            _active.Add(brain);
+            return brain;
+        }
+
         public void Respawn(RngStream rng)
         {
             DespawnAll();
             var s = GameSession.Current;
             if (s == null) return;
+            if (Spike.NecroPowers.SuppressNightlyCrew) return; // SPIKE: minions only come from casts
             foreach (var role in MinionJobs.All)
                 for (int i = 0, n = s.Stats.GetInt(MinionJobs.CountStat(role)); i < n; i++) Spawn(role, rng, s.Stats);
         }
@@ -63,6 +89,7 @@ namespace GraveyardShift.Gameplay.Minions
             DespawnAll();
             var s = GameSession.Current;
             if (s == null) yield break;
+            if (Spike.NecroPowers.SuppressNightlyCrew) yield break; // SPIKE: minions only come from casts
             int made = 0;
             foreach (var role in MinionJobs.All)
                 for (int i = 0, n = s.Stats.GetInt(MinionJobs.CountStat(role)); i < n; i++)

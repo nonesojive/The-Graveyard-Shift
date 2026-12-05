@@ -219,6 +219,23 @@ namespace GraveyardShift.Gameplay
             }
         }
 
+        /// <summary>
+        /// SPIKE (necro powers, 2026-12-02): the dead climbed out. The grave is left open and empty: dug look, no loot
+        /// (it was the minion), no <see cref="Opened"/> event (it wasn't dug). Not for merging.
+        /// </summary>
+        public void EmptyOut()
+        {
+            if (State == GraveState.Empty) return;
+            foreach (var p in _buried) LootPickup.Release(p);
+            _buried.Clear();
+            Progress = 1f;
+            State = GraveState.Empty;
+            ClaimedBy = null;
+            UpdateFill();
+            UpdateMound();
+            SetDugLook(true);
+        }
+
         void Open()
         {
             State = GraveState.Empty;
