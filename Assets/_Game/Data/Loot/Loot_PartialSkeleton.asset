@@ -17,6 +17,8 @@ MonoBehaviour:
   yields:
   - resource: 0
     amount: 3
+  material: 0
+  materialUnits: 0
   slots: 2
   onePerGrave: 0
   prefab: {fileID: 5269400662114541528, guid: 0fa32783aa5aa1742b075b6091f3ab67, type: 3}

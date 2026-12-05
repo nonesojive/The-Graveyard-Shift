@@ -13,31 +13,37 @@ MonoBehaviour:
   m_Name: Upgrade_Carpenter
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Skeleton Carpenter
-  description: '+1 Skeleton Carpenter: works the bench, all night and through overtime.'
-  branch: 1
+  displayName: upgrade.skeletoncarpenter.name
+  description: upgrade.skeletoncarpenter.desc
+  branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 200
+  baseCost: 1400
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: b334676d289f57348b6754153e992d43, type: 2}
+  - upgrade: {fileID: 11400000, guid: df5a7260904fa244caa5ece45ced5d71, type: 2}
     minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
+    minLevel: 1
+  rank: 3
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: b334676d289f57348b6754153e992d43, type: 2}
   - {fileID: 11400000, guid: f9f7170ff97f5824ab568ac620c28e7a, type: 2}
-  - {fileID: 11400000, guid: 08da18cc0fafd1443b967343cf24006f, type: 2}
+  - {fileID: 11400000, guid: a3b64b2d3c84b944cb3ba76704f493b6, type: 2}
   - {fileID: 11400000, guid: 40fa9ca6357fd564cae3a1ff585c9ccf, type: 2}
-  treePosition: {x: -184, y: 368}
-  area: 5
-  family: Skeleton Carpenter
+  - {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
+  - {fileID: 11400000, guid: f8cc2a89a792b484d86724f2e307c242, type: 2}
+  - {fileID: 11400000, guid: 32112ec8bf9ae844fabbf9816d7acb48, type: 2}
+  treePosition: {x: 736, y: 92}
+  area: 9
+  family: 
   big: 1
   icon: Carpenter
-  badge: 3
+  badge: 0
   modifiersPerLevel:
-  - stat: 74
+  - stat: 97
     op: 0
     valuePerLevel: 1
   district: {fileID: 0}

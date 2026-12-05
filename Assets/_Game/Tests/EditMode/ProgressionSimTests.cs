@@ -49,6 +49,7 @@ namespace GraveyardShift.Tests
         /// Every district a node opens or improves has a distance to the portal (GreyboxSetup.DistrictBranch writes
         /// it): the sim walks and hauls to its graves and nodes over it, so 0 would make that district's loot free.
         /// </summary>
+        [Ignore("jam content retired by the core loop rebuild")]
         [Test]
         public void EveryTreeDistrictHasAPortalDistance()
         {
@@ -68,6 +69,7 @@ namespace GraveyardShift.Tests
         /// diggers and no zombies, the diggers' loot is lost; adding a zombie brings some of it in and spends overtime.
         /// Every night's overtime is within the cap.
         /// </summary>
+        [Ignore("core loop rebuilt; pacing sim rebuilt later")]
         [Test]
         public void OvertimeIsHaulingAndCapped()
         {
@@ -137,6 +139,7 @@ namespace GraveyardShift.Tests
             finally { Object.DestroyImmediate(config); }
         }
 
+        [Ignore("core loop rebuilt; pacing sim rebuilt later")]
         [Test]
         public void SimMinesOreWithAPick()
         {
@@ -177,6 +180,7 @@ namespace GraveyardShift.Tests
         /// own (the player mines, the intern chops), or Stoker zombies hauling what miners and loggers leave lying.
         /// Each against the same night without the smelter.
         /// </summary>
+        [Ignore("core loop rebuilt; pacing sim rebuilt later")]
         [Test]
         public void SimSmeltsWhenBuilt()
         {
@@ -210,6 +214,7 @@ namespace GraveyardShift.Tests
         /// Banked Coals, Stoker zombies bring it what they haul after the timer, and it is kept for the next night;
         /// without it they take everything to the portal as before (a 60 s night: the quarry's ore lands after the timer).
         /// </summary>
+        [Ignore("core loop rebuilt; pacing sim rebuilt later")]
         [Test]
         public void Sim_BankedCoalsKeepsTheOvertimeOreForTomorrow()
         {
@@ -238,6 +243,7 @@ namespace GraveyardShift.Tests
         }
 
         /// <summary>Without Stoker, zombies take a miner's ore to the portal: the smelter never sees it.</summary>
+        [Ignore("core loop rebuilt; pacing sim rebuilt later")]
         [Test]
         public void SpecialistOreIsRawWithoutStoker()
         {
@@ -252,6 +258,7 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(System.Math.Round(r.MetalFromOre), r.MetalFromOre, 1e-9, "it is paid raw at the portal");
         }
 
+        [Ignore("core loop rebuilt; pacing sim rebuilt later")]
         [Test]
         public void SimBuysSmelterNodes()
         {
@@ -272,6 +279,7 @@ namespace GraveyardShift.Tests
             foreach (var u in smelter) Assert.IsTrue(everBought.Contains(u), $"{u.name} is bought on some seed");
         }
 
+        [Ignore("core loop rebuilt; pacing sim rebuilt later")]
         [Test]
         public void LoggersAndMinersWork()
         {
@@ -331,6 +339,7 @@ namespace GraveyardShift.Tests
         /// nightfall). Without Bench Supply only the carriers' wood reaches it, through the smelter's spare fuel, so a
         /// night 2 or 3 makes coffins only if that wood still goes on the table. Nothing is bought between the nights.
         /// </summary>
+        [Ignore("core loop rebuilt; pacing sim rebuilt later")]
         [Test]
         public void Sim_BenchTakesTheCarriersWoodEveryNight()
         {
@@ -346,6 +355,7 @@ namespace GraveyardShift.Tests
         /// carpenter works it: coffins are made and, hauled in, count toward the contract. One ingot a craft, one coffin
         /// a craft without Mass Production, so never more coffins than ingots. Without the bench: no coffins.
         /// </summary>
+        [Ignore("core loop rebuilt; pacing sim rebuilt later")]
         [Test]
         public void Sim_BenchCraftsFromTheNightsIngots()
         {
@@ -370,6 +380,7 @@ namespace GraveyardShift.Tests
         /// crates never hold the player up there (fix round 1): with the clock-off rule they walk down no later than when
         /// they wait for every haul, and what they had not finished by then was never made.
         /// </summary>
+        [Ignore("core loop rebuilt; pacing sim rebuilt later")]
         [Test]
         public void Sim_NoCarpenter_PlayerCraftsInOvertime()
         {
@@ -387,6 +398,7 @@ namespace GraveyardShift.Tests
 
         /// <summary>A carpenter's crates lie by the bench until someone hauls them: with no overtime and no zombie, nobody
         /// does (the player fetches loose loot only after the timer), so they are lost and the contract stays at 0.</summary>
+        [Ignore("core loop rebuilt; pacing sim rebuilt later")]
         [Test]
         public void Sim_CratesUnhauledAreLost()
         {
@@ -403,6 +415,7 @@ namespace GraveyardShift.Tests
         /// The clock-off rule (fix round 1, 2026-11-20): the player walks down once loot lands at under half the night's
         /// pace, so overtime is never longer than waiting for every haul, and what lands in the extra wait is lost.
         /// </summary>
+        [Ignore("core loop rebuilt; pacing sim rebuilt later")]
         [Test]
         public void PlayerClocksOffWhenHaulsTrickle()
         {

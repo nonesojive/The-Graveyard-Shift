@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using GraveyardShift.Core.Economy;
+using GraveyardShift.Core.Orders;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Smelting;
@@ -31,20 +32,60 @@ namespace GraveyardShift.Gameplay.Progression
             public int Broken;
         }
 
-        /// <summary>A rich wallet, then buy whatever is buyable until nothing more is (the edition's cap applies).</summary>
+        /// <summary>
+        /// A rich wallet, then buy whatever is buyable until nothing more is (the edition's cap applies). Promotions gate
+        /// the web's rings (core-loop rebuild, 2026-12-04): when nothing more is buyable at a rank, the orders the next
+        /// seal needs count as met (its marks), and buying goes on, up to the top rank. Then the map and crew the web no
+        /// longer sells (<see cref="OpenMapAndCrew"/>).
+        /// </summary>
         public static int BuyEverything(GameSession s, Result r = null)
         {
             foreach (Resource res in System.Enum.GetValues(typeof(Resource))) s.Wallet.Add(res, 1e12);
             var sw = Stopwatch.StartNew();
             int bought = 0;
-            for (bool any = true; any;)
+            // Late game is past the onboarding: the centre (Your Apprenticeship, sold only in its lesson) is owned, and
+            // the first seal needs it.
+            var centre = s.Config.Apprenticeship;
+            if (centre != null && s.Upgrades.LevelOf(centre) == 0) s.Upgrades.SetLevel(centre, 1);
+            var promo = s.Promotions;
+            while (true)
             {
-                any = false;
-                foreach (var u in s.Config.upgrades)
-                    if (u != null && s.Upgrades.TryPurchase(u)) { any = true; bought++; }
+                for (bool any = true; any;)
+                {
+                    any = false;
+                    foreach (var u in s.Config.upgrades)
+                        if (u != null && s.Upgrades.TryPurchase(u)) { any = true; bought++; }
+                }
+                if (promo == null || promo.Rank >= Promotions.TopRank) break;
+                int next = promo.Rank + 1;
+                if (promo.Marks >= Promotions.MarksNeeded(next)) break; // marks in hand and still stuck: the cap
+                while (promo.Marks < Promotions.MarksNeeded(next)) promo.AddMark();
             }
+            OpenMapAndCrew(s);
             if (r != null) { r.Bought = bought; r.BuyMs = sw.ElapsedMilliseconds; }
             return bought;
+        }
+
+        /// <summary>The late-game crew's size per kind: the jam tree's last level of each crew node (Interns stopped at 3).</summary>
+        public const int LateCrew = 5;
+
+        static readonly object CrewSource = new object();
+
+        /// <summary>
+        /// What the core-loop web (2026-12-04) no longer buys: every district open (each with its whole plotCount, as no
+        /// node governs it) and a late-game crew of <paramref name="crew"/> diggers, haulers, loggers, miners and carpenters
+        /// (interns capped at 3), set on the stat sheet. Both come back with the map and the Raise Dead powers.
+        /// <see cref="BuyEverything"/> calls it; call it again with other counts to replace the crew. The powers spike's
+        /// <c>NecroPowers.SuppressNightlyCrew</c> still decides whether that crew rises at nightfall.
+        /// </summary>
+        public static void OpenMapAndCrew(GameSession s, int crew = LateCrew)
+        {
+            var map = Object.FindFirstObjectByType<Districts.DistrictMap>();
+            if (map != null) map.UnlockAll();
+            s.Stats.RemoveModifiersFromSource(CrewSource);
+            foreach (var id in new[] { StatId.MinionDiggers, StatId.MinionHaulers, StatId.MinionLoggers, StatId.MinionMiners, StatId.MinionCarpenters })
+                s.Stats.AddModifier(new StatModifier(id, StatOp.Add, crew, CrewSource));
+            s.Stats.AddModifier(new StatModifier(StatId.MinionInterns, StatOp.Add, Mathf.Min(crew, 3), CrewSource));
         }
 
         /// <summary>A night so long that overtime never clears the graves during a run.</summary>

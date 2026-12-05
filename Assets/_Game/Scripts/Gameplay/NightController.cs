@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Core.Onboarding;
+using GraveyardShift.Core.Orders;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Minions;
@@ -37,9 +38,19 @@ namespace GraveyardShift.Gameplay
         /// <summary>Coffins in crates left in the yard at dawn (never shipped; a crate is worth nothing, so the paper names them).</summary>
         public readonly int CoffinsLeft;
 
+        /// <summary>Tonight's shift order was met (its Power bonus paid, a promotion mark earned). False with no order.</summary>
+        public readonly bool OrderMet;
+        /// <summary>The Power paid for the order (0 if missed or none).</summary>
+        public readonly double OrderPayout;
+        /// <summary>Tonight's order lines as they stood at clock-off (a copy); null when there was no order (Nights 0 and 1).</summary>
+        public readonly OrderLine[] OrderLines;
+
         public NightReport(int night, ResourceSet earned, int graves, int deposited, int lost, int left = 0, ResourceSet leftValue = default,
-            int kept = 0, int coffinsShipped = 0, int coffinsLeft = 0)
+            int kept = 0, int coffinsShipped = 0, int coffinsLeft = 0, bool orderMet = false, double orderPayout = 0, OrderLine[] orderLines = null)
         {
+            OrderMet = orderMet;
+            OrderPayout = orderPayout;
+            OrderLines = orderLines;
             CoffinsShipped = coffinsShipped;
             CoffinsLeft = coffinsLeft;
             Night = night;
@@ -544,6 +555,24 @@ namespace GraveyardShift.Gameplay
             if (IsOnboardingNight) { EndOnboardingNight(s); return; }
             // Whatever is already on the portal's base counts (owner, 2026-11-18); then the rest is lost.
             if (Portal.Active != null) Portal.Active.FlushOffered();
+            // Tonight's haul, before the order's bonus joins the wallet (the paper lists the bonus on its own row).
+            var haul = s.Wallet.EarnedThisNight;
+            // The shift order (Night 2 on): met, it pays its bonus in Power and earns a promotion mark; missed, nothing.
+            bool orderMet = false;
+            double orderPayout = 0;
+            OrderLine[] orderLines = null;
+            var order = s.Order;
+            if (order != null)
+            {
+                orderLines = (OrderLine[])order.Lines.Clone();
+                if (order.Met)
+                {
+                    orderMet = true;
+                    orderPayout = order.Payout();
+                    s.Wallet.Add(Resource.Power, orderPayout);
+                    s.Promotions.AddMark();
+                }
+            }
             // What the yard keeps at dawn (nothing): counted after the base is flushed, before anything is cleared.
             var playerStack = PlayerStack;
             var leftBehind = LeftBehind.Count(playerStack, s.Stats);
@@ -568,8 +597,9 @@ namespace GraveyardShift.Gameplay
             generator.Clear();
 
             s.Clock.EndNight();
-            LastReport = new NightReport(s.Clock.NightIndex, s.Wallet.EarnedThisNight, _gravesOpened, _itemsDeposited, lost,
-                leftBehind.Items, leftBehind.Value, leftBehind.Kept, _coffinsShipped, leftBehind.Coffins);
+            LastReport = new NightReport(s.Clock.NightIndex, haul, _gravesOpened, _itemsDeposited, lost,
+                leftBehind.Items, leftBehind.Value, leftBehind.Kept, _coffinsShipped, leftBehind.Coffins,
+                orderMet, orderPayout, orderLines);
             int staff = 0;
             foreach (var role in MinionJobs.All) staff += s.Stats.GetInt(MinionJobs.CountStat(role));
             // The Necromancer announces the bulk order the first night the bench is on the books.
@@ -582,6 +612,7 @@ namespace GraveyardShift.Gameplay
                 TreesFelled = _treesFelled, Holding = s.Wallet.Current,
                 TipSeed = s.NightRng.Seed, Tips = TipStateBuilder.From(s, _lastTip), PlayerName = s.PlayerName,
                 BenchBuilt = benchBuilt, BenchNew = benchNew, Contract = s.Contract, ContractTarget = s.Config.contractTarget,
+                NextOrder = OrderForNextNight(s),
             }, s.NightRng.Events);
             _minionsLastNight = staff;
             _lastTip = LastIssue.TipIndex;
@@ -641,8 +672,39 @@ namespace GraveyardShift.Gameplay
             if (S?.Clock.Phase == NightPhase.Report) S.Clock.EnterDay();
         }
 
+        /// <summary>
+        /// The first night that has a shift order: Night 0 is the tutorial and Night 1 teaches the loop (the owner's
+        /// design), so the order board opens on the Day before Night 2.
+        /// </summary>
+        public const int FirstOrderNight = 2;
+
+        /// <summary>
+        /// The Day begins: roll the order for the night to play next (its own "order" stream of that night's RNG, so the
+        /// Events stream's other draws never move), or none before <see cref="FirstOrderNight"/>.
+        /// </summary>
+        void RollOrderForNextNight()
+        {
+            var s = S;
+            if (s == null || s.Clock == null) return;
+            s.Order = OrderForNextNight(s);
+        }
+
+        /// <summary>
+        /// The order for the night to play next. A pure function of the run seed, the night and the rank, so the paper
+        /// can print tomorrow's order at clock-off and the Day then rolls the very same one (nothing that changes the
+        /// rank or the stations can happen between them: the shop is shut until the Day).
+        /// </summary>
+        static ShiftOrder OrderForNextNight(GameSession s)
+        {
+            int nextNight = s.Clock.NightIndex + 1;
+            return nextNight >= FirstOrderNight
+                ? OrderRoller.Roll(s.Promotions.Rank, s.Run.ForNight(nextNight).Stream("order"), Materials.BuildableToday)
+                : null;
+        }
+
         void OnPhaseChanged(NightPhase from, NightPhase to)
         {
+            if (to == NightPhase.Day) RollOrderForNextNight();
             // The shift whistle: the graves sink away, but what's already dug up can still be hauled in.
             if (to == NightPhase.Overtime) generator.ClearGraves();
             // The coffin bench's table takes nothing after the timer (a craft under way can still be finished).

@@ -13,33 +13,35 @@ MonoBehaviour:
   m_Name: Upgrade_KeenMiners_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Keen Miners
-  description: +20% miner swing speed.
+  displayName: upgrade.keenminers.name
+  description: upgrade.keenminers.desc
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 560
+  baseCost: 2000
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
   - upgrade: {fileID: 11400000, guid: cc5b15dca1b60834b967a571f21fe43a, type: 2}
     minLevel: 1
+  rank: 3
+  isPromotion: 0
   links:
+  - {fileID: 11400000, guid: f9f7170ff97f5824ab568ac620c28e7a, type: 2}
   - {fileID: 11400000, guid: f8cc2a89a792b484d86724f2e307c242, type: 2}
-  - {fileID: 11400000, guid: b9aa475da5ce80c4194b88de2f7eb74d, type: 2}
-  - {fileID: 11400000, guid: 49e04014ee9e75741b9ef98f62a52460, type: 2}
-  - {fileID: 11400000, guid: 32112ec8bf9ae844fabbf9816d7acb48, type: 2}
-  treePosition: {x: 0, y: 460}
-  area: 5
-  family: Keen Miners
+  - {fileID: 11400000, guid: 25b60c288bac2004fbc1fa4ce90008f5, type: 2}
+  - {fileID: 11400000, guid: cc5b15dca1b60834b967a571f21fe43a, type: 2}
+  treePosition: {x: 828, y: 0}
+  area: 9
+  family: upgrade.keenminers.name
   big: 0
   icon: Miner
   badge: 2
   modifiersPerLevel:
   - stat: 54
     op: 1
-    valuePerLevel: 0.2
+    valuePerLevel: 0.15
   district: {fileID: 0}
   districtEffect: 0
   districtAmount: 0

@@ -182,6 +182,61 @@ namespace GraveyardShift.Tests
         }
 
         [Test]
+        public void SaveStore_RejectsAVersion1Save()
+        {
+            Assert.AreEqual(2, SaveStore.Version, "the core-loop rebuild is save version 2");
+            var a = Full();
+            a.version = 1;
+            File.WriteAllText(Path.Combine(_dir, "save.json"), JsonUtility.ToJson(a));
+            Assert.IsFalse(SaveStore.IsLoadable(a), "a version 1 save is not loadable");
+            Assert.AreEqual(LoadResult.TooOld, SaveStore.TryRead(out var d));
+            Assert.IsNull(d);
+            Assert.IsTrue(SaveStore.Exists, "an old save is left on disk, not set aside, so the title can say why Continue is gone");
+            Assert.AreEqual(0, BadFiles().Length);
+
+            a.version = SaveStore.Version;
+            Assert.IsTrue(SaveStore.IsLoadable(a));
+        }
+
+        [Test]
+        public void Save_RoundTripsRankMarksAndTheOrder()
+        {
+            var a = Full();
+            a.rank = 3;
+            a.marks = 2;
+            a.orderBonus = 700.0;
+            a.order = new[]
+            {
+                new OrderLineSave { material = (int)GraveyardShift.Core.Orders.MaterialKind.Ingot, wanted = 12, delivered = 5.5 },
+                new OrderLineSave { material = (int)GraveyardShift.Core.Orders.MaterialKind.Nails, wanted = 8, delivered = 0 },
+            };
+            SaveStore.Write(a);
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var b));
+            Assert.AreEqual(3, b.rank);
+            Assert.AreEqual(2, b.marks);
+            Assert.AreEqual(700.0, b.orderBonus);
+            Assert.AreEqual(2, b.order.Length);
+            Assert.AreEqual((int)GraveyardShift.Core.Orders.MaterialKind.Ingot, b.order[0].material);
+            Assert.AreEqual(12.0, b.order[0].wanted);
+            Assert.AreEqual(5.5, b.order[0].delivered);
+            Assert.AreEqual((int)GraveyardShift.Core.Orders.MaterialKind.Nails, b.order[1].material);
+            Assert.AreEqual(8.0, b.order[1].wanted);
+        }
+
+        [Test]
+        public void Save_WithoutAnOrder_ReadsAsNoOrder()
+        {
+            var a = Full();
+            a.order = null;
+            SaveStore.Write(a);
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var b));
+            Assert.IsNotNull(b.order);
+            Assert.AreEqual(0, b.order.Length);
+            Assert.AreEqual(0, b.rank);
+            Assert.AreEqual(0, b.marks);
+        }
+
+        [Test]
         public void NewerVersion_IsSetAside()
         {
             var a = Full();
@@ -198,7 +253,7 @@ namespace GraveyardShift.Tests
         {
             // A crash mid-write leaves a half-written .tmp next to the real save.
             SaveStore.Write(Full());
-            File.WriteAllText(Path.Combine(_dir, "save.json.tmp"), "{ \"version\": 1, \"edi");
+            File.WriteAllText(Path.Combine(_dir, "save.json.tmp"), "{ \"version\": 2, \"edi");
             Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var d));
             Assert.AreEqual(7, d.nextNight);
 
@@ -282,10 +337,10 @@ namespace GraveyardShift.Tests
             "{}",
             "{\"nextNight\":3,\"seed\":\"5\",\"walletCurrent\":[1,2,3],\"walletLifetime\":[1,2,3]}", // no version
             "{\"version\":0,\"nextNight\":3,\"seed\":\"5\",\"walletCurrent\":[1,2,3],\"walletLifetime\":[1,2,3]}",
-            "{\"version\":1,\"nextNight\":0,\"seed\":\"5\",\"walletCurrent\":[1,2,3],\"walletLifetime\":[1,2,3]}",
-            "{\"version\":1,\"nextNight\":3,\"seed\":\"abc\",\"walletCurrent\":[1,2,3],\"walletLifetime\":[1,2,3]}",
-            "{\"version\":1,\"nextNight\":3,\"seed\":\"5\",\"walletCurrent\":[1,2],\"walletLifetime\":[1,2,3]}",
-            "{\"version\":1,\"nextNight\":3,\"seed\":\"5\",\"walletCurrent\":[1,2,3],\"walletLifetime\":[]}",
+            "{\"version\":2,\"nextNight\":0,\"seed\":\"5\",\"walletCurrent\":[1,2,3],\"walletLifetime\":[1,2,3]}",
+            "{\"version\":2,\"nextNight\":3,\"seed\":\"abc\",\"walletCurrent\":[1,2,3],\"walletLifetime\":[1,2,3]}",
+            "{\"version\":2,\"nextNight\":3,\"seed\":\"5\",\"walletCurrent\":[1,2],\"walletLifetime\":[1,2,3]}",
+            "{\"version\":2,\"nextNight\":3,\"seed\":\"5\",\"walletCurrent\":[1,2,3],\"walletLifetime\":[]}",
             "",
         };
 
@@ -304,7 +359,7 @@ namespace GraveyardShift.Tests
         {
             // Absent lists and smelter are fine: they read as empty.
             File.WriteAllText(Path.Combine(_dir, "save.json"),
-                "{\"version\":1,\"nextNight\":1,\"seed\":\"5\",\"walletCurrent\":[0,0,0],\"walletLifetime\":[0,0,0]}");
+                "{\"version\":2,\"nextNight\":1,\"seed\":\"5\",\"walletCurrent\":[0,0,0],\"walletLifetime\":[0,0,0]}");
             Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var d));
             Assert.IsNotNull(d.nodes);
             Assert.IsNotNull(d.kept);

@@ -428,7 +428,7 @@ namespace GraveyardShift.Gameplay.Dev
         void OnPurchased(UpgradeDef def, int level)
         {
             _boughtWhileOpen++;
-            Event("purchase", ("node", def != null ? def.name : null), ("title", def != null ? def.displayName : null), ("level", level),
+            Event("purchase", ("node", def != null ? def.name : null), ("title", def != null ? UpgradeTree.Shown(def.displayName) : null), ("level", level),
                 ("walletBefore", W((_walletLastFrame))), ("walletAfter", W((_session.Wallet.Current))),
                 ("owned", OwnedCount()), ("shopSeconds", _treeOpenAt >= 0f ? Math.Round(Now - _treeOpenAt, 1) : -1));
         }

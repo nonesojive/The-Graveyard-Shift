@@ -160,12 +160,12 @@ namespace GraveyardShift.Tests
             yield return ReadTheReport(night);
 
             foreach (Resource r in System.Enum.GetValues(typeof(Resource))) s.Wallet.Add(r, 1000);
-            Assert.IsTrue(s.Upgrades.TryPurchase(Node(s, "Upgrade_MorePlots")), "More Plots I");
-            // The web (tree revamp, 2026-11-23): a district needs the yard full and its tool, and an owned neighbour.
-            var deadwood = Node(s, "Upgrade_District_DeadwoodThicket");
-            foreach (var p in deadwood.prerequisites) s.Upgrades.SetLevel(p.upgrade, 1);
-            s.Upgrades.SetLevel(deadwood.links[0], 1);
-            Assert.IsTrue(s.Upgrades.TryPurchase(deadwood), "Open Deadwood Thicket");
+            // A purchase by day (core-loop web, 2026-12-04: the yard's land nodes and districts are out of the web, so a
+            // Mana node): it opens through an owned neighbour and is bought with Power.
+            var well = Node(s, "Upgrade_DeepWell");
+            foreach (var p in well.prerequisites) s.Upgrades.SetLevel(p.upgrade, 1);
+            s.Upgrades.SetLevel(well.links[0], 1);
+            Assert.IsTrue(s.Upgrades.TryPurchase(well), "Deep Well I");
             RunSaver.Save();
             var saved = ReadSave();
             Assert.AreEqual(2, saved.nextNight);
@@ -188,8 +188,9 @@ namespace GraveyardShift.Tests
 
             var b2 = new List<string>();
             yield return Fingerprint(night, b2);
-            Assert.AreEqual(12, a.Count(l => l.StartsWith("grave ")), "base 8 yard plots + More Plots I and II, 2 each (the yard full, which the district needs; Deadwood Thicket is a forest)");
-            Assert.Greater(a.Count(l => l.StartsWith("node ")), 0, "Deadwood Thicket's nodes");
+            int plots = Mathf.Min(s.Stats.GetInt(GraveyardShift.Core.Stats.StatId.PlotCount), s.Config.startYardPlotCap);
+            Assert.Greater(plots, 0);
+            Assert.AreEqual(plots, a.Count(l => l.StartsWith("grave ")), "every yard plot holds a grave");
             Assert.Greater(a.Count(l => l.StartsWith("kept ")), 0, "kept loot");
             CollectionAssert.AreEqual(a, b2, "night 2 after Continue:\n" + string.Join("\n", b2) + "\n\nnever stopped:\n" + string.Join("\n", a));
         }

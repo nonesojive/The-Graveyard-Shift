@@ -10,7 +10,8 @@ namespace GraveyardShift.Gameplay
     /// from the registries just before <see cref="NightController.EndNight"/> clears them, after the portal has
     /// flushed its base (so nothing on the base is left): loose loot off the base (refused ore and fuel on a full hearth
     /// included: dawn releases it, Banked Coals or not), loot still in the air, and every stack except the player's own (minions' loads that never land). Valued with
-    /// <see cref="LootValue"/>, which is what the portal would have paid. Information only.
+    /// <see cref="LootValue"/>, Power only, which is what the portal would have paid (core-loop rebuild, 2026-12-04: it pays
+    /// only the Power part; a material counts on the shift order instead, so its Metal and Wood are not "lost"). Information only.
     /// <para>With the Night Watchman's Ledger (<see cref="StatId.LootPersists"/>, overtime redesign 2026-11-21), loose
     /// loot that <see cref="Keeps"/> says stays for the next night is counted apart, as <see cref="Kept"/>, not lost.
     /// Loot in the air, on a minion's head, or inside the smelter is still lost.</para>
@@ -50,6 +51,9 @@ namespace GraveyardShift.Gameplay
             return true;
         }
 
+        /// <summary>What the portal would pay for it: the Power part of its value only (as <see cref="Portal"/>'s Swallow pays).</summary>
+        static double PowerOf(LootPickup p, StatSheet stats) => LootValue.Evaluate(p.Item, stats)[Resource.Power];
+
         public static LeftBehind Count(CarryStack playerStack, StatSheet stats)
         {
             int n = 0, kept = 0, coffins = 0;
@@ -62,7 +66,7 @@ namespace GraveyardShift.Gameplay
                 if (p == null) return;
                 n++;
                 if (crateDef != null && p.Item.Def == crateDef) coffins += p.Coffins;
-                if (stats != null) value += LootValue.Evaluate(p.Item, stats);
+                if (stats != null) value[Resource.Power] += PowerOf(p, stats);
             }
 
             var portal = Portal.Active;
@@ -78,7 +82,7 @@ namespace GraveyardShift.Gameplay
                 if (ledger && Keeps(p))
                 {
                     kept++;
-                    if (stats != null) keptValue += LootValue.Evaluate(p.Item, stats);
+                    if (stats != null) keptValue[Resource.Power] += PowerOf(p, stats);
                     continue;
                 }
                 Add(p);

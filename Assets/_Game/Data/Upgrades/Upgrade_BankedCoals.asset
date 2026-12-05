@@ -13,24 +13,25 @@ MonoBehaviour:
   m_Name: Upgrade_BankedCoals
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Banked Coals
-  description: What's left in the smelter keeps till tomorrow night.
+  displayName: upgrade.bankedcoals.name
+  description: upgrade.bankedcoals.desc
   branch: 1
   maxLevel: 1
-  costResource: 2
-  baseCost: 21
+  costResource: 0
+  baseCost: 310
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: a5f5d37861cae6848b81f10ea7ca7c39, type: 2}
+  - upgrade: {fileID: 11400000, guid: 8e4c47f10b17bd4458cf51dfcbac0f59, type: 2}
     minLevel: 1
+  rank: 2
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 8852aad769acccf4296daaabcd868c1b, type: 2}
-  - {fileID: 11400000, guid: f8a3d3343a53c854eb9e79a68ae984f7, type: 2}
-  - {fileID: 11400000, guid: a5f5d37861cae6848b81f10ea7ca7c39, type: 2}
-  treePosition: {x: -460, y: 92}
-  area: 5
+  - {fileID: 11400000, guid: 4c84725ecee263d47931acf9785f3708, type: 2}
+  - {fileID: 11400000, guid: 8e4c47f10b17bd4458cf51dfcbac0f59, type: 2}
+  treePosition: {x: 0, y: 552}
+  area: 11
   family: 
   big: 0
   icon: IronIngot

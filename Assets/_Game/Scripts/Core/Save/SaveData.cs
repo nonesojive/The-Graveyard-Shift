@@ -20,6 +20,9 @@ namespace GraveyardShift.Core.Save
     /// </summary>
     [Serializable] public sealed class BenchState { public int wood, ingots; public float[] progress = Array.Empty<float>(); }
 
+    /// <summary>One line of the saved shift order: <see cref="material"/> is a MaterialKind as an int.</summary>
+    [Serializable] public sealed class OrderLineSave { public int material; public double wanted, delivered; }
+
     /// <summary>
     /// One run, as the one save slot holds it. Plain fields only, so JsonUtility can write it. The run seed is a
     /// string in <see cref="seed"/> (a ulong above 2^53 loses digits as a JSON number) and a ulong through <see cref="Seed"/>.
@@ -52,6 +55,14 @@ namespace GraveyardShift.Core.Save
         public long contract;
         /// <summary>The Necromancer has announced the bulk order (the paper's bench-night message); an older save reads false.</summary>
         public bool benchAnnounced;
+        /// <summary>The promotion ladder: the rank held and the marks toward the next one (core-loop rebuild, save version 2).</summary>
+        public int rank, marks;
+        /// <summary>The shift order for the next night to play (empty = none: Nights 0 and 1, or a save written between nights).</summary>
+        public OrderLineSave[] order = Array.Empty<OrderLineSave>();
+        /// <summary>The saved order's bonus.</summary>
+        public double orderBonus;
+        /// <summary>The rank the saved order was rolled for (it can differ from the rank held).</summary>
+        public int orderRank;
 
         public ulong Seed
         {

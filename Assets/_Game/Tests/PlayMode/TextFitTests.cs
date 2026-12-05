@@ -51,6 +51,9 @@ namespace GraveyardShift.Tests
             return found;
         }
 
+        /// <summary>True when the element is drawn (not hidden, not display:none, laid out).</summary>
+        public static bool IsShown(VisualElement e) => Visible(e);
+
         internal static bool Visible(VisualElement e)
         {
             if (e.resolvedStyle.visibility == Visibility.Hidden) return false;
@@ -540,6 +543,49 @@ namespace GraveyardShift.Tests
             yield return Settle();
             yield return Check("overtime prompt (counts)", prompt.Root, false, null);
             prompt.Show(false, null, null);
+
+            // The order on the HUD (Task 10; IMGUI, so measured with the label's font and size): the longest order on one
+            // line in the label's rect, with a line met so the colour tags are in the string.
+            var session = GameSession.Current;
+            var longOrder = ClockOffTests.LongOrder;
+            session.Order = longOrder;
+            longOrder.Deliver(Core.Orders.MaterialKind.Wood, 1200);
+            var hud = Object.FindFirstObjectByType<GreyboxHud>();
+            string orderLine = hud.OrderLine();
+            Assert.IsNotNull(orderLine, "the order line shows while the night runs");
+            var style = new GUIStyle
+            {
+                font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"),
+                fontSize = (int)GreyboxHud.LabelFontSize,
+                richText = true,
+                wordWrap = true,
+                padding = new RectOffset(3, 3, 3, 3),
+            };
+            float orderHeight = style.CalcHeight(new GUIContent(orderLine), GreyboxHud.OrderLineWidth);
+            if (orderHeight > GreyboxHud.OrderLineHeight) _found.Add($"order line: {orderHeight:0} px tall, the rect is {GreyboxHud.OrderLineHeight:0}: {orderLine}");
+            session.Order = null;
+
+            // The order on the newsletter's front page and last night's result in the ledger.
+            var paper = Object.FindFirstObjectByType<ReportPaper>();
+            using (var shot = new ClockOffTests.PaperShot(paper, w, h))
+            {
+                yield return shot.Show(ClockOffTests.LongIssue(out var extras), extras);
+                foreach (var o in TextFit.OverflowsWithReason(paper.Sheet)) _found.Add("newsletter > " + o);
+                // The order result's value may wrap (a long language): it must not run into any other text on the page.
+                string met = Loc.Format("paper.order.met", ("power", NumberFormat.Short(1234567)));
+                string metValue = met.Substring(met.IndexOf(": ") + 2);
+                var texts = paper.Sheet.Query<TextElement>().ToList().FindAll(t => !string.IsNullOrEmpty(t.text) && TextFit.IsShown(t));
+                for (int a = 0; a < texts.Count; a++)
+                    if (texts[a].text == metValue)
+                    for (int b = 0; b < texts.Count; b++)
+                    {
+                        var ra = texts[a].worldBound; var rb = texts[b].worldBound;
+                        if (a == b || ra.width < 1f || rb.width < 1f) continue;
+                        var inter = Rect.MinMaxRect(Mathf.Max(ra.xMin, rb.xMin), Mathf.Max(ra.yMin, rb.yMin), Mathf.Min(ra.xMax, rb.xMax), Mathf.Min(ra.yMax, rb.yMax));
+                        if (inter.width > 3f && inter.height > 3f && !texts[a].Contains(texts[b]) && !texts[b].Contains(texts[a]))
+                            _found.Add("newsletter overlap: '" + texts[a].text + "' and '" + texts[b].text + "'");
+                    }
+            }
 #else
             yield break;
 #endif

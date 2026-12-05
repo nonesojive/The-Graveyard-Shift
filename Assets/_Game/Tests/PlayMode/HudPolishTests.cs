@@ -1,5 +1,7 @@
 using System.Collections;
+using GraveyardShift.Core.Localization;
 using GraveyardShift.Core.Night;
+using GraveyardShift.Core.Orders;
 using GraveyardShift.Gameplay;
 using GraveyardShift.Gameplay.Player;
 using GraveyardShift.UI;
@@ -139,6 +141,57 @@ namespace GraveyardShift.Tests
             long before = System.GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 200; i++) hud.ContractLine();
             Assert.AreEqual(0, System.GC.GetAllocatedBytesForCurrentThread() - before, "an unchanged count allocates nothing");
+        }
+
+        /// <summary>Task 10: the order line under the wallet during the night: "have/want material" per line, green once a line is met.</summary>
+        [UnityTest]
+        public IEnumerator OrderLine_ShowsAndTurnsGreenWhenMet()
+        {
+            Loc.SetLanguage(Languages.English);
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            var hud = Object.FindFirstObjectByType<GreyboxHud>();
+            var night = Object.FindFirstObjectByType<NightController>();
+            s.Order = new ShiftOrder(0, 30, new OrderLine(MaterialKind.Wood, 4), new OrderLine(MaterialKind.Ingot, 1));
+            Assert.IsNull(hud.OrderLine(), "no order line in the Day");
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            var line = hud.OrderLine();
+            Assert.AreEqual("Order: 0/4 Wood, 0/1 Ingot", line);
+            s.Order.Deliver(MaterialKind.Wood, 3);
+            Assert.AreEqual("Order: 3/4 Wood, 0/1 Ingot", hud.OrderLine());
+            s.Order.Deliver(MaterialKind.Wood, 1);
+            Assert.AreEqual("Order: <color=#7CFF9A>4/4 Wood</color>, 0/1 Ingot", hud.OrderLine(), "a met line turns green");
+            s.Order.Deliver(MaterialKind.Ingot, 1);
+            Assert.AreEqual("Order: <color=#7CFF9A>4/4 Wood</color>, <color=#7CFF9A>1/1 Ingot</color>", hud.OrderLine());
+            s.Order = null;
+            Assert.IsNull(hud.OrderLine(), "no order, no line");
+        }
+
+        /// <summary>The order line is cached: the same string until a delivered amount or the language changes.</summary>
+        [UnityTest]
+        public IEnumerator OrderLine_AllocatesNothingPerFrame()
+        {
+            Loc.SetLanguage(Languages.English);
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            var hud = Object.FindFirstObjectByType<GreyboxHud>();
+            var night = Object.FindFirstObjectByType<NightController>();
+            s.Order = new ShiftOrder(0, 30, new OrderLine(MaterialKind.Wood, 4), new OrderLine(MaterialKind.Ingot, 1));
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            var first = hud.OrderLine();
+            Assert.IsNotNull(first);
+            Assert.AreSame(first, hud.OrderLine());
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 300; i++) hud.OrderLine();
+            Assert.AreEqual(0, System.GC.GetAllocatedBytesForCurrentThread() - before, "an unchanged order allocates nothing");
+            s.Order.Deliver(MaterialKind.Wood, 1);
+            Assert.AreNotSame(first, hud.OrderLine(), "a delivery rebuilds it");
+            var second = hud.OrderLine();
+            Loc.SetLanguage(Languages.Pseudo);
+            try { Assert.AreNotEqual(second, hud.OrderLine(), "a language change rebuilds it"); }
+            finally { Loc.SetLanguage(Languages.English); }
         }
 
         [UnityTest]

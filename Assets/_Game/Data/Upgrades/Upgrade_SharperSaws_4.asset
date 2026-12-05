@@ -13,25 +13,28 @@ MonoBehaviour:
   m_Name: Upgrade_SharperSaws_4
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Sharper Saws
-  description: +30% crafting speed.
+  displayName: upgrade.sharpersaws.name
+  description: upgrade.sharpersaws.desc
   branch: 1
   maxLevel: 1
-  costResource: 1
-  baseCost: 410
+  costResource: 0
+  baseCost: 72000
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: b334676d289f57348b6754153e992d43, type: 2}
+  - upgrade: {fileID: 11400000, guid: df5a7260904fa244caa5ece45ced5d71, type: 2}
     minLevel: 1
+  rank: 5
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 80e044414e0bf2b4abe62a48561a0159, type: 2}
+  - {fileID: 11400000, guid: ab3a361731240e44988478f2371c277c, type: 2}
+  - {fileID: 11400000, guid: 49e04014ee9e75741b9ef98f62a52460, type: 2}
+  - {fileID: 11400000, guid: acd1b0bc8706ffb418a84d6594bdefdb, type: 2}
   - {fileID: 11400000, guid: 01094ef074f00164aa0441cbd20314a5, type: 2}
-  - {fileID: 11400000, guid: 90e0ab9e8d2309242a086d36c0c2a443, type: 2}
-  treePosition: {x: 92, y: 736}
-  area: 5
-  family: Sharper Saws
+  treePosition: {x: 92, y: 1012}
+  area: 11
+  family: upgrade.sharpersaws.name
   big: 0
   icon: CoffinBench
   badge: 1

@@ -512,6 +512,7 @@ namespace GraveyardShift.EditorTools
             def.stackHeight = 0.25f;
             def.greyboxColor = new Color(0.55f, 0.33f, 0.24f);
             def.yields = new[] { new ResourceAmount(Resource.Metal, 1) };
+            def.material = GraveyardShift.Core.Orders.MaterialKind.Ore; def.materialUnits = 1; // counts as one Ore on a shift order
 
             // Ore wave 1: the KayKit large iron nugget at OreDropHeight, a chunky blue-grey lump (the ingot is a long bar).
             // Its palette material is the Toon shader, so the loot cue's rim works on it.

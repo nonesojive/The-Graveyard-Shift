@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_SpectralPickRange_3
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: upgrade.spectralpickrange.name
+  description: upgrade.spectralpickrange.desc
+  branch: 1
+  maxLevel: 1
+  costResource: 0
+  baseCost: 11000
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 634cdc2e074cbfe4f8deee1ee9f50bdf, type: 2}
+    minLevel: 1
+  rank: 4
+  isPromotion: 0
+  links:
+  - {fileID: 11400000, guid: 17ec2ffaf3d39b54b85877594b2f4359, type: 2}
+  - {fileID: 11400000, guid: ba9d3faaf5ed1a9459520f9337a180fb, type: 2}
+  - {fileID: 11400000, guid: 35cdba444aa79f342925f42265deb038, type: 2}
+  - {fileID: 11400000, guid: 3a2a2299c35d00c4da5e512089ce379e, type: 2}
+  treePosition: {x: -920, y: 460}
+  area: 10
+  family: upgrade.spectralpickrange.name
+  big: 0
+  icon: Spectral_Pick
+  badge: 5
+  modifiersPerLevel:
+  - stat: 114
+    op: 0
+    valuePerLevel: 1.5
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

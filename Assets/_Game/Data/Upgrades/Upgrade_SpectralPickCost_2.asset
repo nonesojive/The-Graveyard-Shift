@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_SpectralPickCost_2
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: upgrade.spectralpickcost.name
+  description: upgrade.spectralpickcost.desc
+  branch: 1
+  maxLevel: 1
+  costResource: 0
+  baseCost: 13000
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 634cdc2e074cbfe4f8deee1ee9f50bdf, type: 2}
+    minLevel: 1
+  rank: 4
+  isPromotion: 0
+  links:
+  - {fileID: 11400000, guid: 76ba714d5013e2c4ebe49a4ae8b0d45c, type: 2}
+  - {fileID: 11400000, guid: 90255da247afa1f439e972b7de05277b, type: 2}
+  - {fileID: 11400000, guid: 3a2a2299c35d00c4da5e512089ce379e, type: 2}
+  treePosition: {x: -920, y: 552}
+  area: 10
+  family: upgrade.spectralpickcost.name
+  big: 0
+  icon: Spectral_Pick
+  badge: 4
+  modifiersPerLevel:
+  - stat: 118
+    op: 1
+    valuePerLevel: -0.12
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

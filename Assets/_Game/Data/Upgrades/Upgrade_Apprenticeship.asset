@@ -24,6 +24,8 @@ MonoBehaviour:
   costsEverythingHeld: 1
   levelNames: []
   prerequisites: []
+  rank: 0
+  isPromotion: 0
   links: []
   treePosition: {x: 0, y: 0}
   area: 0

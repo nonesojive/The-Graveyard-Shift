@@ -20,6 +20,10 @@ namespace GraveyardShift.Tests
     /// </summary>
     public class StaminaSceneTests
     {
+        // The powers spike keeps the nightly crew down in the game; these tests raise minions from the stat sheet.
+        [SetUp] public void CrewOn() => NightlyCrewSwitch.On();
+        [TearDown] public void CrewRestore() => NightlyCrewSwitch.Restore();
+
         [SetUp, TearDown]
         public void ForgetLoot()
         {

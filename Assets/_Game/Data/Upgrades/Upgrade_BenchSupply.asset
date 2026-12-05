@@ -13,28 +13,27 @@ MonoBehaviour:
   m_Name: Upgrade_BenchSupply
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Bench Supply
-  description: Zombies bring wood and ingots to the bench.
-  branch: 1
+  displayName: upgrade.benchsupply.name
+  description: upgrade.benchsupply.desc
+  branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 270
+  baseCost: 1700
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 202f2f0c62b4b34448502b6cfa3698a9, type: 2}
-    minLevel: 1
   - upgrade: {fileID: 11400000, guid: df5a7260904fa244caa5ece45ced5d71, type: 2}
     minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
+    minLevel: 1
+  rank: 3
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
-  - {fileID: 11400000, guid: df5a7260904fa244caa5ece45ced5d71, type: 2}
-  - {fileID: 11400000, guid: cbaca29346d72df4cb80ccd467f95377, type: 2}
-  - {fileID: 11400000, guid: b89893de676ab6949808533fcd7fbc88, type: 2}
-  - {fileID: 11400000, guid: cc5b15dca1b60834b967a571f21fe43a, type: 2}
-  treePosition: {x: -276, y: 276}
-  area: 5
+  - {fileID: 11400000, guid: f4e8ec65e5042eb4c973399cfc82088e, type: 2}
+  - {fileID: 11400000, guid: 751b088f08bda43429d93ca996c529be, type: 2}
+  treePosition: {x: 736, y: 368}
+  area: 9
   family: 
   big: 0
   icon: Zombie

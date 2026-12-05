@@ -13,32 +13,34 @@ MonoBehaviour:
   m_Name: Upgrade_KeenLoggers_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Keen Loggers
-  description: +20% logger swing speed.
+  displayName: upgrade.keenloggers.name
+  description: upgrade.keenloggers.desc
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 560
+  baseCost: 2000
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
   - upgrade: {fileID: 11400000, guid: 7f7d2cda9e144d446a03bf7a0fab5b6e, type: 2}
     minLevel: 1
+  rank: 3
+  isPromotion: 0
   links:
+  - {fileID: 11400000, guid: b334676d289f57348b6754153e992d43, type: 2}
   - {fileID: 11400000, guid: f8a3d3343a53c854eb9e79a68ae984f7, type: 2}
-  - {fileID: 11400000, guid: 0c2b68d1b4bbab245869961bd8fc06ec, type: 2}
-  - {fileID: 11400000, guid: 2fe0fd92d616d8840baee01c3976f997, type: 2}
-  treePosition: {x: -644, y: 92}
-  area: 5
-  family: Keen Loggers
+  - {fileID: 11400000, guid: 7f7d2cda9e144d446a03bf7a0fab5b6e, type: 2}
+  treePosition: {x: 736, y: 276}
+  area: 9
+  family: upgrade.keenloggers.name
   big: 0
   icon: Logger
   badge: 2
   modifiersPerLevel:
   - stat: 52
     op: 1
-    valuePerLevel: 0.2
+    valuePerLevel: 0.15
   district: {fileID: 0}
   districtEffect: 0
   districtAmount: 0

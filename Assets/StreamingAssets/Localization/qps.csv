@@ -76,6 +76,7 @@ menu.title.newShift,[Ñéw Shíft~~~~],Title screen button: starts a new run (th
 menu.title.options,[Öptíöñs~~~],Title screen button: opens the Options screen.
 menu.title.feedback,[Féédbáçk~~~~],Title screen button: opens the feedback form.
 menu.title.quit,[Qüít~~],Title screen button: closes the game. Not shown in the browser.
+title.old_save,[Ýöür lást shíft ís fröm áñ öldér vérsíöñ öf thé jöb. Stárt á ñéw shíft.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~],"Small line under the title menu, shown instead of Continue when the only saved run is from an older version of the game and cannot be loaded. Keep the job and shift wording."
 menu.title.newShift.confirm,[Stárt á ñéw shíft? Ýöür çürréñt rüñ wíll bé löst.~~~~~~~~~~~~~~~~~~~~],Question on the title screen when the player starts a new run while a saved run exists. Answered with the two buttons below.
 menu.title.newShift.yes,[Ñéw Shíft~~~~],Button that confirms starting a new run and loses the saved one.
 menu.title.newShift.no,[Kéép Ít~~~],Button that cancels the question and keeps the saved run.
@@ -141,5 +142,201 @@ tool.oldPick,[Öld Píçk~~~~],"Tool bar name of the first pickaxe, which mines 
 tool.ironPick,[Íröñ Píçk~~~~],Tool bar name of the second pickaxe.
 tool.steelPick,[Stéél Píçk~~~~],Tool bar name of the third pickaxe.
 res.power,[Pöwér~~],"Word for the Power resource in the wallet line, used when the resource icons are missing. Short."
-res.metal,[Métál~~],"Word for the Metal resource in the wallet line, used when the resource icons are missing. Short."
-res.wood,[Wööd~~],"Word for the Wood resource in the wallet line, used when the resource icons are missing. Short."
+tree.needs_rank,[Ñééds prömötíöñ: {rank}~~~~~~~~~~],"Upgrade popup line on a node that needs a higher job rank. {rank} is the rank title, e.g. Shift Lead."
+tree.needs_marks,[Méét {need} shíft ördérs ({have} sö fár)~~~~~~~~~~~~~~~~],"Upgrade popup line on a promotion seal that is not yet earned. {need} is how many shift orders must be met, {have} how many so far."
+rank.0.name,[Áppréñtíçé~~~~],"Job title for promotion rank 0, shown on the upgrade popup and the orders board. Rank 0 is the starting rank."
+rank.1.name,[Jüñíör Grávédíggér~~~~~~~~],"Job title for promotion rank 1, shown on the upgrade popup and the orders board. Rank 0 is the starting rank."
+rank.2.name,[Shíft Léád~~~~],"Job title for promotion rank 2, shown on the upgrade popup and the orders board. Rank 0 is the starting rank."
+rank.3.name,[Förémáñ~~~],"Job title for promotion rank 3, shown on the upgrade popup and the orders board. Rank 0 is the starting rank."
+rank.4.name,[Övérséér~~~~],"Job title for promotion rank 4, shown on the upgrade popup and the orders board. Rank 0 is the starting rank."
+rank.5.name,[Régíöñál Máñágér öf thé Déád~~~~~~~~~~~~],"Job title for promotion rank 5, shown on the upgrade popup and the orders board. Rank 0 is the starting rank."
+upgrade.deepwell.name,[Déép Wéll~~~~],Upgrade name in the upgrade tree's popup (Mana area). Every node of the family shares it. Mana is what your spells spend.
+upgrade.deepwell.desc,[+25 máñá íñ ýöür pööl.~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Mana area), under the name. One short sentence. Mana is what your spells spend."
+upgrade.leyline.name,[Léý Líñé~~~~],Upgrade name in the upgrade tree's popup (Mana area). Every node of the family shares it.
+upgrade.leyline.desc,[Máñá sééps báçk whílé thé ñíght rüñs: +0.5 á séçöñd.~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Mana area), under the name. One short sentence."
+upgrade.thrift.name,[Thríft~~~],Upgrade name in the upgrade tree's popup (Mana area). Every node of the family shares it.
+upgrade.thrift.desc,[Évérý spéll çösts 8% léss máñá.~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Mana area), under the name. One short sentence."
+upgrade.soultithe.name,[Söül Títhé~~~~],Upgrade name in the upgrade tree's popup (Mana area). Every node of the family shares it.
+upgrade.soultithe.desc,[+1 máñá för évérý ítém thé pörtál swállöws.~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Mana area), under the name. One short sentence."
+upgrade.longgrasp.name,[Löñg Grásp~~~~],Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it. The Grasp is the player's spell that pulls loose loot into their hands.
+upgrade.longgrasp.desc,[Thé Grásp réáçhés 1.5 m fürthér.~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence. The Grasp is the player's spell that pulls loose loot into their hands."
+upgrade.firmgrasp.name,[Fírm Grásp~~~~],Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
+upgrade.firmgrasp.desc,[Thé Grásp lífts möré át öñçé.~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.swiftgrasp.name,[Swíft Grásp~~~~~],Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
+upgrade.swiftgrasp.desc,[Lööt flíés tö ýöür háñds fástér.~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.manyhands.name,[Máñý Háñds~~~~],Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
+upgrade.manyhands.desc,[Thé Grásp hölds 2 möré ítéms.~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.lighttouch.name,[Líght Töüçh~~~~~],Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
+upgrade.lighttouch.desc,[Thé Grásp çösts 15% léss máñá.~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.quickreflexes.name,[Qüíçk Réfléxés~~~~~~],Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
+upgrade.quickreflexes.desc,[Thé Grásp ís réádý ágáíñ 15% sööñér.~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.raisedead.name,[Ráísé Déád~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it. A big node: it unlocks the spell.
+upgrade.raisedead.desc,[Spéñd máñá tö püll á Zömbíé Háülér öüt öf á grávé. Ít háüls lööt tö thé pörtál üñtíl íts tímé ís üp.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence. A big node: it unlocks the spell."
+upgrade.gravereach.name,[Grávé Réáçh~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.gravereach.desc,[Ráísé thé déád fröm 1.5 m fürthér áwáý.~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.darkvigor.name,[Dárk Vígör~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.darkvigor.desc,[Thé ráíséd déád wálk áñd wörk 6% fástér.~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.legion.name,[Légíöñ~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.legion.desc,[Öñé möré öf thé ráíséd déád öüt át öñçé.~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.cheaplabour.name,[Çhéáp Láböür~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.cheaplabour.desc,[Ráísíñg thé déád çösts 10% léss máñá.~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.restlessdead.name,[Réstléss Déád~~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.restlessdead.desc,[Ráísé ágáíñ 15% sööñér.~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.massgrave.name,[Máss Grávé~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.massgrave.desc,[Éáçh çást ráísés fröm öñé möré grávé.~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.longshift.name,[Löñg Shíft~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.longshift.desc,[Thé ráíséd déád lást 10 s löñgér.~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.shiftcontract.name,[Grávéýárd Shíft Çöñtráçt~~~~~~~~~~],"Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it. Working name, a play on the game's title."
+upgrade.shiftcontract.desc,[Thé ráíséd déád stáý öñ üñtíl ýöü çlöçk öff döwñ thé stáírs.~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence. Working name, a play on the game's title."
+upgrade.skeletondigger.name,[Skélétöñ Díggér~~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.skeletondigger.desc,[Ráísé Skélétöñ Díggérs töö. Théý díg grávés áñd léávé thé lööt för thé háülérs.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.skeletonlogger.name,[Skélétöñ Löggér~~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.skeletonlogger.desc,[Ráísé Skélétöñ Löggérs töö. Théý çhöp tréés áñd léávé thé wööd lýíñg.~~~~~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.skeletonminer.name,[Skélétöñ Míñér~~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.skeletonminer.desc,[Ráísé Skélétöñ Míñérs töö. Théý míñé öré áñd léávé ít lýíñg.~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.skeletoncarpenter.name,[Skélétöñ Çárpéñtér~~~~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.skeletoncarpenter.desc,[Ráísé Skélétöñ Çárpéñtérs töö. Théý wörk thé çöffíñ béñçh.~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.skeletonintern.name,[Skélétöñ Íñtérñ~~~~~~],"Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it. The intern is the all-rounder, the last type unlocked."
+upgrade.skeletonintern.desc,"[Ráísé Skélétöñ Íñtérñs: théý dö évérý jöb, á bít slöwér, áñd çárrý whát théý fréé.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence. The intern is the all-rounder, the last type unlocked."
+upgrade.briskzombies.name,[Brísk Zömbíés~~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.briskzombies.desc,[Zömbíé Háülérs wálk 15% fástér.~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.strongbacks.name,[Ströñg Báçks~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.strongbacks.desc,[Zömbíé Háülérs çárrý öñé möré ítém.~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.briskdiggers.name,[Brísk Díggérs~~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.briskdiggers.desc,[Skélétöñ Díggérs wálk 15% fástér.~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.keendiggers.name,[Kééñ Díggérs~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.keendiggers.desc,[Skélétöñ Díggérs díg 15% fástér.~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.briskloggers.name,[Brísk Löggérs~~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.briskloggers.desc,[Skélétöñ Löggérs wálk 15% fástér.~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.keenloggers.name,[Kééñ Löggérs~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.keenloggers.desc,[Skélétöñ Löggérs çhöp 15% fástér.~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.briskminers.name,[Brísk Míñérs~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.briskminers.desc,[Skélétöñ Míñérs wálk 15% fástér.~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.keenminers.name,[Kééñ Míñérs~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.keenminers.desc,[Skélétöñ Míñérs míñé 15% fástér.~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.briskcarpenters.name,[Brísk Çárpéñtérs~~~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.briskcarpenters.desc,[Skélétöñ Çárpéñtérs wálk 15% fástér.~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.steadyhands.name,[Stéádý Háñds~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.steadyhands.desc,[Skélétöñ Çárpéñtérs wörk 15% fástér.~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.stoker.name,[Stökér~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.stoker.desc,[Zömbíés çárrý öré áñd wööd tö thé sméltér.~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.benchsupply.name,[Béñçh Süpplý~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.benchsupply.desc,[Zömbíés bríñg wööd áñd íñgöts tö thé çöffíñ béñçh.~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.overtimepay.name,[Övértímé Páý~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.overtimepay.desc,[Míñíöñs kéép wörkíñg löñgér áftér thé ñíght tímér éñds.~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.spectralshovel.name,[Spéçtrál Shövél~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it. A big node: it unlocks the spell.
+upgrade.spectralshovel.desc,[Á ghöstlý shövél ýöü çást át á grávé tö díg ít fröm áfár.~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
+upgrade.spectralaxe.name,[Spéçtrál Áxé~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it. A big node: it unlocks the spell.
+upgrade.spectralaxe.desc,[Á ghöstlý áxé ýöü çást át á tréé tö çhöp ít fröm áfár.~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
+upgrade.spectralpick.name,[Spéçtrál Píçk~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it. A big node: it unlocks the spell.
+upgrade.spectralpick.desc,[Á ghöstlý píçk ýöü çást át öré tö míñé ít fröm áfár.~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
+upgrade.spectralshovelrange.name,[Shövél's Réáçh~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralshovelrange.desc,[Thé Spéçtrál Shövél réáçhés 1.5 m fürthér.~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralshovelstrength.name,[Shövél's Bíté~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralshovelstrength.desc,[Éáçh ströké öf thé Spéçtrál Shövél döés 20% möré wörk.~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralshovelspeed.name,[Shövél's Témpö~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralshovelspeed.desc,[Thé Spéçtrál Shövél stríkés 20% fástér.~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralshoveltargets.name,[Shövél's Spréád~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralshoveltargets.desc,[Thé Spéçtrál Shövél wörks öñé möré grávé át öñçé.~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralshovelcost.name,[Shövél's Frügálítý~~~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralshovelcost.desc,[Thé Spéçtrál Shövél çösts 12% léss máñá.~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralshovelcooldown.name,[Shövél's Hásté~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralshovelcooldown.desc,[Thé Spéçtrál Shövél ís réádý ágáíñ 12% sööñér.~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralaxerange.name,[Áxé's Réáçh~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralaxerange.desc,[Thé Spéçtrál Áxé réáçhés 1.5 m fürthér.~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralaxestrength.name,[Áxé's Bíté~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralaxestrength.desc,[Éáçh ströké öf thé Spéçtrál Áxé döés 20% möré wörk.~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralaxespeed.name,[Áxé's Témpö~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralaxespeed.desc,[Thé Spéçtrál Áxé stríkés 20% fástér.~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralaxetargets.name,[Áxé's Spréád~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralaxetargets.desc,[Thé Spéçtrál Áxé wörks öñé möré tréé át öñçé.~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralaxecost.name,[Áxé's Frügálítý~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralaxecost.desc,[Thé Spéçtrál Áxé çösts 12% léss máñá.~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralaxecooldown.name,[Áxé's Hásté~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralaxecooldown.desc,[Thé Spéçtrál Áxé ís réádý ágáíñ 12% sööñér.~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralpickrange.name,[Píçk's Réáçh~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralpickrange.desc,[Thé Spéçtrál Píçk réáçhés 1.5 m fürthér.~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralpickstrength.name,[Píçk's Bíté~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralpickstrength.desc,[Éáçh ströké öf thé Spéçtrál Píçk döés 20% möré wörk.~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralpickspeed.name,[Píçk's Témpö~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralpickspeed.desc,[Thé Spéçtrál Píçk stríkés 20% fástér.~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralpicktargets.name,[Píçk's Spréád~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralpicktargets.desc,[Thé Spéçtrál Píçk wörks öñé möré öré véíñ át öñçé.~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralpickcost.name,[Píçk's Frügálítý~~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralpickcost.desc,[Thé Spéçtrál Píçk çösts 12% léss máñá.~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralpickcooldown.name,[Píçk's Hásté~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralpickcooldown.desc,[Thé Spéçtrál Píçk ís réádý ágáíñ 12% sööñér.~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.gardenspade.name,[Gárdéñ Spádé~~~~~],Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.woodenshovel.name,[Wöödéñ Shövél~~~~~~],Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.ironshovel.name,[Íröñ Shövél~~~~~],Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.diggingtool.desc,[Díg fástér wíth á pröpér tööl.~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Tools area), under the name. Shared by the three digging-tool tiers."
+upgrade.hatchet.name,[Hátçhét~~~],Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.woodsmansaxe.name,[Wöödsmáñ's Áxé~~~~~~],Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.ironaxe.name,[Íröñ Áxé~~~~],Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.axe.desc,[Çhöp wööd fástér wíth á pröpér áxé.~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Tools area), under the name. Shared by the three axe tiers."
+upgrade.oldpick.name,[Öld Píçk~~~~],Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.ironpick.name,[Íröñ Píçk~~~~],Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.steelpick.name,[Stéél Píçk~~~~],Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.pickaxe.desc,[Míñé öré fástér wíth á pröpér píçk.~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Tools area), under the name. Shared by the three pickaxe tiers."
+upgrade.sharpershovel.name,[Shárpér Shövél~~~~~~],Upgrade name in the upgrade tree's popup (Tools area). Every node of the family shares it.
+upgrade.sharpershovel.desc,[+20% shövél swíñg spééd.~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Tools area), under the name. One short sentence."
+upgrade.keeneredge.name,[Kééñér Édgé~~~~~],Upgrade name in the upgrade tree's popup (Tools area). Every node of the family shares it.
+upgrade.keeneredge.desc,[+20% áxé swíñg spééd.~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Tools area), under the name. One short sentence."
+upgrade.temperedpick.name,[Témpéréd Píçk~~~~~~],Upgrade name in the upgrade tree's popup (Tools area). Every node of the family shares it.
+upgrade.temperedpick.desc,[+20% píçkáxé swíñg spééd.~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Tools area), under the name. One short sentence."
+upgrade.biggersack.name,[Bíggér Sáçk~~~~~],Upgrade name in the upgrade tree's popup (Tools area). Every node of the family shares it.
+upgrade.biggersack.desc,[+1 çárrý slöt.~~~~~~],"Upgrade description in the upgrade tree's popup (Tools area), under the name. One short sentence."
+upgrade.graverobberboots.name,[Grávé-Röbbér Bööts~~~~~~~~],Upgrade name in the upgrade tree's popup (Tools area). Every node of the family shares it.
+upgrade.graverobberboots.desc,[+10% mövé spééd.~~~~~~~],"Upgrade description in the upgrade tree's popup (Tools area), under the name. One short sentence."
+upgrade.secondwind.name,[Séçöñd Wíñd~~~~~],Upgrade name in the upgrade tree's popup (Tools area). Every node of the family shares it.
+upgrade.secondwind.desc,[+25 máx stámíñá.~~~~~~~],"Upgrade description in the upgrade tree's popup (Tools area), under the name. One short sentence."
+upgrade.steadybreath.name,[Stéádý Bréáth~~~~~~],Upgrade name in the upgrade tree's popup (Tools area). Every node of the family shares it.
+upgrade.steadybreath.desc,[Spríñtíñg áñd évérý blöw çöst 15% léss stámíñá.~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Tools area), under the name. One short sentence."
+upgrade.boneappetit.name,[Böñé Áppétít~~~~~],Upgrade name in the upgrade tree's popup (Portal area). Every node of the family shares it. A pun on bon appetit.
+upgrade.boneappetit.desc,[x1.5 Pöwér fröm rémáíñs.~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Portal area), under the name. One short sentence. A pun on bon appetit."
+upgrade.portalpull.name,[Pörtál Püll~~~~~],Upgrade name in the upgrade tree's popup (Portal area). Every node of the family shares it.
+upgrade.portalpull.desc,[+0.75 m réáçh röüñd thé pörtál's básé.~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Portal area), under the name. One short sentence."
+upgrade.portalhunger.name,[Pörtál Hüñgér~~~~~~],Upgrade name in the upgrade tree's popup (Portal area). Every node of the family shares it.
+upgrade.portalhunger.desc,[Thé pörtál dráws íñ whát's öñ íts básé 35% fástér.~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Portal area), under the name. One short sentence."
+upgrade.slowdawn.name,[Slöw Dáwñ~~~~],Upgrade name in the upgrade tree's popup (Night area). Every node of the family shares it.
+upgrade.slowdawn.desc,[+15 s ñíght léñgth.~~~~~~~~],"Upgrade description in the upgrade tree's popup (Night area), under the name. One short sentence."
+upgrade.ledger.name,[Ñíght Wátçhmáñ's Lédgér~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Night area). Every node of the family shares it.
+upgrade.ledger.desc,[Löösé lööt léft lýíñg íñ thé ýárd át çlöçk-öff ís stíll théré ñéxt ñíght.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Night area), under the name. One short sentence."
+upgrade.buildsmelter.name,[Büíld thé Sméltér~~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.buildsmelter.desc,[Á héárth íñ thé ýárd. Sét íröñ öré áñd wööd öñ ít; íñgöts çömé öüt.~~~~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.bankedcoals.name,[Báñkéd Çöáls~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.bankedcoals.desc,[Whát's léft íñ thé sméltér kééps tíll tömörröw ñíght.~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.bellows.name,[Béllöws~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.bellows.desc,[+35% sméltíñg spééd.~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.secondcrucible.name,[Séçöñd Çrüçíblé~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.secondcrucible.desc,[Thé sméltér mélts twö át öñçé.~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.buildbench.name,[Büíld thé Çöffíñ Béñçh~~~~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.buildbench.desc,[Á béñçh íñ thé ýárd. Twö wööd áñd áñ íñgöt máké á çöffíñ.~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.sharpersaws.name,[Shárpér Sáws~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.sharpersaws.desc,[+30% çráftíñg spééd.~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.massproduction.name,[Máss Prödüçtíöñ~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.massproduction.desc,[Éáçh çráft mákés möré çöffíñs.~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.secondworkbench.name,[Séçöñd Wörkbéñçh~~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.secondworkbench.desc,[Á séçöñd spöt át thé béñçh.~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.lumberstockpile.name,[Lümbér Stöçkpílé~~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.lumberstockpile.desc,[Whát's öñ thé béñçh kééps tíll tömörröw ñíght.~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.promotion.name,[Prömötíöñ~~~~],"Upgrade name in the upgrade tree's popup (Promotion area). Every node of the family shares it. The seals are the promotion nodes, one per rank."
+upgrade.promotion.desc,"[Méét thé shíft ördérs tö éárñ márks, théñ táké thís séál tö çlímb á ráñk áñd öpéñ thé ñéxt ríñg öf thé wéb.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Promotion area), under the name. One short sentence. The seals are the promotion nodes, one per rank."
+hud.order,[Ördér: {lines}~~~~~~],"Small line under the wallet during the night showing today's shift order. {lines} is the list of order lines, each like 2/5 Wood, separated by commas. Order is a work order from the Necromancer."
+hud.order_line,[{have}/{want} {material}~~~~~~~~~~],"One line of the shift order on the HUD. {have} is how many have been delivered, {want} how many the order asks for, {material} the material name (Wood, Ingots...)."
+paper.order.heading,[Shíft Ördér~~~~~],Newsletter section heading on the front page: the order the player must fill during the next night. Short.
+paper.order.tonight,[Töñíght: {lines}. Méét ít för á Pöwér böñüs áñd á prömötíöñ márk.~~~~~~~~~~~~~~~~~~~~~~~~~~],"Newsletter front page: the next night's shift order. {lines} is the list of materials wanted, like 5 Wood, 2 Ingots, separated by commas. A promotion mark counts toward a job promotion."
+paper.order.line,[{want} {material}~~~~~~~],"One line of the order in the newsletter. {want} is the amount, {material} the material name (Wood, Ingots...)."
+paper.order.met,[Shíft ördér mét: +{power} Pöwér áñd á prömötíöñ márk~~~~~~~~~~~~~~~~~~~~~],Newsletter shift summary row after a night where the shift order was filled. {power} is the Power bonus paid. A promotion mark counts toward a job promotion.
+paper.order.missed,"[Shíft ördér mísséd: ñö böñüs, ñö márk~~~~~~~~~~~~~~~]",Newsletter shift summary row after a night where the shift order was not filled. No bonus was paid and no promotion mark was earned.
+material.wood,[Wööd~~],"Name of the Wood material on the shift order. Short, as it follows a number."
+material.metal,[Métál~~],"Name of the Metal material on the shift order. Short, as it follows a number."
+material.ore,[Öré~~],"Name of raw ore on the shift order. Short, as it follows a number."
+material.ingot#one,[Íñgöt~~],Name of the smelted Ingot material on the shift order when the amount is one. Short.
+material.ingot#other,[Íñgöts~~~],Name of the smelted Ingot material on the shift order for other amounts. Short.
+material.planks,[Pláñks~~~],"Name of the Planks material on the shift order. Short, as it follows a number."
+material.charcoal,[Çhárçöál~~~~],"Name of the Charcoal material on the shift order. Short, as it follows a number."
+material.nails,[Ñáíls~~],"Name of the Nails material on the shift order. Short, as it follows a number."
+material.coffin#one,[Çöffíñ~~~],Name of the finished Coffin on the shift order when the amount is one. Short.
+material.coffin#other,[Çöffíñs~~~],Name of the finished Coffin on the shift order for other amounts. Short.
+tree.rank,[{rank} · {marks}/{need} ördérs töwárd {next}~~~~~~~~~~~~~~~~~~],"Header of the upgrade tree. {rank} is the player's job title, {marks} the shift orders met so far, {need} how many are needed for the next promotion, {next} the next job title."

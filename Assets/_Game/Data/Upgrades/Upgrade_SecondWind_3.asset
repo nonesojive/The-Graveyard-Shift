@@ -13,23 +13,24 @@ MonoBehaviour:
   m_Name: Upgrade_SecondWind_3
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Second Wind
-  description: +25 max stamina.
-  branch: 4
+  displayName: upgrade.secondwind.name
+  description: upgrade.secondwind.desc
+  branch: 1
   maxLevel: 1
   costResource: 0
-  baseCost: 1200
+  baseCost: 260
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites: []
+  rank: 2
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 97ffebaf4d46fd141bf07a8015837e26, type: 2}
-  - {fileID: 11400000, guid: bb01b4bfe5a609f499d0f6e76c4d2b9d, type: 2}
-  - {fileID: 11400000, guid: 13bb4989192ba7744a1ec894406c57ef, type: 2}
-  treePosition: {x: 460, y: -460}
-  area: 2
-  family: Second Wind
+  - {fileID: 11400000, guid: b7fe00c7ff72af144ae80adcda92b4b3, type: 2}
+  - {fileID: 11400000, guid: 7bdb8d65c106e11419bf0dccd74fa001, type: 2}
+  treePosition: {x: -552, y: 460}
+  area: 6
+  family: upgrade.secondwind.name
   big: 0
   icon: glyph:wind
   badge: 3

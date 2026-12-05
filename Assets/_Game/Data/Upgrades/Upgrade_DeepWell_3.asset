@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_DeepWell_3
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: upgrade.deepwell.name
+  description: upgrade.deepwell.desc
+  branch: 4
+  maxLevel: 1
+  costResource: 0
+  baseCost: 33
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites: []
+  rank: 1
+  isPromotion: 0
+  links:
+  - {fileID: 11400000, guid: 22619e145f46025469bc28cd2afd379a, type: 2}
+  - {fileID: 11400000, guid: 2752b2c4732b0f048bd99d0d0e936cf5, type: 2}
+  - {fileID: 11400000, guid: 919aa5af7658f3546bcaf19655dac621, type: 2}
+  treePosition: {x: 92, y: -368}
+  area: 7
+  family: upgrade.deepwell.name
+  big: 0
+  icon: glyph:mana
+  badge: 3
+  modifiersPerLevel:
+  - stat: 77
+    op: 0
+    valuePerLevel: 25
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

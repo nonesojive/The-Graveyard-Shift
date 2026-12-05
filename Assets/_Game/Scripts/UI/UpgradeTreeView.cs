@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using GraveyardShift.Core.Economy;
+using GraveyardShift.Core.Localization;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay;
 using GraveyardShift.Gameplay.Progression;
@@ -55,13 +56,14 @@ namespace GraveyardShift.UI
         UIDocument _doc;
         VisualElement _root, _canvas, _tooltip;
         TreeLines _lines;
-        Label _purse, _tipTitle, _tipBody, _tipCost, _tipCostAfter;
+        Label _purse, _rankLine, _tipTitle, _tipBody, _tipCost, _tipCostAfter;
         Image _tipIcon;
-        VisualElement _tipPrice; // Your Apprenticeship's price: what is held of all three
+        VisualElement _tipPrice; // Your Apprenticeship's price: the Power held (the only currency shown)
         readonly Label[] _tipPriceAmounts = new Label[3];
         UpgradeDef _apprenticeship;
         readonly Label[] _purseAmounts = new Label[3];
-        static readonly Resource[] PurseOrder = { Resource.Power, Resource.Metal, Resource.Wood };
+        // Power only (core-loop rebuild, 2026-12-04): the one currency. Metal and Wood stay in the Wallet's storage but are never paid.
+        static readonly Resource[] PurseOrder = { Resource.Power };
         readonly Dictionary<UpgradeDef, VisualElement> _nodes = new();
         readonly Dictionary<UpgradeDef, NodeState> _states = new();
         Vector2 _pan = StartPan;
@@ -71,6 +73,8 @@ namespace GraveyardShift.UI
         UpgradeDef _hover;
 
         public bool IsOpen { get; private set; }
+        /// <summary>The header's rank line as shown (tests).</summary>
+        public string RankLine => _rankLine != null ? _rankLine.text : null;
         /// <summary>The tooltip's cost line as shown (tests).</summary>
         public string TooltipCost => _tipCost != null ? _tipCost.text : null;
         /// <summary>Pan and zoom the open tree (review shots; the pointer does the same).</summary>
@@ -191,7 +195,8 @@ namespace GraveyardShift.UI
             foreach (var def in S.Config.upgrades)
             {
                 if (def == null) continue;
-                var node = def == _apprenticeship ? BuildSeal(def) : BuildNode(def);
+                // Promotion seals (core-loop rebuild, 2026-12-04) are drawn as the centre's gold seal at a diamond's size.
+                var node = def == _apprenticeship ? BuildSeal(def) : def.isPromotion ? BuildSeal(def, BigSize) : BuildNode(def);
                 var captured = def;
                 node.RegisterCallback<PointerEnterEvent>(_ => { _hover = captured; ShowTip(captured); Gameplay.Audio.GameAudio.Play(Core.Audio.SoundId.NodeHover); });
                 node.RegisterCallback<PointerLeaveEvent>(_ => { if (_hover == captured) { _hover = null; ShowTip(null); } });
@@ -210,6 +215,10 @@ namespace GraveyardShift.UI
             var title = new Label("THE NECROMANCER'S COUNTER");
             Style(title, 26, Paper, true);
             header.Add(title);
+            // The job rank and the shift orders met toward the next promotion (Task 10).
+            _rankLine = new Label { name = "RankLine", pickingMode = PickingMode.Ignore };
+            Style(_rankLine, 16, Gold, false);
+            header.Add(_rankLine);
             _purse = new Label();
             Style(_purse, 16, Paper, false);
             if (icons != null)
@@ -341,16 +350,25 @@ namespace GraveyardShift.UI
             ShowTip(def);
         }
 
+        /// <summary>"Apprentice · 2/3 orders toward Junior Gravedigger"; at the top rank just the title.</summary>
+        static string RankText(Core.Orders.Promotions promo)
+        {
+            if (promo == null) return "";
+            if (promo.Rank >= Core.Orders.Promotions.TopRank) return UpgradeTree.RankName(promo.Rank);
+            int next = promo.Rank + 1;
+            return Loc.Format("tree.rank", ("rank", UpgradeTree.RankName(promo.Rank)), ("marks", promo.Marks),
+                ("need", Core.Orders.Promotions.MarksNeeded(next)), ("next", UpgradeTree.RankName(next)));
+        }
+
         void Refresh()
         {
             var svc = S.Upgrades;
+            if (_rankLine != null) _rankLine.text = RankText(S.Promotions);
             if (icons != null)
                 for (int i = 0; i < PurseOrder.Length; i++)
                     _purseAmounts[i].text = NumberFormat.Short(S.Wallet.Get(PurseOrder[i]));
             else
-                _purse.text = $"Power {NumberFormat.Short(S.Wallet.Get(Resource.Power))}     " +
-                              $"Metal {NumberFormat.Short(S.Wallet.Get(Resource.Metal))}     " +
-                              $"Wood {NumberFormat.Short(S.Wallet.Get(Resource.Wood))}";
+                _purse.text = $"Power {NumberFormat.Short(S.Wallet.Get(Resource.Power))}";
             foreach (var pair in _nodes)
             {
                 var def = pair.Key;
@@ -359,6 +377,7 @@ namespace GraveyardShift.UI
                 _states[def] = state;
                 node.style.display = state == NodeState.Hidden ? DisplayStyle.None : DisplayStyle.Flex;
                 if (def == _apprenticeship) { StyleSeal(node, state); continue; }
+                if (def.isPromotion) { StylePromotionSeal(node, state); continue; }
                 StyleNode(def, node, state);
             }
             _lines.MarkDirtyRepaint();
@@ -369,19 +388,61 @@ namespace GraveyardShift.UI
         // silhouette icon from our own models (or a glyph drawn in code), a small badge for the kind of upgrade. No text
         // but the "?" of a node not yet known; everything else is in the popup.
 
-        VisualElement BuildSeal(UpgradeDef def)
+        VisualElement BuildSeal(UpgradeDef def, float size = SealSize)
         {
-            var seal = Circle(SealSize, Gold, new Color(0.12f, 0.2f, 0.12f));
+            var seal = Circle(size, Gold, new Color(0.12f, 0.2f, 0.12f));
             seal.name = "Node_" + def.Id;
-            seal.style.left = def.treePosition.x - SealSize * 0.5f;
-            seal.style.top = def.treePosition.y - SealSize * 0.5f;
+            seal.style.left = def.treePosition.x - size * 0.5f;
+            seal.style.top = def.treePosition.y - size * 0.5f;
+            // The centre names itself; a promotion seal shows its rank as gold pips, one per rank (nodes carry no text:
+            // the rank's name is in the popup).
+            if (def.isPromotion)
+            {
+                seal.Add(RankPips(def.rank));
+                return seal;
+            }
             var name = new Label(ApprenticeshipLabel) { name = "Name" };
             Style(name, 11, Gold, true);
             name.style.unityTextAlign = TextAnchor.MiddleCenter;
             name.style.whiteSpace = WhiteSpace.Normal;
-            name.style.width = SealSize - 10;
+            name.style.width = size - 10;
             seal.Add(name);
             return seal;
+        }
+
+        const float PipSize = 9f, PipGap = 3f;
+
+        /// <summary>A row of <paramref name="rank"/> small gold discs (at most three a row, so rank 5 is three over two).</summary>
+        static VisualElement RankPips(int rank)
+        {
+            var pips = new VisualElement { name = "Pips", pickingMode = PickingMode.Ignore };
+            pips.style.flexDirection = FlexDirection.Row;
+            pips.style.flexWrap = Wrap.Wrap;
+            pips.style.justifyContent = Justify.Center;
+            pips.style.width = 3 * (PipSize + 2 * PipGap);
+            for (int i = 0; i < Mathf.Max(1, rank); i++)
+            {
+                var pip = new VisualElement { name = "Pip", pickingMode = PickingMode.Ignore };
+                pip.style.width = PipSize; pip.style.height = PipSize;
+                pip.style.marginLeft = PipGap; pip.style.marginRight = PipGap;
+                pip.style.marginTop = PipGap; pip.style.marginBottom = PipGap;
+                pip.style.backgroundColor = Gold;
+                SetBorder(pip, 0, Gold, PipSize * 0.5f);
+                pips.Add(pip);
+            }
+            return pips;
+        }
+
+        /// <summary>A promotion seal: green and bright when it can be taken, gold once taken, dim before that.</summary>
+        void StylePromotionSeal(VisualElement node, NodeState state)
+        {
+            bool buy = state == NodeState.Affordable, owned = state == NodeState.Maxed;
+            bool dim = state == NodeState.Locked || state == NodeState.Mystery || state == NodeState.TooExpensive;
+            SetBorder(node, buy ? 5 : 3, dim ? new Color(Gold.r * 0.55f, Gold.g * 0.55f, Gold.b * 0.55f) : Gold, BigSize * 0.5f);
+            node.style.backgroundColor = buy ? new Color(0.16f, 0.36f, 0.18f) : owned ? new Color(0.42f, 0.33f, 0.1f) : new Color(0.1f, 0.1f, 0.1f);
+            var pipColour = dim ? new Color(Gold.r * 0.55f, Gold.g * 0.55f, Gold.b * 0.55f) : Gold;
+            var pips = node.Q("Pips");
+            if (pips != null) foreach (var pip in pips.Children()) pip.style.backgroundColor = pipColour;
         }
 
         void StyleSeal(VisualElement node, NodeState state)
@@ -495,13 +556,23 @@ namespace GraveyardShift.UI
             float k = 1f + 0.06f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3.2f));
             var sc = new Scale(new Vector2(k, k));
             foreach (var pair in _nodes)
-                if (pair.Key != _apprenticeship && _states.TryGetValue(pair.Key, out var st) && st == NodeState.Affordable)
+                if (pair.Key != _apprenticeship && !pair.Key.isPromotion && _states.TryGetValue(pair.Key, out var st) && st == NodeState.Affordable)
                 { pair.Value.ElementAt(0).style.scale = sc; pair.Value.ElementAt(1).style.scale = sc; }
         }
 
-        /// <summary>The six areas' colours (spec 2026-11-23): Minions purple, Night blue, Portal green, Graveyard brown, the Wilds moss, Tools steel.</summary>
+        /// <summary>
+        /// The areas' colours (spec 2026-11-23): Minions purple, Night blue, Portal green, Graveyard brown, the Wilds moss,
+        /// Tools steel. The powers web (2026-12-04): Mana deep blue-violet, the Grasp pale green, Raise Dead purple (the old
+        /// Minions colour), Spectral ghost teal, Production the old Wilds moss, the promotion seals gold.
+        /// </summary>
         public static Color AreaColour(TreeArea a) => a switch
         {
+            TreeArea.Mana => new Color32(0x6A, 0x55, 0xE0, 0xFF),
+            TreeArea.Grasp => new Color32(0xA6, 0xE3, 0x9C, 0xFF),
+            TreeArea.RaiseDead => new Color32(0xA0, 0x6E, 0xE1, 0xFF),
+            TreeArea.Spectral => new Color32(0x5C, 0xD6, 0xC8, 0xFF),
+            TreeArea.Production => new Color32(0x78, 0xAF, 0x3C, 0xFF),
+            TreeArea.Promotion => Gold,
             TreeArea.Minions => new Color32(0xA0, 0x6E, 0xE1, 0xFF),
             TreeArea.Night => new Color32(0x50, 0x7D, 0xE1, 0xFF),
             TreeArea.Portal => new Color32(0x3C, 0xC3, 0x73, 0xFF),
@@ -534,17 +605,17 @@ namespace GraveyardShift.UI
             if (!string.IsNullOrEmpty(def.family))
             {
                 var (owned, total) = UpgradeTree.FamilyCount(def, svc, S.Config.upgrades);
-                _tipBody.text = $"{owned} of {total} owned. {def.description}";
+                _tipBody.text = $"{owned} of {total} owned. {UpgradeTree.Shown(def.description)}";
             }
-            else _tipBody.text = def.description;
+            else _tipBody.text = UpgradeTree.Shown(def.description);
             if (def.costsEverythingHeld)
             {
                 if (state == NodeState.Maxed) { SetCost("Owned", null, null); return; }
                 if (state != NodeState.Affordable) { SetCost("Gary sells this one at the end of your onboarding.", null, null); return; }
-                // It costs exactly what you hold, all three (whatever Night 0 paid): you end on zero of everything.
+                // It costs exactly what you hold (whatever Night 0 paid): you end on zero of everything. Only Power is shown.
                 var price = svc.PriceOf(def);
                 SetCost(icons != null ? "Click to buy: everything you hold" :
-                    $"Click to buy: everything you hold ({NumberFormat.Short(price.power)} Power, {NumberFormat.Short(price.metal)} Metal, {NumberFormat.Short(price.wood)} Wood)", null, null);
+                    $"Click to buy: everything you hold ({NumberFormat.Short(price.power)} Power)", null, null);
                 if (icons != null)
                 {
                     for (int i = 0; i < PurseOrder.Length; i++) _tipPriceAmounts[i].text = NumberFormat.Short(price[PurseOrder[i]]);
@@ -597,10 +668,10 @@ namespace GraveyardShift.UI
         static readonly Color FullGameEdge = new(0.55f, 0.5f, 0.62f); // muted violet: past the demo's edge
 
         /// <summary>Tiered upgrades name the next thing you'd get ("Wooden Shovel").</summary>
-        static string Title(UpgradeDef def, int level) =>
+        static string Title(UpgradeDef def, int level) => UpgradeTree.Shown(
             def.levelNames != null && def.levelNames.Length > 0
                 ? def.NameForLevel(level < def.maxLevel ? level + 1 : level)
-                : def.displayName;
+                : def.displayName);
 
         static string Pips(int level, int max)
         {

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Night;
+using GraveyardShift.Core.Orders;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Gameplay.Progression;
 using UnityEngine;
@@ -10,7 +11,7 @@ namespace GraveyardShift.Gameplay
 {
     /// <summary>
     /// The Necromancer's portal (owner, 2026-11-18): you and your minions set loot down on its base, and it draws
-    /// each piece up into the swirl and pays for it there: remains into Power, grave goods into Metal and Wood.
+    /// each piece up into the swirl and takes it there: remains pay Power; materials count toward the day's shift order.
     /// The base's reach is PortalRadius (Portal Pull), how fast it draws is PortalSuck (Portal Hunger). Anything
     /// already on the base when the night ends still counts (<see cref="FlushOffered"/>).
     /// Also the night's light beacon: keep its realtime light; it's one of only two.
@@ -144,14 +145,23 @@ namespace GraveyardShift.Gameplay
 
         void Swallow(GameSession s, LootPickup p)
         {
-            // A coffin crate ships its coffins toward the contract and pays nothing (Deposited still fires, with zero gained).
+            // The portal takes everything (core-loop rebuild): remains (and the Cursed Trinket) pay Power; a material counts
+            // toward the day's shift order and never reaches the wallet; a coffin crate ships its coffins toward the contract
+            // and also counts on the order. Deposited still fires for all of them (zero gained for a material or a crate).
             ResourceSet gained = default;
             int coffins = 0;
-            if (p.Item.Def != null && p.Item.Def == s.Config.coffinCrate) coffins = p.Coffins;
+            var def = p.Item.Def;
+            if (def != null && def == s.Config.coffinCrate)
+            {
+                coffins = p.Coffins;
+                if (coffins > 0) s.Order?.Deliver(MaterialKind.Coffin, coffins);
+            }
             else
             {
-                gained = LootValue.Evaluate(p.Item, s.Stats);
-                s.Wallet.Add(gained);
+                gained[Resource.Power] = LootValue.Evaluate(p.Item, s.Stats)[Resource.Power];
+                if (gained[Resource.Power] > 0) s.Wallet.Add(gained);
+                if (def != null && def.material != MaterialKind.None && def.materialUnits > 0)
+                    s.Order?.Deliver(def.material, def.materialUnits);
             }
             if (coffins > 0) s.AddCoffins(coffins);
             _punch = 1f;

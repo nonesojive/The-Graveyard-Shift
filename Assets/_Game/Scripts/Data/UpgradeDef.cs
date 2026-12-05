@@ -22,7 +22,7 @@ namespace GraveyardShift.Data
         Tier = 3,   // its graves are districtAmount grave tiers better
     }
 
-    /// <summary>The upgrade tree's six areas round the centre (tree revamp, 2026-11-23), clockwise from north.</summary>
+    /// <summary>The upgrade tree's areas round the centre (tree revamp, 2026-11-23; the powers web from 2026-12-04). Append only.</summary>
     public enum TreeArea
     {
         Centre = 0,
@@ -32,6 +32,13 @@ namespace GraveyardShift.Data
         Graveyard = 4,
         Wilds = 5,
         Tools = 6,
+        // The core-loop rebuild (2026-12-04): the powers web. Append only.
+        Mana = 7,
+        Grasp = 8,
+        RaiseDead = 9,
+        Spectral = 10,
+        Production = 11,
+        Promotion = 12,
     }
 
     /// <summary>The small corner badge on a tree node: what kind of upgrade it is.</summary>
@@ -78,6 +85,11 @@ namespace GraveyardShift.Data
 
         [Tooltip("Hard requirements: every one must be owned (a minion's boosts need the minion, tool tiers in order, a district's plots need it open).")]
         public UpgradePrerequisite[] prerequisites = Array.Empty<UpgradePrerequisite>();
+
+        [Tooltip("The promotion rank the player must hold before this node opens (0 = no gate). For a promotion seal it is the rank the seal grants.")]
+        [Min(0)] public int rank;
+        [Tooltip("A promotion seal: free, bought once enough marks are earned; buying it promotes the player to its rank.")]
+        public bool isPromotion;
 
         [Tooltip("Web links to neighbouring nodes (tree revamp, 2026-11-23), written on both ends: the node opens when any " +
                  "linked node is owned (and every prerequisite is). Empty only for the centre.")]

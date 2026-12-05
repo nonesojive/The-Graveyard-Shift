@@ -44,11 +44,13 @@ namespace GraveyardShift.Tests
             {
                 yield return ClockOffTests.LoadScene();
                 var s = GameSession.Current;
-                foreach (var n in new[] { "Upgrade_District_PottersField", "Upgrade_District_PottersField_Plots_1", "Upgrade_District_PottersField_Plots_2",
-                                          "Upgrade_District_PottersField_Plots_3", "Upgrade_District_PottersField_Plots_4" })
-                    s.Upgrades.SetLevel(Node(s, n), 1);
+                // The districts are off the core-loop web (2026-12-04; they return with the map): open the Potter's Field on
+                // the map itself. No node governs it, so all its plots open.
                 var map = Object.FindFirstObjectByType<DistrictMap>();
-                map.SyncWith(s.Districts);
+                DistrictDef potter = null;
+                foreach (var pl in map.Placements) if (pl != null && pl.def != null && pl.def.name == "District_PottersField") potter = pl.def;
+                Assert.IsNotNull(potter, "the Potter's Field is on the map");
+                Assert.IsTrue(map.SetUnlocked(potter, true));
                 LateGameSetup.LongNight(s);
 
                 // Only the Potter's Field is open: no way round through Overflow Rows.
@@ -120,8 +122,8 @@ namespace GraveyardShift.Tests
         {
             yield return ClockOffTests.LoadScene();
             var s = GameSession.Current;
-            s.Upgrades.SetLevel(Node(s, "Upgrade_NewGraveTypes"), 1);
-            s.Upgrades.SetLevel(Node(s, "Upgrade_NewGraveTypes_2"), 1);
+            // Grave tier 2 (Deeper Records I-II in the jam; the yard's land nodes are off the core-loop web).
+            s.Stats.AddModifier(new GraveyardShift.Core.Stats.StatModifier(GraveyardShift.Core.Stats.StatId.GraveTier, GraveyardShift.Core.Stats.StatOp.Add, 2, s));
             LateGameSetup.LongNight(s);
             var night = Object.FindFirstObjectByType<NightController>();
             night.BeginNight();
@@ -139,7 +141,7 @@ namespace GraveyardShift.Tests
                 Assert.IsTrue(b.IsWorkable, $"{g.name}: the headstone is workable");
                 Assert.IsTrue(WorkRegistry.Breakables.Contains(b), "minions can find it");
             }
-            Assert.Greater(stones, 0, "Deeper Records II brings plain graves and family plots");
+            Assert.Greater(stones, 0, "grave tier 2 brings plain graves and family plots");
         }
     }
 }

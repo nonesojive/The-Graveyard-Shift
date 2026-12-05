@@ -1,0 +1,91 @@
+using GraveyardShift.Core.Orders;
+using GraveyardShift.Core.Rng;
+using NUnit.Framework;
+
+namespace GraveyardShift.Tests
+{
+    public class OrderRollerTests
+    {
+        [Test]
+        public void OrderRoller_SameSeed_SameOrder()
+        {
+            for (int rank = 0; rank <= 5; rank++)
+            {
+                var a = OrderRoller.Roll(rank, new RngStream(42), Materials.BuildableToday);
+                var b = OrderRoller.Roll(rank, new RngStream(42), Materials.BuildableToday);
+                Assert.AreEqual(a.Lines.Length, b.Lines.Length);
+                Assert.AreEqual(a.Bonus, b.Bonus);
+                for (int i = 0; i < a.Lines.Length; i++)
+                {
+                    Assert.AreEqual(a.Lines[i].material, b.Lines[i].material);
+                    Assert.AreEqual(a.Lines[i].wanted, b.Lines[i].wanted);
+                }
+            }
+        }
+
+        [Test]
+        public void OrderRoller_NeverRollsAMaterialTheBuildCantMake()
+        {
+            for (ulong seed = 1; seed <= 200; seed++)
+            {
+                var o = OrderRoller.Roll(3, new RngStream(seed), Materials.BuildableToday);
+                Assert.Greater(o.Lines.Length, 0);
+                foreach (var line in o.Lines)
+                    Assert.That(line.material, Is.Not.EqualTo(MaterialKind.Planks)
+                        .And.Not.EqualTo(MaterialKind.Charcoal).And.Not.EqualTo(MaterialKind.Nails));
+            }
+        }
+
+        [Test]
+        public void OrderRoller_AmountsWithinThePool()
+        {
+            bool sawWoodMax = false, sawWoodMin = false;
+            for (ulong seed = 1; seed <= 200; seed++)
+            {
+                var o = OrderRoller.Roll(0, new RngStream(seed), Materials.BuildableToday);
+                Assert.That(o.Lines.Length, Is.InRange(1, 2));
+                Assert.AreEqual(40, o.Bonus);
+                Assert.AreEqual(0, o.Rank);
+                var seen = new System.Collections.Generic.HashSet<MaterialKind>();
+                foreach (var line in o.Lines)
+                {
+                    Assert.IsTrue(seen.Add(line.material), "distinct materials");
+                    if (line.material == MaterialKind.Wood)
+                    {
+                        Assert.That(line.wanted, Is.InRange(12, 20));
+                        sawWoodMin |= line.wanted == 12; sawWoodMax |= line.wanted == 20;
+                    }
+                    else
+                    {
+                        Assert.AreEqual(MaterialKind.Metal, line.material);
+                        Assert.That(line.wanted, Is.InRange(4, 8));
+                    }
+                }
+            }
+            Assert.IsTrue(sawWoodMin && sawWoodMax, "inclusive ends are reachable");
+        }
+
+        [Test]
+        public void OrderRoller_NothingBuildableAtRank_FallsBackToALowerRank()
+        {
+            // Rank 4 needs Nails, Ingot or Coffin; with only Wood buildable the highest lower pool with Wood is rank 2
+            // (Wood 30-50, 2 lines asked but only one entry fits). The order keeps the asked rank and its bonus.
+            for (ulong seed = 1; seed <= 200; seed++)
+            {
+                var o = OrderRoller.Roll(4, new RngStream(seed), new[] { MaterialKind.Wood });
+                Assert.AreEqual(1, o.Lines.Length);
+                Assert.AreEqual(MaterialKind.Wood, o.Lines[0].material);
+                Assert.That(o.Lines[0].wanted, Is.InRange(30, 50));
+                Assert.AreEqual(1500, o.Bonus);
+                Assert.AreEqual(4, o.Rank);
+            }
+        }
+
+        [Test]
+        public void OrderRoller_NothingBuildableAnywhere_GivesNoLines()
+        {
+            var o = OrderRoller.Roll(2, new RngStream(7), new MaterialKind[0]);
+            Assert.AreEqual(0, o.Lines.Length);
+        }
+    }
+}

@@ -13,25 +13,26 @@ MonoBehaviour:
   m_Name: Upgrade_SharperShovel_3
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Sharper Shovel
-  description: +20% shovel swing speed.
+  displayName: upgrade.sharpershovel.name
+  description: upgrade.sharpershovel.desc
   branch: 1
   maxLevel: 1
-  costResource: 1
-  baseCost: 71
+  costResource: 0
+  baseCost: 260
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 9d7898e93063efb43b9c8cbea4a17275, type: 2}
+  - upgrade: {fileID: 11400000, guid: 9520ca91fa4c495479ec62dc828b9134, type: 2}
     minLevel: 1
+  rank: 2
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 26a6f951ba699bf408ff1d49c7ef664c, type: 2}
+  - {fileID: 11400000, guid: 9d7898e93063efb43b9c8cbea4a17275, type: 2}
   - {fileID: 11400000, guid: d4d17f0e2a2899344bc4b019503d3592, type: 2}
-  - {fileID: 11400000, guid: 12302b7a9d01bd442b8b278a6b75f10a, type: 2}
-  treePosition: {x: -644, y: -92}
+  treePosition: {x: -92, y: 736}
   area: 6
-  family: Sharper Shovel
+  family: upgrade.sharpershovel.name
   big: 0
   icon: Shovel
   badge: 2

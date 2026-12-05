@@ -1377,9 +1377,11 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(NodeState.Affordable, tree.ShownState(app));
             Assert.AreEqual(UpgradeTreeView.ApprenticeshipLabel, UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Label>(centre, "Name").text);
             Assert.IsNull(Greeting(tree), "no header greeting: Gary says it in his box");
-            // The web (tree revamp, 2026-11-23): the area roots are the nodes linked to the centre.
+            // The web (core-loop rebuild, 2026-12-04): the nodes linked to the centre are the five area roots and the
+            // first promotion seal; all of them show, locked, while Gary talks.
             var roots = s.Config.upgrades.Where(u => u != null && u != app && u.links.Contains(app)).ToList();
-            Assert.AreEqual(5, roots.Count, "the five roots");
+            Assert.AreEqual(5, roots.Count(u => !u.isPromotion), "the five area roots");
+            Assert.AreEqual(1, roots.Count(u => u.isPromotion), "the first seal");
             foreach (var r in roots)
             {
                 Assert.AreEqual(NodeState.Locked, tree.ShownState(r), $"{r.name} shows, locked");
@@ -1388,7 +1390,7 @@ namespace GraveyardShift.Tests
                 tree.Click(r);
                 Assert.AreEqual(0, s.Upgrades.LevelOf(r), $"{r.name} cannot be bought now");
             }
-            tree.Hover(roots[0]);
+            tree.Hover(roots.First(u => !u.isPromotion));
             Assert.AreEqual(UpgradeTreeView.OnlyApprenticeshipLine, tree.TooltipCost);
             tree.Hover(app);
             StringAssert.StartsWith("Click to buy: everything you hold", tree.TooltipCost);
@@ -1414,7 +1416,8 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(OnboardingStep.Done, d.Flow.Current);
             Assert.IsTrue(s.TutorialDone);
             tree.Open();
-            Assert.AreNotEqual(NodeState.Locked, tree.ShownState(roots[0]), "after the onboarding the roots are buyable again");
+            foreach (var r in roots.Where(u => !u.isPromotion)) // the seal waits for its marks
+                Assert.AreNotEqual(NodeState.Locked, tree.ShownState(r), $"after the onboarding {r.name} is buyable again");
             tree.Close();
         }
 

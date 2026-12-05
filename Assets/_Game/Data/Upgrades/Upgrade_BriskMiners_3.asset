@@ -13,34 +13,35 @@ MonoBehaviour:
   m_Name: Upgrade_BriskMiners_3
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Brisk Miners
-  description: +10% miner walking speed.
+  displayName: upgrade.briskminers.name
+  description: upgrade.briskminers.desc
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 1400
+  baseCost: 11000
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
   - upgrade: {fileID: 11400000, guid: cc5b15dca1b60834b967a571f21fe43a, type: 2}
     minLevel: 1
+  rank: 4
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 80e044414e0bf2b4abe62a48561a0159, type: 2}
-  - {fileID: 11400000, guid: b14315327e8e9174bbe53a40e252554b, type: 2}
-  - {fileID: 11400000, guid: ab65132f5889d1e48b96040fecf99c34, type: 2}
-  - {fileID: 11400000, guid: 32112ec8bf9ae844fabbf9816d7acb48, type: 2}
-  - {fileID: 11400000, guid: 90e0ab9e8d2309242a086d36c0c2a443, type: 2}
-  treePosition: {x: 0, y: 644}
-  area: 5
-  family: Brisk Miners
+  - {fileID: 11400000, guid: 0b71836f54becf144a50a0b030f01e54, type: 2}
+  - {fileID: 11400000, guid: 25b60c288bac2004fbc1fa4ce90008f5, type: 2}
+  - {fileID: 11400000, guid: 300850bd89685e84caa5c689907c533d, type: 2}
+  - {fileID: 11400000, guid: f9667f8a526896942ab7103667120525, type: 2}
+  treePosition: {x: 920, y: -184}
+  area: 9
+  family: upgrade.briskminers.name
   big: 0
   icon: Miner
   badge: 1
   modifiersPerLevel:
   - stat: 55
     op: 1
-    valuePerLevel: 0.1
+    valuePerLevel: 0.15
   district: {fileID: 0}
   districtEffect: 0
   districtAmount: 0

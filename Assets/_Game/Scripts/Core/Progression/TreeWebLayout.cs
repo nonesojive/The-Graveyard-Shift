@@ -17,6 +17,8 @@ namespace GraveyardShift.Core.Progression
         public string[] Hard = Array.Empty<string>();
         /// <summary>For an area that starts away from the centre: the node (in another area) it starts next to and links to.</summary>
         public string Gate;
+        /// <summary>Promotion rank (core-loop rebuild): the node must sit at or beyond <c>rankMinRing[Rank]</c> rings from the centre. 0 = no extra rule.</summary>
+        public int Rank;
     }
 
     public sealed class WebResult
@@ -24,6 +26,8 @@ namespace GraveyardShift.Core.Progression
         public Dictionary<string, (int x, int y)> Cells = new();
         /// <summary>Undirected links, each once, ids in ordinal order.</summary>
         public List<(string a, string b)> Links = new();
+        /// <summary>Pinned ids Build could not honour (their cell was the centre or another pin's): placed like unpinned nodes.</summary>
+        public List<string> RejectedPins = new();
     }
 
     /// <summary>
@@ -42,7 +46,8 @@ namespace GraveyardShift.Core.Progression
 
         public static WebResult Build(string centreId, IReadOnlyList<WebNode> nodes, int[] areaOrderClockwiseFromNorth,
             IReadOnlyDictionary<int, int> minRing, IReadOnlyDictionary<int, double> familyWeight = null,
-            double linkShare = 0.34, double diagShare = 0.22, int seed = 1)
+            double linkShare = 0.34, double diagShare = 0.22, int seed = 1,
+            int[] rankMinRing = null, IReadOnlyDictionary<string, (int x, int y)> pinned = null)
         {
             var areas = areaOrderClockwiseFromNorth;
             var count = new Dictionary<int, int>();
@@ -85,6 +90,24 @@ namespace GraveyardShift.Core.Progression
             var gates = new HashSet<string>();
             foreach (var n in nodes) foreach (var h in n.Hard ?? Array.Empty<string>()) gates.Add(h);
 
+            // The ring a node's rank asks for, on top of its area's own ring (the larger wins).
+            int RankRing(WebNode n) => rankMinRing == null || rankMinRing.Length == 0 || n.Rank <= 0 ? 0
+                : rankMinRing[Math.Min(n.Rank, rankMinRing.Length - 1)];
+
+            // Pinned cells are reserved up front so no other node is ever put there; each pinned node itself is placed
+            // right after its area's first generated node below (so that root keeps its own centre or gate link). A pinned
+            // id that is not a node is ignored; one whose cell is already reserved (the centre, or an earlier pin) is
+            // listed in RejectedPins and placed like any unpinned node.
+            var pinnedCells = new Dictionary<string, (int x, int y)>();
+            if (pinned != null)
+                foreach (var n in nodes)
+                    if (pinned.TryGetValue(n.Id, out var pc))
+                    {
+                        if (owner.ContainsKey(pc)) { result.RejectedPins.Add(n.Id); continue; }
+                        pinnedCells[n.Id] = pc;
+                        owner[pc] = n.Id;
+                    }
+
             // Areas whose start waits on a gate in another area go after that area.
             var processing = new List<int>();
             foreach (int a in areas) if (Ring(a) <= 2) processing.Add(a);
@@ -94,11 +117,34 @@ namespace GraveyardShift.Core.Progression
             {
                 var mine = new List<WebNode>();
                 foreach (var n in nodes) if (n.Area == a) mine.Add(n);
-                mine.Sort((p, q) => p.Order != q.Order ? p.Order.CompareTo(q.Order) : string.CompareOrdinal(p.Id, q.Id));
+                mine.Sort((p, q) => p.Rank != q.Rank ? p.Rank.CompareTo(q.Rank)
+                    : p.Order != q.Order ? p.Order.CompareTo(q.Order) : string.CompareOrdinal(p.Id, q.Id));
                 var inArea = new HashSet<string>();
                 foreach (var n in mine) inArea.Add(n.Id);
                 var queue = new List<WebNode>();
                 var queued = new HashSet<string>();
+                var occupied = new List<(int x, int y)> { (0, 0) };
+                var famLast = new Dictionary<string, (int, int)>();
+                // Pinned nodes keep their own cells; they are set down right after the area's first generated node
+                // (so that root is placed, and later linked, as if nothing were pinned) and the rest grow round them.
+                var pinnedHere = new List<WebNode>();
+                for (int i = 0; i < mine.Count; )
+                {
+                    if (!pinnedCells.ContainsKey(mine[i].Id)) { i++; continue; }
+                    pinnedHere.Add(mine[i]); queued.Add(mine[i].Id);
+                    mine.RemoveAt(i);
+                }
+                void PlacePinned()
+                {
+                    foreach (var pn in pinnedHere)
+                    {
+                        var pc = pinnedCells[pn.Id];
+                        pos[pn.Id] = pc; occupied.Add(pc); placedOrder.Add(pn.Id);
+                        if (!string.IsNullOrEmpty(pn.Family)) famLast[pn.Family] = pc;
+                    }
+                    pinnedHere.Clear();
+                }
+                if (mine.Count == 0) PlacePinned();
                 while (mine.Count > 0)
                 {
                     int pick = -1;
@@ -129,11 +175,10 @@ namespace GraveyardShift.Core.Progression
 
                 double mid = (start[a] + span[a] / 2) * Math.PI / 180.0;
                 double ax = Math.Sin(mid), ay = -Math.Cos(mid);
-                var occupied = new List<(int x, int y)> { (0, 0) };
-                var famLast = new Dictionary<string, (int, int)>();
-                int rr = Ring(a);
+                int areaRing = Ring(a);
                 foreach (var n in queue)
                 {
+                    int rr = Math.Max(areaRing, RankRing(n));
                     (int x, int y)? anchor = null;
                     foreach (var h in n.Hard ?? Array.Empty<string>())
                         if (pos.TryGetValue(h, out var hp)) anchor = hp;
@@ -165,7 +210,7 @@ namespace GraveyardShift.Core.Progression
                     {
                         // The area's first node: next to its gate, or the ring cell furthest along the sector's axis.
                         var cand = new List<(int x, int y)>();
-                        bool gated = rr > 2 && !string.IsNullOrEmpty(n.Gate) && pos.ContainsKey(n.Gate);
+                        bool gated = areaRing > 2 && !string.IsNullOrEmpty(n.Gate) && pos.ContainsKey(n.Gate);
                         if (gated)
                         {
                             // Start on the sector's edge next to the gate's area, as near the gate as that allows (the gate
@@ -186,10 +231,13 @@ namespace GraveyardShift.Core.Progression
                                 }
                             }
                         }
-                        if (cand.Count == 0)
-                            for (int x = -rr; x <= rr; x++)
-                                for (int y = -rr; y <= rr; y++)
-                                    if (Math.Max(Math.Abs(x), Math.Abs(y)) == rr && AreaOf(x, y) == a && !owner.ContainsKey((x, y)))
+                        // No cell next to the area's own nodes is legal (a rank ring beyond everything placed so far):
+                        // take the first ring at or past the node's ring that has a free cell in the sector.
+                        for (int ring = rr; cand.Count == 0 && ring <= MaxRadius; ring++)
+                            for (int x = -ring; x <= ring; x++)
+                                for (int y = -ring; y <= ring; y++)
+                                    if (Math.Max(Math.Abs(x), Math.Abs(y)) == ring && Dist((x, y), (0, 0)) <= MaxRadius
+                                        && AreaOf(x, y) == a && !owner.ContainsKey((x, y)))
                                         cand.Add((x, y));
                         if (cand.Count == 0) throw new InvalidOperationException($"Area {a}: no cell to start {n.Id} in");
                         double bd = double.MinValue;
@@ -202,6 +250,7 @@ namespace GraveyardShift.Core.Progression
                     var b = best.Value;
                     pos[n.Id] = b; owner[b] = n.Id; occupied.Add(b); placedOrder.Add(n.Id);
                     if (!string.IsNullOrEmpty(n.Family)) famLast[n.Family] = b;
+                    PlacePinned();
                 }
             }
 
@@ -227,6 +276,18 @@ namespace GraveyardShift.Core.Progression
                         same.Add(m);
                 if (same.Count == 0)
                 {
+                    // Not the area's first node, yet nothing earlier next door (a rank ring or a pinned cell sent it
+                    // away from the rest): tie it to the nearest earlier node of its area so it never hangs off the centre.
+                    string nearest = null;
+                    double nd = double.MaxValue;
+                    for (int j = 1; j < i; j++)
+                    {
+                        string m = placedOrder[j];
+                        if (byId[m].Area != node.Area) continue;
+                        double d = Dist(pos[m], pos[n]);
+                        if (d < nd) { nd = d; nearest = m; }
+                    }
+                    if (nearest != null) { links.Add(Key(n, nearest)); continue; }
                     bool gated = Ring(node.Area) > 2 && !string.IsNullOrEmpty(node.Gate) && pos.ContainsKey(node.Gate);
                     string to = centreId;
                     if (gated)

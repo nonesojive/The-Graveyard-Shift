@@ -3,6 +3,7 @@ using System.Text;
 using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Core.Onboarding;
+using GraveyardShift.Core.Orders;
 using GraveyardShift.Core.Save;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Districts;
@@ -47,6 +48,8 @@ namespace GraveyardShift.Gameplay.Save
                 playerName = s.PlayerName,
                 garyGreeted = s.GaryGreeted,
                 contract = s.Contract,
+                rank = s.Promotions.Rank,
+                marks = s.Promotions.Marks,
                 walletCurrent = new double[ResourceSet.Count],
                 walletLifetime = new double[ResourceSet.Count],
             };
@@ -54,6 +57,18 @@ namespace GraveyardShift.Gameplay.Save
             {
                 d.walletCurrent[i] = s.Wallet.Get((Resource)i);
                 d.walletLifetime[i] = s.Wallet.LifetimeEarned((Resource)i);
+            }
+
+            // The order for the next night to play, only while it is still ahead (the Day). In the Report the order on the
+            // session is tonight's, already settled; the next Day rolls the same next order again from the seed.
+            var order = s.Order;
+            if (order != null && s.Clock.Phase == NightPhase.Day)
+            {
+                d.orderBonus = order.Bonus;
+                d.orderRank = order.Rank;
+                d.order = new OrderLineSave[order.Lines.Length];
+                for (int i = 0; i < d.order.Length; i++)
+                    d.order[i] = new OrderLineSave { material = (int)order.Lines[i].material, wanted = order.Lines[i].wanted, delivered = order.Lines[i].delivered };
             }
 
             foreach (var u in s.Config.upgrades)
@@ -121,6 +136,11 @@ namespace GraveyardShift.Gameplay.Save
             d.nextNight = 1;
             d.contract = 0;
             d.benchAnnounced = false;
+            d.rank = 0;
+            d.marks = 0;
+            d.order = new OrderLineSave[0];
+            d.orderBonus = 0;
+            d.orderRank = 0;
             d.walletCurrent = new double[ResourceSet.Count];
             d.walletLifetime = new double[ResourceSet.Count];
             d.nodes.Clear();
@@ -179,6 +199,9 @@ namespace GraveyardShift.Gameplay.Save
                 }
             }
 
+            // The rank last: the levels above are set directly, so a seal restored there promoted nothing.
+            s.Promotions.Restore(d.rank, d.marks);
+
             s.Clock.RestoreNightIndex(d.nextNight - 1);
             s.PlaySeconds = d.playSeconds;
             s.TutorialDone = d.tutorialDone;
@@ -196,6 +219,20 @@ namespace GraveyardShift.Gameplay.Save
         {
             var s = GameSession.Current;
             if (s == null || d == null) return;
+
+            // The saved order replaces the one the Day just rolled (the same one, unless the rules changed). A save with
+            // none (written in the Report, or before Night 2) keeps what the Day rolled.
+            if (d.order != null && d.order.Length > 0)
+            {
+                var lines = new OrderLine[d.order.Length];
+                for (int i = 0; i < lines.Length; i++)
+                    lines[i] = new OrderLine((MaterialKind)d.order[i].material, d.order[i].wanted);
+                var order = new ShiftOrder(d.orderRank, d.orderBonus, lines);
+                // ShiftOrder has no way to set a line's delivered amount: hand the saved amount in again.
+                for (int i = 0; i < lines.Length; i++)
+                    if (d.order[i].delivered > 0) order.Deliver(lines[i].material, d.order[i].delivered);
+                s.Order = order;
+            }
 
             if (d.brokenTrees != null && d.brokenTrees.Count > 0)
             {

@@ -13,23 +13,24 @@ MonoBehaviour:
   m_Name: Upgrade_Pickaxe_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Iron Pick
-  description: Mine ore faster with a proper pick.
+  displayName: upgrade.ironpick.name
+  description: upgrade.pickaxe.desc
   branch: 1
   maxLevel: 1
-  costResource: 1
-  baseCost: 26
+  costResource: 0
+  baseCost: 48
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
   - upgrade: {fileID: 11400000, guid: 3334b187102a5b24ea57d90815147f80, type: 2}
     minLevel: 1
+  rank: 1
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 957f7fec03a5adc48a6c0d9b4157eb46, type: 2}
   - {fileID: 11400000, guid: 3334b187102a5b24ea57d90815147f80, type: 2}
-  - {fileID: 11400000, guid: a811ed3793b63b744b488f8061c356ee, type: 2}
-  treePosition: {x: -368, y: -184}
+  - {fileID: 11400000, guid: 873cd72e9211c884ea747159a3291795, type: 2}
+  treePosition: {x: -184, y: 552}
   area: 6
   family: 
   big: 1

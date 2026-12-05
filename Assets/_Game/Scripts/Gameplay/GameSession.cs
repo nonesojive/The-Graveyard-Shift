@@ -1,6 +1,7 @@
 using System;
 using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Night;
+using GraveyardShift.Core.Orders;
 using GraveyardShift.Core.Rng;
 using GraveyardShift.Core.Save;
 using GraveyardShift.Core.Stats;
@@ -33,6 +34,10 @@ namespace GraveyardShift.Gameplay
         public UpgradeService Upgrades { get; private set; }
         /// <summary>The district branch: which districts are open, their open plots and tier bonus.</summary>
         public DistrictProgress Districts { get; private set; }
+        /// <summary>The promotion ladder: the rank held and the marks toward the next (core-loop rebuild). Upgrade nodes are gated by it.</summary>
+        public Promotions Promotions { get; private set; }
+        /// <summary>The shift order for the coming (or current) night; null on Night 0 and Night 1. Rolled by NightController at the start of each Day from Night 2.</summary>
+        public ShiftOrder Order { get; set; }
         public NightClock Clock { get; private set; }
         public RunRng Run { get; private set; }
         /// <summary>Re-derived from <see cref="Run"/> at the start of every night.</summary>
@@ -84,7 +89,9 @@ namespace GraveyardShift.Gameplay
 
             Wallet = new Wallet();
             LootRoller = new GraveLootRoller();
-            Upgrades = new UpgradeService(Stats, Wallet, EditionCap.For(Edition.Current, config));
+            Promotions = new Promotions();
+            Order = null;
+            Upgrades = new UpgradeService(Stats, Wallet, EditionCap.For(Edition.Current, config), Promotions);
             Districts = new DistrictProgress(Upgrades, config.upgrades);
             // Buying a district's unlock node opens it on the map at once (its fences move); its graves come next night.
             Upgrades.Purchased += (def, _) =>

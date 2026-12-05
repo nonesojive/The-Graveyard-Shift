@@ -20,6 +20,13 @@ namespace GraveyardShift.Tests
     /// </summary>
     public class NightfallTests
     {
+        // The powers spike keeps the nightly crew down in the game; these tests raise minions from the stat sheet. And they
+        // load the late full game: the core-loop web's seals put every rank past the demo's depth-2 cap, so the edition
+        // is set to Full before the scene loads (GameSession picks its cap in Awake), whatever the editor plays as.
+        EditionKind _edition;
+        [SetUp] public void CrewOn() { NightlyCrewSwitch.On(); _edition = Edition.Current; Edition.Current = EditionKind.Full; }
+        [TearDown] public void CrewRestore() { NightlyCrewSwitch.Restore(); Edition.Current = _edition; }
+
         const string Scene = "Assets/_Game/Scenes/Graveyard.unity";
 
         [SetUp, TearDown]
@@ -39,7 +46,7 @@ namespace GraveyardShift.Tests
 #endif
             yield return null;
             var s = GameSession.Current;
-            LateGameSetup.BuyEverything(s);
+            LateGameSetup.BuyEverything(s); // opens every district and sets the late crew too
             LateGameSetup.LongNight(s);
             Assert.GreaterOrEqual(s.Stats.GetInt(StatId.LootPersists), 1, "the Ledger is bought (kept loot comes back at nightfall)");
         }

@@ -30,6 +30,7 @@ namespace GraveyardShift.Tests
         [SetUp]
         public void SetUp()
         {
+            NightlyCrewSwitch.On();
             ForgetLoot();
             _folder = Path.Combine(Path.GetTempPath(), "gs_bench_scene_" + System.Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_folder);
@@ -40,6 +41,7 @@ namespace GraveyardShift.Tests
         [TearDown]
         public void TearDown()
         {
+            NightlyCrewSwitch.Restore();
             ForgetLoot();
             RunRequest.Clear();
             SaveStore.PathOverride = null;

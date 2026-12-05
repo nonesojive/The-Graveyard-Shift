@@ -1331,7 +1331,7 @@ namespace GraveyardShift.Gameplay.Progression
                 int level = Upgrades.LevelOf(best) + 1;
                 double cost = Upgrades.NextCost(best);
                 Upgrades.TryPurchase(best);
-                bought.Add($"{best.NameForLevel(level)} ({cost} {best.costResource})");
+                bought.Add($"{UpgradeTree.Shown(best.NameForLevel(level))} ({cost} {best.costResource})");
                 ids?.Add(best.name);
             }
             return bought;
@@ -1348,7 +1348,7 @@ namespace GraveyardShift.Gameplay.Progression
                 int level = Upgrades.LevelOf(pick) + 1;
                 double cost = Upgrades.NextCost(pick);
                 if (!Upgrades.TryPurchase(pick)) break;
-                bought.Add($"{pick.NameForLevel(level)} ({cost} {pick.costResource})");
+                bought.Add($"{UpgradeTree.Shown(pick.NameForLevel(level))} ({cost} {pick.costResource})");
                 ids?.Add(pick.name);
             }
             _dryDays = bought.Count > 0 ? 0 : _dryDays + 1;

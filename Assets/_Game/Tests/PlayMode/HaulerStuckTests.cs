@@ -27,8 +27,13 @@ namespace GraveyardShift.Tests
     {
         const string Scene = "Assets/_Game/Scenes/Graveyard.unity";
 
-        [SetUp, TearDown]
-        public void ForgetLoot()
+        [SetUp]
+        public void SetUp() { NightlyCrewSwitch.On(); ForgetLoot(); }
+
+        [TearDown]
+        public void TearDown() { ForgetLoot(); NightlyCrewSwitch.Restore(); }
+
+        void ForgetLoot()
         {
             var reset = typeof(LootPickup).GetMethod("ResetStatics", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
             Assert.IsNotNull(reset, "LootPickup.ResetStatics was renamed or removed");

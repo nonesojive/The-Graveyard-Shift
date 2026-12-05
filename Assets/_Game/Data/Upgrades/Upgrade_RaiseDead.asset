@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_RaiseDead
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: upgrade.raisedead.name
+  description: upgrade.raisedead.desc
+  branch: 2
+  maxLevel: 1
+  costResource: 0
+  baseCost: 5
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites: []
+  rank: 0
+  isPromotion: 0
+  links:
+  - {fileID: 11400000, guid: d523383eea619bc45bd73c153c0ece53, type: 2}
+  - {fileID: 11400000, guid: 9c8dbc6fd1f741a45a41f0cb2d2496f1, type: 2}
+  - {fileID: 11400000, guid: f355a1415ef813840837f78689aafd73, type: 2}
+  - {fileID: 11400000, guid: 9fd620571067929438829d294a9ea090, type: 2}
+  - {fileID: 11400000, guid: 2f2ad5082e7f325479483a8c4219feab, type: 2}
+  - {fileID: 11400000, guid: 4ced55fcfa9cba24db402a39e3070783, type: 2}
+  - {fileID: 11400000, guid: 2997d2b04b57595418897e4ed3ac9c96, type: 2}
+  - {fileID: 11400000, guid: a758e6b296fce9743b5ae590b1415500, type: 2}
+  - {fileID: 11400000, guid: 606a841f9c2b92e48a50e3ed726a1ff3, type: 2}
+  - {fileID: 11400000, guid: 1c704a4d344cef54b93f5ee3699eec25, type: 2}
+  - {fileID: 11400000, guid: 25b60c288bac2004fbc1fa4ce90008f5, type: 2}
+  - {fileID: 11400000, guid: 6ef0abffd877c9b479d82cf30e1dddfa, type: 2}
+  - {fileID: 11400000, guid: 960045910d0178c45b54690b7d7cd3e5, type: 2}
+  - {fileID: 11400000, guid: b05d5f2d986b51345a23269715cba933, type: 2}
+  - {fileID: 11400000, guid: 7f7d2cda9e144d446a03bf7a0fab5b6e, type: 2}
+  - {fileID: 11400000, guid: cc5b15dca1b60834b967a571f21fe43a, type: 2}
+  - {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
+  treePosition: {x: 184, y: 184}
+  area: 9
+  family: 
+  big: 1
+  icon: Zombie
+  badge: 0
+  modifiersPerLevel:
+  - stat: 85
+    op: 0
+    valuePerLevel: 1
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

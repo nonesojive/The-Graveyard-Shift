@@ -13,29 +13,79 @@ MonoBehaviour:
   m_Name: Upgrade_SkeletonIntern
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Skeleton Intern
-  description: A skeleton that does every job, a bit slower, and carries what it
-    frees.
+  displayName: upgrade.skeletonintern.name
+  description: upgrade.skeletonintern.desc
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 5
+  baseCost: 60000
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
-  prerequisites: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: b05d5f2d986b51345a23269715cba933, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 7f7d2cda9e144d446a03bf7a0fab5b6e, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: cc5b15dca1b60834b967a571f21fe43a, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 9c8dbc6fd1f741a45a41f0cb2d2496f1, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 6ef0abffd877c9b479d82cf30e1dddfa, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 4ced55fcfa9cba24db402a39e3070783, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 960045910d0178c45b54690b7d7cd3e5, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 94a82c506d437d545bab35062ba0837b, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 290125a31e2646642aa2637c6f8944aa, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: acdc1b34bc11d9f4e816d4cad1e0093d, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: a3b64b2d3c84b944cb3ba76704f493b6, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 39b9068b492c9534881031b77c73c3b7, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 5b68ab6f77c68034384860dec768e922, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: f8a3d3343a53c854eb9e79a68ae984f7, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 751b088f08bda43429d93ca996c529be, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 7d61dc9bbf6107a40832c5f86694a422, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: f6a4532921affdd4190490c8d792a625, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 43387cb7093200541bca6352eef81c3f, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 4e6ef263468deb641822ba65db3801c5, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: f9f7170ff97f5824ab568ac620c28e7a, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: f8cc2a89a792b484d86724f2e307c242, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 40fa9ca6357fd564cae3a1ff585c9ccf, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 32112ec8bf9ae844fabbf9816d7acb48, type: 2}
+    minLevel: 1
+  rank: 5
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: d523383eea619bc45bd73c153c0ece53, type: 2}
-  - {fileID: 11400000, guid: 9f2e6a3a34ec21c4184436566e8d39fe, type: 2}
-  - {fileID: 11400000, guid: ef0474981c0d0f040a9739573959adf6, type: 2}
-  treePosition: {x: -92, y: -184}
-  area: 1
-  family: Skeleton Intern
+  - {fileID: 11400000, guid: 32112ec8bf9ae844fabbf9816d7acb48, type: 2}
+  - {fileID: 11400000, guid: 90e0ab9e8d2309242a086d36c0c2a443, type: 2}
+  treePosition: {x: 1012, y: 92}
+  area: 9
+  family: 
   big: 1
   icon: Intern
-  badge: 3
+  badge: 0
   modifiersPerLevel:
-  - stat: 45
+  - stat: 98
     op: 0
     valuePerLevel: 1
   district: {fileID: 0}

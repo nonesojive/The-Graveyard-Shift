@@ -1,4 +1,6 @@
 using GraveyardShift.Core.Economy;
+using GraveyardShift.Core.Localization;
+using GraveyardShift.Core.Orders;
 using GraveyardShift.Core.Rng;
 using GraveyardShift.Gameplay;
 using NUnit.Framework;
@@ -32,6 +34,10 @@ namespace GraveyardShift.Tests
             StringAssert.Contains("Items delivered to the portal: 6", summary);
             StringAssert.Contains("+7 Power", summary);
             StringAssert.Contains("Dropped on the stairs: 2", summary);
+            // Power is the only currency (final fix wave, core loop): the pockets row names nothing else.
+            StringAssert.Contains("In your pockets: 12 Power", summary);
+            StringAssert.DoesNotContain("Metal", summary.Substring(summary.IndexOf("In your pockets", System.StringComparison.Ordinal)));
+            StringAssert.DoesNotContain("Wood", summary.Substring(summary.IndexOf("In your pockets", System.StringComparison.Ordinal)));
         }
 
         [Test]
@@ -53,7 +59,14 @@ namespace GraveyardShift.Tests
             var summary = Section(NewsletterWriter.Write(c, new RngStream(1)), "Shift Summary");
             StringAssert.Contains("Dropped on the stairs: 1", summary);
             StringAssert.Contains("Left in the yard at dawn: 4\n", summary);
-            StringAssert.Contains("Worth about: 11 Power, 4 Wood\n", summary);
+            // Power only (final fix wave, core loop): the Wood part is never paid, so the row leaves it out.
+            StringAssert.Contains("Worth about: 11 Power\n", summary);
+            // Loot worth only Metal or Wood is worth no Power: no row at all.
+            var noPower = Context(3, lost: 1);
+            noPower.Report = new NightReport(3, new ResourceSet(7, 2, 3), 5, 6, 1, 4, new ResourceSet(0, 6, 2));
+            var none = Section(NewsletterWriter.Write(noPower, new RngStream(1)), "Shift Summary");
+            StringAssert.Contains("Left in the yard at dawn: 4\n", none);
+            StringAssert.DoesNotContain("Worth about", none);
             StringAssert.DoesNotContain("Left in the yard", Section(NewsletterWriter.Write(Context(3), new RngStream(1)), "Shift Summary"));
             // Two dropped is not "3+ on the stairs", whatever the minions left lying.
             var two = Context(4, lost: 2);
@@ -310,11 +323,11 @@ namespace GraveyardShift.Tests
                     var tip = TipOf(NewsletterWriter.Write(TipContext(night, seed, true, TipFeature.Grasp | TipFeature.Smelter), new RngStream(1)));
                     Assert.IsTrue(tip.Feature == TipFeature.Grasp || tip.Feature == TipFeature.Smelter, $"night {night} seed {seed}: '{tip.Text}'");
                 }
-            // Both tools-and-districts tips come up for a player who has done neither.
+            // Both tool tips come up for a player who has neither tool.
             var hit = new System.Collections.Generic.HashSet<TipFeature>();
             for (ulong seed = 1; seed <= 80; seed++)
-                hit.Add(TipOf(NewsletterWriter.Write(TipContext(6, seed, true, TipFeature.Districts | TipFeature.DiggingTool), new RngStream(1))).Feature);
-            CollectionAssert.AreEquivalent(new[] { TipFeature.Districts, TipFeature.DiggingTool }, hit);
+                hit.Add(TipOf(NewsletterWriter.Write(TipContext(6, seed, true, TipFeature.Axe | TipFeature.DiggingTool), new RngStream(1))).Feature);
+            CollectionAssert.AreEquivalent(new[] { TipFeature.Axe, TipFeature.DiggingTool }, hit);
         }
 
         [Test]
@@ -363,6 +376,53 @@ namespace GraveyardShift.Tests
             Assert.IsTrue(basic, "an early-night tip says to hold F");
         }
 
+        /// <summary>
+        /// Final fix wave (core loop web): Power is the only currency and materials fill the shift order, so no tip names
+        /// Metal or Wood as a price ("(Metal, ...)", "costs Wood") or a payout ("pays Metal"), and none pitches a district's
+        /// Open node (gone with the web). A sentence may still name a material ("2 Wood each"), just not with a price word.
+        /// </summary>
+        [Test]
+        public void Tips_NameNoMetalOrWoodPriceOrPayout_AndNoOpenNode()
+        {
+            var material = new System.Text.RegularExpressions.Regex(@"\b(metal|wood)\b");
+            var money = new System.Text.RegularExpressions.Regex(@"\b(pay|pays|paid|payout|cost|costs|price|priced|spend|spent|buy|buys|worth)\b");
+            var priceTag = new System.Text.RegularExpressions.Regex(@"\((metal|wood)\b");
+            foreach (var tip in NewsletterTips.All)
+            {
+                string t = tip.Text.ToLowerInvariant();
+                Assert.IsFalse(priceTag.IsMatch(t), $"a tip tags a price in Metal or Wood: '{tip.Text}'");
+                foreach (var sentence in t.Split('.', '!', '?', ';'))
+                    Assert.IsFalse(material.IsMatch(sentence) && money.IsMatch(sentence), $"a tip prices or pays in Metal or Wood: '{tip.Text}'");
+                StringAssert.DoesNotContain("open node", t, tip.Text);
+                Assert.AreNotEqual(TipFeature.Districts, tip.Feature, $"the districts' Open nodes are gone: '{tip.Text}'");
+            }
+            // The basic tip says where materials go now.
+            bool orders = false;
+            foreach (var tip in NewsletterTips.All)
+                if (tip.Basic && tip.Text.Contains("shift order") && tip.Text.Contains("promotion mark")) orders = true;
+            Assert.IsTrue(orders, "an early-night tip says materials fill the shift order, for Power and a promotion mark");
+        }
+
+        /// <summary>Final fix wave (core loop web): a tip never pitches a node the promotion rank still holds.</summary>
+        [Test]
+        public void TipReachable_NeedsTheNodesRank()
+        {
+            var def = UnityEngine.ScriptableObject.CreateInstance<GraveyardShift.Data.UpgradeDef>();
+            try
+            {
+                def.rank = 1;
+                var promo = new Promotions();
+                var svc = new GraveyardShift.Gameplay.Progression.UpgradeService(new GraveyardShift.Core.Stats.StatSheet(), new Wallet(), null, promo);
+                Assert.IsFalse(TipStateBuilder.Reachable(svc, def), "rank 0 cannot buy a rank-1 node, so no tip pitches it");
+                promo.Restore(1, 0);
+                Assert.IsTrue(TipStateBuilder.Reachable(svc, def), "once promoted it may be pitched");
+                def.rank = 0;
+                Assert.IsTrue(TipStateBuilder.Reachable(new GraveyardShift.Gameplay.Progression.UpgradeService(new GraveyardShift.Core.Stats.StatSheet(), new Wallet()), def),
+                    "no promotions tracked: rank is not checked");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(def); }
+        }
+
         [Test]
         public void FullOnlyTips_AreTheSmelterOvertimePayAndTheLedger()
         {
@@ -405,7 +465,7 @@ namespace GraveyardShift.Tests
                 Assert.LessOrEqual(sentences, 2 + 2, tip.Text); // a couple of quoted HUD lines may carry their own stops
             }
             string joined = string.Join("\n", System.Linq.Enumerable.Select(all, t => t.Text)).ToLowerInvariant();
-            foreach (var topic in new[] { "portal", "overtime", "grace", "crypt", "district", "smelter", "grasp", "tool", "grave marker", "grave", "too full", "ledger", "overtime pay" })
+            foreach (var topic in new[] { "portal", "overtime", "grace", "crypt", "shift order", "promotion", "smelter", "grasp", "tool", "grave marker", "grave", "too full", "ledger", "overtime pay" })
                 StringAssert.Contains(topic, joined, $"the pool covers '{topic}'");
             foreach (var tip in all) Assert.LessOrEqual(tip.Text.Length, NewsletterTips.Longest.Text.Length);
         }
@@ -417,6 +477,35 @@ namespace GraveyardShift.Tests
             var b = NewsletterWriter.Write(Context(5), new RngStream(42));
             Assert.AreEqual(a.Sections.Count, b.Sections.Count);
             for (int i = 0; i < a.Sections.Count; i++) Assert.AreEqual(a.Sections[i].Body, b.Sections[i].Body);
+        }
+
+        /// <summary>Task 10: tomorrow's order on the front page (first section), last night's result in the summary.</summary>
+        [Test]
+        public void Paper_PrintsTomorrowsOrder_AndLastNightsResult()
+        {
+            Loc.SetLanguage(Languages.English);
+            var next = new ShiftOrder(1, 40, new OrderLine(MaterialKind.Wood, 5), new OrderLine(MaterialKind.Ingot, 2));
+            var lines = new[] { new OrderLine(MaterialKind.Wood, 4) { delivered = 4 } };
+            var c = Context(4);
+            c.NextOrder = next;
+            c.Report = new NightReport(4, new ResourceSet(7, 2, 3), 5, 6, 0, orderMet: true, orderPayout: 12.0, orderLines: lines);
+            var issue = NewsletterWriter.Write(c, new RngStream(1));
+
+            Assert.AreEqual(Loc.Get("paper.order.heading"), issue.Sections[0].Heading, "the front page leads with the order");
+            StringAssert.Contains("5 Wood", issue.Sections[0].Body);
+            StringAssert.Contains("2 Ingots", issue.Sections[0].Body);
+            StringAssert.Contains("Shift order met: +12 Power and a promotion mark", Section(issue, "Shift Summary"));
+            StringAssert.DoesNotContain(Loc.Get("paper.order.missed"), Section(issue, "Shift Summary"));
+
+            c.Report = new NightReport(4, new ResourceSet(7, 2, 3), 5, 6, 0, orderMet: false, orderPayout: 0, orderLines: lines);
+            var missed = NewsletterWriter.Write(c, new RngStream(1));
+            StringAssert.Contains(Loc.Get("paper.order.missed"), Section(missed, "Shift Summary"));
+            StringAssert.DoesNotContain("promotion mark", Section(missed, "Shift Summary"));
+
+            // Nights 0 and 1 have no order: no section, no row.
+            var none = NewsletterWriter.Write(Context(1), new RngStream(1));
+            Assert.AreNotEqual(Loc.Get("paper.order.heading"), none.Sections[0].Heading);
+            StringAssert.DoesNotContain("Shift order", Section(none, "Shift Summary"));
         }
     }
 }

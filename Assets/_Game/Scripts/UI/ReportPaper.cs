@@ -233,6 +233,9 @@ namespace GraveyardShift.UI
             col.Add(body);
         }
 
+        /// <summary>A ledger value longer than this many characters may wrap.</summary>
+        const int LongLedgerValue = 24;
+
         /// <summary>The shift summary as a ledger: each "Label: value" line with the value ruled off on the right.</summary>
         static void Ledger(VisualElement col, NewsletterSection s)
         {
@@ -251,6 +254,10 @@ namespace GraveyardShift.UI
                 name.style.whiteSpace = WhiteSpace.Normal;
                 name.style.flexShrink = 1;
                 name.style.minWidth = 0;
+                // A long value (the shift order's "+12 Power and a promotion mark", in a longer language) wraps in what
+                // is left of the row instead of pushing out of the column; the label keeps its width then.
+                bool longValue = line.Length - colon - 2 > LongLedgerValue;
+                if (longValue) name.style.flexShrink = 0;
                 row.Add(name);
                 var leader = new VisualElement { pickingMode = PickingMode.Ignore };
                 leader.style.flexGrow = 1;
@@ -260,7 +267,8 @@ namespace GraveyardShift.UI
                 leader.style.backgroundColor = new Color(Ink.r, Ink.g, Ink.b, 0.28f);
                 row.Add(leader);
                 var value = Text(line.Substring(colon + 2), 14, Ink, bold: true);
-                value.style.flexShrink = 0;
+                value.style.flexShrink = longValue ? 1 : 0;
+                if (longValue) { value.style.whiteSpace = WhiteSpace.Normal; value.style.minWidth = 0; value.style.unityTextAlign = TextAnchor.UpperRight; }
                 row.Add(value);
             }
         }

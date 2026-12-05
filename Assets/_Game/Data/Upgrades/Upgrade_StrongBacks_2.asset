@@ -13,27 +13,27 @@ MonoBehaviour:
   m_Name: Upgrade_StrongBacks_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Strong Backs
-  description: +1 zombie carry slot.
+  displayName: upgrade.strongbacks.name
+  description: upgrade.strongbacks.desc
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 40
+  baseCost: 33
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 202f2f0c62b4b34448502b6cfa3698a9, type: 2}
+  - upgrade: {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
     minLevel: 1
+  rank: 1
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: e9b0d779538a9b84190fec089169e959, type: 2}
-  - {fileID: 11400000, guid: 4ced55fcfa9cba24db402a39e3070783, type: 2}
-  - {fileID: 11400000, guid: cae272aa87f936a44ab38598652a4769, type: 2}
-  - {fileID: 11400000, guid: a0e0e42ddaf5ebc4bb9049366b6f6bd9, type: 2}
-  - {fileID: 11400000, guid: bab112126b61fca4598b1667b824ec79, type: 2}
-  treePosition: {x: 0, y: -460}
-  area: 1
-  family: Strong Backs
+  - {fileID: 11400000, guid: 20070f37c8d5c974f88e013fa4e2a1f1, type: 2}
+  - {fileID: 11400000, guid: 2997d2b04b57595418897e4ed3ac9c96, type: 2}
+  - {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
+  treePosition: {x: 368, y: 0}
+  area: 9
+  family: upgrade.strongbacks.name
   big: 0
   icon: Zombie
   badge: 3

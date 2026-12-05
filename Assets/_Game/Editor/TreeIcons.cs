@@ -50,8 +50,27 @@ namespace GraveyardShift.EditorTools
             ("Tool_Pickaxe", "PF_Tool_Pickaxe", null, new Vector3(0, 0, 0), new Vector2(0, 0)),
         };
 
+        /// <summary>
+        /// The spectral tools (the powers web, 2026-12-04): the tool's icon with a small ghost stamped over its top right
+        /// corner (the "glyph:ghost" badge, drawn here in code), keyed Spectral_{Tool}.
+        /// </summary>
+        static readonly (string key, string toolKey)[] Spectral =
+        {
+            ("Spectral_Shovel", "Shovel"), ("Spectral_Axe", "Goods_Axe"), ("Spectral_Pick", "Tool_Pickaxe"),
+        };
+
         /// <summary>Every key this tool renders (tests check the content's icon keys against it).</summary>
-        public static IEnumerable<string> Keys { get { foreach (var i in Icons) yield return i.key; } }
+        public static IEnumerable<string> Keys
+        {
+            get
+            {
+                foreach (var i in Icons) yield return i.key;
+                foreach (var g in Spectral) yield return g.key;
+            }
+        }
+
+        /// <summary>Batch entry point (-executeMethod needs a void method).</summary>
+        public static void BatchRender() => Render();
 
         [MenuItem("Graveyard Shift/Art/Render Tree Icons")]
         public static TreeIconSet Render()
@@ -77,6 +96,20 @@ namespace GraveyardShift.EditorTools
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
                 ResourceIcons.SetImporter(path);
                 entries.Add(new TreeIconSet.Entry { key = icon.key, texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path) });
+            }
+            foreach (var g in Spectral)
+            {
+                int at = System.Array.FindIndex(Icons, i => i.key == g.toolKey);
+                var prefab = at >= 0 ? Find(Icons[at].prefab) : null;
+                if (prefab == null) { Debug.LogWarning($"[TreeIcons] {g.toolKey} is missing; {g.key} not rendered"); continue; } // loc-ok
+                var tex = RenderOne(prefab, null, Icons[at].euler, Icons[at].view);
+                StampGhost(tex);
+                string path = $"{TextureFolder}/T_TreeIcon_{g.key}.png";
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                sheet.Add(tex);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                ResourceIcons.SetImporter(path);
+                entries.Add(new TreeIconSet.Entry { key = g.key, texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path) });
             }
             set.entries = entries.ToArray();
             EditorUtility.SetDirty(set);
@@ -234,6 +267,40 @@ namespace GraveyardShift.EditorTools
             }
             tex.SetPixels32(outPx);
             tex.Apply();
+        }
+
+        /// <summary>
+        /// The spectral badge: a little ghost (round head, wavy hem, two eye holes) in the icon's top right corner, with a
+        /// clear gap round it so it reads apart from the tool under it. White on transparent, like the rest of the icon.
+        /// </summary>
+        static void StampGhost(Texture2D tex)
+        {
+            int w = tex.width, h = tex.height;
+            var px = tex.GetPixels32();
+            float size = w * 0.5f, cx = w * 0.74f, cy = h * 0.72f; // y is up in texture space
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float u = (x + 0.5f - cx) / size + 0.5f, v = (y + 0.5f - cy) / size + 0.5f;
+                bool body = Ghost(u, v), halo = Ghost(0.5f + (u - 0.5f) / 1.22f, 0.5f + (v - 0.5f) / 1.22f);
+                if (!halo) continue;
+                int i = y * w + x;
+                bool eye = (u - 0.38f) * (u - 0.38f) + (v - 0.6f) * (v - 0.6f) < 0.0049f
+                           || (u - 0.62f) * (u - 0.62f) + (v - 0.6f) * (v - 0.6f) < 0.0049f;
+                px[i] = body && !eye ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 0);
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+        }
+
+        /// <summary>The ghost's shape in a unit box (v up): a half-disc head over a body whose hem waves.</summary>
+        static bool Ghost(float u, float v)
+        {
+            float du = u - 0.5f, dv = v - 0.58f;
+            if (v >= 0.58f) return du * du + dv * dv < 0.34f * 0.34f;
+            if (Mathf.Abs(du) >= 0.34f) return false;
+            float hem = 0.12f + 0.07f * Mathf.Cos((u - 0.16f) / 0.68f * Mathf.PI * 6f);
+            return v > hem;
         }
 
         /// <summary>How sharp a jump in shading (Sobel, 0-4) becomes a cut line in the silhouette.</summary>

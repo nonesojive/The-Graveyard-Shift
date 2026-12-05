@@ -158,6 +158,51 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(Visibility.Hidden, t.NewShiftButton.Q(className: "gs-title-mark").resolvedStyle.visibility, "the others don't");
         }
 
+        [UnityTest]
+        public IEnumerator OldVersionSave_HidesContinue_AndShowsTheOldSaveLine()
+        {
+            var d = new SaveData
+            {
+                edition = Edition.Current.ToString(), nextNight = 4, playSeconds = 600,
+                walletCurrent = new double[ResourceSet.Count], walletLifetime = new double[ResourceSet.Count],
+            };
+            d.Seed = 12345;
+            SaveStore.Write(d);
+            string path = Path.Combine(_folder, "save.json");
+            File.WriteAllText(path, File.ReadAllText(path).Replace("\"version\":2", "\"version\":1"));
+            Assert.IsTrue(File.ReadAllText(path).Contains("\"version\":1"), "the file on disk is a version 1 save");
+
+            yield return LoadTitle();
+            var t = TitleScreen.Active;
+            Assert.IsFalse(t.HasSave);
+            Assert.IsTrue(t.HasOldSave);
+            Assert.IsFalse(Shown(t.ContinueButton), "no Continue for an old save");
+            Assert.IsTrue(Shown(t.OldSaveLine), "the old-save line shows");
+            Assert.AreEqual(Loc.Get("title.old_save"), t.OldSaveLine.text);
+            Assert.IsTrue(Shown(t.NewShiftButton));
+            Assert.IsTrue(SaveStore.Exists, "the old file is left alone");
+        }
+
+        [UnityTest]
+        public IEnumerator NoSave_ShowsNoOldSaveLine()
+        {
+            yield return LoadTitle();
+            var t = TitleScreen.Active;
+            Assert.IsFalse(t.HasOldSave);
+            Assert.IsFalse(Shown(t.OldSaveLine));
+        }
+
+        [UnityTest]
+        public IEnumerator GoodSave_ShowsNoOldSaveLine()
+        {
+            WriteSave(4, 600);
+            yield return LoadTitle();
+            var t = TitleScreen.Active;
+            Assert.IsTrue(t.HasSave);
+            Assert.IsFalse(t.HasOldSave);
+            Assert.IsFalse(Shown(t.OldSaveLine));
+        }
+
         /// <summary>Review Focus 2: a corrupt save is set aside, the title shows New Shift only, and New Shift works.</summary>
         [UnityTest]
         public IEnumerator CorruptSave_ShowsNewShiftOnly()

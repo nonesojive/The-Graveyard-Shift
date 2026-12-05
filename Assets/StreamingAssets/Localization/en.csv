@@ -76,6 +76,7 @@ menu.title.newShift,New Shift,"Title screen button: starts a new run (the work s
 menu.title.options,Options,"Title screen button: opens the Options screen."
 menu.title.feedback,Feedback,"Title screen button: opens the feedback form."
 menu.title.quit,Quit,"Title screen button: closes the game. Not shown in the browser."
+title.old_save,"Your last shift is from an older version of the job. Start a new shift.","Small line under the title menu, shown instead of Continue when the only saved run is from an older version of the game and cannot be loaded. Keep the job and shift wording."
 menu.title.newShift.confirm,Start a new shift? Your current run will be lost.,"Question on the title screen when the player starts a new run while a saved run exists. Answered with the two buttons below."
 menu.title.newShift.yes,New Shift,"Button that confirms starting a new run and loses the saved one."
 menu.title.newShift.no,Keep It,"Button that cancels the question and keeps the saved run."
@@ -141,5 +142,201 @@ tool.oldPick,Old Pick,"Tool bar name of the first pickaxe, which mines ore."
 tool.ironPick,Iron Pick,"Tool bar name of the second pickaxe."
 tool.steelPick,Steel Pick,"Tool bar name of the third pickaxe."
 res.power,Power,"Word for the Power resource in the wallet line, used when the resource icons are missing. Short."
-res.metal,Metal,"Word for the Metal resource in the wallet line, used when the resource icons are missing. Short."
-res.wood,Wood,"Word for the Wood resource in the wallet line, used when the resource icons are missing. Short."
+tree.needs_rank,Needs promotion: {rank},"Upgrade popup line on a node that needs a higher job rank. {rank} is the rank title, e.g. Shift Lead."
+tree.needs_marks,Meet {need} shift orders ({have} so far),"Upgrade popup line on a promotion seal that is not yet earned. {need} is how many shift orders must be met, {have} how many so far."
+rank.0.name,Apprentice,"Job title for promotion rank 0, shown on the upgrade popup and the orders board. Rank 0 is the starting rank."
+rank.1.name,Junior Gravedigger,"Job title for promotion rank 1, shown on the upgrade popup and the orders board. Rank 0 is the starting rank."
+rank.2.name,Shift Lead,"Job title for promotion rank 2, shown on the upgrade popup and the orders board. Rank 0 is the starting rank."
+rank.3.name,Foreman,"Job title for promotion rank 3, shown on the upgrade popup and the orders board. Rank 0 is the starting rank."
+rank.4.name,Overseer,"Job title for promotion rank 4, shown on the upgrade popup and the orders board. Rank 0 is the starting rank."
+rank.5.name,Regional Manager of the Dead,"Job title for promotion rank 5, shown on the upgrade popup and the orders board. Rank 0 is the starting rank."
+upgrade.deepwell.name,Deep Well,Upgrade name in the upgrade tree's popup (Mana area). Every node of the family shares it. Mana is what your spells spend.
+upgrade.deepwell.desc,+25 mana in your pool.,"Upgrade description in the upgrade tree's popup (Mana area), under the name. One short sentence. Mana is what your spells spend."
+upgrade.leyline.name,Ley Line,Upgrade name in the upgrade tree's popup (Mana area). Every node of the family shares it.
+upgrade.leyline.desc,Mana seeps back while the night runs: +0.5 a second.,"Upgrade description in the upgrade tree's popup (Mana area), under the name. One short sentence."
+upgrade.thrift.name,Thrift,Upgrade name in the upgrade tree's popup (Mana area). Every node of the family shares it.
+upgrade.thrift.desc,Every spell costs 8% less mana.,"Upgrade description in the upgrade tree's popup (Mana area), under the name. One short sentence."
+upgrade.soultithe.name,Soul Tithe,Upgrade name in the upgrade tree's popup (Mana area). Every node of the family shares it.
+upgrade.soultithe.desc,+1 mana for every item the portal swallows.,"Upgrade description in the upgrade tree's popup (Mana area), under the name. One short sentence."
+upgrade.longgrasp.name,Long Grasp,Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it. The Grasp is the player's spell that pulls loose loot into their hands.
+upgrade.longgrasp.desc,The Grasp reaches 1.5 m further.,"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence. The Grasp is the player's spell that pulls loose loot into their hands."
+upgrade.firmgrasp.name,Firm Grasp,Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
+upgrade.firmgrasp.desc,The Grasp lifts more at once.,"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.swiftgrasp.name,Swift Grasp,Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
+upgrade.swiftgrasp.desc,Loot flies to your hands faster.,"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.manyhands.name,Many Hands,Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
+upgrade.manyhands.desc,The Grasp holds 2 more items.,"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.lighttouch.name,Light Touch,Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
+upgrade.lighttouch.desc,The Grasp costs 15% less mana.,"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.quickreflexes.name,Quick Reflexes,Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
+upgrade.quickreflexes.desc,The Grasp is ready again 15% sooner.,"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.raisedead.name,Raise Dead,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it. A big node: it unlocks the spell.
+upgrade.raisedead.desc,Spend mana to pull a Zombie Hauler out of a grave. It hauls loot to the portal until its time is up.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence. A big node: it unlocks the spell."
+upgrade.gravereach.name,Grave Reach,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.gravereach.desc,Raise the dead from 1.5 m further away.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.darkvigor.name,Dark Vigor,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.darkvigor.desc,The raised dead walk and work 6% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.legion.name,Legion,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.legion.desc,One more of the raised dead out at once.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.cheaplabour.name,Cheap Labour,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.cheaplabour.desc,Raising the dead costs 10% less mana.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.restlessdead.name,Restless Dead,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.restlessdead.desc,Raise again 15% sooner.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.massgrave.name,Mass Grave,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.massgrave.desc,Each cast raises from one more grave.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.longshift.name,Long Shift,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.longshift.desc,The raised dead last 10 s longer.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.shiftcontract.name,Graveyard Shift Contract,"Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it. Working name, a play on the game's title."
+upgrade.shiftcontract.desc,The raised dead stay on until you clock off down the stairs.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence. Working name, a play on the game's title."
+upgrade.skeletondigger.name,Skeleton Digger,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.skeletondigger.desc,Raise Skeleton Diggers too. They dig graves and leave the loot for the haulers.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.skeletonlogger.name,Skeleton Logger,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.skeletonlogger.desc,Raise Skeleton Loggers too. They chop trees and leave the wood lying.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.skeletonminer.name,Skeleton Miner,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.skeletonminer.desc,Raise Skeleton Miners too. They mine ore and leave it lying.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.skeletoncarpenter.name,Skeleton Carpenter,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.skeletoncarpenter.desc,Raise Skeleton Carpenters too. They work the coffin bench.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.skeletonintern.name,Skeleton Intern,"Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it. The intern is the all-rounder, the last type unlocked."
+upgrade.skeletonintern.desc,"Raise Skeleton Interns: they do every job, a bit slower, and carry what they free.","Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence. The intern is the all-rounder, the last type unlocked."
+upgrade.briskzombies.name,Brisk Zombies,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.briskzombies.desc,Zombie Haulers walk 15% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.strongbacks.name,Strong Backs,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.strongbacks.desc,Zombie Haulers carry one more item.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.briskdiggers.name,Brisk Diggers,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.briskdiggers.desc,Skeleton Diggers walk 15% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.keendiggers.name,Keen Diggers,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.keendiggers.desc,Skeleton Diggers dig 15% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.briskloggers.name,Brisk Loggers,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.briskloggers.desc,Skeleton Loggers walk 15% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.keenloggers.name,Keen Loggers,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.keenloggers.desc,Skeleton Loggers chop 15% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.briskminers.name,Brisk Miners,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.briskminers.desc,Skeleton Miners walk 15% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.keenminers.name,Keen Miners,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.keenminers.desc,Skeleton Miners mine 15% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.briskcarpenters.name,Brisk Carpenters,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.briskcarpenters.desc,Skeleton Carpenters walk 15% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.steadyhands.name,Steady Hands,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.steadyhands.desc,Skeleton Carpenters work 15% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.stoker.name,Stoker,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.stoker.desc,Zombies carry ore and wood to the smelter.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.benchsupply.name,Bench Supply,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.benchsupply.desc,Zombies bring wood and ingots to the coffin bench.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.overtimepay.name,Overtime Pay,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.overtimepay.desc,Minions keep working longer after the night timer ends.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.spectralshovel.name,Spectral Shovel,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it. A big node: it unlocks the spell.
+upgrade.spectralshovel.desc,A ghostly shovel you cast at a grave to dig it from afar.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
+upgrade.spectralaxe.name,Spectral Axe,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it. A big node: it unlocks the spell.
+upgrade.spectralaxe.desc,A ghostly axe you cast at a tree to chop it from afar.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
+upgrade.spectralpick.name,Spectral Pick,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it. A big node: it unlocks the spell.
+upgrade.spectralpick.desc,A ghostly pick you cast at ore to mine it from afar.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
+upgrade.spectralshovelrange.name,Shovel's Reach,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralshovelrange.desc,The Spectral Shovel reaches 1.5 m further.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralshovelstrength.name,Shovel's Bite,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralshovelstrength.desc,Each stroke of the Spectral Shovel does 20% more work.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralshovelspeed.name,Shovel's Tempo,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralshovelspeed.desc,The Spectral Shovel strikes 20% faster.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralshoveltargets.name,Shovel's Spread,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralshoveltargets.desc,The Spectral Shovel works one more grave at once.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralshovelcost.name,Shovel's Frugality,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralshovelcost.desc,The Spectral Shovel costs 12% less mana.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralshovelcooldown.name,Shovel's Haste,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralshovelcooldown.desc,The Spectral Shovel is ready again 12% sooner.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralaxerange.name,Axe's Reach,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralaxerange.desc,The Spectral Axe reaches 1.5 m further.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralaxestrength.name,Axe's Bite,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralaxestrength.desc,Each stroke of the Spectral Axe does 20% more work.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralaxespeed.name,Axe's Tempo,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralaxespeed.desc,The Spectral Axe strikes 20% faster.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralaxetargets.name,Axe's Spread,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralaxetargets.desc,The Spectral Axe works one more tree at once.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralaxecost.name,Axe's Frugality,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralaxecost.desc,The Spectral Axe costs 12% less mana.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralaxecooldown.name,Axe's Haste,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralaxecooldown.desc,The Spectral Axe is ready again 12% sooner.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralpickrange.name,Pick's Reach,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralpickrange.desc,The Spectral Pick reaches 1.5 m further.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralpickstrength.name,Pick's Bite,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralpickstrength.desc,Each stroke of the Spectral Pick does 20% more work.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralpickspeed.name,Pick's Tempo,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralpickspeed.desc,The Spectral Pick strikes 20% faster.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralpicktargets.name,Pick's Spread,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralpicktargets.desc,The Spectral Pick works one more ore vein at once.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralpickcost.name,Pick's Frugality,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralpickcost.desc,The Spectral Pick costs 12% less mana.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralpickcooldown.name,Pick's Haste,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
+upgrade.spectralpickcooldown.desc,The Spectral Pick is ready again 12% sooner.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.gardenspade.name,Garden Spade,Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.woodenshovel.name,Wooden Shovel,Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.ironshovel.name,Iron Shovel,Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.diggingtool.desc,Dig faster with a proper tool.,"Upgrade description in the upgrade tree's popup (Tools area), under the name. Shared by the three digging-tool tiers."
+upgrade.hatchet.name,Hatchet,Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.woodsmansaxe.name,Woodsman's Axe,Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.ironaxe.name,Iron Axe,Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.axe.desc,Chop wood faster with a proper axe.,"Upgrade description in the upgrade tree's popup (Tools area), under the name. Shared by the three axe tiers."
+upgrade.oldpick.name,Old Pick,Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.ironpick.name,Iron Pick,Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.steelpick.name,Steel Pick,Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
+upgrade.pickaxe.desc,Mine ore faster with a proper pick.,"Upgrade description in the upgrade tree's popup (Tools area), under the name. Shared by the three pickaxe tiers."
+upgrade.sharpershovel.name,Sharper Shovel,Upgrade name in the upgrade tree's popup (Tools area). Every node of the family shares it.
+upgrade.sharpershovel.desc,+20% shovel swing speed.,"Upgrade description in the upgrade tree's popup (Tools area), under the name. One short sentence."
+upgrade.keeneredge.name,Keener Edge,Upgrade name in the upgrade tree's popup (Tools area). Every node of the family shares it.
+upgrade.keeneredge.desc,+20% axe swing speed.,"Upgrade description in the upgrade tree's popup (Tools area), under the name. One short sentence."
+upgrade.temperedpick.name,Tempered Pick,Upgrade name in the upgrade tree's popup (Tools area). Every node of the family shares it.
+upgrade.temperedpick.desc,+20% pickaxe swing speed.,"Upgrade description in the upgrade tree's popup (Tools area), under the name. One short sentence."
+upgrade.biggersack.name,Bigger Sack,Upgrade name in the upgrade tree's popup (Tools area). Every node of the family shares it.
+upgrade.biggersack.desc,+1 carry slot.,"Upgrade description in the upgrade tree's popup (Tools area), under the name. One short sentence."
+upgrade.graverobberboots.name,Grave-Robber Boots,Upgrade name in the upgrade tree's popup (Tools area). Every node of the family shares it.
+upgrade.graverobberboots.desc,+10% move speed.,"Upgrade description in the upgrade tree's popup (Tools area), under the name. One short sentence."
+upgrade.secondwind.name,Second Wind,Upgrade name in the upgrade tree's popup (Tools area). Every node of the family shares it.
+upgrade.secondwind.desc,+25 max stamina.,"Upgrade description in the upgrade tree's popup (Tools area), under the name. One short sentence."
+upgrade.steadybreath.name,Steady Breath,Upgrade name in the upgrade tree's popup (Tools area). Every node of the family shares it.
+upgrade.steadybreath.desc,Sprinting and every blow cost 15% less stamina.,"Upgrade description in the upgrade tree's popup (Tools area), under the name. One short sentence."
+upgrade.boneappetit.name,Bone Appetit,Upgrade name in the upgrade tree's popup (Portal area). Every node of the family shares it. A pun on bon appetit.
+upgrade.boneappetit.desc,x1.5 Power from remains.,"Upgrade description in the upgrade tree's popup (Portal area), under the name. One short sentence. A pun on bon appetit."
+upgrade.portalpull.name,Portal Pull,Upgrade name in the upgrade tree's popup (Portal area). Every node of the family shares it.
+upgrade.portalpull.desc,+0.75 m reach round the portal's base.,"Upgrade description in the upgrade tree's popup (Portal area), under the name. One short sentence."
+upgrade.portalhunger.name,Portal Hunger,Upgrade name in the upgrade tree's popup (Portal area). Every node of the family shares it.
+upgrade.portalhunger.desc,The portal draws in what's on its base 35% faster.,"Upgrade description in the upgrade tree's popup (Portal area), under the name. One short sentence."
+upgrade.slowdawn.name,Slow Dawn,Upgrade name in the upgrade tree's popup (Night area). Every node of the family shares it.
+upgrade.slowdawn.desc,+15 s night length.,"Upgrade description in the upgrade tree's popup (Night area), under the name. One short sentence."
+upgrade.ledger.name,Night Watchman's Ledger,Upgrade name in the upgrade tree's popup (Night area). Every node of the family shares it.
+upgrade.ledger.desc,Loose loot left lying in the yard at clock-off is still there next night.,"Upgrade description in the upgrade tree's popup (Night area), under the name. One short sentence."
+upgrade.buildsmelter.name,Build the Smelter,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.buildsmelter.desc,A hearth in the yard. Set iron ore and wood on it; ingots come out.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.bankedcoals.name,Banked Coals,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.bankedcoals.desc,What's left in the smelter keeps till tomorrow night.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.bellows.name,Bellows,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.bellows.desc,+35% smelting speed.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.secondcrucible.name,Second Crucible,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.secondcrucible.desc,The smelter melts two at once.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.buildbench.name,Build the Coffin Bench,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.buildbench.desc,A bench in the yard. Two wood and an ingot make a coffin.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.sharpersaws.name,Sharper Saws,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.sharpersaws.desc,+30% crafting speed.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.massproduction.name,Mass Production,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.massproduction.desc,Each craft makes more coffins.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.secondworkbench.name,Second Workbench,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.secondworkbench.desc,A second spot at the bench.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.lumberstockpile.name,Lumber Stockpile,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.lumberstockpile.desc,What's on the bench keeps till tomorrow night.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.promotion.name,Promotion,"Upgrade name in the upgrade tree's popup (Promotion area). Every node of the family shares it. The seals are the promotion nodes, one per rank."
+upgrade.promotion.desc,"Meet the shift orders to earn marks, then take this seal to climb a rank and open the next ring of the web.","Upgrade description in the upgrade tree's popup (Promotion area), under the name. One short sentence. The seals are the promotion nodes, one per rank."
+hud.order,Order: {lines},"Small line under the wallet during the night showing today's shift order. {lines} is the list of order lines, each like 2/5 Wood, separated by commas. Order is a work order from the Necromancer."
+hud.order_line,{have}/{want} {material},"One line of the shift order on the HUD. {have} is how many have been delivered, {want} how many the order asks for, {material} the material name (Wood, Ingots...)."
+paper.order.heading,Shift Order,"Newsletter section heading on the front page: the order the player must fill during the next night. Short."
+paper.order.tonight,Tonight: {lines}. Meet it for a Power bonus and a promotion mark.,"Newsletter front page: the next night's shift order. {lines} is the list of materials wanted, like 5 Wood, 2 Ingots, separated by commas. A promotion mark counts toward a job promotion."
+paper.order.line,{want} {material},"One line of the order in the newsletter. {want} is the amount, {material} the material name (Wood, Ingots...)."
+paper.order.met,Shift order met: +{power} Power and a promotion mark,"Newsletter shift summary row after a night where the shift order was filled. {power} is the Power bonus paid. A promotion mark counts toward a job promotion."
+paper.order.missed,"Shift order missed: no bonus, no mark","Newsletter shift summary row after a night where the shift order was not filled. No bonus was paid and no promotion mark was earned."
+material.wood,Wood,"Name of the Wood material on the shift order. Short, as it follows a number."
+material.metal,Metal,"Name of the Metal material on the shift order. Short, as it follows a number."
+material.ore,Ore,"Name of raw ore on the shift order. Short, as it follows a number."
+material.ingot#one,Ingot,"Name of the smelted Ingot material on the shift order when the amount is one. Short."
+material.ingot#other,Ingots,"Name of the smelted Ingot material on the shift order for other amounts. Short."
+material.planks,Planks,"Name of the Planks material on the shift order. Short, as it follows a number."
+material.charcoal,Charcoal,"Name of the Charcoal material on the shift order. Short, as it follows a number."
+material.nails,Nails,"Name of the Nails material on the shift order. Short, as it follows a number."
+material.coffin#one,Coffin,"Name of the finished Coffin on the shift order when the amount is one. Short."
+material.coffin#other,Coffins,"Name of the finished Coffin on the shift order for other amounts. Short."
+tree.rank,{rank} · {marks}/{need} orders toward {next},"Header of the upgrade tree. {rank} is the player's job title, {marks} the shift orders met so far, {need} how many are needed for the next promotion, {next} the next job title."

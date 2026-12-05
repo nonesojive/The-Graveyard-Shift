@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_SpectralAxeStrength
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: upgrade.spectralaxestrength.name
+  description: upgrade.spectralaxestrength.desc
+  branch: 1
+  maxLevel: 1
+  costResource: 0
+  baseCost: 310
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: db4ed54206f93cb4abaa01fa06379669, type: 2}
+    minLevel: 1
+  rank: 2
+  isPromotion: 0
+  links:
+  - {fileID: 11400000, guid: e46ddb03b12367441b19690e359e4796, type: 2}
+  - {fileID: 11400000, guid: 954215321a2708f4587cdc984cba7c82, type: 2}
+  - {fileID: 11400000, guid: 49256279735888e40aec0bb6d44461cd, type: 2}
+  - {fileID: 11400000, guid: 3076f58ccb0a3534085c6e4833b40a3c, type: 2}
+  - {fileID: 11400000, guid: 88aaf41c78d44a149a9ec4b92f4b872c, type: 2}
+  treePosition: {x: -644, y: 0}
+  area: 10
+  family: upgrade.spectralaxestrength.name
+  big: 0
+  icon: Spectral_Axe
+  badge: 4
+  modifiersPerLevel:
+  - stat: 108
+    op: 1
+    valuePerLevel: 0.2
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

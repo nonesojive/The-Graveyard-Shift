@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_SpectralAxeCooldown_3
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: upgrade.spectralaxecooldown.name
+  description: upgrade.spectralaxecooldown.desc
+  branch: 1
+  maxLevel: 1
+  costResource: 0
+  baseCost: 87000
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: db4ed54206f93cb4abaa01fa06379669, type: 2}
+    minLevel: 1
+  rank: 5
+  isPromotion: 0
+  links:
+  - {fileID: 11400000, guid: c49f34700d378844bb87e0e3dffb7570, type: 2}
+  - {fileID: 11400000, guid: bb1f4506c52277d4ba80279f818b31b1, type: 2}
+  - {fileID: 11400000, guid: 2fbc5410ecbe98c44ae49e91d5984dce, type: 2}
+  - {fileID: 11400000, guid: a39fb960d3904204c8641e0cab95193f, type: 2}
+  treePosition: {x: -1104, y: 0}
+  area: 10
+  family: upgrade.spectralaxecooldown.name
+  big: 0
+  icon: Spectral_Axe
+  badge: 6
+  modifiersPerLevel:
+  - stat: 112
+    op: 1
+    valuePerLevel: -0.12
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

@@ -13,24 +13,24 @@ MonoBehaviour:
   m_Name: Upgrade_Pickaxe
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Old Pick
-  description: Mine ore faster with a proper pick.
+  displayName: upgrade.oldpick.name
+  description: upgrade.pickaxe.desc
   branch: 1
   maxLevel: 1
-  costResource: 1
-  baseCost: 9
+  costResource: 0
+  baseCost: 7.300000000000001
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
-  prerequisites:
-  - upgrade: {fileID: 11400000, guid: 7456f0001b03cdb42b0bec8ac06a9f45, type: 2}
-    minLevel: 1
+  prerequisites: []
+  rank: 0
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 9d7898e93063efb43b9c8cbea4a17275, type: 2}
+  - {fileID: 11400000, guid: a8594c6c4924c33468f087c6c1e43c1e, type: 2}
+  - {fileID: 11400000, guid: d543d40eb5908ec45b79f08ad26c1055, type: 2}
   - {fileID: 11400000, guid: 4e6ab41af6cfc084ea5f20a1f823e1c0, type: 2}
-  - {fileID: 11400000, guid: e6e5027009525a441ae62baf3e7c13a7, type: 2}
-  - {fileID: 11400000, guid: 7456f0001b03cdb42b0bec8ac06a9f45, type: 2}
-  treePosition: {x: -368, y: -92}
+  - {fileID: 11400000, guid: 58353d2dd4a0c914d92f625147275bd2, type: 2}
+  treePosition: {x: -184, y: 460}
   area: 6
   family: 
   big: 1

@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_SpectralPickCooldown
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: upgrade.spectralpickcooldown.name
+  description: upgrade.spectralpickcooldown.desc
+  branch: 1
+  maxLevel: 1
+  costResource: 0
+  baseCost: 2500
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 634cdc2e074cbfe4f8deee1ee9f50bdf, type: 2}
+    minLevel: 1
+  rank: 3
+  isPromotion: 0
+  links:
+  - {fileID: 11400000, guid: b48ce6ffc9b532547b3ac45b9954963d, type: 2}
+  - {fileID: 11400000, guid: 90255da247afa1f439e972b7de05277b, type: 2}
+  - {fileID: 11400000, guid: ec200915334b3da4daaf90a29b9c1a1d, type: 2}
+  treePosition: {x: -828, y: 460}
+  area: 10
+  family: upgrade.spectralpickcooldown.name
+  big: 0
+  icon: Spectral_Pick
+  badge: 6
+  modifiersPerLevel:
+  - stat: 119
+    op: 1
+    valuePerLevel: -0.12
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

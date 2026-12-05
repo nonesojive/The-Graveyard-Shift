@@ -23,6 +23,10 @@ namespace GraveyardShift.Tests
     /// </summary>
     public class OvertimeSceneTests
     {
+        // The powers spike keeps the nightly crew down in the game; these tests raise minions from the stat sheet.
+        [SetUp] public void CrewOn() => NightlyCrewSwitch.On();
+        [TearDown] public void CrewRestore() => NightlyCrewSwitch.Restore();
+
         [SetUp, TearDown]
         public void ForgetLoot()
         {
@@ -339,7 +343,7 @@ namespace GraveyardShift.Tests
                 Assert.AreEqual(1, report.ItemsLeft, "the one in the air is still lost");
                 CollectionAssert.AreEquivalent(new[] { open, onPlot }, LootPickup.Kept);
                 Assert.IsFalse(open.gameObject.activeSelf, "hidden through the Day");
-                StringAssert.Contains("Kept by the Ledger: 2", night.LastIssue.Sections[0].Body);
+                StringAssert.Contains("Kept by the Ledger: 2", night.LastIssue.Sections.Find(x => x.Heading == "Shift Summary").Body);
             }
             else
             {

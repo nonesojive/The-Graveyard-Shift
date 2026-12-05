@@ -6,7 +6,8 @@ namespace GraveyardShift.UI
 {
     /// <summary>
     /// Shapes the upgrade tree draws in code (tree revamp, 2026-11-23): the small corner badges (what kind of upgrade a
-    /// node is) and the few icons with no model (moon, wind, boot, sack), in white on a unit box scaled to the element.
+    /// node is) and the few icons with no model (moon, wind, boot, sack; mana and hand since 2026-12-04), in white on a
+    /// unit box scaled to the element.
     /// </summary>
     public sealed class TreeGlyph : VisualElement
     {
@@ -65,6 +66,31 @@ namespace GraveyardShift.UI
                     p.LineTo(P(0.84f, 0.7f)); p.LineTo(P(0.86f, 0.86f)); p.LineTo(P(0.24f, 0.86f));
                     p.LineTo(P(0.27f, 0.5f)); p.ClosePath();
                     p.Fill();
+                    break;
+                case "glyph:mana":
+                    // A drop (the powers web, 2026-12-04): a point at the top, a round belly below.
+                    p.BeginPath();
+                    p.MoveTo(P(0.5f, 0.1f));
+                    p.BezierCurveTo(P(0.62f, 0.34f), P(0.82f, 0.48f), P(0.82f, 0.64f));
+                    p.BezierCurveTo(P(0.82f, 0.84f), P(0.66f, 0.92f), P(0.5f, 0.92f));
+                    p.BezierCurveTo(P(0.34f, 0.92f), P(0.18f, 0.84f), P(0.18f, 0.64f));
+                    p.BezierCurveTo(P(0.18f, 0.48f), P(0.38f, 0.34f), P(0.5f, 0.1f));
+                    p.ClosePath();
+                    p.Fill();
+                    break;
+                case "glyph:hand":
+                    // The Grasp: an open palm, four fingers up and the thumb out to the side.
+                    p.BeginPath();
+                    p.MoveTo(P(0.28f, 0.5f)); p.LineTo(P(0.72f, 0.5f)); p.LineTo(P(0.7f, 0.78f));
+                    p.LineTo(P(0.58f, 0.9f)); p.LineTo(P(0.38f, 0.9f)); p.LineTo(P(0.28f, 0.76f)); p.ClosePath();
+                    p.Fill();
+                    p.lineWidth = s * 0.1f;
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float x = 0.33f + i * 0.115f, top = i == 1 || i == 2 ? 0.12f : 0.2f;
+                        p.BeginPath(); p.MoveTo(P(x, 0.52f)); p.LineTo(P(x, top)); p.Stroke();
+                    }
+                    p.BeginPath(); p.MoveTo(P(0.3f, 0.66f)); p.LineTo(P(0.14f, 0.46f)); p.Stroke();
                     break;
                 case "glyph:sack":
                     p.BeginPath();

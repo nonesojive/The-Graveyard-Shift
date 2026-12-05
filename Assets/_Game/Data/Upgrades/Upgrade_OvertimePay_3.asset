@@ -13,24 +13,25 @@ MonoBehaviour:
   m_Name: Upgrade_OvertimePay_3
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Overtime Pay
-  description: Minions keep working 20 s longer after the night timer ends.
+  displayName: upgrade.overtimepay.name
+  description: upgrade.overtimepay.desc
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 1200
+  baseCost: 2500
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
-  prerequisites: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
+    minLevel: 1
+  rank: 3
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: f237dac7d41ce8d45aca5399aad8f070, type: 2}
-  - {fileID: 11400000, guid: 864bbb855c5c6bb4aaa0b85edddd07ac, type: 2}
-  - {fileID: 11400000, guid: a6e134eaafcad454fa1982c486cf6b99, type: 2}
-  - {fileID: 11400000, guid: bb01b4bfe5a609f499d0f6e76c4d2b9d, type: 2}
-  treePosition: {x: 368, y: -552}
-  area: 2
-  family: Overtime Pay
+  - {fileID: 11400000, guid: 6899097db99e6874c82f8703ec1b233a, type: 2}
+  treePosition: {x: 460, y: 736}
+  area: 9
+  family: upgrade.overtimepay.name
   big: 0
   icon: Goods_Coin_Stack
   badge: 6

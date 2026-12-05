@@ -53,6 +53,26 @@ namespace GraveyardShift.Tests
 
         UpgradeDef Node(string name) => _s.Config.upgrades.First(u => u != null && u.name == name);
 
+        /// <summary>Task 10: the tree's header shows the rank and the marks toward the next one (the top rank: just the title).</summary>
+        [UnityTest]
+        public IEnumerator TreeHeader_ShowsRankAndMarks()
+        {
+            Core.Localization.Loc.SetLanguage(Core.Localization.Languages.English);
+            _tree.Open();
+            yield return null;
+            Assert.AreEqual("Apprentice · 0/3 orders toward Junior Gravedigger", _tree.RankLine);
+            _s.Promotions.AddMark(); _s.Promotions.AddMark();
+            _tree.Close();
+            _tree.Open();
+            yield return null;
+            Assert.AreEqual("Apprentice · 2/3 orders toward Junior Gravedigger", _tree.RankLine);
+            _s.Promotions.Restore(Core.Orders.Promotions.TopRank, 0);
+            _tree.Close();
+            _tree.Open();
+            yield return null;
+            Assert.AreEqual("Regional Manager of the Dead", _tree.RankLine, "the top rank is just the title");
+        }
+
         [UnityTest]
         public IEnumerator NodesHaveNoTextLabels()
         {

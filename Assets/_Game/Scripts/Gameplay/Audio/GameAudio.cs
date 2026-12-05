@@ -390,10 +390,14 @@ namespace GraveyardShift.Gameplay.Audio
             Play(SoundId.LootPopsOut, g.transform.position);
         }
 
-        void OnDeposited(ResourceSet gained, int count, CarryStack who)
+        /// <summary>
+        /// The deposit sound for what a deposit paid (the resource it paid most of). A deposit that pays nothing (a material,
+        /// a coffin crate) has none: <c>false</c>, so it no longer plays the Power sound (Task 10).
+        /// </summary>
+        public static bool TryDepositSound(in ResourceSet gained, out SoundId id)
         {
-            var at = Portal.Active != null ? Portal.Active.transform.position : Vector3.zero;
-            Play(SoundId.LootDrawnIn, at);
+            id = SoundId.DepositPower;
+            if (gained.IsZero) return false;
             Resource best = Resource.Power;
             double most = -1;
             foreach (Resource r in System.Enum.GetValues(typeof(Resource)))
@@ -401,7 +405,16 @@ namespace GraveyardShift.Gameplay.Audio
                 double v = gained[r];
                 if (v > most) { most = v; best = r; }
             }
-            Play(best switch { Resource.Metal => SoundId.DepositMetal, Resource.Wood => SoundId.DepositWood, _ => SoundId.DepositPower }, at);
+            id = best switch { Resource.Metal => SoundId.DepositMetal, Resource.Wood => SoundId.DepositWood, _ => SoundId.DepositPower };
+            return true;
+        }
+
+        void OnDeposited(ResourceSet gained, int count, CarryStack who)
+        {
+            var at = Portal.Active != null ? Portal.Active.transform.position : Vector3.zero;
+            Play(SoundId.LootDrawnIn, at);
+            // A material or a crate pays no resource: the drawn-in sound is all it gets (no Power chime).
+            if (TryDepositSound(gained, out var sound)) Play(sound, at);
             float now = Time.unscaledTime;
             if (now - _depositWindowStart > BigDepositWindow) { _depositWindowStart = now; _depositsInWindow = 0; }
             if (++_depositsInWindow == BigDepositCount) Play(SoundId.BigDeposit, at);

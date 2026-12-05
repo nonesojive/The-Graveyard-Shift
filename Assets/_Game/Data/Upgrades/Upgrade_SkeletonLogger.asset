@@ -13,31 +13,36 @@ MonoBehaviour:
   m_Name: Upgrade_SkeletonLogger
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Skeleton Logger
-  description: A skeleton that only chops trees. It leaves the wood for the zombies.
+  displayName: upgrade.skeletonlogger.name
+  description: upgrade.skeletonlogger.desc
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 20
+  baseCost: 210
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 202f2f0c62b4b34448502b6cfa3698a9, type: 2}
+  - upgrade: {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
     minLevel: 1
-  - upgrade: {fileID: 11400000, guid: 1244044a03349b64daf4c87b791084b8, type: 2}
-    minLevel: 1
+  rank: 2
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 1244044a03349b64daf4c87b791084b8, type: 2}
-  - {fileID: 11400000, guid: ab7d2052234e2bc419e7ebed40d8ba01, type: 2}
-  treePosition: {x: -368, y: 0}
-  area: 5
-  family: Skeleton Logger
+  - {fileID: 11400000, guid: 290125a31e2646642aa2637c6f8944aa, type: 2}
+  - {fileID: 11400000, guid: 39b9068b492c9534881031b77c73c3b7, type: 2}
+  - {fileID: 11400000, guid: acdc1b34bc11d9f4e816d4cad1e0093d, type: 2}
+  - {fileID: 11400000, guid: f8a3d3343a53c854eb9e79a68ae984f7, type: 2}
+  - {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
+  - {fileID: 11400000, guid: 5b68ab6f77c68034384860dec768e922, type: 2}
+  - {fileID: 11400000, guid: 751b088f08bda43429d93ca996c529be, type: 2}
+  treePosition: {x: 552, y: 184}
+  area: 9
+  family: 
   big: 1
   icon: Logger
-  badge: 3
+  badge: 0
   modifiersPerLevel:
-  - stat: 46
+  - stat: 95
     op: 0
     valuePerLevel: 1
   district: {fileID: 0}

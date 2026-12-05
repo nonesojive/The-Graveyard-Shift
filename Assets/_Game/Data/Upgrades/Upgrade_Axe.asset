@@ -13,22 +13,24 @@ MonoBehaviour:
   m_Name: Upgrade_Axe
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Hatchet
-  description: Chop wood faster with a proper axe.
+  displayName: upgrade.hatchet.name
+  description: upgrade.axe.desc
   branch: 1
   maxLevel: 1
-  costResource: 1
+  costResource: 0
   baseCost: 6
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites: []
+  rank: 0
+  isPromotion: 0
   links:
   - {fileID: 11400000, guid: a8594c6c4924c33468f087c6c1e43c1e, type: 2}
-  - {fileID: 11400000, guid: 9520ca91fa4c495479ec62dc828b9134, type: 2}
-  - {fileID: 11400000, guid: d543d40eb5908ec45b79f08ad26c1055, type: 2}
-  - {fileID: 11400000, guid: 1244044a03349b64daf4c87b791084b8, type: 2}
-  treePosition: {x: -184, y: -276}
+  - {fileID: 11400000, guid: 957f7fec03a5adc48a6c0d9b4157eb46, type: 2}
+  - {fileID: 11400000, guid: 3a0cdd616888d034b9eee9bdbd1f17cf, type: 2}
+  - {fileID: 11400000, guid: e6e5027009525a441ae62baf3e7c13a7, type: 2}
+  treePosition: {x: -184, y: 276}
   area: 6
   family: 
   big: 1

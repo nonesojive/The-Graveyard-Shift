@@ -17,18 +17,23 @@ using UnityEngine.UIElements;
 namespace GraveyardShift.Tests
 {
     /// <summary>
-    /// Review shots of the tree as a web (tree revamp, 2026-11-23; Explicit; writes Review/tree_web/*.png): a fresh run,
-    /// mid-game, everything owned, a close-up of the node states, and two popups. The tree's panel is drawn into a
-    /// RenderTexture over a dark backdrop. Run with -testFilter TreeWebShotTests.
+    /// Review shots of the tree as a web (core-loop rebuild, 2026-12-04; Explicit; writes Review/core_loop/*.png): a fresh
+    /// run, rank 2 and everything owned, each at 1280x720 and 2560x1440, plus a close-up of the seals and two popups at
+    /// rank 2. The tree's panel is drawn into a RenderTexture over a dark backdrop. Run with -testFilter TreeWebShotTests.
     /// </summary>
     [Explicit]
     public class TreeWebShotTests
     {
         string _folder;
 
+        EditionKind _edition;
+
         [SetUp]
         public void SetUp()
         {
+            // The whole web: the seals put every rank past the demo's depth-2 cap, and the editor may play as the demo.
+            _edition = Edition.Current;
+            Edition.Current = EditionKind.Full;
             OnboardingPolishTests.ForgetLoot();
             _folder = Path.Combine(Path.GetTempPath(), "gs_treeweb_shots_" + System.Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_folder);
@@ -39,6 +44,7 @@ namespace GraveyardShift.Tests
         [TearDown]
         public void TearDown()
         {
+            Edition.Current = _edition;
             RunRequest.Clear();
             SaveStore.PathOverride = null;
             try { if (Directory.Exists(_folder)) Directory.Delete(_folder, true); } catch (IOException) { }
@@ -57,7 +63,7 @@ namespace GraveyardShift.Tests
             var tree = Object.FindFirstObjectByType<UpgradeTreeView>();
             var doc = tree.GetComponent<UIDocument>();
             var original = doc.panelSettings;
-            string folder = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Review", "tree_web");
+            string folder = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Review", "core_loop");
             Directory.CreateDirectory(folder);
 
             IEnumerator Shot(string file, int w, int h)
@@ -81,41 +87,62 @@ namespace GraveyardShift.Tests
                 for (int i = 0; i < 2; i++) yield return null;
             }
 
-            // 1. A fresh run: the centre owned, the five area roots round it.
+            string[] sizes = { "1280x720", "2560x1440" };
+            IEnumerator Both(string name)
+            {
+                foreach (var size in sizes)
+                {
+                    var wh = size.Split('x');
+                    yield return Shot($"{name}_{size}.png", int.Parse(wh[0]), int.Parse(wh[1]));
+                }
+            }
+
+            // 1. A fresh run: the centre owned, the five area roots and the first seal round it.
             tree.Open();
-            yield return Shot("fresh_1280x720.png", 1280, 720);
+            yield return Both("fresh");
             tree.Close();
 
-            // 2. Mid-game: the cheapest open node bought until 45 are owned.
-            s.Wallet.Add(Resource.Power, 1e7); s.Wallet.Add(Resource.Metal, 1e7); s.Wallet.Add(Resource.Wood, 1e7);
+            // 2. Rank 2 (core-loop rebuild, 2026-12-04): every node open up to the second promotion bought, the marks
+            // for each seal counted as met; then a modest purse, so the next ring shows locked and some nodes too dear.
+            s.Wallet.Add(Resource.Power, 1e12);
             var all = s.Config.upgrades.Where(u => u != null).ToList();
-            for (int n = 0; n < 45; n++)
+            var promo = s.Promotions;
+            // Bounded: a seal that never opens (the demo's cap, a missing link) fails the test instead of spinning forever
+            // (a first version looped here for hours when the editor played as the demo).
+            for (int round = 0; round < 3; round++)
             {
-                var next = all.Where(u => s.Upgrades.Check(u) == PurchaseCheck.Ok).OrderBy(u => u.baseCost * (u.costResource == Resource.Power ? 1 : 8)).FirstOrDefault();
-                if (next == null) break;
-                s.Upgrades.TryPurchase(next);
+                for (bool any = true; any;)
+                {
+                    any = false;
+                    foreach (var u in all)
+                        if (s.Upgrades.Check(u) == PurchaseCheck.Ok && s.Upgrades.TryPurchase(u)) any = true;
+                }
+                if (promo.Rank >= 2) break;
+                while (promo.Marks < GraveyardShift.Core.Orders.Promotions.MarksNeeded(promo.Rank + 1)) promo.AddMark();
             }
+            Assert.AreEqual(2, promo.Rank, "rank 2 reached");
+            promo.AddMark(); // one order met toward rank 3, for the header
             s.Wallet.ResetAll();
-            s.Wallet.Add(Resource.Power, 300); s.Wallet.Add(Resource.Metal, 40); s.Wallet.Add(Resource.Wood, 60);
+            s.Wallet.Add(Resource.Power, 900);
             tree.Open();
-            tree.SetView(new Vector2(0f, 20f), 0.62f);
-            yield return Shot("mid_1280x720.png", 1280, 720);
-            // 3. Close-up of the node states round the centre.
-            tree.SetView(new Vector2(0f, 0f), 1.45f);
-            yield return Shot("states_closeup_1280x720.png", 1280, 720);
-            // 4. Popups: a family node, a locked node.
-            var family = all.FirstOrDefault(u => !string.IsNullOrEmpty(u.family) && s.Upgrades.LevelOf(u) == 0 && tree.ShownState(u) >= NodeState.TooExpensive && tree.ShownState(u) <= NodeState.Affordable);
-            if (family != null) { tree.Hover(family); yield return Shot("popup_family_1280x720.png", 1280, 720); }
-            var locked = all.FirstOrDefault(u => tree.ShownState(u) == NodeState.Locked);
-            if (locked != null) { tree.Hover(locked); yield return Shot("popup_locked_1280x720.png", 1280, 720); }
+            tree.SetView(new Vector2(0f, 0f), 0.55f);
+            yield return Both("rank2");
+            // Close-up of the centre and the seals' gold pips.
+            tree.SetView(new Vector2(0f, 460f), 1.0f); // the seals run up the north spine (y -368, -552, ...)
+            yield return Shot("rank2_seals_closeup_1280x720.png", 1280, 720);
+            // Popups: a ranked node past the rank, and an open one.
+            var ranked = all.FirstOrDefault(u => !u.isPromotion && u.rank > promo.Rank && tree.ShownState(u) == NodeState.Locked);
+            if (ranked != null) { tree.Hover(ranked); yield return Shot("rank2_popup_needs_rank_1280x720.png", 1280, 720); }
+            var seal = all.FirstOrDefault(u => u.isPromotion && u.rank == promo.Rank + 1);
+            if (seal != null) { tree.Hover(seal); yield return Shot("rank2_popup_next_seal_1280x720.png", 1280, 720); }
             tree.Hover(null);
             tree.Close();
 
-            // 5. Everything owned, the whole web.
+            // 3. Everything owned, the whole web.
             foreach (var u in all) s.Upgrades.SetLevel(u, 1);
             tree.Open();
             tree.SetView(Vector2.zero, 0.3f);
-            yield return Shot("all_owned_2560x1440.png", 2560, 1440);
+            yield return Both("all_owned");
             tree.Close();
             Debug.Log($"[TreeWebShotTests] shots in {folder}");
         }

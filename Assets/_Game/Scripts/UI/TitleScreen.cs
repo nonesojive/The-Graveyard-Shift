@@ -72,6 +72,9 @@ namespace GraveyardShift.UI
         FeedbackView _feedbackView;
         LocBinder _binder;
         SaveData _save;
+        /// <summary>The slot holds a save from an older version of the job (not loadable): the title says so.</summary>
+        bool _oldSave;
+        Label _oldSaveLine;
         VideoPlayer _video;
         RenderTexture _videoTexture;
         Texture2D _shadeTexture;
@@ -81,6 +84,8 @@ namespace GraveyardShift.UI
         int _lastMoveFrame = -1;
 
         public bool HasSave => _save != null;
+        public bool HasOldSave => _oldSave;
+        public Label OldSaveLine => _oldSaveLine;
         public bool UsesVideo => _video != null;
         /// <summary>True once the video's first frame is on screen (the still is only the fallback from then on).</summary>
         public bool VideoShowing => _videoShowing;
@@ -177,8 +182,12 @@ namespace GraveyardShift.UI
         void ReadSave()
         {
             _save = null;
-            // A bad save is set aside by TryRead; one from the other edition is left alone but not offered.
-            if (SaveStore.TryRead(out var d) == LoadResult.Ok && RunSaver.Matches(d)) _save = d;
+            _oldSave = false;
+            // A bad save is set aside by TryRead; one from the other edition is left alone but not offered; one from an
+            // older version of the job (before orders and ranks) is left alone and explained, never loaded.
+            var result = SaveStore.TryRead(out var d);
+            if (result == LoadResult.Ok && RunSaver.Matches(d)) _save = d;
+            else if (result == LoadResult.TooOld) _oldSave = true;
         }
 
         // ───────────────────────── the menu ─────────────────────────
@@ -348,6 +357,14 @@ namespace GraveyardShift.UI
                 _continueLine.style.display = DisplayStyle.None;
             }
             if (IsWebGL) _quit.style.display = DisplayStyle.None;
+
+            // Only an old-version file on disk: no Continue, and a line under the menu says why.
+            _oldSaveLine = new Label { name = "Title_OldSaveLine", pickingMode = PickingMode.Ignore };
+            _binder.Bind(_oldSaveLine, L.Key("title.old_save"));
+            _oldSaveLine.AddToClassList("gs-title-line");
+            _oldSaveLine.style.marginTop = 12;
+            menu.Add(_oldSaveLine);
+            if (!_oldSave) _oldSaveLine.style.display = DisplayStyle.None;
 
             _column.RegisterCallback<NavigationMoveEvent>(e =>
             {

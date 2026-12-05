@@ -25,9 +25,15 @@ namespace GraveyardShift.Tests
         /// <summary>
         /// Loot spawned here stays in LootPickup's static lists and pool, but the next test's scene load destroys it.
         /// Entering Play mode resets those statics (SubsystemRegistration); do the same between tests.
+        /// The nightly crew is switched on for the fixture (the powers spike suppresses it in the game).
         /// </summary>
-        [SetUp, TearDown]
-        public void ForgetLoot()
+        [SetUp]
+        public void SetUp() { NightlyCrewSwitch.On(); ForgetLoot(); }
+
+        [TearDown]
+        public void TearDown() { ForgetLoot(); NightlyCrewSwitch.Restore(); }
+
+        void ForgetLoot()
         {
             var reset = typeof(LootPickup).GetMethod("ResetStatics", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
             Assert.IsNotNull(reset, "LootPickup.ResetStatics was renamed or removed: update this reset (PlayMode tests need it between tests)");
@@ -945,7 +951,7 @@ namespace GraveyardShift.Tests
         {
             yield return LoadScene();
             var s = GameSession.Current;
-            LateGameSetup.BuyEverything(s);
+            LateGameSetup.BuyEverything(s); // every district open and the late crew (the test needs a risen minion's dig reach; the fixture turns the crew on)
             LateGameSetup.LongNight(s);
             yield return null;
             var nightfall = Object.FindFirstObjectByType<NightController>();
@@ -1016,7 +1022,8 @@ namespace GraveyardShift.Tests
             var r = night.LastReport;
             var value = LootValue.Evaluate(new LootItem(ore), s.Stats);
             Assert.AreEqual(1, r.ItemsLeft, "the refused ore is left in the yard");
-            Assert.AreEqual(value.metal, r.LeftValue.metal, 1e-6);
+            Assert.AreEqual(value.power, r.LeftValue.power, 1e-6, "valued in Power only, as the portal pays");
+            Assert.AreEqual(0.0, r.LeftValue.metal, "ore's Metal is not counted: it goes on orders, never in the wallet");
             Assert.IsFalse(ContainsLoose(ninth), "and dawn cleared it");
             Assert.AreEqual(SmelterCoreMax, core.Ore, "Banked Coals kept what was inside");
         }

@@ -13,33 +13,34 @@ MonoBehaviour:
   m_Name: Upgrade_BriskZombies_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Brisk Zombies
-  description: +10% zombie walking speed.
+  displayName: upgrade.briskzombies.name
+  description: upgrade.briskzombies.desc
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 38
+  baseCost: 39
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 202f2f0c62b4b34448502b6cfa3698a9, type: 2}
+  - upgrade: {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
     minLevel: 1
+  rank: 1
+  isPromotion: 0
   links:
   - {fileID: 11400000, guid: 94a82c506d437d545bab35062ba0837b, type: 2}
-  - {fileID: 11400000, guid: 9c8dbc6fd1f741a45a41f0cb2d2496f1, type: 2}
-  - {fileID: 11400000, guid: a0e0e42ddaf5ebc4bb9049366b6f6bd9, type: 2}
-  - {fileID: 11400000, guid: bab112126b61fca4598b1667b824ec79, type: 2}
-  treePosition: {x: 184, y: -368}
-  area: 1
-  family: Brisk Zombies
+  - {fileID: 11400000, guid: 128dfec04922fee408ac45d01e0163e4, type: 2}
+  - {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
+  treePosition: {x: 276, y: 368}
+  area: 9
+  family: upgrade.briskzombies.name
   big: 0
   icon: Zombie
   badge: 1
   modifiersPerLevel:
   - stat: 51
     op: 1
-    valuePerLevel: 0.1
+    valuePerLevel: 0.15
   district: {fileID: 0}
   districtEffect: 0
   districtAmount: 0

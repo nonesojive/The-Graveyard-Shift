@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_Thrift
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: upgrade.thrift.name
+  description: upgrade.thrift.desc
+  branch: 4
+  maxLevel: 1
+  costResource: 0
+  baseCost: 48
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites: []
+  rank: 1
+  isPromotion: 0
+  links:
+  - {fileID: 11400000, guid: 03849734194d2a94d8e9d55a4dd14404, type: 2}
+  - {fileID: 11400000, guid: 9954f8b7c25425c43bf0c3acec4ffc29, type: 2}
+  treePosition: {x: 92, y: -460}
+  area: 7
+  family: upgrade.thrift.name
+  big: 0
+  icon: glyph:mana
+  badge: 4
+  modifiersPerLevel:
+  - stat: 79
+    op: 1
+    valuePerLevel: -0.08
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

@@ -13,32 +13,36 @@ MonoBehaviour:
   m_Name: Upgrade_SkeletonMiner
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Skeleton Miner
-  description: A skeleton that only mines ore. It leaves the ore for the zombies.
+  displayName: upgrade.skeletonminer.name
+  description: upgrade.skeletonminer.desc
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 23
+  baseCost: 210
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: 202f2f0c62b4b34448502b6cfa3698a9, type: 2}
+  - upgrade: {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
     minLevel: 1
-  - upgrade: {fileID: 11400000, guid: 7456f0001b03cdb42b0bec8ac06a9f45, type: 2}
-    minLevel: 1
+  rank: 2
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: b334676d289f57348b6754153e992d43, type: 2}
-  - {fileID: 11400000, guid: 3936b13161cea614283c2ab1c4ce4d43, type: 2}
-  - {fileID: 11400000, guid: 7456f0001b03cdb42b0bec8ac06a9f45, type: 2}
-  treePosition: {x: -276, y: 184}
-  area: 5
-  family: Skeleton Miner
+  - {fileID: 11400000, guid: 7d61dc9bbf6107a40832c5f86694a422, type: 2}
+  - {fileID: 11400000, guid: 43387cb7093200541bca6352eef81c3f, type: 2}
+  - {fileID: 11400000, guid: a758e6b296fce9743b5ae590b1415500, type: 2}
+  - {fileID: 11400000, guid: 606a841f9c2b92e48a50e3ed726a1ff3, type: 2}
+  - {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
+  - {fileID: 11400000, guid: f6a4532921affdd4190490c8d792a625, type: 2}
+  - {fileID: 11400000, guid: 4e6ef263468deb641822ba65db3801c5, type: 2}
+  treePosition: {x: 552, y: 0}
+  area: 9
+  family: 
   big: 1
   icon: Miner
-  badge: 3
+  badge: 0
   modifiersPerLevel:
-  - stat: 47
+  - stat: 96
     op: 0
     valuePerLevel: 1
   district: {fileID: 0}

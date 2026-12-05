@@ -13,22 +13,25 @@ MonoBehaviour:
   m_Name: Upgrade_GraveRobberBoots_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Grave-Robber Boots
-  description: +10% move speed.
+  displayName: upgrade.graverobberboots.name
+  description: upgrade.graverobberboots.desc
   branch: 1
   maxLevel: 1
-  costResource: 1
-  baseCost: 24
+  costResource: 0
+  baseCost: 48
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites: []
+  rank: 1
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: d543d40eb5908ec45b79f08ad26c1055, type: 2}
+  - {fileID: 11400000, guid: 771255f5ac543504990830bcaf234e9d, type: 2}
   - {fileID: 11400000, guid: 9a8acf277e65a4a44bf259cf5d33cffb, type: 2}
-  treePosition: {x: -276, y: -460}
+  - {fileID: 11400000, guid: 58353d2dd4a0c914d92f625147275bd2, type: 2}
+  treePosition: {x: -276, y: 552}
   area: 6
-  family: Grave-Robber Boots
+  family: upgrade.graverobberboots.name
   big: 0
   icon: glyph:boot
   badge: 1

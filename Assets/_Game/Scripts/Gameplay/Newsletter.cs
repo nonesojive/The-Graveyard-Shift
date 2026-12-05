@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using GraveyardShift.Core.Economy;
+using GraveyardShift.Core.Localization;
 using GraveyardShift.Core.Onboarding;
 using GraveyardShift.Core.Rng;
 
@@ -26,6 +27,8 @@ namespace GraveyardShift.Gameplay
         public bool BenchNew;
         /// <summary>Coffins shipped toward the contract so far, and the target (0 = <see cref="ContractCopy.DefaultTarget"/>).</summary>
         public long Contract, ContractTarget;
+        /// <summary>The order for the night to play next (null before Night 2): printed on the front page.</summary>
+        public Core.Orders.ShiftOrder NextOrder;
     }
 
     public struct NewsletterSection
@@ -63,20 +66,29 @@ namespace GraveyardShift.Gameplay
                 Edition = $"Afterlife Necromancer Industries · Internal Newsletter · Shift #{r.Night}",
             };
 
+            // The front page: the order for the night to play next (Task 10; none before Night 2).
+            if (c.NextOrder != null)
+                issue.Sections.Add(new NewsletterSection(Loc.Get("paper.order.heading"), OrderCopy.Tonight(c.NextOrder)));
+
+            string orderRow = OrderCopy.ResultRow(r);
             issue.Sections.Add(new NewsletterSection("Shift Summary",
                 $"Graves opened: {r.GravesOpened}\n" +
                 $"Items delivered to the portal: {r.ItemsDeposited}\n" +
                 $"Earned: {r.Earned.ToGainString()}\n" +
+                // Last night's shift order: met (the bonus and the mark) or missed.
+                (orderRow != null ? orderRow + "\n" : "") +
                 (r.ItemsLost > 0 ? $"Dropped on the stairs: {r.ItemsLost}\n" : "") +
                 // Two ledger rows (fix round 1: as one, the long figure squeezed the label into four lines on the paper).
                 (r.ItemsLeft > 0 ? $"Left in the yard at dawn: {r.ItemsLeft}\n" : "") +
-                (r.ItemsLeft > 0 && !r.LeftValue.IsZero ? $"Worth about: {Worth(r.LeftValue)}\n" : "") +
+                // Power only (core-loop rebuild): the only part of loot the portal pays.
+                (r.ItemsLeft > 0 && r.LeftValue.power > 0 ? $"Worth about: {Worth(r.LeftValue)}\n" : "") +
                 (r.CoffinsLeft > 0 ? ContractCopy.LeftRow(r.CoffinsLeft) + "\n" : "") +
                 // The Night Watchman's Ledger (overtime redesign, 2026-11-21): kept for tomorrow night, not lost.
                 (r.ItemsKept > 0 ? $"Kept by the Ledger: {r.ItemsKept}\n" : "") +
                 // The Coffin Contract (once the bench is built): tonight's count and the running total.
                 (c.BenchBuilt ? ContractCopy.ShippedRow(r.CoffinsShipped) + "\n" + ContractCopy.ContractRow(c.Contract, c.ContractTarget) + "\n" : "") +
-                $"In your pockets: {NumberFormat.Short(c.Holding.power)} Power, {NumberFormat.Short(c.Holding.metal)} Metal, {NumberFormat.Short(c.Holding.wood)} Wood"));
+                // Power only (core-loop rebuild, 2026-12-04): the one currency; Metal and Wood never reach the wallet now.
+                $"In your pockets: {NumberFormat.Short(c.Holding.power)} Power"));
 
             issue.Sections.Add(new NewsletterSection("Your Free Trial", Pick(TrialStatus, rng)));
             issue.Sections.Add(new NewsletterSection("A Word From The Necromancer", NecromancerMessage(c, rng)));
@@ -130,17 +142,11 @@ namespace GraveyardShift.Gameplay
             return Pick(EmployeeYou, rng);
         }
 
-        /// <summary>"12 Power, 3 Wood": what it would have paid, skipping zeroes; empty when worth nothing.</summary>
-        public static string Worth(in ResourceSet v)
-        {
-            var parts = new List<string>(3);
-            for (int i = 0; i < ResourceSet.Count; i++)
-            {
-                var res = (Resource)i;
-                if (v[res] > 0) parts.Add($"{NumberFormat.Short(v[res])} {res}");
-            }
-            return string.Join(", ", parts);
-        }
+        /// <summary>
+        /// "12 Power": what it would have paid. Power only (core-loop rebuild, 2026-12-04): the portal pays only the Power
+        /// part of loot, so Metal and Wood in <paramref name="v"/> are ignored. Empty when it is worth no Power.
+        /// </summary>
+        public static string Worth(in ResourceSet v) => v.power > 0 ? $"{NumberFormat.Short(v.power)} Power" : "";
 
         static string Pick(string[] pool, RngStream rng) => pool[rng.Range(0, pool.Length)];
 

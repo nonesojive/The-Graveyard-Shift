@@ -4,7 +4,12 @@ using UnityEngine;
 
 namespace GraveyardShift.Core.Save
 {
-    public enum LoadResult { None, Ok, SetAside }
+    public enum LoadResult
+    {
+        None, Ok, SetAside,
+        /// <summary>A readable save from before this version (2 is the core-loop rebuild): not loadable, left on disk.</summary>
+        TooOld,
+    }
 
     /// <summary>
     /// The one save slot. Windows: save.json in persistentDataPath, written to save.json.tmp first and swapped in.
@@ -13,7 +18,10 @@ namespace GraveyardShift.Core.Save
     /// </summary>
     public static class SaveStore
     {
-        public const int Version = 1;
+        /// <summary>2 = the core-loop rebuild (orders and ranks). A version 1 save is not loadable, by design.</summary>
+        public const int Version = 2;
+        /// <summary>The oldest version this code can continue.</summary>
+        public const int MinLoadableVersion = 2;
         const string FileName = "save.json", TempName = "save.json.tmp";
         const string Key = "gs.save", BadKey = "gs.save.bad";
 
@@ -123,6 +131,10 @@ namespace GraveyardShift.Core.Save
             try { if (!string.IsNullOrEmpty(raw)) parsed = JsonUtility.FromJson<SaveData>(raw); }
             catch (Exception) { parsed = null; }
 
+            // An older version is readable but not loadable. It stays where it is (a new shift's first write replaces it),
+            // so the title can say why there is no Continue.
+            if (parsed != null && parsed.version >= 1 && parsed.version < MinLoadableVersion) return LoadResult.TooOld;
+
             if (!IsValid(parsed))
             {
                 SetAside(raw);
@@ -137,14 +149,18 @@ namespace GraveyardShift.Core.Save
             parsed.smelter.crucibles ??= Array.Empty<float>();
             parsed.bench ??= new BenchState();
             parsed.bench.progress ??= Array.Empty<float>();
+            parsed.order ??= Array.Empty<OrderLineSave>();
             d = parsed;
             return LoadResult.Ok;
         }
 
+        /// <summary>True when the save is of a version this code can continue and has the minimal shape.</summary>
+        public static bool IsLoadable(SaveData s) => IsValid(s);
+
         /// <summary>Minimal shape check: a version this code reads, a night to play, a seed, and one wallet figure per resource.</summary>
         static bool IsValid(SaveData s) =>
             s != null
-            && s.version >= 1 && s.version <= Version
+            && s.version >= MinLoadableVersion && s.version <= Version
             && s.nextNight >= 1
             && ulong.TryParse(s.seed, out _)
             && s.walletCurrent != null && s.walletCurrent.Length == Economy.ResourceSet.Count

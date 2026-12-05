@@ -13,28 +13,36 @@ MonoBehaviour:
   m_Name: Upgrade_SkeletonDigger
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Skeleton Digger
-  description: A skeleton that only digs graves. It leaves the loot for the zombies.
+  displayName: upgrade.skeletondigger.name
+  description: upgrade.skeletondigger.desc
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 14
+  baseCost: 33
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
-  prerequisites: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
+    minLevel: 1
+  rank: 1
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 9f2e6a3a34ec21c4184436566e8d39fe, type: 2}
-  - {fileID: 11400000, guid: ef0474981c0d0f040a9739573959adf6, type: 2}
-  - {fileID: 11400000, guid: 4ced55fcfa9cba24db402a39e3070783, type: 2}
-  treePosition: {x: 0, y: -276}
-  area: 1
-  family: Skeleton Digger
+  - {fileID: 11400000, guid: 94a82c506d437d545bab35062ba0837b, type: 2}
+  - {fileID: 11400000, guid: 9c8dbc6fd1f741a45a41f0cb2d2496f1, type: 2}
+  - {fileID: 11400000, guid: acdc1b34bc11d9f4e816d4cad1e0093d, type: 2}
+  - {fileID: 11400000, guid: 2997d2b04b57595418897e4ed3ac9c96, type: 2}
+  - {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
+  - {fileID: 11400000, guid: 290125a31e2646642aa2637c6f8944aa, type: 2}
+  - {fileID: 11400000, guid: a3b64b2d3c84b944cb3ba76704f493b6, type: 2}
+  treePosition: {x: 368, y: 184}
+  area: 9
+  family: 
   big: 1
   icon: Digger
-  badge: 3
+  badge: 0
   modifiersPerLevel:
-  - stat: 40
+  - stat: 94
     op: 0
     valuePerLevel: 1
   district: {fileID: 0}

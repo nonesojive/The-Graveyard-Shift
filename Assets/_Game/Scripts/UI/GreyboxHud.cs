@@ -1,6 +1,7 @@
 using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Localization;
 using GraveyardShift.Core.Night;
+using GraveyardShift.Core.Orders;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay;
 using GraveyardShift.Gameplay.Player;
@@ -681,7 +682,7 @@ namespace GraveyardShift.UI
         string _graspLine;
         /// <summary>The label under the crosshair while the Grasp pulls, cached per language (no string building per frame).</summary>
         string GraspLine => _graspLine ?? (_graspLine = "<color=#7CFF9A>" + Loc.Get("hud.grasp") + "</color>");
-        double _purseP = double.NaN, _purseM = double.NaN, _purseW = double.NaN;
+        double _purseP = double.NaN;
         int _targetKey = int.MinValue, _smelterKey = int.MinValue, _benchKey = int.MinValue;
         string _benchLine;
 
@@ -701,10 +702,10 @@ namespace GraveyardShift.UI
 
         string PurseLine(GameSession s)
         {
-            double p = s.Wallet.Get(Resource.Power), m = s.Wallet.Get(Resource.Metal), wd = s.Wallet.Get(Resource.Wood);
-            if (_purseLine == null || p != _purseP || m != _purseM || wd != _purseW)
+            double p = s.Wallet.Get(Resource.Power);
+            if (_purseLine == null || p != _purseP)
             {
-                _purseP = p; _purseM = m; _purseW = wd;
+                _purseP = p;
                 _purseLine = Purse(s);
             }
             return _purseLine;
@@ -719,7 +720,9 @@ namespace GraveyardShift.UI
         const float WalletIconGap = 5f, WalletSpacing = 24f, WalletFont = 19f;
         readonly float[] _walletX = new float[3];   // each entry's left edge and full width, for the flash and the "+x"
         readonly float[] _walletW = new float[3];
-        static readonly Resource[] WalletOrder = { Resource.Power, Resource.Metal, Resource.Wood };
+        // Power only (core-loop rebuild, 2026-12-04): it is the one currency. Metal and Wood stay in the Wallet's storage
+        // (the Resource enum is append-only and saved) but never reach it any more, so the HUD no longer shows them.
+        static readonly Resource[] WalletOrder = { Resource.Power };
         readonly string[] _walletText = new string[3];
         readonly double[] _walletValue = { double.NaN, double.NaN, double.NaN };
         readonly float[] _walletWidth = new float[3];
@@ -735,7 +738,14 @@ namespace GraveyardShift.UI
             // The contract count sits under the wallet and its deposit feed (only once the bench is built).
             var contract = ContractLine();
             if (contract != null) GUI.Label(new Rect(16f, y + ContractDrop, 320f, 24f), contract, _label);
+            // The shift order, under the wallet (and the contract line): the night view only.
+            var order = OrderLine();
+            if (order != null) GUI.Label(new Rect(16f, y + OrderDrop, OrderLineWidth, OrderLineHeight), order, _label);
         }
+
+        /// <summary>The order line's top (below the contract line's row), its width and its height (two lines of the label: a long order wraps), in the HUD's 720-high units.</summary>
+        public const float OrderTop = ContractTop + 26f, OrderLineWidth = 640f, OrderLineHeight = 44f;
+        const float OrderDrop = OrderTop - WalletTop;
 
         /// <summary>The contract line's top: under the deposit feed's row (FeedTop, 24 high) with a gap, in the HUD's 720-high units.</summary>
         public const float ContractTop = FeedTop + 24f + 6f;
@@ -992,6 +1002,40 @@ namespace GraveyardShift.UI
             return _contractLine;
         }
 
+        /// <summary>
+        /// "Order: 3/4 Wood, 0/1 Ingot" under the wallet while the night runs (Running or Overtime) and there is an order, a
+        /// met line in green (Task 10); otherwise null. Rebuilt only when the order, a delivered amount or the language
+        /// changes, so OnGUI allocates nothing for it.
+        /// </summary>
+        public string OrderLine()
+        {
+            var s = GameSession.Current;
+            if (s == null || s.Clock == null) return null;
+            var order = s.Order;
+            var phase = s.Clock.Phase;
+            if (order == null || (phase != NightPhase.Running && phase != NightPhase.Overtime)) return null;
+            SyncLanguage();
+            var lines = order.Lines;
+            bool changed = _orderLine == null || !ReferenceEquals(order, _orderShown) || _orderDelivered.Length != lines.Length || Loc.Generation != _orderGeneration;
+            if (!changed)
+                for (int i = 0; i < lines.Length; i++)
+                    if (lines[i].delivered != _orderDelivered[i]) { changed = true; break; }
+            if (changed)
+            {
+                _orderShown = order;
+                _orderGeneration = Loc.Generation;
+                if (_orderDelivered.Length != lines.Length) _orderDelivered = new double[lines.Length];
+                for (int i = 0; i < lines.Length; i++) _orderDelivered[i] = lines[i].delivered;
+                _orderLine = OrderCopy.HudLine(order);
+            }
+            return _orderLine;
+        }
+
+        string _orderLine;
+        ShiftOrder _orderShown;
+        double[] _orderDelivered = System.Array.Empty<double>();
+        int _orderGeneration = -1;
+
         string _contractLine;
         long _contractShown = -1, _contractTargetShown = -1;
 
@@ -1125,13 +1169,15 @@ namespace GraveyardShift.UI
                 GUILayout.BeginHorizontal(GUI.skin.box);
                 // Tiered upgrades name the next thing you'd get ("Digging Tool: Wooden Shovel").
                 string title = def.levelNames != null && def.levelNames.Length > 0
-                    ? $"{def.displayName}: {def.NameForLevel(level < def.maxLevel ? level + 1 : level)}"
-                    : def.displayName;
-                GUILayout.Label($"{title}  [{level}/{def.maxLevel}]\n<size=12>{def.description}</size>", _label, GUILayout.Width(400));
+                    ? $"{UpgradeTree.Shown(def.displayName)}: {UpgradeTree.Shown(def.NameForLevel(level < def.maxLevel ? level + 1 : level))}"
+                    : UpgradeTree.Shown(def.displayName);
+                GUILayout.Label($"{title}  [{level}/{def.maxLevel}]\n<size=12>{UpgradeTree.Shown(def.description)}</size>", _label, GUILayout.Width(400));
                 string label = check switch
                 {
                     PurchaseCheck.MaxLevel => "MAX",
                     PurchaseCheck.Locked => "Locked",
+                    // A promotion gate names what it needs, not a price nobody can pay yet ("Needs promotion: Foreman").
+                    PurchaseCheck.NeedsRank => RankGateLabel(def, s.Upgrades),
                     PurchaseCheck.NotInEdition => "Full game",
                     _ => $"{NumberFormat.Short(s.Upgrades.NextCost(def))} {def.costResource}",
                 };
@@ -1144,6 +1190,13 @@ namespace GraveyardShift.UI
             GUILayout.EndScrollView();
             if (GUILayout.Button("Leave the counter (E)", GUILayout.Height(40))) _shopOpen = false;
             GUILayout.EndArea();
+        }
+
+        /// <summary>The fallback shop button for a node behind a promotion gate: what it needs, else "Locked".</summary>
+        static string RankGateLabel(UpgradeDef def, UpgradeService upgrades)
+        {
+            string need = UpgradeTree.Requirement(def, upgrades);
+            return string.IsNullOrEmpty(need) ? "Locked" : need;
         }
 
         /// <summary>Tool slots in the bottom right: what you can switch to, the one in hand highlighted.</summary>
@@ -1194,9 +1247,9 @@ namespace GraveyardShift.UI
             _ => tool.ToString(),
         };
 
-        // The wallet's words, drawn only when the resource icons are missing (and in the fallback shop).
+        // The wallet's words, drawn only when the resource icons are missing (and in the fallback shop). Power only.
         static string Purse(GameSession s) =>
-            $"{Loc.Get("res.power")}  {NumberFormat.Short(s.Wallet.Get(Resource.Power))}     {Loc.Get("res.metal")}  {NumberFormat.Short(s.Wallet.Get(Resource.Metal))}     {Loc.Get("res.wood")}  {NumberFormat.Short(s.Wallet.Get(Resource.Wood))}";
+            $"{Loc.Get("res.power")}  {NumberFormat.Short(s.Wallet.Get(Resource.Power))}";
 
         void EnsureStyles()
         {

@@ -270,7 +270,7 @@ namespace GraveyardShift.Tests.Marketing
         }
 
         /// <summary>Sets the editor's game view to a fixed resolution (internal API, by reflection; logs and carries on if it moved).</summary>
-        static void SetGameView(int w, int h)
+        internal static void SetGameView(int w, int h)
         {
 #if UNITY_EDITOR
             try

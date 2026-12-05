@@ -90,5 +90,53 @@ namespace GraveyardShift.Core.Stats
         MinionCarpenters = 74,    // skeleton carpenters (base 0)
         CarpenterMoveSpeed = 75,  // carpenters' walking speed (base 3)
         CarpenterWorkSpeed = 76,  // carpenters' crafting speed (base 0.5)
+
+        // The power rebuild (core loop, 2026-12-04): Power is the only currency; Mana is the pool the powers spend.
+        ManaMax = 77,             // mana pool (base 100)
+        ManaRegen = 78,           // mana per second (base 0)
+        ManaCostMult = 79,        // multiplier on every power's cost (base 1)
+        ManaPerDeposit = 80,      // mana gained per deposit (base 0)
+        // The Grasp's own numbers (its reach and flight speed stay PullRange 56 and PullStrength 57).
+        GraspStrength = 81,       // how much the Grasp can lift at once (base 3)
+        GraspMaxTargets = 82,     // loose items held at once (base 3)
+        GraspCost = 83,           // mana per cast (base 5)
+        GraspCooldown = 84,       // seconds between casts (base 1)
+        // Raise Dead: spectral minions.
+        RaiseDead = 85,           // flag 0/1
+        RaiseRange = 86,          // base 6
+        RaiseStrength = 87,       // base 1
+        RaiseCap = 88,            // most raised at once (base 2)
+        RaiseCost = 89,           // base 25
+        RaiseCooldown = 90,       // base 1
+        RaiseMaxTargets = 91,     // base 1
+        RaiseDuration = 92,       // seconds a raised minion lasts (base 30)
+        RaiseUntilClockOff = 93,  // flag 0/1: raised minions last until clock-off
+        RaiseDiggers = 94,        // flag 0/1
+        RaiseLoggers = 95,        // flag 0/1
+        RaiseMiners = 96,         // flag 0/1
+        RaiseCarpenters = 97,     // flag 0/1
+        RaiseInterns = 98,        // flag 0/1
+        // Spectral tools (cast at a target from range).
+        ShovelOwned = 99,         // flag 0/1
+        ShovelRange = 100,        // base 6
+        ShovelStrength = 101,     // base 1
+        ShovelSpeed = 102,        // base 1
+        ShovelMaxTargets = 103,   // base 1
+        ShovelCost = 104,         // base 15
+        ShovelCooldown = 105,     // base 1.5
+        AxeOwned = 106,           // flag 0/1
+        AxeRange = 107,           // base 6
+        AxeStrength = 108,        // base 1.5 (the per-kind work speed folded in)
+        SpectralAxeSpeed = 109,   // base 1 (named apart from AxeSpeed 6, the player's axe)
+        AxeMaxTargets = 110,      // base 1
+        AxeCost = 111,            // base 15
+        AxeCooldown = 112,        // base 1.5
+        PickOwned = 113,          // flag 0/1
+        PickRange = 114,          // base 6
+        PickStrength = 115,       // base 1.5 (the per-kind work speed folded in)
+        SpectralPickSpeed = 116,  // base 1 (named apart from PickSpeed 8, the player's pick)
+        PickMaxTargets = 117,     // base 1
+        PickCost = 118,           // base 15
+        PickCooldown = 119,       // base 1.5
     }
 }

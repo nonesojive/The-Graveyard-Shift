@@ -22,10 +22,18 @@ namespace GraveyardShift.Tests
     public class OrientationSceneTests
     {
         [SetUp]
-        public void On() => NightController.OrientationSeconds = NightController.DefaultOrientationSeconds;
+        public void On()
+        {
+            NightController.OrientationSeconds = NightController.DefaultOrientationSeconds;
+            NightlyCrewSwitch.On(); // the powers spike keeps the nightly crew down; these tests watch stat-spawned minions
+        }
 
         [TearDown]
-        public void Off() => NightController.OrientationSeconds = 0f;
+        public void Off()
+        {
+            NightController.OrientationSeconds = 0f;
+            NightlyCrewSwitch.Restore();
+        }
 
         [Test]
         public void Clock_HoldsTheTimerThroughTheOrientation_ThenCarriesTheRest()

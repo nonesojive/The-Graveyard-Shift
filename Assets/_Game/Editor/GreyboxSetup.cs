@@ -1,5 +1,6 @@
 using System.IO;
 using GraveyardShift.Core.Economy;
+using GraveyardShift.Core.Orders;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
 using GraveyardShift.Core.Map;
@@ -130,208 +131,8 @@ namespace GraveyardShift.EditorTools
             StandardPit(plain, 0.9f, 2.1f, 0.9f);
             StandardPit(family, 1.3f, 2.2f, 1.0f);
 
-            // Every upgrade level is its own node (owner, 2026-11-17: no node you click five times; five nodes).
-            // Each chain lists one price per node (GreyboxSetup.Chain).
-            // Playtest fixes (2026-11-20): night 1 is 46 s (NightSeconds) and the demo stops 2 steps from the seal, so
-            // every price was re-laid (BatchTune, seeds 1-10). The opening is set by hand (Slow Dawn I 3 Power, Skeleton
-            // Intern I 5, More Plots I 5 Wood, Garden Spade 2 Metal), and the rest of the demo's 28 nodes are spread so
-            // nights 2-6 buy one or two (fix round 1): Power 10-40 (Brisk Interns I 10, Keen Interns I 12, the Grasp 13,
-            // Digger I 14, Portal Hunger I 15, Zombie Hauler I 16, Portal Pull I 18, Logger I 20, Miner I 23, Bone Appetit
-            // I-II 26/30, Intern II 34, Slow Dawn II 40), Metal 5-12, Wood 8-19. The full game's nodes follow in the old
-            // order, with the engine (Bone Appetit III, Intern III, Digger/Zombie II-III) and the hauling (Strong Backs,
-            // Brisk Zombies, Zombie Hauler IV-V) pulled forward and the late diggers pushed back, on one log-linear
-            // ladder per resource: Power 42 -> 170 -> 320 -> 650 -> 3,000; Metal 14 -> 65 -> 330; Wood 21 -> 78 -> 230.
-            // Rounded to two figures, each chain never cheaper than the node before it. The ladders are steep enough that
-            // no day buys more than about 7 nodes after night 3 (BalanceTests.NoBigShoppingDays).
-            var sack = Chain("BiggerSack", "Bigger Sack", "+1 carry slot.", UpgradeBranch.Tools, Resource.Metal, new double[] { 5, 21, 30, 44, 110, 300 }, null,
-                (StatId.CarryCapacity, StatOp.Add, 1));
-            // You start digging with your bare hands. Each tool is a better one in hand and +0.5 dig speed. The Iron Shovel
-            // is 28 (29 stretched; it was 33, review fix wave 2026-11-27): at 35 it and Sharper Shovel I fell on seed 3's
-            // night-20 day with six others, 8 nodes, at the NoBigShoppingDays limit; now a day earlier (busiest max 7).
-            var tool = Chain("DiggingTool", "Digging Tool", "Dig faster with a proper tool.", UpgradeBranch.Tools, Resource.Metal, new double[] { 2, 12, 28 },
-                new[] { "Garden Spade", "Wooden Shovel", "Iron Shovel" },
-                (StatId.ToolTier, StatOp.Add, 1), (StatId.DigSpeed, StatOp.Add, 0.5f));
-            // Strokes (owner, 2026-11-18): a tool's power (DigSpeed etc., the tool tiers) is how big a chunk a stroke
-            // takes; the swing chains make the strokes come faster.
-            var shovel = Chain("SharperShovel", "Sharper Shovel", "+20% shovel swing speed.", UpgradeBranch.Tools, Resource.Metal, new double[] { 17, 40, 65, 150, 330 }, null,
-                (StatId.SwingSpeed, StatOp.PercentAdd, 0.2f));
-            // The axe and the pickaxe (owner, 2026-11-18): three tools each like the digging tool, and a swing-speed
-            // chain once you have the best one (Sharper Shovel is the shovel's).
-            var axeTool = Chain("Axe", "Axe", "Chop wood faster with a proper axe.", UpgradeBranch.Tools, Resource.Metal, new double[] { 6, 19, 27 },
-                new[] { "Hatchet", "Woodsman's Axe", "Iron Axe" },
-                (StatId.AxeTier, StatOp.Add, 1), (StatId.AxeSpeed, StatOp.Add, 0.5f));
-            var pickTool = Chain("Pickaxe", "Pickaxe", "Mine ore faster with a proper pick.", UpgradeBranch.Tools, Resource.Metal, new double[] { 9, 25, 37 },
-                new[] { "Old Pick", "Iron Pick", "Steel Pick" },
-                (StatId.PickTier, StatOp.Add, 1), (StatId.PickSpeed, StatOp.Add, 0.5f));
-            // The smelter (2026-11-19): ore + wood fuel in, iron ingots out.
-            var buildSmelter = Chain("BuildSmelter", "Build the Smelter", "A hearth in the yard. Set iron ore and wood on it; ingots come out.",
-                UpgradeBranch.Tools, Resource.Wood, new double[] { 22 }, null, (StatId.SmelterBuilt, StatOp.Add, 1));
-            var bankedCoals = Chain("BankedCoals", "Banked Coals", "What's left in the smelter keeps till tomorrow night.",
-                UpgradeBranch.Tools, Resource.Wood, new double[] { 21 }, null, (StatId.SmelterKeep, StatOp.Add, 1));
-            var bellows = Chain("Bellows", "Bellows", "+35% smelting speed.", UpgradeBranch.Tools, Resource.Metal, new double[] { 14, 72, 210 }, null,
-                (StatId.SmeltSpeed, StatOp.PercentAdd, 0.35f));
-            var secondCrucible = Chain("SecondCrucible", "Second Crucible", "The smelter melts two at once.",
-                UpgradeBranch.Tools, Resource.Metal, new double[] { 100 }, null, (StatId.SmelterCrucibles, StatOp.Add, 1));
-            // Stoker is the smelter's first add-on (owner's playtest, 2026-11-28: it was 340 (1,200 stretched) and sat deep
-            // in the web, so the smelter and the bench were bought with nothing feeding them). Every smelter boost and the
-            // bench wait for it (see the hard requirements below).
-            var stoker = Chain("Stoker", "Stoker", "Zombie haulers carry ore and wood to the smelter.",
-                UpgradeBranch.Tools, Resource.Power, new double[] { 80 }, null, (StatId.SmelterStoker, StatOp.Add, 1));
-            // The Coffin Bench and its carpenters (Coffin Contract, 2026-11-26): 25 single-buy nodes past the smelter. These
-            // are starting prices; the StretchPrice pass at the end of this method stretches them like every other.
-            var coffinBench = Chain("CoffinBench", "Build the Coffin Bench", "A bench in the yard. Two wood and an ingot make a coffin.",
-                UpgradeBranch.Tools, Resource.Wood, new double[] { 60 }, null, (StatId.CoffinBenchBuilt, StatOp.Add, 1));
-            var carpenters = Chain("Carpenter", "Skeleton Carpenter", "+1 Skeleton Carpenter: works the bench, all night and through overtime.",
-                UpgradeBranch.Tools, Resource.Power, new double[] { 100, 200, 400, 700, 1100 }, null, (StatId.MinionCarpenters, StatOp.Add, 1));
-            var carpenterWalk = Chain("BriskCarpenters", "Brisk Carpenters", "+15% carpenter walking speed.",
-                UpgradeBranch.Tools, Resource.Power, new double[] { 100, 200, 400 }, null, (StatId.CarpenterMoveSpeed, StatOp.PercentAdd, 0.15f));
-            var carpenterWork = Chain("SteadyHands", "Steady Hands", "+25% carpenter work speed.",
-                UpgradeBranch.Tools, Resource.Power, new double[] { 150, 300, 600 }, null, (StatId.CarpenterWorkSpeed, StatOp.PercentAdd, 0.25f));
-            var saws = Chain("SharperSaws", "Sharper Saws", "+30% crafting speed.",
-                UpgradeBranch.Tools, Resource.Metal, new double[] { 40, 80, 160, 350, 650 }, null, (StatId.CraftSpeed, StatOp.PercentAdd, 0.3f));
-            // Each Mass Production node adds its own amount (MassProductionAmounts), so one chain, one family, five
-            // different modifiers.
-            var mass = Chain("MassProduction", "Mass Production", "Each craft makes more coffins.",
-                UpgradeBranch.Tools, Resource.Wood, MassProductionCosts, null, (StatId.CoffinsPerCraft, StatOp.Add, 1));
-            for (int k = 0; k < mass.Length; k++)
-            {
-                mass[k].modifiersPerLevel = new[] { new StatModifierSpec { stat = StatId.CoffinsPerCraft, op = StatOp.Add, valuePerLevel = MassProductionAmounts[k] } };
-                EditorUtility.SetDirty(mass[k]);
-            }
-            var secondWorkbench = Chain("SecondWorkbench", "Second Workbench", "A second spot at the bench.",
-                UpgradeBranch.Tools, Resource.Metal, new double[] { 150 }, null, (StatId.CoffinSpots, StatOp.Add, 1));
-            var benchSupply = Chain("BenchSupply", "Bench Supply", "Zombies bring wood and ingots to the bench.",
-                UpgradeBranch.Tools, Resource.Power, new double[] { 120 }, null, (StatId.BenchSupply, StatOp.Add, 1)); // 200 until 2026-11-28: the bench's first add-on now
-            var lumber = Chain("LumberStockpile", "Lumber Stockpile", "What's on the bench keeps till tomorrow night.",
-                UpgradeBranch.Tools, Resource.Wood, new double[] { 70 }, null, (StatId.CoffinKeep, StatOp.Add, 1));
-            var edge = Chain("KeenerEdge", "Keener Edge", "+20% axe swing speed.", UpgradeBranch.Tools, Resource.Metal, new double[] { 54, 81, 120, 170, 240 }, null,
-                (StatId.AxeSwing, StatOp.PercentAdd, 0.2f));
-            var temper = Chain("TemperedPick", "Tempered Pick", "+20% pickaxe swing speed.", UpgradeBranch.Tools, Resource.Metal, new double[] { 59, 90, 140, 190, 270 }, null,
-                (StatId.PickSwing, StatOp.PercentAdd, 0.2f));
-            var boots = Chain("GraveRobberBoots", "Grave-Robber Boots", "+10% move speed.", UpgradeBranch.Tools, Resource.Metal, new double[] { 15, 23, 49 }, null,
-                (StatId.MoveSpeed, StatOp.PercentAdd, 0.1f));
-            // The starting yard holds 12 graves (owner, balance pass 2026-11-20): you start on 8 and More Plots
-            // I-II fill it to 12. Past that, plots come from the districts, whose Open nodes hang off More Plots I.
-            var plots = Chain("MorePlots", "More Plots", "+2 graves each night.", UpgradeBranch.Graveyard, Resource.Wood, new double[] { 5, 17 }, null,
-                (StatId.PlotCount, StatOp.Add, 2));
-            var tier = Chain("NewGraveTypes", "Deeper Records", "Unlocks the next grave type.", UpgradeBranch.Graveyard, Resource.Wood, new double[] { 14, 33 }, null,
-                (StatId.GraveTier, StatOp.Add, 1));
-            // Minions (owner, 2026-11-18): the first node is the Skeleton Intern, who does every job a bit slower
-            // and carries what it frees. Then the specialists, who only do their own job and leave the loot lying:
-            // skeleton diggers, loggers and miners; zombies carry everything. Each type has a walking-speed chain
-            // (Brisk), the skeletons a swing-speed chain (Keen), the zombies a carry chain (Strong Backs).
-            var interns = Chain("SkeletonIntern", "Skeleton Intern", "A skeleton that does every job, a bit slower, and carries what it frees.",
-                // 5 (playtest fixes 2026-11-20; it was 6, and 7 before 2026-11-18): night 1 is shorter, and the intern
-                // must still be affordable after night 2 (BalanceTests.HelperOrFirstTool_ByTheEndOfNightTwo).
-                UpgradeBranch.Minions, Resource.Power, new double[] { 5, 34, 66 }, null, (StatId.MinionInterns, StatOp.Add, 1));
-            var internWalk = Chain("BriskInterns", "Brisk Interns", "+10% intern walking speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 10, 120, 230 }, null,
-                (StatId.InternMoveSpeed, StatOp.PercentAdd, 0.1f));
-            var internSwing = Chain("KeenInterns", "Keen Interns", "+20% intern swing speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 12, 170, 230 }, null,
-                (StatId.InternWorkSpeed, StatOp.PercentAdd, 0.2f));
-            var diggers = Chain("SkeletonDigger", "Skeleton Digger", "A skeleton that only digs graves. It leaves the loot for the zombies.",
-                UpgradeBranch.Minions, Resource.Power, new double[] { 14, 51, 210, 1800, 2700 }, null, (StatId.MinionDiggers, StatOp.Add, 1));
-            var diggerWalk = Chain("BriskDiggers", "Brisk Diggers", "+10% digger walking speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 70, 120, 490, 2200 }, null,
-                (StatId.MinionMoveSpeed, StatOp.PercentAdd, 0.1f));
-            var diggerSwing = Chain("KeenDiggers", "Keen Diggers", "+20% digger swing speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 90, 160, 510, 2400 }, null,
-                (StatId.MinionDigSpeed, StatOp.PercentAdd, 0.2f));
-            var zombies = Chain("ZombieHauler", "Zombie Hauler", "A zombie that carries loose loot to the portal.",
-                // Owner's playtest (2026-11-26): one zombie couldn't keep up with several gatherers and the second cost
-                // 58 (more than a night's Power then). Haulers come cheaper and sooner, and their boosts with them.
-                UpgradeBranch.Minions, Resource.Power, new double[] { 12, 22, 40, 75, 140 }, null, (StatId.MinionHaulers, StatOp.Add, 1));
-            var zombieWalk = Chain("BriskZombies", "Brisk Zombies", "+10% zombie walking speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 22, 38, 140, 380 }, null,
-                (StatId.ZombieMoveSpeed, StatOp.PercentAdd, 0.1f));
-            var zombieBack = Chain("StrongBacks", "Strong Backs", "+1 zombie carry slot.", UpgradeBranch.Minions, Resource.Power, new double[] { 24, 40, 150, 400 }, null,
-                (StatId.MinionCarryCapacity, StatOp.Add, 1));
-            // Overtime (owner's redesign, 2026-11-21): minions work 10 s past the timer (MinionOvertime), then go off duty.
-            // Overtime Pay I-V add +10, +15, +20, +30, +45 s; it hangs off Zombie Hauler I, so the browser demo (depth 2)
-            // sells none of it (Intern I -> Zombie Hauler I -> Overtime Pay I is depth 3).
-            var overtimePay = Chain("OvertimePay", "Overtime Pay", "Minions keep working longer after the night timer ends.",
-                UpgradeBranch.Minions, Resource.Power, OvertimePayCosts, null, (StatId.MinionOvertime, StatOp.Add, 10f));
-            for (int k = 0; k < overtimePay.Length; k++)
-            {
-                float secs = OvertimePaySeconds[k];
-                overtimePay[k].modifiersPerLevel[0].valuePerLevel = secs;
-                overtimePay[k].description = $"Minions keep working {secs:0} s longer after the night timer ends.";
-                EditorUtility.SetDirty(overtimePay[k]);
-            }
-            var loggers = Chain("SkeletonLogger", "Skeleton Logger", "A skeleton that only chops trees. It leaves the wood for the zombies.",
-                UpgradeBranch.Minions, Resource.Power, new double[] { 20, 260, 280, 800, 1600 }, null, (StatId.MinionLoggers, StatOp.Add, 1));
-            var loggerWalk = Chain("BriskLoggers", "Brisk Loggers", "+10% logger walking speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 74, 160, 350, 980 }, null,
-                (StatId.LoggerMoveSpeed, StatOp.PercentAdd, 0.1f));
-            var loggerSwing = Chain("KeenLoggers", "Keen Loggers", "+20% logger swing speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 96, 180, 370, 1100 }, null,
-                (StatId.LoggerChopSpeed, StatOp.PercentAdd, 0.2f));
-            var miners = Chain("SkeletonMiner", "Skeleton Miner", "A skeleton that only mines ore. It leaves the ore for the zombies.",
-                UpgradeBranch.Minions, Resource.Power, new double[] { 23, 270, 290, 880, 2000 }, null, (StatId.MinionMiners, StatOp.Add, 1));
-            var minerWalk = Chain("BriskMiners", "Brisk Miners", "+10% miner walking speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 79, 175, 390, 1300 }, null,
-                (StatId.MinerMoveSpeed, StatOp.PercentAdd, 0.1f));
-            var minerSwing = Chain("KeenMiners", "Keen Miners", "+20% miner swing speed.", UpgradeBranch.Minions, Resource.Power, new double[] { 100, 180, 410, 1500 }, null,
-                (StatId.MinerSwingSpeed, StatOp.PercentAdd, 0.2f));
-            var boneApp = Chain("BoneAppetit", "Bone Appetit", "x1.5 Power from remains.", UpgradeBranch.Portal, Resource.Power, new double[] { 26, 30, 61, 260, 720, 1200, 3000 }, null,
-                (StatId.PowerMult_Bones, StatOp.Multiply, 1.5f));
-            // The portal draws in what is set on its base (owner, 2026-11-18): Portal Pull widens the base's reach,
-            // Portal Hunger draws faster.
-            var pull = Chain("PortalPull", "Portal Pull", "+0.75 m reach round the portal's base.", UpgradeBranch.Portal, Resource.Power, new double[] { 18, 200, 250, 420 }, null,
-                (StatId.PortalRadius, StatOp.Add, 0.75f));
-            var hunger = Chain("PortalHunger", "Portal Hunger", "The portal draws in what's on its base 35% faster.", UpgradeBranch.Portal, Resource.Power, new double[] { 15, 190, 240, 470 }, null,
-                (StatId.PortalSuck, StatOp.PercentAdd, 0.35f));
-            // The Necromancer's Grasp (owner, 2026-11-18): hold F to draw loose loot near you into your hands. Owned from the
-            // start of every run since the owner's playtest (2026-11-27: "Start with the F pull ability and work it into
-            // the tutorial"): its base reach and pull are in the base stats below and its node (Upgrade_NecroGrasp) is gone;
-            // an old save that owns it loads (RunSaver skips ids the tree no longer has). Its boosts need nothing now.
-            foreach (var guid in AssetDatabase.FindAssets("Upgrade_NecroGrasp t:UpgradeDef", new[] { $"{DataRoot}/Upgrades" }))
-                AssetDatabase.DeleteAsset(AssetDatabase.GUIDToAssetPath(guid));
-            var reach = Chain("LongGrasp", "Long Grasp", "+1.5 m Grasp range.", UpgradeBranch.Portal, Resource.Power, new double[] { 110, 190, 540 }, null,
-                (StatId.PullRange, StatOp.Add, 1.5f));
-            var firm = Chain("FirmGrasp", "Firm Grasp", "Loot flies to you 40% faster.", UpgradeBranch.Portal, Resource.Power, new double[] { 84, 170, 560 }, null,
-                (StatId.PullStrength, StatOp.Add, 1.2f));
-            var night = Chain("LongerNight", "Slow Dawn", "+15 s night length.", UpgradeBranch.Night, Resource.Power, new double[] { 3, 40, 210, 300 }, null,
-                (StatId.NightLength, StatOp.Add, 15));
-            // The Night Watchman's Ledger (owner's redesign, 2026-11-21): loose loot is no longer cleared at clock-off; it
-            // lies where it was next night. Full game only, a late Power sink at the end of the Night branch.
-            var ledger = Chain("NightWatchmansLedger", "Night Watchman's Ledger",
-                "Loose loot left lying in the yard at clock-off is still there next night (not what's carried, in the air or in a grave).",
-                UpgradeBranch.Night, Resource.Power, new[] { LedgerCost }, null, (StatId.LootPersists, StatOp.Add, 1f));
-            // Stamina (owner, 2026-11-21, spec 2026-11-21-stamina-design): Second Wind I-III (+25 max each) off Slow Dawn I,
-            // so Second Wind I is depth 2 and in the browser demo; Steady Breath I-III (-15% cost each) off Second Wind I,
-            // full game only. Prices on the Power ladder (SecondWindCosts / SteadyBreathCosts, tuned with BatchTune).
-            var secondWind = Chain("SecondWind", "Second Wind", "+25 max stamina.", UpgradeBranch.Night, Resource.Power, SecondWindCosts, null,
-                (StatId.StaminaMax, StatOp.Add, 25f));
-            var steadyBreath = Chain("SteadyBreath", "Steady Breath", "Sprinting and every blow cost 15% less stamina.", UpgradeBranch.Night, Resource.Power, SteadyBreathCosts, null,
-                (StatId.StaminaCost, StatOp.PercentAdd, -0.15f));
-
-            // Balance targets (owner, 2026-11-11): something to buy after night 1 (Slow Dawn, 3 Power), and a
-            // helper (Skeleton Intern, 5 Power) or the first tool (Garden Spade, 2 Metal) by the end of night 2,
-            // and More Plots I (5 Wood) by night 2. BalanceTests checks them against the progression sim.
-            // The upgrade tree is a web (tree revamp, 2026-11-23, spec 2026-11-23-upgrade-tree-web-design): a node opens
-            // through any owned node it is linked to (TreeWebLayout makes the links, WireTheWeb below). These are the only
-            // hard requirements: a minion's boosts need the minion, tool tiers in order (each changes the tool in hand),
-            // the sharpening needs the best tool (the Grasp's boosts needed the Grasp until it became owned from the start,
-            // 2026-11-27). The districts' are in DistrictBranch.
-            foreach (var (hub, boosts) in new[] { (interns[0], new[] { internWalk, internSwing }), (diggers[0], new[] { diggerWalk, diggerSwing }),
-                         (zombies[0], new[] { zombieWalk, zombieBack }), (loggers[0], new[] { loggerWalk, loggerSwing }),
-                         (miners[0], new[] { minerWalk, minerSwing }) })
-                foreach (var chain in boosts)
-                    foreach (var node in chain) Requires(node, (hub, 1));
-            foreach (var tiers in new[] { tool, axeTool, pickTool })
-                for (int k = 1; k < tiers.Length; k++) Requires(tiers[k], (tiers[k - 1], 1));
-            foreach (var node in shovel) Requires(node, (tool[2], 1));    // sharpen the iron shovel
-            foreach (var node in edge) Requires(node, (axeTool[2], 1));   // sharpen the iron axe
-            foreach (var node in temper) Requires(node, (pickTool[2], 1)); // temper the steel pick
-            // The production chain unlocks in the order it works (owner's playtest, 2026-11-28: "ones that are needed for
-            // other need to come/be unlocked first"): the smelter, then Stoker (zombies feed it), then everything that
-            // makes the smelter better and the bench (its ingots); the bench, then Bench Supply (zombies feed it), then
-            // the carpenters and everything that makes the bench better. List a node's in-area requirement last: the
-            // layout anchors a node beside the last placed requirement (TreeWebLayout), so it sits by what it follows.
-            Requires(stoker[0], (zombies[0], 1), (buildSmelter[0], 1));
-            foreach (var node in new[] { bankedCoals[0], bellows[0], bellows[1], bellows[2], secondCrucible[0] })
-                Requires(node, (stoker[0], 1));
-            Requires(coffinBench[0], (stoker[0], 1));
-            Requires(benchSupply[0], (zombies[0], 1), (coffinBench[0], 1));
-            foreach (var chain in new[] { carpenters, saws, mass, lumber })
-                foreach (var node in chain) Requires(node, (benchSupply[0], 1));
-            foreach (var chain in new[] { carpenterWalk, carpenterWork })
-                foreach (var node in chain) Requires(node, (carpenters[0], 1));
-            Requires(secondWorkbench[0], (saws[0], 1));
+            // The upgrade web is built by CoreLoopContent (core-loop rebuild, 2026-12-04), after the config and its base
+            // stats below. Every upgrade level is still its own node (owner, 2026-11-17).
             var configPath = $"{DataRoot}/GameConfig.asset";
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>(configPath);
             if (config == null)
@@ -348,7 +149,7 @@ namespace GraveyardShift.EditorTools
                 Base(StatId.CarryCapacity, 3f),
                 Base(StatId.MoveSpeed, 4.5f),
                 Base(StatId.NightLength, NightSeconds), // night 1: about 3.5 bare-handed graves and 3 crosses (playtest 2026-11-20)
-                Base(StatId.PlotCount, 8f), // More Plots I-II make it the yard's 12 (startYardPlotCap)
+                Base(StatId.PlotCount, 8f), // the yard's opening plots; no core-loop node adds more yet (the yard caps at startYardPlotCap, 12)
                 Base(StatId.GraveTier, 0f),
                 Base(StatId.PortalRadius, 2.5f),
                 Base(StatId.PowerMult_Bones, 1f),
@@ -392,6 +193,20 @@ namespace GraveyardShift.EditorTools
                 Base(StatId.MinionCarpenters, 0f),
                 Base(StatId.CarpenterMoveSpeed, 3f),
                 Base(StatId.CarpenterWorkSpeed, 0.5f),
+                // The power rebuild (core loop, 2026-12-04): first-cut bases; nodes lower costs and cooldowns with negative PercentAdd.
+                Base(StatId.ManaMax, 100f), Base(StatId.ManaRegen, 0f), Base(StatId.ManaCostMult, 1f), Base(StatId.ManaPerDeposit, 0f),
+                Base(StatId.GraspStrength, 3f), Base(StatId.GraspMaxTargets, 3f), Base(StatId.GraspCost, 5f), Base(StatId.GraspCooldown, 1f),
+                Base(StatId.RaiseDead, 0f), Base(StatId.RaiseRange, 6f), Base(StatId.RaiseStrength, 1f), Base(StatId.RaiseCap, 2f),
+                Base(StatId.RaiseCost, 25f), Base(StatId.RaiseCooldown, 1f), Base(StatId.RaiseMaxTargets, 1f), Base(StatId.RaiseDuration, 30f),
+                Base(StatId.RaiseUntilClockOff, 0f), Base(StatId.RaiseDiggers, 0f), Base(StatId.RaiseLoggers, 0f), Base(StatId.RaiseMiners, 0f),
+                Base(StatId.RaiseCarpenters, 0f), Base(StatId.RaiseInterns, 0f),
+                // Spectral tools. Strength folds in the spike's per-kind work speed (shovel 1, axe 1.5, pick 1.5).
+                Base(StatId.ShovelOwned, 0f), Base(StatId.ShovelRange, 6f), Base(StatId.ShovelStrength, 1f), Base(StatId.ShovelSpeed, 1f),
+                Base(StatId.ShovelMaxTargets, 1f), Base(StatId.ShovelCost, 15f), Base(StatId.ShovelCooldown, 1.5f),
+                Base(StatId.AxeOwned, 0f), Base(StatId.AxeRange, 6f), Base(StatId.AxeStrength, 1.5f), Base(StatId.SpectralAxeSpeed, 1f),
+                Base(StatId.AxeMaxTargets, 1f), Base(StatId.AxeCost, 15f), Base(StatId.AxeCooldown, 1.5f),
+                Base(StatId.PickOwned, 0f), Base(StatId.PickRange, 6f), Base(StatId.PickStrength, 1.5f), Base(StatId.SpectralPickSpeed, 1f),
+                Base(StatId.PickMaxTargets, 1f), Base(StatId.PickCost, 15f), Base(StatId.PickCooldown, 1.5f),
                 // Minions (2026-11-18). The intern is a bit slower than the specialists at everything.
                 Base(StatId.MinionInterns, 0f),
                 Base(StatId.InternWorkSpeed, 0.35f),
@@ -410,7 +225,6 @@ namespace GraveyardShift.EditorTools
                 Base(StatId.MinerSwingSpeed, 0.5f),
                 Base(StatId.MinerMoveSpeed, 3f),
             };
-            var all = new System.Collections.Generic.List<UpgradeDef>();
             // Your Apprenticeship (owner, 2026-11-22): the centre of the tree, where the seal was, in both editions (no
             // prerequisites: depth 1). No effect; its price is everything held (UpgradeService.PriceOf), bought at the
             // end of the onboarding with Night 0's haul, owned from the start on every other run.
@@ -422,128 +236,19 @@ namespace GraveyardShift.EditorTools
             apprenticeship.prerequisites = System.Array.Empty<UpgradePrerequisite>();
             apprenticeship.treePosition = Vector2.zero;
             EditorUtility.SetDirty(apprenticeship);
-            all.Add(apprenticeship);
-            var chains = new[] { plots, tier, tool, sack, shovel, boots, axeTool, pickTool, edge, temper,
-                buildSmelter, bankedCoals, bellows, secondCrucible, stoker,
-                coffinBench, carpenters, carpenterWalk, carpenterWork, saws, mass, secondWorkbench, benchSupply, lumber,
-                interns, internWalk, internSwing, diggers, diggerWalk, diggerSwing, zombies, zombieWalk, zombieBack, overtimePay,
-                loggers, loggerWalk, loggerSwing, miners, minerWalk, minerSwing, boneApp, pull, hunger, reach, firm, night, ledger,
-                secondWind, steadyBreath };
-            foreach (var chain in chains) all.AddRange(chain);
-            // Skeleton haulers became zombies (2026-11-18): their old node assets go.
-            foreach (var guid in AssetDatabase.FindAssets("Upgrade_SkeletonHauler t:UpgradeDef", new[] { $"{DataRoot}/Upgrades" }))
-                AssetDatabase.DeleteAsset(AssetDatabase.GUIDToAssetPath(guid));
-            var districtNodes = DistrictBranch(plots[1], tier[0], axeTool[0], pickTool[0]);
-            all.AddRange(districtNodes);
-            // The Wilds' minions and the smelter wait for their first forest / mine (tree revamp, 2026-11-23).
-            UpgradeDef OpenOf(string id) => districtNodes.Find(d => d.name == $"Upgrade_District_{id}");
-            var deadwood = OpenOf("DeadwoodThicket"); var quarry = OpenOf("OpenQuarry");
-            // Every Logger / Miner node, not just the first: a web link must never sell a miner with no mine (review fix).
-            // Loggers and miners only fell and mine and leave the loot lying (specialists), so they wait for a zombie to
-            // carry it too (owner's playtest, 2026-11-28: needed things unlock first). The district is listed last (anchor).
-            if (deadwood != null) foreach (var n in loggers) Requires(n, (zombies[0], 1), (deadwood, 1));
-            if (quarry != null) { foreach (var n in miners) Requires(n, (zombies[0], 1), (quarry, 1)); Requires(buildSmelter[0], (quarry, 1)); }
-            // The Old Pick waits for ore to use it on (owner's playtest, 2026-11-26): the Open Quarry, the first mine.
-            if (quarry != null) AlsoRequires(pickTool[0], (quarry, 1));
-            // The Wilds open beside the Hatchet, forest first: the quarry follows the Deadwood Thicket (owner's playtest,
-            // 2026-11-28: needed things unlock first; the quarry sat hidden behind the forest anyway, now it says so).
-            if (quarry != null && deadwood != null) AlsoRequires(quarry, (deadwood, 1));
-
-            // Areas, diamonds, icons and badges (the spec's mapping table), then the layout and links.
-            var look = new System.Collections.Generic.Dictionary<UpgradeDef, (TreeArea area, string icon, NodeBadge badge)>();
-            void Look(TreeArea area, string icon, NodeBadge badge, params UpgradeDef[][] chainsOf)
-            {
-                foreach (var c in chainsOf) foreach (var d in c) look[d] = (area, icon, badge);
-            }
-            Look(TreeArea.Minions, "Intern", NodeBadge.Plus, interns);
-            Look(TreeArea.Minions, "Intern", NodeBadge.Speed, internWalk);
-            Look(TreeArea.Minions, "Intern", NodeBadge.Swing, internSwing);
-            Look(TreeArea.Minions, "Digger", NodeBadge.Plus, diggers);
-            Look(TreeArea.Minions, "Digger", NodeBadge.Speed, diggerWalk);
-            Look(TreeArea.Minions, "Digger", NodeBadge.Swing, diggerSwing);
-            Look(TreeArea.Minions, "Zombie", NodeBadge.Plus, zombies);
-            Look(TreeArea.Minions, "Zombie", NodeBadge.Speed, zombieWalk);
-            Look(TreeArea.Minions, "Zombie", NodeBadge.Plus, zombieBack);
-            Look(TreeArea.Night, "glyph:moon", NodeBadge.Time, night);
-            Look(TreeArea.Night, "Lantern", NodeBadge.None, ledger);
-            Look(TreeArea.Night, "Goods_Coin_Stack", NodeBadge.Time, overtimePay);
-            Look(TreeArea.Night, "glyph:wind", NodeBadge.Plus, secondWind);
-            Look(TreeArea.Night, "glyph:wind", NodeBadge.Speed, steadyBreath);
-            Look(TreeArea.Portal, "Loot_Skull", NodeBadge.Percent, boneApp);
-            Look(TreeArea.Portal, "PortalFrame", NodeBadge.Reach, pull);
-            Look(TreeArea.Portal, "PortalFrame", NodeBadge.Speed, hunger);
-            Look(TreeArea.Portal, "PortalLogo", NodeBadge.Reach, reach);
-            Look(TreeArea.Portal, "PortalLogo", NodeBadge.Speed, firm);
-            Look(TreeArea.Graveyard, "Gravestone", NodeBadge.Plus, plots);
-            Look(TreeArea.Graveyard, "Coffin", NodeBadge.None, tier);
-            Look(TreeArea.Tools, "Tool_Garden_Spade", NodeBadge.None, new[] { tool[0] });
-            Look(TreeArea.Tools, "Shovel", NodeBadge.None, new[] { tool[1], tool[2] });
-            Look(TreeArea.Tools, "Shovel", NodeBadge.Swing, shovel);
-            Look(TreeArea.Tools, "glyph:sack", NodeBadge.Plus, sack);
-            Look(TreeArea.Tools, "glyph:boot", NodeBadge.Speed, boots);
-            Look(TreeArea.Tools, "Goods_Axe", NodeBadge.None, axeTool);
-            Look(TreeArea.Tools, "Goods_Axe", NodeBadge.Swing, edge);
-            Look(TreeArea.Tools, "Tool_Pickaxe", NodeBadge.None, pickTool);
-            Look(TreeArea.Tools, "Tool_Pickaxe", NodeBadge.Swing, temper);
-            Look(TreeArea.Wilds, "Logger", NodeBadge.Plus, loggers);
-            Look(TreeArea.Wilds, "Logger", NodeBadge.Speed, loggerWalk);
-            Look(TreeArea.Wilds, "Logger", NodeBadge.Swing, loggerSwing);
-            Look(TreeArea.Wilds, "Miner", NodeBadge.Plus, miners);
-            Look(TreeArea.Wilds, "Miner", NodeBadge.Speed, minerWalk);
-            Look(TreeArea.Wilds, "Miner", NodeBadge.Swing, minerSwing);
-            Look(TreeArea.Wilds, "Smelter", NodeBadge.None, buildSmelter);
-            Look(TreeArea.Wilds, "IronIngot", NodeBadge.None, bankedCoals);
-            Look(TreeArea.Wilds, "Smelter", NodeBadge.Swing, bellows);
-            Look(TreeArea.Wilds, "IronIngot", NodeBadge.Plus, secondCrucible);
-            Look(TreeArea.Wilds, "Zombie", NodeBadge.Plus, stoker);
-            Look(TreeArea.Wilds, "CoffinBench", NodeBadge.None, coffinBench);
-            Look(TreeArea.Wilds, "Carpenter", NodeBadge.Plus, carpenters);
-            Look(TreeArea.Wilds, "Carpenter", NodeBadge.Speed, carpenterWalk);
-            Look(TreeArea.Wilds, "Carpenter", NodeBadge.Swing, carpenterWork);
-            Look(TreeArea.Wilds, "CoffinBench", NodeBadge.Speed, saws);
-            Look(TreeArea.Wilds, "CoffinCrate", NodeBadge.Plus, mass);
-            Look(TreeArea.Wilds, "CoffinBench", NodeBadge.Plus, secondWorkbench);
-            Look(TreeArea.Wilds, "Zombie", NodeBadge.None, benchSupply);
-            Look(TreeArea.Wilds, "CoffinCrate", NodeBadge.None, lumber);
-            foreach (var d in districtNodes)
-            {
-                bool graves = d.district == null || d.district.kind == DistrictKind.Graves;
-                var area = graves ? TreeArea.Graveyard : TreeArea.Wilds;
-                string icon = d.districtEffect switch
-                {
-                    DistrictUpgrade.Unlock => d.district != null && d.district.kind == DistrictKind.Forest ? "Tree_Dead_Large"
-                        : d.district != null && d.district.kind == DistrictKind.Mine ? "Node_IronVein" : "GraveMarker_A",
-                    DistrictUpgrade.Plots => "Gravestone",
-                    _ => "Coffin",
-                };
-                look[d] = (area, icon, d.districtEffect == DistrictUpgrade.Plots ? NodeBadge.Plus : NodeBadge.None);
-            }
-            var bigs = new System.Collections.Generic.List<UpgradeDef> { interns[0], diggers[0], zombies[0], loggers[0], miners[0],
-                ledger[0], buildSmelter[0], coffinBench[0], carpenters[0] };
-            bigs.AddRange(tool); bigs.AddRange(axeTool); bigs.AddRange(pickTool);
-            bigs.AddRange(districtNodes.FindAll(d => d.districtEffect == DistrictUpgrade.Unlock));
-            WireTheWeb(apprenticeship, all, look, bigs, axeTool[0]);
-            // The long game (owner, 2026-11-26: the win "should go to like ~5 hours"): every price past the opening is
-            // stretched, more the dearer it is, so the late tree lasts as long as the climb to the win.
-            foreach (var u in all)
-                if (u != null && !u.costsEverythingHeld)
-                {
-                    // While tuning, GS_PRICE_<asset name> (e.g. GS_PRICE_Upgrade_BenchSupply=1500) sets a node's price before the stretch.
-                    u.baseCost = StretchPrice(EnvDouble("GS_PRICE_" + u.name, u.baseCost), u.costResource);
-                    EditorUtility.SetDirty(u);
-                }
+            // The powers web (core-loop rebuild, 2026-12-04): Mana, the Grasp, Raise Dead, the Spectral tools, the manual
+            // Tools, Portal, Night, Production and the promotion seals, every node in Power. District, yard-land, crew and
+            // old minion-count nodes are gone.
+            var all = CoreLoopContent.Build(config, apprenticeship);
             config.upgrades = all.ToArray();
-            // A chain that got shorter (More Plots, balance pass 2026-11-20) leaves its old tail nodes behind: they go.
-            // Only a chain's own tail (Upgrade_{X}_N past its length) is ever deleted, never "whatever isn't in the
-            // tree", so a district node whose DistrictDef failed to load keeps its asset and GUID.
-            var lengths = new System.Collections.Generic.List<(string firstNode, int length)>();
-            foreach (var chain in chains) lengths.Add((chain[0].name, chain.Length));
-            var existing = new System.Collections.Generic.List<string>();
+            // Every upgrade asset not in the new web is deleted (with its .meta), so nothing stale is left in the folder.
+            var keep = new System.Collections.Generic.HashSet<string>();
+            foreach (var u in all) keep.Add(AssetDatabase.GetAssetPath(u));
             foreach (var guid in AssetDatabase.FindAssets("t:UpgradeDef", new[] { $"{DataRoot}/Upgrades" }))
-                existing.Add(AssetDatabase.GUIDToAssetPath(guid));
-            foreach (var path in StaleChainTails(lengths, existing))
             {
-                Debug.Log($"[Graveyard Shift] {path} is past the end of its chain: deleted.");
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (keep.Contains(path)) continue;
+                Debug.Log($"[Graveyard Shift] {path} is not in the web any more: deleted."); // loc-ok
                 AssetDatabase.DeleteAsset(path);
             }
             config.graveTypes = new[] { shallow, plain, family };
@@ -553,6 +258,9 @@ namespace GraveyardShift.EditorTools
             config.demoMaxDepth = DemoMaxDepth;
             config.smelterIngot = ingot; // the same asset SmelterSetup gives the scene's Smelter (for ProgressionSim)
             config.coffinCrate = coffinCrate; // what the coffin bench packs (the portal ships its coffins, pays nothing)
+            // Loot_IronOre is made by DistrictKit (not here): give it its order material too, if the asset exists already.
+            var ironOre = AssetDatabase.LoadAssetAtPath<LootDef>($"{DataRoot}/Loot/Loot_IronOre.asset");
+            if (ironOre != null) { SetOrderMaterial(ironOre); EditorUtility.SetDirty(ironOre); }
             EditorUtility.SetDirty(config);
             AssetDatabase.SaveAssets();
             Debug.Log("[Graveyard Shift] Default content ready at " + DataRoot);
@@ -813,53 +521,8 @@ namespace GraveyardShift.EditorTools
             return ps;
         }
 
-
-        /// <summary>
-        /// The upgrade assets past the end of a chain: Upgrade_{X}_N with N greater than chain X's length, given each
-        /// chain's first node name ("Upgrade_MorePlots") and length. Nothing else is ever returned (district nodes,
-        /// other chains' nodes, unknown assets), so a sweep with it cannot delete a node that is merely missing from
-        /// this build's tree. Plain logic over asset paths, tested in UpgradeSweepTests.
-        /// </summary>
-        public static System.Collections.Generic.List<string> StaleChainTails(
-            System.Collections.Generic.IEnumerable<(string firstNode, int length)> chains,
-            System.Collections.Generic.IEnumerable<string> existingPaths)
-        {
-            var lengths = new System.Collections.Generic.Dictionary<string, int>();
-            foreach (var (first, length) in chains) lengths[first] = length;
-            var stale = new System.Collections.Generic.List<string>();
-            foreach (var path in existingPaths)
-            {
-                string name = System.IO.Path.GetFileNameWithoutExtension(path);
-                int cut = name.LastIndexOf('_');
-                if (cut <= 0 || !int.TryParse(name.Substring(cut + 1), out int k) || name.Substring(cut + 1) != k.ToString()) continue;
-                if (lengths.TryGetValue(name.Substring(0, cut), out int len) && k > len) stale.Add(path);
-            }
-            return stale;
-        }
-
         /// <summary>Graves the starting yard opens (base PlotCount + More Plots); the grid itself holds 29.</summary>
         public const int YardPlotCap = 12;
-        /// <summary>
-        /// How hard prices past the opening are stretched (owner, 2026-11-26: the win at about 5 hours, the tree lasting as
-        /// long): a price c over its resource's floor becomes c x (c / floor)^stretch, rounded to two figures. The opening
-        /// (everything under the floor: Slow Dawn I, the first intern, the spade, More Plots I, ...) is untouched, and the
-        /// order of every chain is kept. GS_PRICE_STRETCH overrides it while tuning.
-        /// </summary>
-        public static double PriceStretch => EnvDouble("GS_PRICE_STRETCH", PriceStretchDefault);
-        const double PriceStretchDefault = 0.75;
-        /// <summary>The most any price is multiplied by the stretch. GS_PRICE_STRETCH_CAP overrides it while tuning.</summary>
-        public static double PriceStretchCap => EnvDouble("GS_PRICE_STRETCH_CAP", PriceStretchCapDefault);
-        // 3.5 since the Coffin Contract (Task 7; it was 4.5): the 25 coffin nodes are bought on top of the old tree, and the
-        // whole tree must be owned a little before the ~5 hour win.
-        const double PriceStretchCapDefault = 3.5;
-        /// <summary>The stretch for Metal and Wood prices. GS_PRICE_STRETCH_MW overrides it while tuning.</summary>
-        public static double PriceStretchMetalWood => EnvDouble("GS_PRICE_STRETCH_MW", PriceStretchMetalWoodDefault);
-        // 0.05 since the Coffin Contract (Task 7; it was 0.1): the bench eats the late wood and ingots, so Metal and Wood
-        // stretch less again, or the last Wood and Metal nodes leave nights with nothing to buy.
-        // (It was 0.15 for a day, 2026-11-27, to hold back the overtime smelter's faster coffins; that made the whole
-        // Metal/Wood mid game dearer, so the fix wave put it back and retuned at the coffins instead: see
-        // MassProductionAmountsDefault / MassProductionCostsDefault.)
-        const double PriceStretchMetalWoodDefault = 0.05;
         /// <summary>
         /// What Mass Production I-V each add to CoffinsPerCraft (Coffin Contract, Task 7 retune). GS_MASS_AMOUNTS
         /// ("1,2,4,8,16") overrides it while tuning.
@@ -893,24 +556,6 @@ namespace GraveyardShift.EditorTools
             return v;
         }
 
-        static double StretchFloor(Resource r) => r switch { Resource.Power => 40, Resource.Metal => 12, _ => 20 };
-
-        public static double StretchPrice(double cost, Resource r)
-        {
-            // Metal and Wood income stays near flat late on (about 100-150 Metal a night), while Power compounds; so they
-            // stretch far less (the sim's 6-9 dry nights were all Metal nodes at Power's stretch).
-            double floor = StretchFloor(r), s = r == Resource.Power ? PriceStretch : PriceStretchMetalWood;
-            if (s <= 0 || cost <= floor) return cost;
-            // Capped, so the top of a ladder (Bone Appetit VII, the last diggers) doesn't run away from the rest: the
-            // sim saw 4-8 nights with nothing to buy before those, without the cap.
-            double v = cost * System.Math.Min(PriceStretchCap, System.Math.Pow(cost / floor, s));
-            double mag = System.Math.Pow(10, System.Math.Floor(System.Math.Log10(v)) - 1); // two significant figures
-            return System.Math.Round(v / mag) * mag;
-        }
-
-        static double EnvDouble(string name, double fallback) =>
-            double.TryParse(System.Environment.GetEnvironmentVariable(name), System.Globalization.NumberStyles.Float,
-                System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : fallback;
         /// <summary>The base night timer in seconds (playtest fixes 2026-11-20; it was 60): night 1 digs about 3.5
         /// shallow graves bare-handed and breaks about 3 crosses at the sim's 70% (CLAUDE.md Tuning has the sum). The
         /// night-1 grave count is a step function of the timer: the fourth grave fits from about 45.8 s, so 45.5 s gives
@@ -975,81 +620,133 @@ namespace GraveyardShift.EditorTools
             return chain;
         }
 
+        /// <summary>
+        /// A chain priced in Power with a promotion rank per node (core-loop rebuild, 2026-12-04): node k costs costs[k] and
+        /// has rank ranks[k]. Everything else as the other overloads.
+        /// </summary>
+        internal static UpgradeDef[] Chain(string file, string display, string desc, UpgradeBranch branch,
+            double[] costs, int[] ranks, string[] names, params (StatId stat, StatOp op, float value)[] mods)
+        {
+            if (ranks.Length != costs.Length) throw new System.ArgumentException($"{file}: {costs.Length} prices but {ranks.Length} ranks");
+            var chain = Chain(file, display, desc, branch, Resource.Power, costs, names, mods);
+            for (int k = 0; k < chain.Length; k++)
+            {
+                chain[k].rank = ranks[k];
+                EditorUtility.SetDirty(chain[k]);
+            }
+            return chain;
+        }
+
         static string Roman(int n) => n switch { 1 => "I", 2 => "II", 3 => "III", 4 => "IV", 5 => "V", 6 => "VI", 7 => "VII", 8 => "VIII", _ => n.ToString() };
 
 
         /// <summary>Tree units per grid cell on the web (tree revamp, 2026-11-23).</summary>
         public const float CellSize = 92f;
 
+        /// <summary>The upgrade web's saved layout: the owner can hand-edit it and pin entries and links.</summary>
+        public const string TreeLayoutPath = DataRoot + "/UI/TreeLayout.asset";
+
         /// <summary>
-        /// Lays the tree out as a web (tree revamp, 2026-11-23): sets each node's area, icon, badge and diamond, places it
-        /// on the grid with <see cref="TreeWebLayout"/> (areas clockwise from north: Minions, Night, Portal, Graveyard,
-        /// the Wilds, Tools; the Wilds start at ring 3 beside the Tools, gated on the Hatchet), and writes the links on
-        /// both ends. The centre gets no links of its own (it is always open); the area roots link to it.
+        /// Rings a node of each promotion rank must sit at or beyond (rank 0 = the usual ring 2). Task 6 tuning (2026-12-04):
+        /// the first cut { 2, 5, 8, 11, 14, 17 } left a three-ring gap between ranks, and each rank's nodes sit in a band one
+        /// ring thick, so the first node of every rank band got a long link (27 of them). Two rings apart the bands touch;
+        /// rank 5 is one ring past rank 4 because the Portal's few rank-4 nodes fill only ring 10.
         /// </summary>
-        static void WireTheWeb(UpgradeDef centre, System.Collections.Generic.List<UpgradeDef> all,
-            System.Collections.Generic.Dictionary<UpgradeDef, (TreeArea area, string icon, NodeBadge badge)> look,
-            System.Collections.Generic.List<UpgradeDef> bigs, UpgradeDef wildsGate)
+        public static readonly int[] RankMinRing = { 2, 4, 6, 8, 10, 11 };
+
+        /// <summary>
+        /// Lays the tree out as a web (tree revamp, 2026-11-23; the powers web since the core-loop rebuild, 2026-12-04). Each
+        /// node already carries its area, icon, badge and diamond (CoreLoopContent sets them). Places every node on the grid
+        /// with <see cref="TreeWebLayout"/> (sectors in <paramref name="areaOrder"/>, clockwise from north; a node's rank
+        /// keeps it at or beyond <see cref="RankMinRing"/>), merges the result into the layout asset (pinned entries kept)
+        /// and writes the links on both ends. <paramref name="layoutArea"/> lets a small area share a neighbour's sector
+        /// (it keeps its own colour); <paramref name="gates"/> names, for an area that starts away from the centre, the node
+        /// in the next area it starts beside. The centre gets no links of its own (it is always open); the roots link to it.
+        /// </summary>
+        internal static void WireTheWeb(UpgradeDef centre, System.Collections.Generic.List<UpgradeDef> all,
+            TreeArea[] areaOrder,
+            System.Collections.Generic.IReadOnlyDictionary<TreeArea, int> minRing,
+            System.Collections.Generic.IReadOnlyDictionary<TreeArea, double> familyWeight,
+            System.Collections.Generic.IReadOnlyDictionary<TreeArea, UpgradeDef> gates,
+            System.Collections.Generic.IReadOnlyDictionary<TreeArea, TreeArea> layoutArea)
         {
             centre.area = TreeArea.Centre;
             centre.big = true;
+            TreeArea LayoutOf(TreeArea a) => layoutArea != null && layoutArea.TryGetValue(a, out var g) ? g : a;
             var nodes = new System.Collections.Generic.List<GraveyardShift.Core.Progression.WebNode>();
             var byName = new System.Collections.Generic.Dictionary<string, UpgradeDef> { [centre.name] = centre };
             foreach (var d in all)
             {
                 if (d == centre) continue;
-                if (!look.TryGetValue(d, out var l)) throw new System.InvalidOperationException($"{d.name} has no area/icon (WireTheWeb's look table)");
-                d.area = l.area; d.icon = l.icon; d.badge = l.badge; d.big = bigs.Contains(d);
+                if (d.area == TreeArea.Centre || (!d.isPromotion && string.IsNullOrEmpty(d.icon)))
+                    throw new System.InvalidOperationException($"{d.name} has no area/icon"); // loc-ok
                 byName[d.name] = d;
-                double factor = d.costResource == Resource.Power ? 1 : 8;
-                if (d.area == TreeArea.Wilds && d.costResource == Resource.Power) factor = 4; // Logger, Miner, Stoker: after their district
-                bool late = d.area == TreeArea.Wilds || d.district != null;                    // districts after the yard
                 var hard = new string[d.prerequisites.Length];
                 for (int i = 0; i < hard.Length; i++) hard[i] = d.prerequisites[i].upgrade.name;
+                var area = LayoutOf(d.area);
                 nodes.Add(new GraveyardShift.Core.Progression.WebNode
                 {
-                    Id = d.name, Area = (int)d.area, Order = d.baseCost * factor + (late ? 300 : 0), Hard = hard,
-                    Family = d.district != null ? d.district.displayName : !string.IsNullOrEmpty(d.family) ? d.family : d.name,
-                    Gate = d.area == TreeArea.Wilds ? wildsGate.name : null,
+                    Id = d.name, Area = (int)area, Order = d.baseCost, Hard = hard, Rank = d.rank,
+                    Family = !string.IsNullOrEmpty(d.family) ? d.family : d.name,
+                    Gate = gates != null && gates.TryGetValue(area, out var gate) ? gate.name : null,
                 });
             }
-            var result = GraveyardShift.Core.Progression.TreeWebLayout.Build(centre.name, nodes,
-                new[] { (int)TreeArea.Minions, (int)TreeArea.Night, (int)TreeArea.Portal, (int)TreeArea.Graveyard, (int)TreeArea.Wilds, (int)TreeArea.Tools },
-                new System.Collections.Generic.Dictionary<int, int> { [(int)TreeArea.Wilds] = 3 },
-                new System.Collections.Generic.Dictionary<int, double> { [(int)TreeArea.Graveyard] = 3.0, [(int)TreeArea.Wilds] = 2.6 });
+            var order = new int[areaOrder.Length];
+            for (int i = 0; i < order.Length; i++) order[i] = (int)areaOrder[i];
+            var rings = new System.Collections.Generic.Dictionary<int, int>();
+            if (minRing != null) foreach (var kv in minRing) rings[(int)kv.Key] = kv.Value;
+            var weights = new System.Collections.Generic.Dictionary<int, double>();
+            if (familyWeight != null) foreach (var kv in familyWeight) weights[(int)kv.Key] = kv.Value;
+            // The layout asset is the source (core-loop rebuild): pinned cells go to the generator, then the result is
+            // merged back (unpinned entries and links replaced, pinned ones kept) and read from the asset.
+            var layout = LoadOrCreate<TreeLayout>(TreeLayoutPath, out _);
+            var liveIds = new System.Collections.Generic.HashSet<string>(byName.Keys);
+            var pinnedCells = layout.PinnedCells(liveIds);
+            var result = GraveyardShift.Core.Progression.TreeWebLayout.Build(centre.name, nodes, order, rings, weights,
+                rankMinRing: RankMinRing, pinned: pinnedCells);
+            layout.Merge(result, liveIds, out var orphans);
+            foreach (var r in result.RejectedPins)
+                Debug.LogWarning($"TreeLayout: pinned cell of '{r}' is the centre or another pin's; it was unpinned and given a generated cell."); // loc-ok
+            foreach (var o in orphans)
+                Debug.LogWarning($"TreeLayout: pinned entry '{o}' is not in the content any more and was dropped."); // loc-ok
+            EditorUtility.SetDirty(layout);
+            var cells = new System.Collections.Generic.Dictionary<string, (int x, int y)>();
+            foreach (var e in layout.entries) cells[e.id] = (e.cell.x, e.cell.y);
+            var placed = new GraveyardShift.Core.Progression.WebResult { Cells = cells };
             var links = new System.Collections.Generic.Dictionary<UpgradeDef, System.Collections.Generic.List<UpgradeDef>>();
             foreach (var d in all) links[d] = new System.Collections.Generic.List<UpgradeDef>();
-            foreach (var (a, b) in result.Links)
+            foreach (var l in layout.links)
             {
-                var da = byName[a]; var db = byName[b];
-                if (da != centre) links[da].Add(db);
-                if (db != centre) links[db].Add(da);
+                var da = byName[l.a]; var db = byName[l.b];
+                if (da != centre && !links[da].Contains(db)) links[da].Add(db);
+                if (db != centre && !links[db].Contains(da)) links[db].Add(da);
             }
             // A gate (a node others need) shows as soon as what it needs is owned (owner's playtest, 2026-11-28: Stoker and
             // Bench Supply sat hidden behind unrelated buys). The layout puts most gates beside what they need; any that
             // still has no link to its needs gets one to its requirement, even across cells (a "requirement link").
-            var gates = new System.Collections.Generic.HashSet<UpgradeDef>();
-            foreach (var d in all) foreach (var p in d.prerequisites) if (p.upgrade != null) gates.Add(p.upgrade);
+            var gateNodes = new System.Collections.Generic.HashSet<UpgradeDef>();
+            foreach (var d in all) foreach (var p in d.prerequisites) if (p.upgrade != null) gateNodes.Add(p.upgrade);
             foreach (var d in all)
             {
-                if (!gates.Contains(d) || d.prerequisites.Length == 0) continue;
+                if (!gateNodes.Contains(d) || d.prerequisites.Length == 0) continue;
                 var needs = new System.Collections.Generic.HashSet<UpgradeDef>();
                 var stack = new System.Collections.Generic.Stack<UpgradeDef>(); stack.Push(d);
                 while (stack.Count > 0) foreach (var p in stack.Pop().prerequisites) if (p.upgrade != null && needs.Add(p.upgrade)) stack.Push(p.upgrade);
                 if (links[d].Exists(needs.Contains)) continue;
-                var (dx, dy) = result.Cells[d.name];
+                var (dx, dy) = placed.Cells[d.name];
                 UpgradeDef to = null; double best = double.MaxValue;
                 foreach (var p in d.prerequisites)
                 {
-                    var (px, py) = result.Cells[p.upgrade.name];
+                    var (px, py) = placed.Cells[p.upgrade.name];
                     double dist = System.Math.Sqrt((px - dx) * (px - dx) + (py - dy) * (py - dy)) + (p.upgrade.area == d.area ? 0 : 1000);
                     if (dist < best) { best = dist; to = p.upgrade; }
                 }
+                if (to == centre) continue; // the centre is always open: a link to it is in the layout already or not needed
                 links[d].Add(to); links[to].Add(d);
             }
             foreach (var d in all)
             {
-                var (x, y) = result.Cells[d.name];
+                var (x, y) = placed.Cells[d.name];
                 d.treePosition = new Vector2(x * CellSize, y * CellSize);
                 d.links = links[d].ToArray();
                 EditorUtility.SetDirty(d);
@@ -1057,7 +754,7 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>Adds hard requirements to the ones a node already has (Requires replaces them).</summary>
-        static void AlsoRequires(UpgradeDef def, params (UpgradeDef upgrade, int level)[] reqs)
+        internal static void AlsoRequires(UpgradeDef def, params (UpgradeDef upgrade, int level)[] reqs)
         {
             var list = new System.Collections.Generic.List<UpgradePrerequisite>(def.prerequisites ?? System.Array.Empty<UpgradePrerequisite>());
             foreach (var (u, l) in reqs)
@@ -1066,7 +763,7 @@ namespace GraveyardShift.EditorTools
             EditorUtility.SetDirty(def);
         }
 
-        static void Requires(UpgradeDef def, params (UpgradeDef upgrade, int level)[] reqs)
+        internal static void Requires(UpgradeDef def, params (UpgradeDef upgrade, int level)[] reqs)
         {
             def.prerequisites = new UpgradePrerequisite[reqs.Length];
             for (int i = 0; i < reqs.Length; i++)
@@ -1074,6 +771,9 @@ namespace GraveyardShift.EditorTools
             EditorUtility.SetDirty(def);
         }
 
+
+        /// <summary>Batch entry point: <see cref="CreateDefaultContent"/> returns the config, so it can't be an -executeMethod target.</summary>
+        public static void BatchCreateDefaultContent() => CreateDefaultContent();
 
         static StatBaseValue Base(StatId id, float v) => new() { stat = id, value = v };
 
@@ -1088,8 +788,31 @@ namespace GraveyardShift.EditorTools
             def.greyboxColor = color;
             def.yields = new ResourceAmount[yields.Length];
             for (int i = 0; i < yields.Length; i++) def.yields[i] = new ResourceAmount(yields[i].resource, yields[i].amount);
+            SetOrderMaterial(def);
             EditorUtility.SetDirty(def);
             return def;
+        }
+
+        /// <summary>
+        /// What a loot counts as on the day's shift order (core-loop Task 8). Goods with a Metal yield are Metal (units = that
+        /// yield; a Wood yield beside it is ignored); goods with only Wood are Wood; remains and pure Power (the Cursed Trinket)
+        /// are None, since they pay Power. The ingot, ore and crate are set by name.
+        /// </summary>
+        public static void SetOrderMaterial(LootDef def)
+        {
+            double metal = 0, wood = 0;
+            foreach (var y in def.yields)
+            {
+                if (y.resource == Resource.Metal) metal += y.amount;
+                else if (y.resource == Resource.Wood) wood += y.amount;
+            }
+            if (def.name == "Loot_IronIngot") { def.material = MaterialKind.Ingot; def.materialUnits = 1; }
+            else if (def.name == "Loot_IronOre") { def.material = MaterialKind.Ore; def.materialUnits = 1; }
+            else if (def.name == "Loot_CoffinCrate") { def.material = MaterialKind.Coffin; def.materialUnits = 1; } // the real count is set at swallow time
+            else if (def.kind == LootKind.Remains) { def.material = MaterialKind.None; def.materialUnits = 0; }
+            else if (metal > 0) { def.material = MaterialKind.Metal; def.materialUnits = metal; }
+            else if (wood > 0) { def.material = MaterialKind.Wood; def.materialUnits = wood; }
+            else { def.material = MaterialKind.None; def.materialUnits = 0; }
         }
 
         static GraveTypeDef GraveType(string file, string display, int tier, float weight, float digTime, Color color, Color glow,
@@ -1125,7 +848,7 @@ namespace GraveyardShift.EditorTools
             return t;
         }
 
-        static UpgradeDef Upgrade(string file, string display, string desc, UpgradeBranch branch, Resource costResource,
+        internal static UpgradeDef Upgrade(string file, string display, string desc, UpgradeBranch branch, Resource costResource,
             int maxLevel, double baseCost, float growth, params (StatId stat, StatOp op, float value)[] mods)
         {
             var def = LoadOrCreate<UpgradeDef>($"{DataRoot}/Upgrades/Upgrade_{file}.asset", out _);
@@ -1146,11 +869,18 @@ namespace GraveyardShift.EditorTools
             def.icon = "";
             def.badge = NodeBadge.None;
             def.area = TreeArea.Centre;
+            // Rank, the seal flag and the district fields start clean too (core-loop rebuild): a reused asset keeps nothing.
+            def.rank = 0;
+            def.isPromotion = false;
+            def.costsEverythingHeld = false;
+            def.district = null;
+            def.districtEffect = DistrictUpgrade.None;
+            def.districtAmount = 0;
             EditorUtility.SetDirty(def);
             return def;
         }
 
-        static T LoadOrCreate<T>(string path, out bool created) where T : ScriptableObject
+        internal static T LoadOrCreate<T>(string path, out bool created) where T : ScriptableObject
         {
             var existing = AssetDatabase.LoadAssetAtPath<T>(path);
             if (existing != null) { created = false; return existing; }

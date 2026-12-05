@@ -170,3 +170,6 @@ Packages/packages-lock.json linguist-generated
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+# Shell scripts run in Git Bash: keep LF on checkout (core.autocrlf would make them CRLF and break bash).
+*.sh text eol=lf

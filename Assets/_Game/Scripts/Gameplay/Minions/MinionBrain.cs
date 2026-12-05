@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Night;
+using GraveyardShift.Core.Orders;
 using GraveyardShift.Core.Stats;
 using UnityEngine;
 using UnityEngine.AI;
@@ -614,27 +616,93 @@ namespace GraveyardShift.Gameplay.Minions
             else if (t is Breakable b) b.ClaimedBy = by;
         }
 
+        // Units already on carriers' heads, by material kind (refilled each NearestFreeLoot call; no allocation).
+        static readonly double[] s_carriedByKind = new double[16];
+
+        /// <summary>
+        /// The loot to walk to: the lowest <see cref="HaulPriority"/> first (what the shift order still needs, then remains
+        /// and coffins, then other materials), the nearest within it. Loot the priority says to leave is never picked.
+        /// </summary>
         LootPickup NearestFreeLoot()
         {
-            LootPickup best = null;
-            float bestD = float.MaxValue;
+            var order = GameSession.Current != null ? GameSession.Current.Order : null;
             var all = LootPickup.Loose;
+
+            bool anyRemainsFree = false;
+            if (order != null)
+            {
+                for (int i = 0; i < all.Count && !anyRemainsFree; i++)
+                {
+                    var p = all[i];
+                    if (p.Item.Def != null && p.Item.Def.kind == LootKind.Remains && Takeable(p)) anyRemainsFree = true;
+                }
+                TallyCarried();
+            }
+
+            var session = GameSession.Current;
+            bool smelterFeeds = order != null && HasStoker(session) && SmelterOpen(Smelting.Smelter.Active);
+            bool benchFeeds = order != null && HasBenchSupply(session) && BenchOpen(Coffins.CoffinBench.Active);
+
+            LootPickup best = null;
+            int bestPriority = int.MaxValue;
+            float bestD = float.MaxValue;
             for (int i = 0; i < all.Count; i++)
             {
                 var p = all[i];
-                if (!p.IsCollectable || (p.ClaimedBy != null && !ReferenceEquals(p.ClaimedBy, _carry))) continue;
-                if (_ignore.ContainsKey(p) || !_carry.CanFit(p)) continue; // a corpse won't go on a half-full head
-                if (Portal.Active != null && Portal.Active.IsOnBase(p.transform.position)) continue; // already delivered
-                // Ore and wood on an accepting hearth are about to be eaten (or were refused and stay put until the
-                // smelter closes): leave them, or a carrier would take them off and set them back forever.
-                if (Smelting.Smelter.Active != null && Smelting.Smelter.Active.Holds(p)) continue;
-                // The same for wood and ingots on the coffin bench's accepting table.
-                var bench = GraveyardShift.Gameplay.Coffins.CoffinBench.Active;
-                if (bench != null && bench.Holds(p)) continue;
+                if (!Takeable(p)) continue;
+                var def = p.Item.Def;
+                var m = def != null ? def.material : MaterialKind.None;
+                int prio = HaulPriority.Of(def != null ? def.kind : LootKind.Goods, m, order, anyRemainsFree, order != null ? CarriedFor(m) : 0, smelterFeeds, benchFeeds);
+                if (prio == HaulPriority.Leave || prio > bestPriority) continue;
                 float d = FlatDistance(p.transform.position);
-                if (d < bestD) { bestD = d; best = p; }
+                if (prio < bestPriority || d < bestD) { bestPriority = prio; bestD = d; best = p; }
             }
             return best;
+        }
+
+        bool Takeable(LootPickup p)
+        {
+            if (!p.IsCollectable || (p.ClaimedBy != null && !ReferenceEquals(p.ClaimedBy, _carry))) return false;
+            if (_ignore.ContainsKey(p) || !_carry.CanFit(p)) return false; // a corpse won't go on a half-full head
+            if (Portal.Active != null && Portal.Active.IsOnBase(p.transform.position)) return false; // already delivered
+            // Ore and wood on an accepting hearth are about to be eaten (or were refused and stay put until the
+            // smelter closes): leave them, or a carrier would take them off and set them back forever.
+            if (Smelting.Smelter.Active != null && Smelting.Smelter.Active.Holds(p)) return false;
+            // The same for wood and ingots on the coffin bench's accepting table.
+            var bench = GraveyardShift.Gameplay.Coffins.CoffinBench.Active;
+            if (bench != null && bench.Holds(p)) return false;
+            return true;
+        }
+
+        static void TallyCarried()
+        {
+            for (int k = 0; k < s_carriedByKind.Length; k++) s_carriedByKind[k] = 0;
+            var stacks = CarryStack.All;
+            for (int s = 0; s < stacks.Count; s++)
+            {
+                var carried = stacks[s].Carried;
+                for (int i = 0; i < carried.Count; i++)
+                {
+                    var def = carried[i].Item.Def;
+                    if (def == null || def.material == MaterialKind.None) continue;
+                    int k = (int)def.material;
+                    if (k < 0 || k >= s_carriedByKind.Length) continue;
+                    s_carriedByKind[k] += def.material == MaterialKind.Coffin ? carried[i].Coffins : def.materialUnits;
+                }
+            }
+        }
+
+        /// <summary>Units on heads that would fill a line of <paramref name="m"/>, in <paramref name="m"/> units.</summary>
+        static double CarriedFor(MaterialKind m)
+        {
+            if (m == MaterialKind.None) return 0;
+            double sum = 0;
+            for (int k = 1; k < s_carriedByKind.Length; k++)
+            {
+                if (s_carriedByKind[k] <= 0) continue;
+                if (Materials.CountsFor((MaterialKind)k, m, out double per)) sum += s_carriedByKind[k] * per;
+            }
+            return sum;
         }
 
         void ReleaseClaims()

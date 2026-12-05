@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using GraveyardShift.Core.Economy;
+using GraveyardShift.Core.Localization;
+using GraveyardShift.Core.Orders;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Progression;
@@ -12,7 +14,11 @@ using UnityEngine;
 
 namespace GraveyardShift.Tests
 {
-    /// <summary>The built tree content after the web revamp (2026-11-23): rules, layout and look on the real 217 nodes (192 + the Coffin Contract's 25).</summary>
+    /// <summary>
+    /// The built tree content after the core-loop rebuild (2026-12-04): the powers web (Mana, Grasp, Raise Dead, Spectral
+    /// tools, manual Tools, Portal, Night, Production) and the promotion seals, every node priced in Power and gated by rank.
+    /// Rules, layout and look on the real nodes (CoreLoopContent).
+    /// </summary>
     public class UpgradeContentTests
     {
         GameConfig _config;
@@ -30,58 +36,8 @@ namespace GraveyardShift.Tests
 
         UpgradeDef Node(string assetName) => _all.Single(u => u.name == assetName);
 
-        UpgradeService RichService()
-        {
-            var w = new Wallet();
-            foreach (Resource r in Enum.GetValues(typeof(Resource))) w.Add(r, 1e9);
-            return new UpgradeService(new StatSheet(), w);
-        }
+        static string[] Hard(UpgradeDef d) => d.prerequisites.Select(p => p.upgrade.name).ToArray();
 
-        static (int x, int y) Cell(UpgradeDef d) =>
-            (Mathf.RoundToInt(d.treePosition.x / 92f), Mathf.RoundToInt(d.treePosition.y / 92f));
-
-        [Test]
-        public void Has216Nodes_AllSingleBuy()
-        {
-            // 217 since the Coffin Contract; 216 since the Grasp is owned from the start (owner's playtest, 2026-11-27).
-            Assert.AreEqual(216, _all.Length);
-            Assert.IsTrue(_all.All(u => u.maxLevel == 1));
-        }
-
-        /// <summary>
-        /// The Grasp is owned from the start of every run (owner's playtest, 2026-11-27): its base stats are 4 m at 3 m/s,
-        /// its old node is gone, and Long Grasp / Firm Grasp, which needed it, need nothing now (the web still opens them).
-        /// </summary>
-        [Test]
-        public void TheGrasp_IsOwnedFromTheStart_ItsBoostsNeedNothing()
-        {
-            Assert.IsFalse(_all.Any(u => u.name == "Upgrade_NecroGrasp"), "no Grasp node");
-            Assert.IsNull(AssetDatabase.LoadAssetAtPath<UpgradeDef>("Assets/_Game/Data/Upgrades/Upgrade_NecroGrasp.asset"), "its asset is gone");
-            var stats = new StatSheet();
-            foreach (var b in _config.baseStats) stats.SetBase(b.stat, b.value);
-            Assert.AreEqual(4f, stats.Get(StatId.PullRange), 1e-4f);
-            Assert.AreEqual(3f, stats.Get(StatId.PullStrength), 1e-4f);
-            foreach (var u in _all.Where(u => u.family == "Long Grasp" || u.family == "Firm Grasp" || u.name.StartsWith("Upgrade_LongGrasp") || u.name.StartsWith("Upgrade_FirmGrasp")))
-                Assert.IsEmpty(u.prerequisites, u.name + " needs nothing");
-            Assert.AreEqual(6, _all.Count(u => u.name.StartsWith("Upgrade_LongGrasp") || u.name.StartsWith("Upgrade_FirmGrasp")));
-            // No node adds the Grasp's own base again.
-            foreach (var u in _all)
-                foreach (var m in u.modifiersPerLevel)
-                    if (m.stat == StatId.PullRange) Assert.AreEqual(1.5f, m.valuePerLevel, 1e-4f, u.name + ": only Long Grasp reaches further");
-        }
-
-        // The Coffin Contract's 25 nodes (2026-11-26).
-        static readonly string[] BenchNodeIds =
-        {
-            "Upgrade_Carpenter", "Upgrade_Carpenter_2", "Upgrade_Carpenter_3", "Upgrade_Carpenter_4", "Upgrade_Carpenter_5",
-            "Upgrade_BriskCarpenters", "Upgrade_BriskCarpenters_2", "Upgrade_BriskCarpenters_3",
-            "Upgrade_SteadyHands", "Upgrade_SteadyHands_2", "Upgrade_SteadyHands_3",
-            "Upgrade_SharperSaws", "Upgrade_SharperSaws_2", "Upgrade_SharperSaws_3", "Upgrade_SharperSaws_4", "Upgrade_SharperSaws_5",
-            "Upgrade_MassProduction", "Upgrade_MassProduction_2", "Upgrade_MassProduction_3", "Upgrade_MassProduction_4", "Upgrade_MassProduction_5",
-            "Upgrade_SecondWorkbench", "Upgrade_BenchSupply", "Upgrade_LumberStockpile",
-        };
-
-        /// <summary>Every prerequisite, transitively.</summary>
         static HashSet<string> HardClosure(UpgradeDef d)
         {
             var seen = new HashSet<string>();
@@ -91,59 +47,6 @@ namespace GraveyardShift.Tests
                 foreach (var p in stack.Pop().prerequisites)
                     if (seen.Add(p.upgrade.name)) stack.Push(p.upgrade);
             return seen;
-        }
-
-        [Test]
-        public void CoffinBench_NeedsTheSmelter()
-        {
-            // Since 2026-11-28 the bench waits for Stoker (ingots must be coming), which waits for the smelter.
-            CollectionAssert.AreEqual(new[] { "Upgrade_Stoker" }, Hard(Node("Upgrade_CoffinBench")));
-            CollectionAssert.Contains(HardClosure(Node("Upgrade_CoffinBench")), "Upgrade_BuildSmelter");
-            Assert.AreEqual(Resource.Wood, Node("Upgrade_CoffinBench").costResource);
-            Assert.IsTrue(Node("Upgrade_CoffinBench").big, "the bench is a big moment");
-            Assert.IsTrue(Node("Upgrade_Carpenter").big, "Carpenter I is a big moment");
-            // The demo has no smelter, so none of the 25 coffin nodes is sold in it (the demo cap, depth 2).
-            var demo = new UpgradeService(new StatSheet(), new Wallet(), EditionCap.For(EditionKind.Demo, _config));
-            Assert.IsFalse(BenchNodeIds.Append("Upgrade_CoffinBench").Any(id => demo.InEdition(Node(id))), "the demo sells no coffin node");
-        }
-
-        [Test]
-        public void BenchNodes_NeedTheBench()
-        {
-            foreach (var id in BenchNodeIds)
-                CollectionAssert.Contains(HardClosure(Node(id)), "Upgrade_CoffinBench", id);
-            CollectionAssert.Contains(Hard(Node("Upgrade_SecondWorkbench")), "Upgrade_SharperSaws");
-            foreach (var id in new[] { "Upgrade_BriskCarpenters", "Upgrade_BriskCarpenters_2", "Upgrade_BriskCarpenters_3",
-                                       "Upgrade_SteadyHands", "Upgrade_SteadyHands_2", "Upgrade_SteadyHands_3" })
-                CollectionAssert.Contains(Hard(Node(id)), "Upgrade_Carpenter", id);
-        }
-
-        [Test]
-        public void BenchSupply_NeedsAZombie()
-        {
-            var hard = Hard(Node("Upgrade_BenchSupply"));
-            CollectionAssert.Contains(hard, "Upgrade_CoffinBench");
-            CollectionAssert.Contains(hard, "Upgrade_ZombieHauler");
-        }
-
-        /// <summary>
-        /// The production chain unlocks in the order it works (owner's playtest, 2026-11-28: the smelter, the bench and
-        /// its carpenters were bought while Stoker and Bench Supply sat hidden deep in the web, so nothing fed them).
-        /// </summary>
-        [Test]
-        public void TheProductionChain_UnlocksInTheOrderItWorks()
-        {
-            CollectionAssert.AreEquivalent(new[] { "Upgrade_ZombieHauler", "Upgrade_BuildSmelter" }, Hard(Node("Upgrade_Stoker")));
-            foreach (var id in new[] { "Upgrade_Bellows", "Upgrade_Bellows_2", "Upgrade_Bellows_3", "Upgrade_BankedCoals", "Upgrade_SecondCrucible", "Upgrade_CoffinBench" })
-                CollectionAssert.Contains(Hard(Node(id)), "Upgrade_Stoker", id);
-            CollectionAssert.AreEquivalent(new[] { "Upgrade_ZombieHauler", "Upgrade_CoffinBench" }, Hard(Node("Upgrade_BenchSupply")));
-            foreach (var id in BenchNodeIds.Where(id => id != "Upgrade_BenchSupply"))
-                CollectionAssert.Contains(HardClosure(Node(id)), "Upgrade_BenchSupply", id);
-            foreach (var u in _all.Where(u => u.family == "Skeleton Miner" || u.family == "Skeleton Logger"))
-                CollectionAssert.Contains(Hard(u), "Upgrade_ZombieHauler", u.name + ": a specialist leaves its loot lying, so a zombie comes first");
-            // The add-ons that make a building work are priced as its first step, not deep in the web.
-            Assert.LessOrEqual(Node("Upgrade_Stoker").baseCost, 200, "Stoker");
-            Assert.LessOrEqual(Node("Upgrade_BenchSupply").baseCost, 300, "Bench Supply");
         }
 
         /// <summary>
@@ -159,9 +62,8 @@ namespace GraveyardShift.Tests
             {
                 var needs = HardClosure(g);
                 if (needs.Count == 0) continue; // reached through the web like any root
-                // A link to one of its needs, or to an area root (always on the tree, the first buys: the Old Pick by the
-                // Garden Spade).
-                if (!g.links.Any(l => l != null && (needs.Contains(l.name) || System.Array.IndexOf(l.links, _centre) >= 0)))
+                // A link to one of its needs, or to an area root (always on the tree once the centre is owned).
+                if (!g.links.Any(l => l != null && (needs.Contains(l.name) || Array.IndexOf(l.links, _centre) >= 0)))
                     hidden.Add($"{g.name} (needs {string.Join(", ", Hard(g))}; links {string.Join(", ", g.links.Where(l => l != null).Select(l => l.name))})");
             }
             Assert.IsEmpty(hidden, "gates hidden once their needs are owned:\n" + string.Join("\n", hidden));
@@ -171,104 +73,192 @@ namespace GraveyardShift.Tests
         public void MassProduction_AddsItsAmounts_MostWithTheLast()
         {
             var amounts = new[] { "Upgrade_MassProduction", "Upgrade_MassProduction_2", "Upgrade_MassProduction_3", "Upgrade_MassProduction_4", "Upgrade_MassProduction_5" }
-                .Select(id => { var m = Node(id).modifiersPerLevel; Assert.AreEqual(1, m.Length, id); Assert.AreEqual(GraveyardShift.Core.Stats.StatId.CoffinsPerCraft, m[0].stat); return m[0].valuePerLevel; })
+                .Select(id => { var m = Node(id).modifiersPerLevel; Assert.AreEqual(1, m.Length, id); Assert.AreEqual(StatId.CoffinsPerCraft, m[0].stat); return m[0].valuePerLevel; })
                 .ToArray();
-            // Retuned in Task 7 (was +1, +2, +4, +8, +16): Mass Production V brings most of a craft's coffins, so the
-            // contract is mostly made after the tree. V +36 since the headstones (2026-11-27; it was +30).
+            // Mass Production V brings most of a craft's coffins (Coffin Contract retune, kept by the core-loop web).
             CollectionAssert.AreEqual(new float[] { 1, 1, 1, 3, 36 }, amounts);
-            Assert.AreEqual(1, _all.Where(u => u.family == "Mass Production").Select(u => u.family).Distinct().Count());
+            Assert.AreEqual(5, _all.Count(u => u.family == Node("Upgrade_MassProduction").family), "one family of five");
         }
 
         [Test]
         public void PercentEffects_ArePercentAdd()
         {
             foreach (var id in new[] { "Upgrade_BriskCarpenters", "Upgrade_SteadyHands", "Upgrade_SharperSaws" })
-                Assert.AreEqual(GraveyardShift.Core.Stats.StatOp.PercentAdd, Node(id).modifiersPerLevel[0].op, id);
+                Assert.AreEqual(StatOp.PercentAdd, Node(id).modifiersPerLevel[0].op, id);
         }
 
-        [Test]
-        public void CentreOwned_OpensEveryAreaRoot()
-        {
-            var svc = RichService();
-            svc.SetLevel(_centre, 1);
-            foreach (var area in new[] { TreeArea.Minions, TreeArea.Night, TreeArea.Portal, TreeArea.Graveyard, TreeArea.Tools })
-                Assert.IsTrue(_all.Any(u => u.area == area && svc.Check(u) == PurchaseCheck.Ok), $"{area} has an open node");
-            Assert.IsFalse(_all.Any(u => u.area == TreeArea.Wilds && svc.Check(u) == PurchaseCheck.Ok), "the Wilds wait for the yard");
-        }
-
-        static string[] Hard(UpgradeDef d) => d.prerequisites.Select(p => p.upgrade.name).ToArray();
+        static (int x, int y) Cell(UpgradeDef d) =>
+            (Mathf.RoundToInt(d.treePosition.x / 92f), Mathf.RoundToInt(d.treePosition.y / 92f));
 
         [Test]
-        public void EveryFirstDistrictNeedsTheYardFull()
+        public void EveryNode_CostsPower_AndIsSingleBuy()
         {
-            foreach (var open in _all.Where(u => u.districtEffect == DistrictUpgrade.Unlock))
+            Assert.Greater(_all.Length, 200, "the new web is built");
+            foreach (var u in _all)
             {
-                var hard = Hard(open);
-                bool viaAnother = hard.Any(h => h.StartsWith("Upgrade_District_"));
-                if (!viaAnother)
-                    CollectionAssert.IsSubsetOf(new[] { "Upgrade_MorePlots_2", "Upgrade_NewGraveTypes" }, hard, open.name);
+                Assert.AreEqual(1, u.maxLevel, u.name);
+                Assert.AreEqual(Resource.Power, u.costResource, u.name);
+                if (u == _centre) continue;
+                // A seal is free (bought with shift-order marks); every other node has a price.
+                if (u.isPromotion) Assert.AreEqual(0.0, u.baseCost, u.name + " is free");
+                else Assert.Greater(u.baseCost, 0, u.name + " has a price");
             }
         }
 
         [Test]
-        public void DeadwoodNeedsHatchet_OldPickNeedsQuarry()
+        public void EveryChain_IsPricedInRankOrder()
         {
-            CollectionAssert.Contains(Hard(Node("Upgrade_District_DeadwoodThicket")), "Upgrade_Axe");
-            // Owner's playtest (2026-11-26): no pick before there's ore to use it on. The quarry opens bare-handed.
-            CollectionAssert.DoesNotContain(Hard(Node("Upgrade_District_OpenQuarry")), "Upgrade_Pickaxe");
-            CollectionAssert.Contains(Hard(Node("Upgrade_Pickaxe")), "Upgrade_District_OpenQuarry");
-            CollectionAssert.Contains(Hard(Node("Upgrade_SkeletonLogger")), "Upgrade_District_DeadwoodThicket");
-            CollectionAssert.Contains(Hard(Node("Upgrade_SkeletonMiner")), "Upgrade_District_OpenQuarry");
-            CollectionAssert.Contains(Hard(Node("Upgrade_BuildSmelter")), "Upgrade_District_OpenQuarry");
-        }
-
-        [Test]
-        public void EveryWildsMinionNeedsItsDistrict()
-        {
-            // Review fix (2026-11-23): a miner with no mine (or a logger with no forest) can't be bought through a web link.
-            foreach (var u in _all.Where(u => u.family == "Skeleton Miner"))
-                CollectionAssert.Contains(Hard(u), "Upgrade_District_OpenQuarry", u.name);
-            foreach (var u in _all.Where(u => u.family == "Skeleton Logger"))
-                CollectionAssert.Contains(Hard(u), "Upgrade_District_DeadwoodThicket", u.name);
-        }
-
-        [Test]
-        public void TipReachable_FollowsTheWeb()
-        {
-            // Review fix (2026-11-23): the Tip of the Night only pitches what the tree can open now, not a node deep in the web.
-            var svc = RichService();
-            svc.SetLevel(_centre, 1);
-            Assert.IsFalse(Gameplay.TipStateBuilder.Reachable(svc, Node("Upgrade_NightWatchmansLedger")), "the Ledger is far out");
-            Assert.IsTrue(Gameplay.TipStateBuilder.Reachable(svc, _all.First(u => System.Array.IndexOf(u.links, _centre) >= 0)), "a root is");
-        }
-
-        [Test]
-        public void ToolTiersInOrder()
-        {
-            CollectionAssert.AreEqual(new[] { "Upgrade_DiggingTool" }, Hard(Node("Upgrade_DiggingTool_2")));
-            CollectionAssert.AreEqual(new[] { "Upgrade_DiggingTool_2" }, Hard(Node("Upgrade_DiggingTool_3")));
-            CollectionAssert.AreEqual(new[] { "Upgrade_Axe_2" }, Hard(Node("Upgrade_Axe_3")));
-            CollectionAssert.AreEqual(new[] { "Upgrade_Pickaxe_2" }, Hard(Node("Upgrade_Pickaxe_3")));
-            CollectionAssert.AreEqual(new[] { "Upgrade_DiggingTool_3" }, Hard(Node("Upgrade_SharperShovel_4")));
-        }
-
-        [Test]
-        public void NoNumeralsOnFamilyNodes()
-        {
-            var numeral = new Regex(@" (I|II|III|IV|V|VI|VII)$");
-            foreach (var u in _all.Where(u => !string.IsNullOrEmpty(u.family)))
-                Assert.IsFalse(numeral.IsMatch(u.displayName), u.name + ": " + u.displayName);
-            Assert.AreEqual(7, _all.Count(u => u.family == "Bone Appetit"));
-        }
-
-        [Test]
-        public void EveryNodeHasAnIconKeyAndArea()
-        {
-            foreach (var u in _all.Where(u => u != _centre))
+            // Within a family, a later node never costs less than an earlier one, and never sits at a lower rank.
+            foreach (var fam in _all.Where(u => !string.IsNullOrEmpty(u.family)).GroupBy(u => u.family))
             {
-                Assert.IsFalse(string.IsNullOrEmpty(u.icon), u.name);
-                Assert.AreNotEqual(TreeArea.Centre, u.area, u.name);
+                var ordered = fam.OrderBy(u => ChainIndex(u.name)).ToArray();
+                for (int k = 1; k < ordered.Length; k++)
+                {
+                    Assert.GreaterOrEqual(ordered[k].baseCost, ordered[k - 1].baseCost, $"{ordered[k].name} is cheaper than {ordered[k - 1].name}");
+                    Assert.GreaterOrEqual(ordered[k].rank, ordered[k - 1].rank, $"{ordered[k].name} has a lower rank than {ordered[k - 1].name}");
+                }
             }
+        }
+
+        static int ChainIndex(string name)
+        {
+            int cut = name.LastIndexOf('_');
+            return cut > 0 && int.TryParse(name.Substring(cut + 1), out int k) ? k : 1;
+        }
+
+        [Test]
+        public void NoDistrictOrYardLandNodes()
+        {
+            foreach (var u in _all)
+            {
+                Assert.IsNull(u.district, u.name + " opens a district");
+                Assert.AreEqual(DistrictUpgrade.None, u.districtEffect, u.name);
+                StringAssert.DoesNotStartWith("Upgrade_MorePlots", u.name);
+                StringAssert.DoesNotStartWith("Upgrade_NewGraveTypes", u.name);
+                StringAssert.DoesNotStartWith("Upgrade_District_", u.name);
+            }
+            // Their assets are gone too, not just out of the config.
+            foreach (var gone in new[] { "Upgrade_MorePlots", "Upgrade_NewGraveTypes", "Upgrade_District_", "Upgrade_ZombieHauler", "Upgrade_BriskInterns" })
+                Assert.IsEmpty(AssetDatabase.FindAssets(gone + " t:UpgradeDef", new[] { "Assets/_Game/Data/Upgrades" })
+                    .Select(AssetDatabase.GUIDToAssetPath).Where(p => Path.GetFileNameWithoutExtension(p).StartsWith(gone)), gone + " assets are deleted");
+            // Every asset in the folder is in the tree: nothing stale is left behind.
+            var inTree = new HashSet<string>(_all.Select(AssetDatabase.GetAssetPath));
+            var stale = AssetDatabase.FindAssets("t:UpgradeDef", new[] { "Assets/_Game/Data/Upgrades" })
+                .Select(AssetDatabase.GUIDToAssetPath).Where(p => !inTree.Contains(p)).ToList();
+            Assert.IsEmpty(stale, "upgrade assets not in the tree:\n" + string.Join("\n", stale));
+        }
+
+        [Test]
+        public void EveryPowerStat_IsWrittenByANode()
+        {
+            var written = new HashSet<StatId>(_all.SelectMany(u => u.modifiersPerLevel).Select(m => m.stat));
+            var missing = new List<StatId>();
+            for (int id = (int)StatId.ManaMax; id <= (int)StatId.PickCooldown; id++)
+                if (!written.Contains((StatId)id)) missing.Add((StatId)id);
+            Assert.IsEmpty(missing, "power stats no node writes: " + string.Join(", ", missing));
+        }
+
+        UpgradeDef[] Seals() => _all.Where(u => u.isPromotion).OrderBy(u => u.rank).ToArray();
+
+        [Test]
+        public void Seals_OnePerRank_LinkedInARow()
+        {
+            var seals = Seals();
+            Assert.AreEqual(Promotions.TopRank, seals.Length);
+            for (int r = 1; r <= Promotions.TopRank; r++)
+            {
+                var s = seals[r - 1];
+                Assert.AreEqual($"Upgrade_Promotion_{r}", s.name);
+                Assert.AreEqual(r, s.rank, s.name);
+                Assert.AreEqual(TreeArea.Promotion, s.area, s.name);
+                var previous = r == 1 ? _centre : seals[r - 2];
+                CollectionAssert.Contains(s.links, previous, $"{s.name} links to {previous.name}");
+                if (r > 1) CollectionAssert.Contains(Hard(s), previous.name, $"{s.name} needs {previous.name}");
+            }
+            Assert.IsFalse(_all.Any(u => u.isPromotion && u.area != TreeArea.Promotion));
+        }
+
+        [Test]
+        public void NoNode_NeedsAHigherRankedNode()
+        {
+            // A hard requirement ranked above its node would gate the node at that higher rank in secret.
+            foreach (var u in _all)
+                foreach (var p in u.prerequisites)
+                    Assert.LessOrEqual(p.upgrade.rank, u.rank, $"{u.name} (rank {u.rank}) needs {p.upgrade.name} (rank {p.upgrade.rank})");
+        }
+
+        [Test]
+        public void SpectralTools_NeedTheirManualToolAndASwingNode()
+        {
+            var tools = new[]
+            {
+                ("Upgrade_SpectralShovel", "Upgrade_DiggingTool_2", "Upgrade_SharperShovel", StatId.ShovelOwned),
+                ("Upgrade_SpectralAxe", "Upgrade_Axe_2", "Upgrade_KeenerEdge", StatId.AxeOwned),
+                ("Upgrade_SpectralPick", "Upgrade_Pickaxe_2", "Upgrade_TemperedPick", StatId.PickOwned),
+            };
+            foreach (var (id, tool, swing, owned) in tools)
+            {
+                var d = Node(id);
+                Assert.IsTrue(d.big, id + " is a diamond");
+                Assert.AreEqual(TreeArea.Spectral, d.area, id);
+                CollectionAssert.Contains(Hard(d), tool, id);
+                CollectionAssert.Contains(Hard(d), swing, id);
+                Assert.IsTrue(d.modifiersPerLevel.Any(m => m.stat == owned && m.valuePerLevel == 1f), id + " sets " + owned);
+                // Every node of the tool's own chains needs the tool.
+                var chain = _all.Where(u => u != d && u.area == TreeArea.Spectral && u.modifiersPerLevel.Any(m => SpectralStatOf(m.stat) == owned)).ToArray();
+                Assert.AreEqual(24, chain.Length, id + ": six chains of four");
+                foreach (var c in chain) CollectionAssert.Contains(Hard(c), id, c.name);
+            }
+        }
+
+        /// <summary>The Owned flag of the spectral tool a stat belongs to (stats 99-119 come in sevens).</summary>
+        static StatId SpectralStatOf(StatId s)
+        {
+            int i = (int)s;
+            if (i < (int)StatId.ShovelOwned || i > (int)StatId.PickCooldown) return (StatId)(-1);
+            return (StatId)((int)StatId.ShovelOwned + (i - (int)StatId.ShovelOwned) / 7 * 7);
+        }
+
+        [Test]
+        public void Intern_NeedsEveryOtherTypeAndTwoOfEachTypesChain()
+        {
+            var intern = Node("Upgrade_SkeletonIntern");
+            Assert.AreEqual(5, intern.rank);
+            Assert.IsTrue(intern.modifiersPerLevel.Any(m => m.stat == StatId.RaiseInterns));
+            var hard = Hard(intern);
+            foreach (var type in new[] { "Upgrade_RaiseDead", "Upgrade_SkeletonDigger", "Upgrade_SkeletonLogger", "Upgrade_SkeletonMiner", "Upgrade_Carpenter" })
+                CollectionAssert.Contains(hard, type);
+            foreach (var chain in new[] { "BriskZombies", "StrongBacks", "BriskDiggers", "KeenDiggers", "BriskLoggers", "KeenLoggers",
+                                          "BriskMiners", "KeenMiners", "BriskCarpenters", "SteadyHands" })
+            {
+                CollectionAssert.Contains(hard, "Upgrade_" + chain, chain + " I");
+                CollectionAssert.Contains(hard, "Upgrade_" + chain + "_2", chain + " II");
+            }
+        }
+
+        [Test]
+        public void UntilClockOff_NeedsEveryDurationNode()
+        {
+            var contract = _all.Single(u => u.modifiersPerLevel.Any(m => m.stat == StatId.RaiseUntilClockOff));
+            Assert.IsTrue(contract.big, "a diamond");
+            var duration = _all.Where(u => u.modifiersPerLevel.Any(m => m.stat == StatId.RaiseDuration)).Select(u => u.name).ToArray();
+            Assert.AreEqual(6, duration.Length);
+            CollectionAssert.IsSubsetOf(duration, Hard(contract));
+        }
+
+        [Test]
+        public void EveryNode_HasALocKeyThatExists()
+        {
+            var en = LocTable.Parse(File.ReadAllText(Application.dataPath + "/StreamingAssets/Localization/en.csv"), out _);
+            var missing = new List<string>();
+            foreach (var u in _all)
+            {
+                if (u == _centre) continue; // Your Apprenticeship keeps its own text (onboarding)
+                foreach (var key in new[] { u.displayName, u.description })
+                    if (string.IsNullOrEmpty(key) || !key.StartsWith("upgrade.") || !en.TryGet(key, out _) || string.IsNullOrEmpty(en.ContextOf(key)))
+                        missing.Add($"{u.name}: '{key}'");
+            }
+            Assert.IsEmpty(missing, "nodes without a loc key (with a context note) in en.csv:\n" + string.Join("\n", missing));
         }
 
         [Test]
@@ -286,6 +276,7 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(_all.Length, _all.Select(Cell).Distinct().Count(), "two nodes on one cell");
             Assert.AreEqual((0, 0), Cell(_centre));
             var at = _all.ToDictionary(Cell, u => u);
+            var bad = new List<string>();
             foreach (var u in _all)
                 foreach (var l in u.links)
                 {
@@ -293,25 +284,58 @@ namespace GraveyardShift.Tests
                     int cheb = Math.Max(Math.Abs(x1 - x2), Math.Abs(y1 - y2));
                     // A requirement link (one end needs the other; 2026-11-28) may span further so a gate shows.
                     bool requirement = u.prerequisites.Any(p => p.upgrade == l) || l.prerequisites.Any(p => p.upgrade == u);
-                    if (!requirement) Assert.LessOrEqual(cheb, l == _centre ? 2 : 1, $"{u.name}-{l.name}");
+                    if (!requirement && cheb > (l == _centre ? 2 : 1)) bad.Add($"{u.name} (rank {u.rank}) - {l.name} (rank {l.rank}): {cheb} cells");
                     if (Math.Abs(x1 - x2) == 1 && Math.Abs(y1 - y2) == 1 && at.TryGetValue((x1, y2), out var o1) && at.TryGetValue((x2, y1), out var o2))
                         Assert.IsFalse(o1.links.Contains(o2), $"{u.name}-{l.name} crosses {o1.name}-{o2.name}");
                 }
+            Assert.IsEmpty(bad, "long links that are not requirement links:\n" + string.Join("\n", bad.Distinct()));
         }
 
         [Test]
-        public void EveryNodeReachable_BuyingGreedily()
+        public void EveryNode_SitsAtOrBeyondItsRanksRing()
         {
-            var svc = RichService();
-            svc.SetLevel(_centre, 1);
-            bool grew = true;
-            while (grew)
+            // Each rank is a ring (spec 2026-12-04): a node never sits inside the ring of its rank.
+            int[] ring = GraveyardShift.EditorTools.GreyboxSetup.RankMinRing;
+            foreach (var u in _all.Where(u => u != _centre && u.rank > 0))
             {
-                grew = false;
-                foreach (var u in _all)
-                    if (svc.Check(u) == PurchaseCheck.Ok && svc.TryPurchase(u)) grew = true;
+                var (x, y) = Cell(u);
+                Assert.GreaterOrEqual(Math.Max(Math.Abs(x), Math.Abs(y)), ring[u.rank], u.name);
             }
+        }
+
+        [Test]
+        public void EveryNode_Reachable_BuyingGreedily_RanksRaisedOneAtATime()
+        {
+            var w = new Wallet();
+            w.Add(Resource.Power, 1e12);
+            var promotions = new Promotions();
+            var svc = new UpgradeService(new StatSheet(), w, null, promotions);
+            svc.SetLevel(_centre, 1);
+            while (true)
+            {
+                bool grew = true;
+                while (grew)
+                {
+                    grew = false;
+                    foreach (var u in _all)
+                        if (svc.Check(u) == PurchaseCheck.Ok && svc.TryPurchase(u)) grew = true;
+                }
+                if (promotions.Rank >= Promotions.TopRank || promotions.Marks >= Promotions.MarksNeeded(promotions.Rank + 1)) break;
+                // Stuck at this rank: meet enough orders for the next seal.
+                while (promotions.Marks < Promotions.MarksNeeded(promotions.Rank + 1)) promotions.AddMark();
+            }
+            Assert.AreEqual(Promotions.TopRank, promotions.Rank, "every seal bought");
             CollectionAssert.IsEmpty(_all.Where(u => svc.LevelOf(u) == 0).Select(u => u.name).ToList());
+        }
+
+        [Test]
+        public void EveryNode_HasAnArea_AndAnIconOrIsASeal()
+        {
+            foreach (var u in _all.Where(u => u != _centre))
+            {
+                Assert.AreNotEqual(TreeArea.Centre, u.area, u.name);
+                if (!u.isPromotion) Assert.IsFalse(string.IsNullOrEmpty(u.icon), u.name + " has an icon");
+            }
         }
     }
 }

@@ -128,6 +128,109 @@ namespace GraveyardShift.Tests
             CollectionAssert.AreEqual(a.Links, b.Links);
         }
 
+        /// <summary>Three areas, eight nodes each in ranks 0, 0, 0, 1, 1, 1, 2, 2 (a hub, the rest needing it).</summary>
+        static List<WebNode> Ranked()
+        {
+            var list = new List<WebNode>();
+            for (int a = 1; a <= 3; a++)
+                for (int k = 0; k < 8; k++)
+                    list.Add(new WebNode
+                    {
+                        Id = $"R{a}_{k}", Area = a, Family = $"R{a}", Order = k, Rank = k < 3 ? 0 : k < 6 ? 1 : 2,
+                        Hard = k == 0 ? Array.Empty<string>() : new[] { $"R{a}_0" },
+                    });
+            return list;
+        }
+
+        [Test]
+        public void Rings_NoNodeInsideARingBelowItsRank()
+        {
+            var ring = new[] { 2, 4, 6 };
+            var nodes = Ranked();
+            var r = TreeWebLayout.Build(Centre, nodes, new[] { 1, 2, 3 }, null, rankMinRing: ring);
+            foreach (var n in nodes)
+                Assert.GreaterOrEqual(Math.Max(Math.Abs(r.Cells[n.Id].x), Math.Abs(r.Cells[n.Id].y)), ring[n.Rank], $"{n.Id} rank {n.Rank}");
+            Assert.AreEqual(r.Cells.Count, r.Cells.Values.Distinct().Count(), "no two nodes share a cell");
+            // Every node is still tied into its own area's web (no link to the centre but the root's).
+            var linked = new HashSet<string>();
+            foreach (var (a, b) in r.Links) { linked.Add(a); linked.Add(b); }
+            foreach (var n in nodes) Assert.IsTrue(linked.Contains(n.Id), n.Id + " has no link");
+        }
+
+        [Test]
+        public void Rings_RankZeroLayoutIsUnchanged()
+        {
+            var nodes = Synthetic(4);
+            var plain = Build(nodes);
+            var ringed = TreeWebLayout.Build(Centre, nodes, Areas, MinRing, rankMinRing: new[] { 2, 5, 8 });
+            CollectionAssert.AreEqual(plain.Cells.OrderBy(p => p.Key).ToList(), ringed.Cells.OrderBy(p => p.Key).ToList());
+            CollectionAssert.AreEqual(plain.Links, ringed.Links);
+        }
+
+        [Test]
+        public void Pinned_CellIsKept_AndNotReused()
+        {
+            var nodes = Synthetic(4);
+            var free = Build(nodes);
+            // Pin one node onto the cell another one would have taken, and one more somewhere far out.
+            var pinned = new Dictionary<string, (int x, int y)>
+            {
+                ["A1F0_1"] = free.Cells["A1F0_2"],
+                ["A3F1_3"] = (0, -9),
+            };
+            var r = TreeWebLayout.Build(Centre, nodes, Areas, MinRing, pinned: pinned);
+            Assert.AreEqual(free.Cells["A1F0_2"], r.Cells["A1F0_1"]);
+            Assert.AreEqual((0, -9), r.Cells["A3F1_3"]);
+            Assert.AreEqual(r.Cells.Count, r.Cells.Values.Distinct().Count(), "nothing else may use a pinned cell");
+            Assert.AreEqual(nodes.Count + 1, r.Cells.Count);
+            var linked = new HashSet<string>();
+            foreach (var (a, b) in r.Links) { linked.Add(a); linked.Add(b); }
+            Assert.IsTrue(linked.Contains("A1F0_1") && linked.Contains("A3F1_3"));
+            // The pinned node ties into its own area, and area 1's root keeps its link to the centre.
+            Assert.IsTrue(r.Links.Any(l => (l.a == "A3F1_3" || l.b == "A3F1_3") && !(l.a == Centre || l.b == Centre)), "pinned node links to its area");
+            Assert.IsFalse(r.Links.Any(l => (l.a == "A3F1_3" || l.b == "A3F1_3") && (l.a == Centre || l.b == Centre)), "pinned node must not link to the centre");
+            Assert.IsTrue(r.Links.Any(l => Key(l.a, l.b) == Key("A1F0_0", Centre)), "area 1's root still links to the centre");
+            CollectionAssert.IsEmpty(r.RejectedPins);
+        }
+
+        [Test]
+        public void Pinned_FarNodeInAGatedArea_LeavesTheRootsGateLinkAlone()
+        {
+            var nodes = Synthetic(4);
+            var pinned = new Dictionary<string, (int x, int y)> { ["A5F1_2"] = (10, 10) };
+            var r = TreeWebLayout.Build(Centre, nodes, Areas, MinRing, pinned: pinned);
+            Assert.AreEqual((10, 10), r.Cells["A5F1_2"]);
+            var rootLinks = r.Links.Where(l => l.a == "A5F0_0" || l.b == "A5F0_0").Select(l => l.a == "A5F0_0" ? l.b : l.a).ToList();
+            Assert.IsTrue(rootLinks.Any(m => m.StartsWith("A6")), "root still linked into the gate's area: " + string.Join(",", rootLinks));
+            Assert.IsFalse(rootLinks.Contains(Centre));
+            var pinnedLinks = r.Links.Where(l => l.a == "A5F1_2" || l.b == "A5F1_2").Select(l => l.a == "A5F1_2" ? l.b : l.a).ToList();
+            Assert.IsNotEmpty(pinnedLinks);
+            Assert.IsTrue(pinnedLinks.All(m => m.StartsWith("A5")), "the pinned node links inside its own area: " + string.Join(",", pinnedLinks));
+        }
+
+        [Test]
+        public void Pinned_TwoPinsOnOneCell_SecondIsRejected_NoOverlap()
+        {
+            var nodes = Synthetic(4);
+            var pinned = new Dictionary<string, (int x, int y)> { ["A1F0_1"] = (4, -7), ["A2F0_1"] = (4, -7) };
+            var r = TreeWebLayout.Build(Centre, nodes, Areas, MinRing, pinned: pinned);
+            Assert.AreEqual((4, -7), r.Cells["A1F0_1"]);
+            CollectionAssert.AreEqual(new[] { "A2F0_1" }, r.RejectedPins);
+            Assert.AreNotEqual((4, -7), r.Cells["A2F0_1"]);
+            Assert.AreEqual(r.Cells.Count, r.Cells.Values.Distinct().Count());
+        }
+
+        [Test]
+        public void Pinned_OnTheCentreCell_IsRejected_NoOverlap()
+        {
+            var nodes = Synthetic(4);
+            var r = TreeWebLayout.Build(Centre, nodes, Areas, MinRing, pinned: new Dictionary<string, (int x, int y)> { ["A1F0_1"] = (0, 0) });
+            CollectionAssert.AreEqual(new[] { "A1F0_1" }, r.RejectedPins);
+            Assert.AreEqual((0, 0), r.Cells[Centre]);
+            Assert.AreNotEqual((0, 0), r.Cells["A1F0_1"]);
+            Assert.AreEqual(r.Cells.Count, r.Cells.Values.Distinct().Count());
+        }
+
         [Test]
         public void GatedArea_StartsNextToItsGatesArea()
         {

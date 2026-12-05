@@ -198,14 +198,15 @@ namespace GraveyardShift.Tests
         [Test]
         public void Content_TheFiveRootsStayRoots()
         {
-            // The web (tree revamp, 2026-11-23): five area roots link to the centre (the Wilds start beside the Tools),
-            // none with a hard requirement; Your Apprenticeship has no links of its own (always open).
+            // The web (core-loop rebuild, 2026-12-04): five area roots link to the centre, none with a hard requirement;
+            // Your Apprenticeship has no links of its own (always open). The first promotion seal also links to the
+            // centre, but it is a seal (it needs the centre and the marks), not an area root.
             var config = Config();
             var app = config.Apprenticeship;
             Assert.IsEmpty(app.links);
             var roots = new System.Collections.Generic.List<string>();
             foreach (var u in config.upgrades)
-                if (u != null && u != app && System.Array.IndexOf(u.links, app) >= 0)
+                if (u != null && u != app && !u.isPromotion && System.Array.IndexOf(u.links, app) >= 0)
                 {
                     roots.Add(u.name);
                     Assert.IsEmpty(u.prerequisites, u.name);

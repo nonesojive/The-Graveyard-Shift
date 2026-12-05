@@ -13,24 +13,23 @@ MonoBehaviour:
   m_Name: Upgrade_Axe_3
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Iron Axe
-  description: Chop wood faster with a proper axe.
+  displayName: upgrade.ironaxe.name
+  description: upgrade.axe.desc
   branch: 1
   maxLevel: 1
-  costResource: 1
-  baseCost: 28
+  costResource: 0
+  baseCost: 260
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
   - upgrade: {fileID: 11400000, guid: a8594c6c4924c33468f087c6c1e43c1e, type: 2}
     minLevel: 1
+  rank: 2
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: a8594c6c4924c33468f087c6c1e43c1e, type: 2}
-  - {fileID: 11400000, guid: 264cd376d4ce5eb42b3e91edec480dc8, type: 2}
-  - {fileID: 11400000, guid: 73558ff3aa275ee41ab877dce3f70915, type: 2}
-  - {fileID: 11400000, guid: d543d40eb5908ec45b79f08ad26c1055, type: 2}
-  treePosition: {x: -368, y: -276}
+  - {fileID: 11400000, guid: 226257181765f4b4998c1eb80f94f2d1, type: 2}
+  treePosition: {x: -276, y: 644}
   area: 6
   family: 
   big: 1

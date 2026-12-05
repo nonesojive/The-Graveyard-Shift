@@ -13,6 +13,7 @@ namespace GraveyardShift.Gameplay
     {
         None = 0,
         Grasp = 1 << 0,
+        /// <summary>No tip since the core-loop web (2026-12-04): the districts' Open nodes are gone. Kept so the flags keep their values.</summary>
         Districts = 1 << 1,
         Smelter = 1 << 2,
         DiggingTool = 1 << 3,
@@ -55,10 +56,11 @@ namespace GraveyardShift.Gameplay
 
     /// <summary>
     /// "Tip of the Night": a short piece of real guidance in the paper's memo voice. Nights 1-3 draw from the basics only.
-    /// Later nights prefer a tip about something the player can reach but has not used (the Grasp, a district, a tool, the
+    /// Later nights prefer a tip about something the player can reach but has not used (the Grasp, a tool, the
     /// smelter, Overtime Pay, the Ledger) and fall back to the general tips. Never the same tip two nights running. The pick is
     /// from a stream seeded by the night's seed (run seed plus night), so a seed prints the same tip; no UnityEngine.Random.
-    /// Copy is checked against the code: keys (F, E, 1-4), costs and rules are as of 2026-11-21.
+    /// Copy is checked against the code: keys (F, E, 1-4), costs and rules are as of 2026-11-21; the economy, node names and
+    /// areas against the core-loop web (Power the only currency, materials to shift orders) as of 2026-12-05.
     /// </summary>
     public static class NewsletterTips
     {
@@ -71,7 +73,8 @@ namespace GraveyardShift.Gameplay
         public static readonly IReadOnlyList<NewsletterTip> All = new NewsletterTip[]
         {
             // ── Basics (nights 1-3).
-            new("Remains pay Power. Grave goods pay Metal, and sometimes Wood; grave markers and dead branches pay Wood. Spend each where the tree asks for it.", basic: true),
+            // Core-loop rebuild (2026-12-04): Power is the only currency; materials fill the shift order.
+            new("Remains pay Power. Grave goods, grave markers and branches are materials: set them on the portal base to fill the shift order. Meet it for a Power bonus and a promotion mark.", basic: true),
             new("Loot pays only once it rests on the portal's glowing base. Face the base and press E while aiming at nothing to toss the top of your stack onto it.", basic: true),
             new("If E answers \"Too full\", that item will not fit in your arms. Set your stack on the portal base first, then come back for it.", basic: true),
             new("Your shift ends when you walk back down the crypt stairs, not when the timer does. Anything still in your arms at that point is lost, so set it on the base first.", basic: true),
@@ -90,13 +93,14 @@ namespace GraveyardShift.Gameplay
 
             // ── About what is reachable and not yet used.
             // The Grasp is every intern's from the first shift (owner's playtest, 2026-11-27); the tip pitches its boosts.
-            new("Long Grasp nodes, in the Portal area of the tree, reach the Necromancer's Grasp 1.5 m further each. Firm Grasp makes the loot fly to you faster.", TipFeature.Grasp),
-            new("Each district beyond the fence has its own Open node on the tree. Opening one brings its graves, trees or ore from the next night.", TipFeature.Districts),
-            new("Bare hands dig slowly. The Garden Spade (Metal, on the Tools branch) is the first Digging Tool and doubles your digging power.", TipFeature.DiggingTool),
-            new("A Hatchet chops trees and grave markers faster than bare hands. It hangs off the Garden Spade; press 3 to hold it.", TipFeature.Axe),
-            new("An Old Pick mines ore faster than bare hands, and ore pays Metal. It hangs off the Garden Spade; press 4 to hold it.", TipFeature.Pick),
-            new("Build the Smelter (Wood, after the Old Pick) and feed its hearth ore and wood: each ingot pays 3 Metal where raw ore pays 1. The hearth holds 8 of each.", TipFeature.Smelter, fullOnly: true),
-            new("Overtime Pay nodes, off Zombie Hauler I, lengthen the minions' grace after the timer. The first adds 10 seconds.", TipFeature.OvertimePay, fullOnly: true),
+            // Checked against Editor/CoreLoopContent.cs (2026-12-05). The districts' Open nodes are gone with the web
+            // rebuild, so their tip is retired (TipFeature.Districts is never fresh now).
+            new("Long Grasp nodes, in the Grasp area of the tree, reach the Necromancer's Grasp 1.5 m further each. Swift Grasp makes the loot fly to you faster.", TipFeature.Grasp),
+            new("Bare hands dig slowly. The Garden Spade, in the Tools area of the tree, is the first digging tool and doubles your digging power.", TipFeature.DiggingTool),
+            new("A Hatchet chops trees and grave markers faster than bare hands. It is in the Tools area of the tree; press 3 to hold it.", TipFeature.Axe),
+            new("An Old Pick mines ore and breaks headstones faster than bare hands. It is in the Tools area of the tree; press 4 to hold it.", TipFeature.Pick),
+            new("Build the Smelter (after the Old Pick and a promotion) and feed its hearth ore and wood. Ingots come out for the shift orders. The hearth holds 8 of each.", TipFeature.Smelter, fullOnly: true),
+            new("Overtime Pay nodes, off Raise Dead, lengthen the minions' grace after the timer. The first adds 10 seconds.", TipFeature.OvertimePay, fullOnly: true),
             new("The Night Watchman's Ledger keeps the loose loot lying in the yard when you clock off for the next night. Anything carried or in the air is lost as before.", TipFeature.Ledger, fullOnly: true),
 
             // ── The Coffin Contract (full game only; the bench comes after the smelter). Copy: ContractCopy's owner edits these.

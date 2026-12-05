@@ -13,33 +13,34 @@ MonoBehaviour:
   m_Name: Upgrade_KeenDiggers_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Keen Diggers
-  description: +20% digger swing speed.
+  displayName: upgrade.keendiggers.name
+  description: upgrade.keendiggers.desc
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 450
+  baseCost: 310
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
   - upgrade: {fileID: 11400000, guid: b05d5f2d986b51345a23269715cba933, type: 2}
     minLevel: 1
+  rank: 2
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: acdc1b34bc11d9f4e816d4cad1e0093d, type: 2}
-  - {fileID: 11400000, guid: 243ad6ec77e60bb408c3ca4067b11545, type: 2}
-  - {fileID: 11400000, guid: b3d75da9656aad245835cd9f715378ed, type: 2}
-  - {fileID: 11400000, guid: e104d4a06aadbfd40894c361c50e8fe3, type: 2}
-  treePosition: {x: -184, y: -552}
-  area: 1
-  family: Keen Diggers
+  - {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
+  - {fileID: 11400000, guid: a758e6b296fce9743b5ae590b1415500, type: 2}
+  - {fileID: 11400000, guid: b05d5f2d986b51345a23269715cba933, type: 2}
+  treePosition: {x: 644, y: 92}
+  area: 9
+  family: upgrade.keendiggers.name
   big: 0
   icon: Digger
   badge: 2
   modifiersPerLevel:
   - stat: 42
     op: 1
-    valuePerLevel: 0.2
+    valuePerLevel: 0.15
   district: {fileID: 0}
   districtEffect: 0
   districtAmount: 0

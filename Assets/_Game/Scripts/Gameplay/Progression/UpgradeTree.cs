@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using GraveyardShift.Core.Localization;
+using GraveyardShift.Core.Orders;
 using GraveyardShift.Data;
 
 namespace GraveyardShift.Gameplay.Progression
@@ -34,6 +36,7 @@ namespace GraveyardShift.Gameplay.Progression
                 case PurchaseCheck.Ok: return NodeState.Affordable;
                 case PurchaseCheck.TooExpensive: return NodeState.TooExpensive;
                 case PurchaseCheck.NotInEdition: return NodeState.FullGame;
+                // PurchaseCheck.NeedsRank falls through to the link logic below, as Locked does.
             }
 
             if (def.links != null && def.links.Length > 0)
@@ -66,9 +69,6 @@ namespace GraveyardShift.Gameplay.Progression
         static bool Shows(UpgradeDef def, UpgradeService service) =>
             service.LevelOf(def) > 0 || (service.AnyLinkOwned(def) && service.InEdition(def));
 
-        /// <summary>Asset names of the two yard nodes every district needs (tree revamp, 2026-11-23: districts once the yard is full).</summary>
-        public const string YardPlotsNode = "Upgrade_MorePlots_2", YardRecordsNode = "Upgrade_NewGraveTypes";
-
         /// <summary>How many of the node's family are owned, of how many (the popup's "2 of 7 owned"); (0, 1) without a family.</summary>
         public static (int owned, int total) FamilyCount(UpgradeDef def, UpgradeService service, IEnumerable<UpgradeDef> all)
         {
@@ -84,27 +84,53 @@ namespace GraveyardShift.Gameplay.Progression
             return (owned, total);
         }
 
-        /// <summary>What a locked node is waiting for, e.g. "Needs Digging Tool 3 (Iron Shovel)".</summary>
+        // Built key, so the Loc key scan skips it; rank.0.name .. rank.5.name are in en.csv.
+        public static string RankName(int rank)
+        {
+            string key = "rank." + rank + ".name"; // loc-ok
+            return Loc.Get(key);
+        }
+
+        /// <summary>
+        /// What a locked node is waiting for, e.g. "Needs Digging Tool 3 (Iron Shovel)". The same order as
+        /// <see cref="UpgradeService.Check"/>: a missing prerequisite first, then the links, then the promotion rank.
+        /// </summary>
         public static string Requirement(UpgradeDef def, UpgradeService service)
         {
-            // Both yard nodes missing reads as one requirement (every district needs the yard full).
-            bool plots = false, records = false;
-            foreach (var p in def.prerequisites)
-            {
-                if (p.upgrade == null || service.LevelOf(p.upgrade) >= System.Math.Max(1, p.minLevel)) continue;
-                if (p.upgrade.name == YardPlotsNode) plots = true;
-                if (p.upgrade.name == YardRecordsNode) records = true;
-            }
-            if (plots && records) return "Needs the yard full: More Plots II and Deeper Records I";
             foreach (var p in def.prerequisites)
             {
                 if (p.upgrade == null) continue;
                 int need = System.Math.Max(1, p.minLevel);
                 if (service.LevelOf(p.upgrade) >= need) continue;
                 bool named = p.upgrade.levelNames != null && p.upgrade.levelNames.Length >= need;
-                return named ? $"Needs {p.upgrade.NameForLevel(need)}" : need > 1 ? $"Needs {p.upgrade.displayName} {need}" : $"Needs {p.upgrade.displayName}";
+                return named ? $"Needs {Shown(p.upgrade.NameForLevel(need))}" : need > 1 ? $"Needs {Shown(p.upgrade.displayName)} {need}" : $"Needs {Shown(p.upgrade.displayName)}";
+            }
+            // Check says Locked before it asks for a rank: no linked node owned yet means no line about the rank.
+            if (!service.AnyLinkOwned(def)) return "";
+            var promo = service.Promotions;
+            if (promo != null)
+            {
+                if (def.isPromotion)
+                {
+                    if (def.rank <= promo.Rank) return ""; // a seal for a rank already reached can never be earned: nothing to say
+                    if (!promo.CanPromoteTo(def.rank))
+                    {
+                        if (def.rank > promo.Rank + 1)
+                            return Loc.Format("tree.needs_rank", ("rank", RankName(def.rank - 1)));
+                        return Loc.Format("tree.needs_marks", ("have", promo.Marks), ("need", Promotions.MarksNeeded(def.rank)));
+                    }
+                }
+                else if (def.rank > promo.Rank)
+                    return Loc.Format("tree.needs_rank", ("rank", RankName(def.rank)));
             }
             return "";
         }
+
+        /// <summary>
+        /// A node's name or description as shown: the core-loop content (2026-12-04) holds loc keys ("upgrade.deepwell.name"),
+        /// read through <see cref="Loc.Get"/>; anything else (Your Apprenticeship, old content) is shown as written.
+        /// </summary>
+        public static string Shown(string text) =>
+            text != null && text.StartsWith("upgrade.", System.StringComparison.Ordinal) ? Loc.Get(text) : text;
     }
 }

@@ -59,7 +59,7 @@ namespace GraveyardShift.Core.Onboarding
             },
             [OnboardingStep.DepositCoin] = new[]
             {
-                new DialogueLine("linda.depositcoin.01", "And the coin. Metal's for tools. The portal takes that too. The portal takes everything."),
+                new DialogueLine("linda.depositcoin.01", "And the coin. Metal's for the company's orders. The portal takes that too. The portal takes everything."),
             },
             [OnboardingStep.BreakCross] = new[]
             {
@@ -141,7 +141,7 @@ namespace GraveyardShift.Core.Onboarding
         {
             new DialogueLine("gary.tree.01", GaryGreeting),
             new DialogueLine("gary.tree.02", "This is the tree. Everything you can become, if you keep showing up."),
-            new DialogueLine("gary.tree.03", "You pay in Power, Metal and Wood. The portal pays you; I take it back."),
+            new DialogueLine("gary.tree.03", "You pay in Power. The portal pays you; I take it back."),
             new DialogueLine("gary.tree.04", "Start with this one. Your Apprenticeship. It costs everything you have. Fitting."),
         });
 

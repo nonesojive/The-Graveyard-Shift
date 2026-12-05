@@ -328,14 +328,18 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(5, r.ItemsLeft, "left in the yard: two on the lawn, the minion's two and the branch in the air");
             Assert.IsFalse(flying.gameObject.activeSelf, "the branch in the air was cleared (pooled)");
             Assert.AreEqual(leftValue.power, r.LeftValue.power, 1e-6);
-            Assert.AreEqual(leftValue.metal, r.LeftValue.metal, 1e-6);
-            Assert.AreEqual(leftValue.wood, r.LeftValue.wood, 1e-6);
+            // Power only (final fix wave, core loop): the portal never pays Metal or Wood, so they are not counted as lost.
+            Assert.AreEqual(0.0, r.LeftValue.metal, "no Metal in the value");
+            Assert.AreEqual(0.0, r.LeftValue.wood, "no Wood in the value");
             Assert.AreEqual(before.power + expected.power, s.Wallet.Current.power, 1e-6, "the bone on the base was paid");
             Assert.AreEqual(0, LootPickup.Loose.Count, "and the yard is cleared");
             var summary = night.LastIssue.Sections.Find(x => x.Heading == "Shift Summary").Body;
             StringAssert.Contains("Dropped on the stairs: 2", summary);
             StringAssert.Contains("Left in the yard at dawn: 5\n", summary);
             StringAssert.Contains("Worth about: ", summary);
+            int worthAt = summary.IndexOf("Worth about: ", System.StringComparison.Ordinal);
+            string worthRow = summary.Substring(worthAt, summary.IndexOf('\n', worthAt) - worthAt);
+            StringAssert.EndsWith(" Power", worthRow, "the value names Power only");
             Assert.IsTrue(night.LastIssue.Sections.Exists(x => x.Heading == "Tip Of The Night"), "the real paper carries a tip");
             Object.Destroy(minion.gameObject);
         }
@@ -428,13 +432,22 @@ namespace GraveyardShift.Tests
             });
         }
 
+        /// <summary>The longest order the roller makes: three lines (rank 5), wide amounts.</summary>
+        internal static GraveyardShift.Core.Orders.ShiftOrder LongOrder => new(5, 999,
+            new GraveyardShift.Core.Orders.OrderLine(GraveyardShift.Core.Orders.MaterialKind.Wood, 1200),
+            new GraveyardShift.Core.Orders.OrderLine(GraveyardShift.Core.Orders.MaterialKind.Ingot, 800),
+            new GraveyardShift.Core.Orders.OrderLine(GraveyardShift.Core.Orders.MaterialKind.Coffin, 12));
+
         /// <summary>The longest paper the game prints: a night with HR Corner, plus the end-of-demo and win notices.</summary>
         internal static NewsletterIssue LongIssue(out List<NewsletterSection> extras, string playerName = null)
         {
             var ctx = new NewsletterContext
             {
                 // Both loss lines in the ledger, the value with all three resources (post-playtest fix, 2026-11-21).
-                Report = new NightReport(3, new ResourceSet(42, 3, 2), 6, 9, 4, 12, new ResourceSet(1250, 35, 18), coffinsShipped: 128),
+                Report = new NightReport(3, new ResourceSet(42, 3, 2), 6, 9, 4, 12, new ResourceSet(1250, 35, 18), coffinsShipped: 128,
+                    orderMet: true, orderPayout: 1234567, orderLines: LongOrder.Lines),
+                // Task 10: the front page's order (the widest, every material) and last night's result row in the ledger.
+                NextOrder = LongOrder,
                 Minions = 1, MinionsLastNight = 1, Holding = new ResourceSet(57, 4, 6),
                 PlayerName = playerName,
                 // The contract rows (Task 8): the ledger grows by two lines once the bench is built.

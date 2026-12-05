@@ -5,8 +5,8 @@ namespace GraveyardShift.Gameplay
 {
     /// <summary>
     /// Reads the live session into a <see cref="TipState"/> for the Tip of the Night. Nothing new is tracked: a feature is
-    /// "fresh" while no node that changes its stat (or opens a district) is owned and one of them is reachable (in the
-    /// edition, its prerequisites owned). The tools, the smelter, Overtime Pay and the Ledger are each a node;
+    /// "fresh" while no node that changes its stat is owned and one of them is reachable (in the edition, its
+    /// prerequisites owned, its promotion rank reached). The tools, the smelter, Overtime Pay and the Ledger are each a node;
     /// "used" is read as "bought", the nearest thing the game already records. The Grasp itself is owned from the start
     /// (owner's playtest, 2026-11-27), so <see cref="TipFeature.Grasp"/> is fresh while no Long Grasp node (the only
     /// nodes left that change <see cref="StatId.PullRange"/>) is owned and one is reachable.
@@ -19,8 +19,8 @@ namespace GraveyardShift.Gameplay
             if (s == null || s.Upgrades == null || s.Config == null) return state;
             state.FullGame = s.Upgrades.Cap == null;
 
-            bool grasp = false, district = false, smelter = false, dig = false, axe = false, pick = false, pay = false, ledger = false;
-            bool graspOwned = false, districtOwned = false, smelterOwned = false, digOwned = false, axeOwned = false, pickOwned = false, payOwned = false, ledgerOwned = false;
+            bool grasp = false, smelter = false, dig = false, axe = false, pick = false, pay = false, ledger = false;
+            bool graspOwned = false, smelterOwned = false, digOwned = false, axeOwned = false, pickOwned = false, payOwned = false, ledgerOwned = false;
             foreach (var def in s.Config.upgrades)
             {
                 if (def == null || !s.Upgrades.InEdition(def)) continue;
@@ -33,14 +33,9 @@ namespace GraveyardShift.Gameplay
                 Note(def, StatId.PickTier, owned, reachable, ref pick, ref pickOwned);
                 Note(def, StatId.MinionOvertime, owned, reachable, ref pay, ref payOwned);
                 Note(def, StatId.LootPersists, owned, reachable, ref ledger, ref ledgerOwned);
-                if (def.districtEffect == DistrictUpgrade.Unlock && def.district != null)
-                {
-                    if (owned) districtOwned = true;
-                    else if (reachable) district = true;
-                }
             }
+            // No district tip: the web has no Open nodes since the core-loop rebuild (2026-12-04).
             if (grasp && !graspOwned) state.Fresh |= TipFeature.Grasp;
-            if (district && !districtOwned) state.Fresh |= TipFeature.Districts;
             if (smelter && !smelterOwned) state.Fresh |= TipFeature.Smelter;
             if (dig && !digOwned) state.Fresh |= TipFeature.DiggingTool;
             if (axe && !axeOwned) state.Fresh |= TipFeature.Axe;
@@ -70,10 +65,12 @@ namespace GraveyardShift.Gameplay
 
         /// <summary>
         /// Whether the tip may pitch the node: its hard prerequisites owned and, on the web (tree revamp, 2026-11-23),
-        /// a linked node owned, so it is open on the tree now rather than somewhere deep in it.
+        /// a linked node owned, so it is open on the tree now rather than somewhere deep in it; and its promotion rank
+        /// reached (core-loop rebuild, final fix wave), so the paper never pitches a node the tree shows as "Needs promotion".
         /// </summary>
         public static bool Reachable(Progression.UpgradeService svc, UpgradeDef def)
         {
+            if (svc.Promotions != null && def.rank > svc.Promotions.Rank) return false;
             foreach (var r in def.prerequisites ?? System.Array.Empty<UpgradePrerequisite>())
                 if (r.upgrade != null && svc.LevelOf(r.upgrade) < r.minLevel) return false;
             return svc.AnyLinkOwned(def);

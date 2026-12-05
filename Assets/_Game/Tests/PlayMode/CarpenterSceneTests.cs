@@ -24,10 +24,10 @@ namespace GraveyardShift.Tests
     public class CarpenterSceneTests
     {
         [SetUp]
-        public void SetUp() => ForgetLoot();
+        public void SetUp() { NightlyCrewSwitch.On(); ForgetLoot(); }
 
         [TearDown]
-        public void TearDown() => ForgetLoot();
+        public void TearDown() { ForgetLoot(); NightlyCrewSwitch.Restore(); }
 
         static void ForgetLoot()
         {

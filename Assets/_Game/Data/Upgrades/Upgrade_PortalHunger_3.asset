@@ -13,24 +13,26 @@ MonoBehaviour:
   m_Name: Upgrade_PortalHunger_3
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Portal Hunger
-  description: The portal draws in what's on its base 35% faster.
+  displayName: upgrade.portalhunger.name
+  description: upgrade.portalhunger.desc
   branch: 3
   maxLevel: 1
   costResource: 0
-  baseCost: 840
+  baseCost: 2000
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites: []
+  rank: 3
+  isPromotion: 0
   links:
+  - {fileID: 11400000, guid: 17db16ce13479544b88eb10eb25e89eb, type: 2}
   - {fileID: 11400000, guid: 4c427ab58ca7f9647bd9e13faf7e39c7, type: 2}
-  - {fileID: 11400000, guid: d4ad43c4511d6fb44b1b12009fd9882a, type: 2}
-  - {fileID: 11400000, guid: 337d6d7d122c0054e8e1a6ec202bf50a, type: 2}
-  - {fileID: 11400000, guid: 4a161ce46ac686643b439f5cb39f0ad3, type: 2}
-  treePosition: {x: 552, y: -92}
+  - {fileID: 11400000, guid: eda5cf3f2bf31d84aa526e1d2ef150d2, type: 2}
+  - {fileID: 11400000, guid: 31f382790c2214c4cb55f90f0926b2c3, type: 2}
+  treePosition: {x: -184, y: -828}
   area: 3
-  family: Portal Hunger
+  family: upgrade.portalhunger.name
   big: 0
   icon: PortalFrame
   badge: 1

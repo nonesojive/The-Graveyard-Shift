@@ -13,32 +13,35 @@ MonoBehaviour:
   m_Name: Upgrade_SteadyHands_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Steady Hands
-  description: +25% carpenter work speed.
-  branch: 1
+  displayName: upgrade.steadyhands.name
+  description: upgrade.steadyhands.desc
+  branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 1000
+  baseCost: 13000
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
   - upgrade: {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
     minLevel: 1
+  rank: 4
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 88b568d63bb8f444cad5dcbcc97588e2, type: 2}
-  - {fileID: 11400000, guid: b9aa475da5ce80c4194b88de2f7eb74d, type: 2}
-  - {fileID: 11400000, guid: 4e6ef263468deb641822ba65db3801c5, type: 2}
-  treePosition: {x: 0, y: 552}
-  area: 5
-  family: Steady Hands
+  - {fileID: 11400000, guid: 1200ddde3fce92049957057210377673, type: 2}
+  - {fileID: 11400000, guid: 05eb2eba8e171d34b831ddbf53526ad1, type: 2}
+  - {fileID: 11400000, guid: 40fa9ca6357fd564cae3a1ff585c9ccf, type: 2}
+  - {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
+  treePosition: {x: 920, y: 92}
+  area: 9
+  family: upgrade.steadyhands.name
   big: 0
   icon: Carpenter
   badge: 2
   modifiersPerLevel:
   - stat: 76
     op: 1
-    valuePerLevel: 0.25
+    valuePerLevel: 0.15
   district: {fileID: 0}
   districtEffect: 0
   districtAmount: 0

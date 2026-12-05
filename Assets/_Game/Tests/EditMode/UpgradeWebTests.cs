@@ -161,17 +161,17 @@ namespace GraveyardShift.Tests
         }
 
         [Test]
-        public void YardRequirement_ReadsAsTheYardFull()
+        public void Requirement_NamesTheFirstMissingNeed()
         {
-            var plots2 = Make("Upgrade_MorePlots_2"); plots2.displayName = "More Plots II";
-            var records1 = Make("Upgrade_NewGraveTypes"); records1.displayName = "Deeper Records I";
+            var first = Make("First"); first.displayName = "First Need";
+            var second = Make("Second"); second.displayName = "Second Need";
             var open = Make("Open"); var a = Make("A");
             Link(a, open);
-            Needs(open, plots2, records1);
+            Needs(open, first, second);
             _svc.SetLevel(a, 1);
-            Assert.AreEqual("Needs the yard full: More Plots II and Deeper Records I", UpgradeTree.Requirement(open, _svc));
-            _svc.SetLevel(plots2, 1);
-            Assert.AreEqual("Needs Deeper Records I", UpgradeTree.Requirement(open, _svc));
+            Assert.AreEqual("Needs First Need", UpgradeTree.Requirement(open, _svc));
+            _svc.SetLevel(first, 1);
+            Assert.AreEqual("Needs Second Need", UpgradeTree.Requirement(open, _svc));
         }
 
         [Test]

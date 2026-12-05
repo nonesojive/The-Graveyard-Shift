@@ -20,6 +20,10 @@ namespace GraveyardShift.Tests
     /// </summary>
     public class HeadstoneAimTests
     {
+        // The powers spike keeps the nightly crew down in the game; these tests raise minions from the stat sheet.
+        [SetUp] public void CrewOn() => NightlyCrewSwitch.On();
+        [TearDown] public void CrewRestore() => NightlyCrewSwitch.Restore();
+
         [SetUp, TearDown]
         public void ForgetLoot()
         {
@@ -34,13 +38,13 @@ namespace GraveyardShift.Tests
             return null;
         }
 
-        /// <summary>A long night with stone graves in the yard (Deeper Records I-II), every grave summoned in.</summary>
+        /// <summary>A long night with stone graves in the yard (grave tier 2), every grave summoned in.</summary>
         static IEnumerator StoneNight(int interns = 0)
         {
             yield return ClockOffTests.LoadScene();
             var s = GameSession.Current;
-            s.Upgrades.SetLevel(Node(s, "Upgrade_NewGraveTypes"), 1);
-            s.Upgrades.SetLevel(Node(s, "Upgrade_NewGraveTypes_2"), 1);
+            // Grave tier 2 (Deeper Records I-II in the jam; the yard's land nodes are off the core-loop web, 2026-12-04).
+            s.Stats.AddModifier(new StatModifier(StatId.GraveTier, StatOp.Add, 2, s));
             if (interns > 0) s.Stats.AddModifier(new StatModifier(StatId.MinionInterns, StatOp.Add, interns, s));
             LateGameSetup.LongNight(s);
             var night = Object.FindFirstObjectByType<NightController>();

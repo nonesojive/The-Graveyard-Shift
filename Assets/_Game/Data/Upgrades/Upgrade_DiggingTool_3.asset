@@ -13,23 +13,25 @@ MonoBehaviour:
   m_Name: Upgrade_DiggingTool_3
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: Iron Shovel
-  description: Dig faster with a proper tool.
+  displayName: upgrade.ironshovel.name
+  description: upgrade.diggingtool.desc
   branch: 1
   maxLevel: 1
-  costResource: 1
-  baseCost: 29
+  costResource: 0
+  baseCost: 210
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
   - upgrade: {fileID: 11400000, guid: fbdbcdd334624d84dad6bf1d621330bb, type: 2}
     minLevel: 1
+  rank: 2
+  isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 957f7fec03a5adc48a6c0d9b4157eb46, type: 2}
-  - {fileID: 11400000, guid: fbdbcdd334624d84dad6bf1d621330bb, type: 2}
-  - {fileID: 11400000, guid: 3334b187102a5b24ea57d90815147f80, type: 2}
-  treePosition: {x: -276, y: -92}
+  - {fileID: 11400000, guid: 26a6f951ba699bf408ff1d49c7ef664c, type: 2}
+  - {fileID: 11400000, guid: cbbaeda2f54bbca47a0de816a63c7313, type: 2}
+  - {fileID: 11400000, guid: 873cd72e9211c884ea747159a3291795, type: 2}
+  treePosition: {x: -92, y: 644}
   area: 6
   family: 
   big: 1

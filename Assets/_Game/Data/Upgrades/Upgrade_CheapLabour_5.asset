@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_CheapLabour_5
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: upgrade.cheaplabour.name
+  description: upgrade.cheaplabour.desc
+  branch: 2
+  maxLevel: 1
+  costResource: 0
+  baseCost: 72000
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
+    minLevel: 1
+  rank: 5
+  isPromotion: 0
+  links:
+  - {fileID: 11400000, guid: 0b71836f54becf144a50a0b030f01e54, type: 2}
+  - {fileID: 11400000, guid: f1698b0e002180b4e9f3ae0f98cf534b, type: 2}
+  treePosition: {x: 1012, y: -276}
+  area: 9
+  family: upgrade.cheaplabour.name
+  big: 0
+  icon: Zombie
+  badge: 4
+  modifiersPerLevel:
+  - stat: 89
+    op: 1
+    valuePerLevel: -0.1
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

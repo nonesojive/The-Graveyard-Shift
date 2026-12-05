@@ -15,6 +15,8 @@ MonoBehaviour:
   displayName: Coffin Crate
   kind: 1
   yields: []
+  material: 8
+  materialUnits: 1
   slots: 3
   onePerGrave: 0
   prefab: {fileID: 2105219979713967826, guid: 5a9e03489299a3f45b357126a27468bc, type: 3}
