@@ -446,6 +446,9 @@ namespace GraveyardShift.Gameplay.Player
         /// <summary>Loot the Grasp has brought into the stack since this component woke (Night 0's Grasp step counts them).</summary>
         public int GraspCatches { get; private set; }
 
+        /// <summary>SPIKE (necro powers): the loot the Grasp is drawing in right now (the spike's wisps read it).</summary>
+        public IReadOnlyList<LootPickup> Pulling => _pulling;
+
         public void Pull(float dt, bool held)
         {
             var s = S;
