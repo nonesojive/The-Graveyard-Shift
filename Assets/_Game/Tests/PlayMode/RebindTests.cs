@@ -1,7 +1,9 @@
 using System.Collections;
 using System.IO;
 using GraveyardShift.Gameplay.Player;
+using GraveyardShift.Gameplay.Save;
 using GraveyardShift.UI;
+using UnityEngine.UIElements;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -226,6 +228,81 @@ namespace GraveyardShift.Tests
                 InputSystem.settings.editorInputBehaviorInPlayMode = _ed;
 #endif
             }
+        }
+
+        /// <summary>
+        /// Powers, Task 3: Cast (right mouse), Raise (R) and Next minion type (Q) are Player actions on their default keys,
+        /// Options' Controls tab lists a row for each, and a rebind of Raise to T is kept, survives a restart and is undone
+        /// by a reset.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TheNewPowerActions_AreListedAndRebindable()
+        {
+            var a = Copy();
+            string[] names = { "Cast", "Raise", "NextMinionType" };
+            string[] keys0 = { "<Mouse>/rightButton", "<Keyboard>/r", "<Keyboard>/q" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                var act = Act(a, names[i]);
+                Assert.IsTrue(Rebinding.CanRebind(act), names[i] + " is rebindable");
+                Assert.AreEqual(keys0[i], act.bindings[KeyIdx(act)].effectivePath, names[i] + "'s default");
+            }
+
+            // Options' Controls tab: a row for each, showing the action's key.
+            RunRequest.StartNew(4246);
+            yield return ClockOffTests.LoadScene();
+            var menu = PauseMenu.Active;
+            menu.Open();
+            yield return null;
+            menu.OpenOptions();
+            yield return null;
+            var shared = PlayerInputAdapter.SharedActions;
+            Assert.IsNotNull(shared, "the scene's adapter published its asset");
+            var buttons = menu.Root.Query<Button>().Build().ToList();
+            for (int i = 0; i < names.Length; i++)
+            {
+                var act = Act(shared, names[i]);
+                var row = buttons.Find(b => b.name != null && b.name.StartsWith("Opt_Bind_" + names[i] + "_"));
+                Assert.IsNotNull(row, "the Controls tab lists " + names[i]);
+                Assert.AreEqual(act.GetBindingDisplayString(KeyIdx(act)), row.text, names[i] + "'s row shows its key");
+            }
+            Assert.AreEqual("R", Act(shared, "Raise").GetBindingDisplayString(KeyIdx(Act(shared, "Raise"))));
+            Assert.AreEqual("Q", Act(shared, "NextMinionType").GetBindingDisplayString(KeyIdx(Act(shared, "NextMinionType"))));
+            menu.Close();
+            RunRequest.Clear();
+        }
+
+        /// <summary>A rebind of Raise to T is kept, survives a restart and is undone by a reset (no scene: the fake keyboard
+        /// must not re-resolve the live game's enabled actions).</summary>
+        [UnityTest]
+        public IEnumerator RaiseRebound_ToT_Sticks_AndResets()
+        {
+            var a = Copy();
+            var fake = new FakeKeys();
+            try
+            {
+                var raise = Act(a, "Raise");
+                raise.actionMap.Enable();
+                int idx = KeyIdx(raise);
+                Rebinding.Start(raise, idx, () => { });
+                yield return null;
+                fake.Press(Key.T);
+                yield return new WaitForSecondsRealtime(0.4f);
+                fake.Release();
+                yield return null;
+                Assert.AreEqual("<Keyboard>/t", raise.bindings[idx].effectivePath, "Raise is on T");
+                Assert.IsNotEmpty(GameSettings.BindingOverridesJson, "saved");
+
+                GameSettings.ReloadFromPrefs(); // a restart
+                var b = Copy();
+                Rebinding.Load(b);
+                Assert.AreEqual("<Keyboard>/t", Act(b, "Raise").bindings[KeyIdx(Act(b, "Raise"))].effectivePath, "still T after a restart");
+
+                Rebinding.ResetAll(b);
+                Assert.AreEqual("<Keyboard>/r", Act(b, "Raise").bindings[KeyIdx(Act(b, "Raise"))].effectivePath, "reset puts R back");
+                Assert.AreEqual("", GameSettings.BindingOverridesJson);
+            }
+            finally { fake.Dispose(); }
         }
 
         [UnityTest]

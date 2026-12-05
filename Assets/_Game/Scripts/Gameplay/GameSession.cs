@@ -2,6 +2,7 @@ using System;
 using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Core.Orders;
+using GraveyardShift.Core.Powers;
 using GraveyardShift.Core.Rng;
 using GraveyardShift.Core.Save;
 using GraveyardShift.Core.Stats;
@@ -38,6 +39,8 @@ namespace GraveyardShift.Gameplay
         public Promotions Promotions { get; private set; }
         /// <summary>The shift order for the coming (or current) night; null on Night 0 and Night 1. Rolled by NightController at the start of each Day from Night 2.</summary>
         public ShiftOrder Order { get; set; }
+        /// <summary>The mana pool the powers spend. Its Max follows StatId.ManaMax; NightController refills and regenerates it.</summary>
+        public ManaPool Mana { get; private set; }
         public NightClock Clock { get; private set; }
         public RunRng Run { get; private set; }
         /// <summary>Re-derived from <see cref="Run"/> at the start of every night.</summary>
@@ -87,6 +90,11 @@ namespace GraveyardShift.Gameplay
             Stats = new StatSheet();
             foreach (var b in config.baseStats) Stats.SetBase(b.stat, b.value);
 
+            Mana = new ManaPool();
+            Stats.Changed += OnStatChanged;
+            Mana.SetMax(Stats.Get(StatId.ManaMax));
+            Mana.Refill();
+
             Wallet = new Wallet();
             LootRoller = new GraveLootRoller();
             Promotions = new Promotions();
@@ -129,6 +137,12 @@ namespace GraveyardShift.Gameplay
             };
 
             Debug.Log($"[GameSession] seed {s} ({request})");
+        }
+
+        // Keeps the pool's ceiling on the stat sheet (a purchase or a restored save moves ManaMax).
+        void OnStatChanged(StatId stat)
+        {
+            if (stat == StatId.ManaMax) Mana.SetMax(Stats.Get(StatId.ManaMax));
         }
 
         /// <summary>This run came from the title (New or Continue), so it writes the save slot. False when the scene is opened directly.</summary>
@@ -186,6 +200,20 @@ namespace GraveyardShift.Gameplay
 
         /// <summary>Continue: the saved count, set without raising <see cref="CoffinsShipped"/>.</summary>
         internal void RestoreContract(long contract) => Contract = contract < 0 ? 0 : contract;
+
+        /// <summary>
+        /// The first-use prompts used once (Loc keys, see <see cref="Core.Powers.FirstUsePrompts"/>; saved, so one never comes
+        /// back after a Continue). Order is the order they were used in.
+        /// </summary>
+        public readonly System.Collections.Generic.List<string> PromptsUsed = new System.Collections.Generic.List<string>();
+
+        public bool IsPromptUsed(string key) => PromptsUsed.Contains(key);
+
+        /// <summary>Records that the player has used the action a first-use prompt teaches. Safe to call again.</summary>
+        public void MarkPromptUsed(string key)
+        {
+            if (!string.IsNullOrEmpty(key) && !PromptsUsed.Contains(key)) PromptsUsed.Add(key);
+        }
 
         /// <summary>The contract is filled.</summary>
         public bool HasWon => Contract >= config.contractTarget;

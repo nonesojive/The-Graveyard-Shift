@@ -25,13 +25,12 @@ namespace GraveyardShift.Tests
         /// <summary>
         /// Loot spawned here stays in LootPickup's static lists and pool, but the next test's scene load destroys it.
         /// Entering Play mode resets those statics (SubsystemRegistration); do the same between tests.
-        /// The nightly crew is switched on for the fixture (the powers spike suppresses it in the game).
         /// </summary>
         [SetUp]
-        public void SetUp() { NightlyCrewSwitch.On(); ForgetLoot(); }
+        public void SetUp() { ForgetLoot(); }
 
         [TearDown]
-        public void TearDown() { ForgetLoot(); NightlyCrewSwitch.Restore(); }
+        public void TearDown() { ForgetLoot(); }
 
         void ForgetLoot()
         {
@@ -669,11 +668,11 @@ namespace GraveyardShift.Tests
             yield return LoadScene();
             var s = GameSession.Current;
             s.Stats.AddModifier(new StatModifier(StatId.SmelterBuilt, StatOp.Add, 1, s));
-            s.Stats.AddModifier(new StatModifier(StatId.MinionHaulers, StatOp.Add, 1, s));
             s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
             var nightfall = Object.FindFirstObjectByType<NightController>();
             nightfall.BeginNight();
             yield return nightfall.UntilNightReady(); // nightfall is spread over frames (Task 4)
+            RaisedCrew.Rise(GraveyardShift.Gameplay.Minions.MinionRole.Hauler, 1); // Raise Dead is the only spawn now
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
             var hearth = Smelter.Active.HearthCentre;
             player.Teleport(new Vector3(hearth.x - 12f, 0.1f, hearth.z - 12f), Quaternion.identity);
@@ -827,11 +826,11 @@ namespace GraveyardShift.Tests
             var s = GameSession.Current;
             s.Stats.AddModifier(new StatModifier(StatId.SmelterBuilt, StatOp.Add, 1, s));
             s.Stats.AddModifier(new StatModifier(StatId.SmelterStoker, StatOp.Add, 1, s));
-            s.Stats.AddModifier(new StatModifier(StatId.MinionHaulers, StatOp.Add, 1, s));
             s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
             var nightfall = Object.FindFirstObjectByType<NightController>();
             nightfall.BeginNight();
             yield return nightfall.UntilNightReady(); // nightfall is spread over frames (Task 4)
+            RaisedCrew.Rise(GraveyardShift.Gameplay.Minions.MinionRole.Hauler, 1); // Raise Dead is the only spawn now
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
             var hearth = Smelter.Active.HearthCentre;
             player.Teleport(new Vector3(hearth.x - 12f, 0.1f, hearth.z - 12f), Quaternion.identity);
@@ -852,7 +851,7 @@ namespace GraveyardShift.Tests
                 yield return null;
             }
             Assert.IsTrue(core.Ore + core.Smelting > 0 || LooseOf(ingot) > 0,
-                $"the hauler brought the ore to the smelter (after {t:0.0} s; {HaulerReport(piece)}; ore still loose: {ContainsLoose(piece)}; haulers {Object.FindObjectsByType<GraveyardShift.Gameplay.Minions.MinionBrain>(FindObjectsSortMode.None).Length}, grave stoker stat {s.Stats.GetInt(StatId.SmelterStoker)}, haulers stat {s.Stats.GetInt(StatId.MinionHaulers)}, built {Smelter.Active.Built}, phase {s.Clock.Phase})");
+                $"the hauler brought the ore to the smelter (after {t:0.0} s; {HaulerReport(piece)}; ore still loose: {ContainsLoose(piece)}; haulers {Object.FindObjectsByType<GraveyardShift.Gameplay.Minions.MinionBrain>(FindObjectsSortMode.None).Length}, grave stoker stat {s.Stats.GetInt(StatId.SmelterStoker)}, raised {s.Stats.GetInt(StatId.RaiseUntilClockOff)}, built {Smelter.Active.Built}, phase {s.Clock.Phase})");
         }
 
         /// <summary>
@@ -865,18 +864,17 @@ namespace GraveyardShift.Tests
             yield return LoadScene();
             var s = GameSession.Current;
             s.Stats.AddModifier(new StatModifier(StatId.SmelterBuilt, StatOp.Add, 1, s));
-            s.Stats.AddModifier(new StatModifier(StatId.MinionHaulers, StatOp.Add, 24, s));
             s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
             var nightfall = Object.FindFirstObjectByType<NightController>();
             nightfall.BeginNight();
             yield return nightfall.UntilNightReady(); // nightfall is spread over frames (Task 4)
+            var brains = RaisedCrew.Rise(GraveyardShift.Gameplay.Minions.MinionRole.Hauler, 24); // Raise Dead is the only spawn now: 24 raised beside the graves in turn
             yield return null;
             Assert.AreEqual(NightPhase.Running, s.Clock.Phase);
 
             var hearth = Smelter.Active.HearthCentre;
             Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(hearth + new Vector3(0f, 0f, -5f), out var yard, 2f, UnityEngine.AI.NavMesh.AllAreas));
-            var brains = Object.FindObjectsByType<GraveyardShift.Gameplay.Minions.MinionBrain>(FindObjectsSortMode.None);
-            Assert.GreaterOrEqual(brains.Length, 24);
+            Assert.GreaterOrEqual(brains.Count, 24);
             var path = new UnityEngine.AI.NavMeshPath();
             foreach (var b in brains)
             {
@@ -897,7 +895,6 @@ namespace GraveyardShift.Tests
         {
             yield return LoadScene();
             var s = GameSession.Current;
-            s.Stats.AddModifier(new StatModifier(StatId.MinionDiggers, StatOp.Add, 3, s));
             s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
             int opened = 0;
             void OnOpened(Grave _) => opened++;
@@ -920,8 +917,8 @@ namespace GraveyardShift.Tests
                 }
 
                 // Diggers stand beside the graves and dig them out.
-                var brains = Object.FindObjectsByType<GraveyardShift.Gameplay.Minions.MinionBrain>(FindObjectsSortMode.None);
-                Assert.GreaterOrEqual(brains.Length, 3, "the diggers rose");
+                var brains = RaisedCrew.Rise(GraveyardShift.Gameplay.Minions.MinionRole.Digger, 3); // Raise Dead is the only spawn now
+                Assert.GreaterOrEqual(brains.Count, 3, "the diggers rose");
                 float giveUp = Time.time + 60f;
                 while (opened < 2 && Time.time < giveUp) yield return null;
                 Assert.GreaterOrEqual(opened, 2, "the diggers dug graves out");
@@ -951,7 +948,7 @@ namespace GraveyardShift.Tests
         {
             yield return LoadScene();
             var s = GameSession.Current;
-            LateGameSetup.BuyEverything(s); // every district open and the late crew (the test needs a risen minion's dig reach; the fixture turns the crew on)
+            LateGameSetup.BuyEverything(s); // every district open (the test needs a raised minion's dig reach: raised below)
             LateGameSetup.LongNight(s);
             yield return null;
             var nightfall = Object.FindFirstObjectByType<NightController>();
@@ -966,8 +963,9 @@ namespace GraveyardShift.Tests
             }
             for (int i = 0; i < 10; i++) yield return null;
             Assert.AreEqual(allGraves, Grave.All.Count, "every grave arrived");
-            var brain = Object.FindFirstObjectByType<GraveyardShift.Gameplay.Minions.MinionBrain>();
-            Assert.IsNotNull(brain, "the minions rose");
+            var raised = RaisedCrew.Rise(GraveyardShift.Gameplay.Minions.MinionRole.Digger, 1); // Raise Dead is the only spawn now
+            Assert.AreEqual(1, raised.Count, "a digger was raised");
+            var brain = raised[0];
             float digReach = brain.DigReach;
             Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(Portal.Active.BaseCentre, out var from, 3f, UnityEngine.AI.NavMesh.AllAreas), "NavMesh at the portal");
 

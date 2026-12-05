@@ -41,6 +41,9 @@ namespace GraveyardShift.Gameplay
 
         public event Action Changed;
 
+        /// <summary>The scale items have while carried (the carry orb draws them at the same size).</summary>
+        public float CarriedScale => carriedScale;
+
         public int Count => _carried.Count;
         /// <summary>What is carried, bottom to top (read only).</summary>
         public IReadOnlyList<LootPickup> Carried => _carried;

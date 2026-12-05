@@ -133,7 +133,7 @@ namespace GraveyardShift.Tests
         [Test]
         public void Newsletter_CountsTheLedgersLootAsKept()
         {
-            var c = new NewsletterContext { Holding = new ResourceSet(1, 2, 3), Minions = 2, MinionsLastNight = 2 };
+            var c = new NewsletterContext { Holding = new ResourceSet(1, 2, 3) };
             c.Report = new NightReport(12, new ResourceSet(7, 2, 3), 5, 6, 0, 2, new ResourceSet(4, 0, 0), kept: 9);
             var summary = Summary(NewsletterWriter.Write(c, new RngStream(1)));
             StringAssert.Contains("Kept by the Ledger: 9\n", summary);

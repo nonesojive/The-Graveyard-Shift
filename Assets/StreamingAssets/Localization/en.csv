@@ -62,6 +62,9 @@ options.bind.sprint,Sprint,"Key binding row label: the run faster key."
 options.bind.attack,"Dig, swing (hold)","Key binding row label: the button held to dig graves and swing tools."
 options.bind.interact,"Interact, pick up, toss","Key binding row label: the key for pickups, tossing loot and talking."
 options.bind.grasp,The Grasp (hold),"Key binding row label: the key held to pull loot toward you with the Necromancer's Grasp ability."
+options.bind.cast,Cast spell,"Key binding row label: the button that casts the selected spell."
+options.bind.raise,Raise the dead,"Key binding row label: the key held to raise dead minions from graves."
+options.bind.next_minion,Next minion type,"Key binding row label: the key that switches which kind of minion the Raise Dead spell calls up."
 options.bind.hands,Hands,"Key binding row label: the key that selects bare hands."
 options.bind.digtool,Digging tool,"Key binding row label: the key that selects the shovel or spade."
 options.bind.axe,Axe,"Key binding row label: the key that selects the axe."
@@ -121,6 +124,11 @@ hud.prompt.day,Climb the stairs to start your next Shift,"Top-centre prompt in t
 hud.prompt.overtime,Return to the crypt to end your shift,"Top-centre prompt once the night's timer has run out: go back down the crypt stairs to end the shift."
 hud.prompt.talkToGary,Talk to Gary,"Prompt beside the interact key when standing at the counter of Gary, the Necromancer who runs the shop. Gary is a name."
 hud.prompt.takeReport,Take your shift report,"Prompt beside the interact key when standing by the mailman, who hands over the night's newsletter (the shift report)."
+prompt.raise,Hold {key} to raise the dead,"Raise Dead is held over undug graves. Top-centre first-use prompt while the night runs, shown from the first night after the player buys this power until they use it once. {key} is the name of the key or mouse button bound to the action (such as R, Q or Right Button)."
+prompt.cast.shovel,Hold {key} with the shovel out to cast the Spectral Shovel,"The Spectral Shovel is a ghostly digging tool; cast with the digging tool (a shovel) in hand. Top-centre first-use prompt while the night runs, shown from the first night after the player buys this power until they use it once. {key} is the name of the key or mouse button bound to the action (such as R, Q or Right Button)."
+prompt.cast.axe,Hold {key} with the axe out to cast the Spectral Axe,"The Spectral Axe is a ghostly axe; cast with the axe in hand. Top-centre first-use prompt while the night runs, shown from the first night after the player buys this power until they use it once. {key} is the name of the key or mouse button bound to the action (such as R, Q or Right Button)."
+prompt.cast.pick,Hold {key} with the pick out to cast the Spectral Pick,"The Spectral Pick is a ghostly pickaxe; cast with the pick in hand. Top-centre first-use prompt while the night runs, shown from the first night after the player buys this power until they use it once. {key} is the name of the key or mouse button bound to the action (such as R, Q or Right Button)."
+prompt.next_minion,{key} changes the minion type,"Shown once the player can raise a second kind of minion. Top-centre first-use prompt while the night runs, shown from the first night after the player buys this power until they use it once. {key} is the name of the key or mouse button bound to the action (such as R, Q or Right Button)."
 hud.night.timer,Night {night}   {time},"Top-left title during a night. {night} is the night number, {time} is the time left, like 3:45. Keep the three spaces."
 hud.night.overtime,Night {night}   OVERTIME,"Top-left title during overtime, after the timer has run out. {night} is the night number. Keep the three spaces."
 hud.day.title,Day {day} — the workshop,"Top-left title in the workshop between nights. {day} is the number of the day."
@@ -161,25 +169,25 @@ upgrade.soultithe.desc,+1 mana for every item the portal swallows.,"Upgrade desc
 upgrade.longgrasp.name,Long Grasp,Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it. The Grasp is the player's spell that pulls loose loot into their hands.
 upgrade.longgrasp.desc,The Grasp reaches 1.5 m further.,"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence. The Grasp is the player's spell that pulls loose loot into their hands."
 upgrade.firmgrasp.name,Firm Grasp,Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
-upgrade.firmgrasp.desc,The Grasp lifts more at once.,"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.firmgrasp.desc,The Grasp can lift 1 more slot's worth at once.,"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
 upgrade.swiftgrasp.name,Swift Grasp,Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
 upgrade.swiftgrasp.desc,Loot flies to your hands faster.,"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
 upgrade.manyhands.name,Many Hands,Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
-upgrade.manyhands.desc,The Grasp holds 2 more items.,"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.manyhands.desc,The Grasp keeps 2 more pieces in flight at once.,"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
 upgrade.lighttouch.name,Light Touch,Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
-upgrade.lighttouch.desc,The Grasp costs 15% less mana.,"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.lighttouch.desc,Each piece the Grasp pulls costs 15% less mana.,"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
 upgrade.quickreflexes.name,Quick Reflexes,Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
-upgrade.quickreflexes.desc,The Grasp is ready again 15% sooner.,"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.quickreflexes.desc,The Grasp is ready again 15% sooner after you let go.,"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
 upgrade.raisedead.name,Raise Dead,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it. A big node: it unlocks the spell.
-upgrade.raisedead.desc,Spend mana to pull a Zombie Hauler out of a grave. It hauls loot to the portal until its time is up.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence. A big node: it unlocks the spell."
+upgrade.raisedead.desc,Spend mana to raise a Zombie Hauler from an undug grave. It hauls loot to the portal until its time is up.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence. A big node: it unlocks the spell."
 upgrade.gravereach.name,Grave Reach,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
-upgrade.gravereach.desc,Raise the dead from 1.5 m further away.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.gravereach.desc,Raise Dead works a wider ring (+1.5 m).,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.darkvigor.name,Dark Vigor,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
 upgrade.darkvigor.desc,The raised dead walk and work 6% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.legion.name,Legion,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
 upgrade.legion.desc,One more of the raised dead out at once.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.cheaplabour.name,Cheap Labour,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
-upgrade.cheaplabour.desc,Raising the dead costs 10% less mana.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.cheaplabour.desc,Each grave you raise costs 10% less mana.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.restlessdead.name,Restless Dead,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
 upgrade.restlessdead.desc,Raise again 15% sooner.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.massgrave.name,Mass Grave,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
@@ -219,19 +227,19 @@ upgrade.briskcarpenters.desc,Skeleton Carpenters walk 15% faster.,"Upgrade descr
 upgrade.steadyhands.name,Steady Hands,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
 upgrade.steadyhands.desc,Skeleton Carpenters work 15% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.stoker.name,Stoker,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
-upgrade.stoker.desc,Zombies carry ore and wood to the smelter.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.stoker.desc,Raised Zombie Haulers carry ore and wood to the smelter.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.benchsupply.name,Bench Supply,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
-upgrade.benchsupply.desc,Zombies bring wood and ingots to the coffin bench.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.benchsupply.desc,Raised Zombie Haulers bring wood and ingots to the coffin bench.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.overtimepay.name,Overtime Pay,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
 upgrade.overtimepay.desc,Minions keep working longer after the night timer ends.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.spectralshovel.name,Spectral Shovel,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it. A big node: it unlocks the spell.
-upgrade.spectralshovel.desc,A ghostly shovel you cast at a grave to dig it from afar.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
+upgrade.spectralshovel.desc,Cast a ghostly shovel at the graves inside a ring to dig them from afar. Needs the shovel in hand.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
 upgrade.spectralaxe.name,Spectral Axe,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it. A big node: it unlocks the spell.
-upgrade.spectralaxe.desc,A ghostly axe you cast at a tree to chop it from afar.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
+upgrade.spectralaxe.desc,Cast a ghostly axe at the trees inside a ring to chop them from afar. Needs the axe in hand.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
 upgrade.spectralpick.name,Spectral Pick,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it. A big node: it unlocks the spell.
-upgrade.spectralpick.desc,A ghostly pick you cast at ore to mine it from afar.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
+upgrade.spectralpick.desc,Cast a ghostly pick at the ore inside a ring to mine it from afar. Needs the pick in hand.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
 upgrade.spectralshovelrange.name,Shovel's Reach,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
-upgrade.spectralshovelrange.desc,The Spectral Shovel reaches 1.5 m further.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralshovelrange.desc,The Spectral Shovel works a wider ring (+1.5 m).,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralshovelstrength.name,Shovel's Bite,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralshovelstrength.desc,Each stroke of the Spectral Shovel does 20% more work.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralshovelspeed.name,Shovel's Tempo,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
@@ -239,11 +247,11 @@ upgrade.spectralshovelspeed.desc,The Spectral Shovel strikes 20% faster.,"Upgrad
 upgrade.spectralshoveltargets.name,Shovel's Spread,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralshoveltargets.desc,The Spectral Shovel works one more grave at once.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralshovelcost.name,Shovel's Frugality,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
-upgrade.spectralshovelcost.desc,The Spectral Shovel costs 12% less mana.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralshovelcost.desc,Each grave the Spectral Shovel works costs 12% less mana.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralshovelcooldown.name,Shovel's Haste,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralshovelcooldown.desc,The Spectral Shovel is ready again 12% sooner.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralaxerange.name,Axe's Reach,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
-upgrade.spectralaxerange.desc,The Spectral Axe reaches 1.5 m further.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralaxerange.desc,The Spectral Axe works a wider ring (+1.5 m).,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralaxestrength.name,Axe's Bite,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralaxestrength.desc,Each stroke of the Spectral Axe does 20% more work.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralaxespeed.name,Axe's Tempo,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
@@ -251,11 +259,11 @@ upgrade.spectralaxespeed.desc,The Spectral Axe strikes 20% faster.,"Upgrade desc
 upgrade.spectralaxetargets.name,Axe's Spread,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralaxetargets.desc,The Spectral Axe works one more tree at once.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralaxecost.name,Axe's Frugality,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
-upgrade.spectralaxecost.desc,The Spectral Axe costs 12% less mana.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralaxecost.desc,Each tree the Spectral Axe works costs 12% less mana.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralaxecooldown.name,Axe's Haste,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralaxecooldown.desc,The Spectral Axe is ready again 12% sooner.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralpickrange.name,Pick's Reach,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
-upgrade.spectralpickrange.desc,The Spectral Pick reaches 1.5 m further.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralpickrange.desc,The Spectral Pick works a wider ring (+1.5 m).,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralpickstrength.name,Pick's Bite,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralpickstrength.desc,Each stroke of the Spectral Pick does 20% more work.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralpickspeed.name,Pick's Tempo,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
@@ -263,7 +271,7 @@ upgrade.spectralpickspeed.desc,The Spectral Pick strikes 20% faster.,"Upgrade de
 upgrade.spectralpicktargets.name,Pick's Spread,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralpicktargets.desc,The Spectral Pick works one more ore vein at once.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralpickcost.name,Pick's Frugality,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
-upgrade.spectralpickcost.desc,The Spectral Pick costs 12% less mana.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralpickcost.desc,Each vein the Spectral Pick works costs 12% less mana.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralpickcooldown.name,Pick's Haste,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralpickcooldown.desc,The Spectral Pick is ready again 12% sooner.,"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.gardenspade.name,Garden Spade,Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
@@ -340,3 +348,19 @@ material.nails,Nails,"Name of the Nails material on the shift order. Short, as i
 material.coffin#one,Coffin,"Name of the finished Coffin on the shift order when the amount is one. Short."
 material.coffin#other,Coffins,"Name of the finished Coffin on the shift order for other amounts. Short."
 tree.rank,{rank} · {marks}/{need} orders toward {next},"Header of the upgrade tree. {rank} is the player's job title, {marks} the shift orders met so far, {need} how many are needed for the next promotion, {next} the next job title."
+power.why.no_mana,Not enough mana,"HUD line under the crosshair after a spell cast was refused or cut short because the mana pool could not pay. Short."
+power.why.cooldown,Cooling down,"HUD line when the player tries to cast a spell that is still recharging from its last cast. Short."
+power.why.cap,Minion cap reached,"HUD line when Raise Dead is cut short because the player already has as many raised minions as they may have at once. Short."
+power.why.nothing,Nothing in range,"HUD line when a cast found nothing it could work inside the glowing ring on the ground. Short."
+power.why.overtime,No graves to raise in overtime,"HUD line when the player tries Raise Dead after the night timer ran out; the graves are gone by then. Short."
+power.why.not_owned,You have not learned that spell,"HUD line when the player tries to cast a spell they have not bought on the upgrade tree yet. Short."
+power.why.tool,Take out the matching tool,"HUD line when Cast is pressed with bare hands or the wrong tool in hand; the spectral shovel, axe and pick follow the tool the player is holding. Short."
+power.why.not_now,Not now,"HUD line when the player tries to cast in the workshop, during the short countdown after nightfall, or on the first tutorial night. Very short."
+power.why.max_targets,Target limit reached,"Reason given after Cast on {n} of {m}: the spell has a limit on how many targets one cast takes and the ring held more. Short."
+power.short,Cast on {n} of {m}: {why},"HUD line when a cast took fewer targets than the ring held. {n} is how many it took, {m} how many were eligible in the ring, {why} the reason (such as Not enough mana)."
+minion.type.hauler,Zombie Hauler,"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
+minion.type.digger,Skeleton Digger,"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
+minion.type.logger,Skeleton Logger,"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
+minion.type.miner,Skeleton Miner,"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
+minion.type.carpenter,Skeleton Carpenter,"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
+minion.type.intern,Skeleton Intern,"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."

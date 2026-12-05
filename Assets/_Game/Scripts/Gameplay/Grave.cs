@@ -220,8 +220,9 @@ namespace GraveyardShift.Gameplay
         }
 
         /// <summary>
-        /// SPIKE (necro powers, 2026-12-02): the dead climbed out. The grave is left open and empty: dug look, no loot
-        /// (it was the minion), no <see cref="Opened"/> event (it wasn't dug). Not for merging.
+        /// Raise Dead (piece 2): the dead climbed out. The grave is left open and empty: dug look, no loot (it was the
+        /// minion), no <see cref="Opened"/> event (it wasn't dug, so no dig is counted). Empty, it can't be dug or raised
+        /// again that night.
         /// </summary>
         public void EmptyOut()
         {

@@ -9,11 +9,12 @@ namespace GraveyardShift.Tests
 {
     public class NewsletterTests
     {
-        static NewsletterContext Context(int night, int deposited = 6, int lost = 0, int minions = 0, int minionsBefore = 0, int trees = 0) => new()
+        // raised: minions raised tonight by type, in MinionTypes.Order order (hauler, digger, logger, miner, carpenter, intern).
+        static NewsletterContext Context(int night, int deposited = 6, int lost = 0, int newHires = 0, bool firstHire = false, int trees = 0, int[] raised = null) => new()
         {
-            Report = new NightReport(night, new ResourceSet(7, 2, 3), graves: 5, deposited: deposited, lost: lost),
-            Minions = minions,
-            MinionsLastNight = minionsBefore,
+            Report = new NightReport(night, new ResourceSet(7, 2, 3), graves: 5, deposited: deposited, lost: lost, raisedByType: raised),
+            NewHires = newHires,
+            FirstHire = firstHire,
             TreesFelled = trees,
             Holding = new ResourceSet(12, 4, 6),
         };
@@ -44,10 +45,48 @@ namespace GraveyardShift.Tests
         public void WhatHappenedTonight_GetsTheNecromancersAttention()
         {
             StringAssert.Contains("onboarding", Section(NewsletterWriter.Write(Context(1), new RngStream(1)), "A Word From The Necromancer"));
-            StringAssert.Contains("newest team member", Section(NewsletterWriter.Write(Context(2, minions: 1), new RngStream(1)), "A Word From The Necromancer"));
+            StringAssert.Contains("newest team member", Section(NewsletterWriter.Write(Context(2, newHires: 1, firstHire: true), new RngStream(1)), "A Word From The Necromancer"));
             StringAssert.Contains("delivered nothing", Section(NewsletterWriter.Write(Context(4, deposited: 0), new RngStream(1)), "A Word From The Necromancer"));
             StringAssert.Contains("stairs", Section(NewsletterWriter.Write(Context(4, lost: 3), new RngStream(1)), "A Word From The Necromancer"));
             StringAssert.Contains("trees", Section(NewsletterWriter.Write(Context(4, trees: 2), new RngStream(1)), "A Word From The Necromancer"));
+        }
+
+        /// <summary>
+        /// Piece 2 (powers): the crew copy counts the minions raised tonight, by type (kept on the night's report), not a standing
+        /// crew; the "new hire" message fires on the first report after a type's node is bought (once per type).
+        /// </summary>
+        [Test]
+        public void CrewCopyCountsRaisedMinions_NewHireOnFirstOwnedType()
+        {
+            const string Necro = "A Word From The Necromancer", Employee = "Employee Of The Night";
+            // The report remembers each type, in cycle order, even for a minion that sank away before dawn.
+            var r = new NightReport(5, new ResourceSet(1, 0, 0), 2, 3, 0, raisedByType: new[] { 3, 2, 0, 0, 1, 0 });
+            Assert.AreEqual(3, r.Raised(GraveyardShift.Gameplay.Minions.MinionRole.Hauler));
+            Assert.AreEqual(2, r.Raised(GraveyardShift.Gameplay.Minions.MinionRole.Digger));
+            Assert.AreEqual(1, r.Raised(GraveyardShift.Gameplay.Minions.MinionRole.Carpenter));
+            Assert.AreEqual(0, r.Raised(GraveyardShift.Gameplay.Minions.MinionRole.Intern));
+            Assert.AreEqual(6, r.RaisedTotal);
+            Assert.AreEqual(0, new NightReport(5, default, 0, 0, 0).RaisedTotal, "nobody raised: no count");
+            Assert.AreEqual("3 Zombie Haulers, 2 Skeleton Diggers and 1 Skeleton Carpenter", NewsletterWriter.CrewList(r));
+            Assert.AreEqual("1 Zombie Hauler", NewsletterWriter.CrewList(new NightReport(5, default, 0, 0, 0, raisedByType: new[] { 1, 0, 0, 0, 0, 0 })));
+
+            // Employee of the Night names the raised crew by type (some seed takes the crew line), and nothing when none rose.
+            bool crewLine = false;
+            for (ulong seed = 1; seed <= 40 && !crewLine; seed++)
+            {
+                var c = Context(5, raised: new[] { 3, 2, 0, 0, 1, 0 });
+                crewLine = Section(NewsletterWriter.Write(c, new RngStream(seed)), Employee).Contains("3 Zombie Haulers, 2 Skeleton Diggers and 1 Skeleton Carpenter");
+            }
+            Assert.IsTrue(crewLine, "a raised crew is named, by type");
+            for (ulong seed = 1; seed <= 40; seed++)
+                StringAssert.DoesNotContain("raised crew", Section(NewsletterWriter.Write(Context(5), new RngStream(seed)), Employee));
+
+            // The new hire: the first type ever, then a later one, then nothing (no type bought since the last report).
+            StringAssert.Contains("newest team member", Section(NewsletterWriter.Write(Context(3, newHires: 1, firstHire: true), new RngStream(1)), Necro));
+            StringAssert.Contains("skeleton crew grows", Section(NewsletterWriter.Write(Context(4, newHires: 2, firstHire: false), new RngStream(1)), Necro));
+            var quiet = Section(NewsletterWriter.Write(Context(5, raised: new[] { 3, 0, 0, 0, 0, 0 }), new RngStream(1)), Necro);
+            StringAssert.DoesNotContain("newest team member", quiet);
+            StringAssert.DoesNotContain("skeleton crew grows", quiet);
         }
 
         /// <summary>Post-playtest fix (2026-11-21): loot left in the yard has its own line, valued; nothing left, no line.</summary>
@@ -178,9 +217,9 @@ namespace GraveyardShift.Tests
 
         const string NameA = "Quillfeather", NameB = "Bartholomew";
 
-        static NewsletterContext Named(string name, int night = 3, int minions = 0)
+        static NewsletterContext Named(string name, int night = 3)
         {
-            var c = Context(night, minions: minions, minionsBefore: minions);
+            var c = Context(night);
             c.PlayerName = name;
             return c;
         }
@@ -432,6 +471,45 @@ namespace GraveyardShift.Tests
                 foreach (var tip in NewsletterTips.All) if (tip.Feature == f) { found = true; Assert.IsTrue(tip.FullOnly, tip.Text); }
                 Assert.IsTrue(found, $"a tip for {f}");
             }
+        }
+
+        /// <summary>
+        /// Piece 2 (powers): Raise Dead, the spectral tools and a second minion type each get a tip that names its action; it is
+        /// pitched while the power is owned and unused (the builder clears the flag once the player has used it).
+        /// </summary>
+        [Test]
+        public void PowerTipsFreshWhileUnused()
+        {
+            var want = new[]
+            {
+                (TipFeature.RaiseDead, "Hold R"), (TipFeature.SpectralTools, "right mouse"), (TipFeature.MinionTypes, "Press Q"),
+            };
+            foreach (var (feature, action) in want)
+            {
+                int tips = 0;
+                foreach (var tip in NewsletterTips.All)
+                    if (tip.Feature == feature) { tips++; StringAssert.Contains(action, tip.Text, "the tip names its action"); Assert.IsFalse(tip.Basic); }
+                Assert.AreEqual(1, tips, $"one tip for {feature}");
+                // Fresh, from night 4: every seed pitches it.
+                for (ulong seed = 1; seed <= 40; seed++)
+                {
+                    var tip = TipOf(NewsletterWriter.Write(TipContext(6, seed, true, feature), new RngStream(1)));
+                    Assert.AreEqual(feature, tip.Feature, $"seed {seed}");
+                    // The demo gets them too: they are not full-game-only.
+                    Assert.AreEqual(feature, TipOf(NewsletterWriter.Write(TipContext(6, seed, false, feature), new RngStream(1))).Feature);
+                }
+                // Not fresh (used or not owned): never pitched.
+                for (ulong seed = 1; seed <= 40; seed++)
+                    Assert.AreNotEqual(feature, TipOf(NewsletterWriter.Write(TipContext(6, seed, true, TipFeature.None), new RngStream(1))).Feature);
+                // Nights 1-3 stay on the basics.
+                for (ulong seed = 1; seed <= 40; seed++)
+                    Assert.AreEqual(TipFeature.None, TipOf(NewsletterWriter.Write(TipContext(2, seed, true, feature), new RngStream(1))).Feature);
+            }
+            // The flags are appended, so older values keep theirs.
+            Assert.AreEqual(1 << 8, (int)TipFeature.CoffinBench);
+            Assert.AreEqual(1 << 9, (int)TipFeature.RaiseDead);
+            Assert.AreEqual(1 << 10, (int)TipFeature.SpectralTools);
+            Assert.AreEqual(1 << 11, (int)TipFeature.MinionTypes);
         }
 
         [Test]

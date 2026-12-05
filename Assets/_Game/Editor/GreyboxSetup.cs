@@ -7,7 +7,9 @@ using GraveyardShift.Core.Map;
 using GraveyardShift.Gameplay;
 using GraveyardShift.Gameplay.Districts;
 using GraveyardShift.Gameplay.Minions;
+using GraveyardShift.Core.Powers;
 using GraveyardShift.Gameplay.Player;
+using GraveyardShift.Gameplay.Powers;
 using GraveyardShift.UI;
 using Unity.AI.Navigation;
 using UnityEditor;
@@ -909,6 +911,8 @@ namespace GraveyardShift.EditorTools
             // The HUD's and the tree's resource icons from the forge models (owner's night-6 playtest, 2026-11-21).
             ResourceIcons.Render();
             TreeIcons.Render(); // the upgrade tree's node icons (tree revamp, 2026-11-23)
+            // The powers' look assets (piece 2): the Spellbook serializes references to them. Existing assets are never overwritten.
+            PowersSetup.CreatePowerAssets();
 
             EnsureFolder("Assets/_Game/Scenes");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -1059,6 +1063,8 @@ namespace GraveyardShift.EditorTools
             var internPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MinionSetup.InternPath);
             if (internPrefab != null) SetRef(minions, "internPrefab", internPrefab.GetComponent<MinionBrain>());
             var nightCtl = systems.AddComponent<NightController>();
+            SetRef(verbs.GetComponent<Spellbook>(), "night", nightCtl);
+            SetRef(verbs.GetComponent<RaiseDeadEffect>(), "spawner", minions);
             SetRef(nightCtl, "generator", generator);
             SetRef(nightCtl, "minions", minions);
             SetRef(nightCtl, "player", motor);
@@ -1083,6 +1089,7 @@ namespace GraveyardShift.EditorTools
             var hud = systems.AddComponent<GreyboxHud>();
             SetRef(hud, "night", nightCtl);
             SetRef(hud, "verbs", verbs);
+            SetRef(hud, "spellbook", verbs.GetComponent<Spellbook>());
             SetRef(hud, "playerCarry", carry);
             SetRef(hud, "onboarding", onboardingDirector);
             // The same action asset as the player's adapter, so a rebind reaches the HUD's Esc and E too.
@@ -1509,6 +1516,33 @@ namespace GraveyardShift.EditorTools
             SetRef(input, "actions", AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath));
             SetRef(input, "motor", motor);
             SetRef(input, "verbs", verbs);
+
+            // The Spellbook (piece 2): charges and releases the spells; the adapter drives it, the HUD shows why a cast failed.
+            var book = player.AddComponent<Spellbook>();
+            SetRef(book, "verbs", verbs);
+            SetRef(book, "cam", cam);
+            SetRef(book, "shovelLook", PowersSetup.Look(Spell.SpectralShovel));
+            SetRef(book, "axeLook", PowersSetup.Look(Spell.SpectralAxe));
+            SetRef(book, "pickLook", PowersSetup.Look(Spell.SpectralPick));
+            SetRef(book, "raiseLook", PowersSetup.Look(Spell.RaiseDead));
+            SetRef(book, "glowMaterial", AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Vfx/M_Vfx_Glow.mat"));
+            SetRef(book, "hotMaterial", AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Vfx/M_Vfx_GlowHot.mat"));
+            SetRef(book, "runeTexture", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Art/Vfx/T_RuneCircle.png"));
+            SetRef(input, "spellbook", book);
+            // The Grasp's wisps and the carry orb (piece 2, Task 8): looks only, read from the CarryLook asset.
+            SetRef(player.AddComponent<GraspWisps>(), "look", AssetDatabase.LoadAssetAtPath<CarryLook>(PowersSetup.CarryPath));
+            SetRef(player.AddComponent<CarryOrb>(), "look", AssetDatabase.LoadAssetAtPath<CarryLook>(PowersSetup.CarryPath));
+            // The three spectral tools (piece 2, Task 5): registers an effect per tool with the Spellbook and owns the ghost-tool pool.
+            var ghosts = player.AddComponent<SpectralToolRig>();
+            SetRef(ghosts, "spellbook", book);
+            SetRef(ghosts, "viewModel", vm);
+            SetRef(ghosts, "strikes", fx);
+            // Raise Dead (piece 2, Task 6): registers its effect and the minion cap with the Spellbook, plays the climb-out.
+            // The spawner is wired once the Systems object exists (BuildGreyboxScene).
+            var raise = player.AddComponent<RaiseDeadEffect>();
+            SetRef(raise, "spellbook", book);
+            SetRef(raise, "climbLook", AssetDatabase.LoadAssetAtPath<ClimbLook>(PowersSetup.ClimbPath));
+            SetRef(raise, "summonMaterial", SummonMaterial());
             return player;
         }
 

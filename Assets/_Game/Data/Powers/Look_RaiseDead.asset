@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1117b5ad64ac0b540be08578455bb0d0, type: 3}
+  m_Name: Look_RaiseDead
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.SpellLook
+  spell: 3
+  chargeSeconds: 1.4
+  chargeCurve: 1.4
+  stagger: 0.18
+  ringBrightness: 1
+  gatherSeconds: 1.1
+  morphSeconds: 0.6
+  blendSeconds: 0.3
+  fadeSeconds: 0.7
+  strokeRate: 1.1
+  startStrokeAt: 0.25
+  morphSpin: 1080
+  beat1: 0.4
+  impactAt: 0.52
+  beat3: 0.62
+  beat4: 0.82
+  hoverHeight: 1.7
+  liftHeight: 0.9
+  strikeDepth: 0.28
+  windAngle: 15
+  strikeAngle: 8
+  recoverAngle: 45
+  toolSize: 1.3
+  ghostIntensity: 1.6
+  ghostAlpha: 0.85
+  orient: {x: 0, y: 90, z: 180}
+  swirlRadius: 0.9
+  swirlRate: 110
+  swirlSpin: 5
+  coreSize: 0.6
+  runeSize: 2.4
+  runeAlpha: 0.7
+  runeWorkFactor: 0.45
+  wispCount: 3
+  moteBurst: 24
+  debrisOnImpact: 10
+  debrisOnFling: 22
+  wispOrbit: 0.45
+  wispSpeed: 5
+  wispDance: 0.35
+  moteRate: 22
+  moteDance: 0.6
+  green: {r: 0.45, g: 1, b: 0.55, a: 1}
+  pale: {r: 0.8, g: 1, b: 0.75, a: 1}

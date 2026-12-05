@@ -20,10 +20,6 @@ namespace GraveyardShift.Tests
     /// </summary>
     public class StaminaSceneTests
     {
-        // The powers spike keeps the nightly crew down in the game; these tests raise minions from the stat sheet.
-        [SetUp] public void CrewOn() => NightlyCrewSwitch.On();
-        [TearDown] public void CrewRestore() => NightlyCrewSwitch.Restore();
-
         [SetUp, TearDown]
         public void ForgetLoot()
         {
@@ -281,12 +277,11 @@ namespace GraveyardShift.Tests
             yield return ClockOffTests.LoadScene();
             var s = GameSession.Current;
             var player = Player(out var verbs);
-            s.Stats.AddModifier(new StatModifier(StatId.MinionDiggers, StatOp.Add, 1, s));
             yield return StartNight(s);
+            var brains = RaisedCrew.Rise(MinionRole.Digger, 1); // Raise Dead is the only spawn now
             OnTheLawn(player);
             s.Stats.AddModifier(new StatModifier(StatId.StaminaRegen, StatOp.Multiply, 0f, s));
-            var brains = Object.FindObjectsByType<MinionBrain>(FindObjectsSortMode.None);
-            Assert.AreEqual(1, brains.Length);
+            Assert.AreEqual(1, brains.Count);
             var digger = brains[0];
             float t = 0f;
             while (!digger.IsDigging && t < 30f) { t += Time.deltaTime; yield return null; }

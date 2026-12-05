@@ -219,6 +219,7 @@ namespace GraveyardShift.Tests
             "UI/FeedbackView.cs",
             "UI/OvertimePrompt.cs",
             "Intro/IntroSkip.cs",
+            "Core/Powers/FirstUsePrompts.cs",
         };
 
         internal static string ScriptsDir => Application.dataPath + "/_Game/Scripts";

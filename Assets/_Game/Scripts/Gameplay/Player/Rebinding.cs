@@ -16,14 +16,14 @@ namespace GraveyardShift.Gameplay.Player
         public const string Group = "Keyboard&Mouse";
 
         static readonly string[] Rebindable =
-            { "Move", "Jump", "Sprint", "Attack", "Interact", "Grasp", "Slot1", "Slot2", "Slot3", "Slot4" };
+            { "Move", "Jump", "Sprint", "Attack", "Interact", "Grasp", "Cast", "Raise", "NextMinionType", "Slot1", "Slot2", "Slot3", "Slot4" };
 
         static InputActionRebindingExtensions.RebindingOperation s_op;
 
         /// <summary>True while an interactive rebind waits for a press.</summary>
         public static bool InProgress => s_op != null;
 
-        /// <summary>The actions the Options screen lists: Move (its four parts), Jump, Sprint, Attack, Interact, Grasp, Slot1-4.
+        /// <summary>The actions the Options screen lists: Move (its four parts), Jump, Sprint, Attack, Interact, Grasp, Cast, Raise, NextMinionType, Slot1-4.
         /// Pause, Look and CycleTool (the wheel) are left out.</summary>
         public static bool CanRebind(InputAction a)
         {

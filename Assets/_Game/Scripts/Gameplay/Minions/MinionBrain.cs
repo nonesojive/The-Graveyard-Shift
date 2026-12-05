@@ -97,8 +97,34 @@ namespace GraveyardShift.Gameplay.Minions
             _carry.AutoCollect = Carries;
             _agent.speed = stats.Get(MinionJobs.MoveStat(role));
             _clockedOut = false;
+            _strength = 1f;
+            _durationLeft = float.PositiveInfinity;
             _state = State.FindWork;
         }
+
+        /// <summary>
+        /// A raised minion (Raise Dead, piece 2, Task 6), after <see cref="Init"/>: <c>RaiseStrength</c> multiplies its walk
+        /// and work speed for its whole life (read once, here), and it works <c>RaiseDuration</c> seconds, then
+        /// <see cref="EndDuration"/>: unless <c>RaiseUntilClockOff</c> is owned, when it lasts until clock-off. The
+        /// duration counts only while it may work (not while it climbs out, during the orientation hold or by day).
+        /// The overtime rules are unchanged.
+        /// </summary>
+        public void InitRaised(StatSheet stats)
+        {
+            _strength = Mathf.Max(0f, stats.Get(StatId.RaiseStrength));
+            _agent.speed = stats.Get(MinionJobs.MoveStat(role)) * _strength;
+            _durationLeft = stats.Get(StatId.RaiseUntilClockOff) >= 0.5f
+                ? float.PositiveInfinity
+                : Mathf.Max(0f, stats.Get(StatId.RaiseDuration));
+        }
+
+        /// <summary>RaiseStrength as applied at the raise (1 for a minion that was not raised).</summary>
+        public float Strength => _strength;
+        /// <summary>Working seconds left before it sets down and sinks away; infinity with RaiseUntilClockOff.</summary>
+        public float DurationLeft => _durationLeft;
+
+        float _strength = 1f;
+        float _durationLeft = float.PositiveInfinity;
 
         void Update()
         {
@@ -114,6 +140,12 @@ namespace GraveyardShift.Gameplay.Minions
             // the player hauling alone): they carry through all of overtime until clock-off. Carpenters craft while the
             // bench is workable (they go off duty themselves once it isn't). Gatherers still stop at the grace.
             if (!_clockedOut && !MinionJobs.WorksThroughOvertime(role) && !s.Clock.MinionsOnDuty(s.Stats.Get(StatId.MinionOvertime))) ClockOut();
+            // A raised minion's time (Raise Dead): when it runs out it sets down what it carries, then sinks away.
+            if (!_clockedOut && _state != State.OffDuty && !float.IsPositiveInfinity(_durationLeft))
+            {
+                _durationLeft -= Time.deltaTime;
+                if (_durationLeft <= 0f) EndDuration();
+            }
             if (_state == State.OffDuty)
             {
                 TickOffDuty();
@@ -141,9 +173,14 @@ namespace GraveyardShift.Gameplay.Minions
         // Overtime: no graves or nodes left, but the carriers still ferry loose loot to the portal.
         static bool IsWorkPhase(NightPhase p) => p == NightPhase.Running || p == NightPhase.Overtime;
 
-        /// <summary>SPIKE (necro powers): a summon's time is up. Same as the overtime grace ending: set down, then sink away.</summary>
-        public void EndSummon()
+        /// <summary>
+        /// A raised minion's time is up (Raise Dead): the same as the overtime grace ending. Work stops, a carrier walks
+        /// its stack in and sets it down, then it sinks away with the green banish. It leaves the minion cap at once
+        /// (<see cref="ClockedOut"/>). Safe to call twice.
+        /// </summary>
+        public void EndDuration()
         {
+            _durationLeft = 0f;
             if (!_clockedOut && _state != State.OffDuty) ClockOut();
         }
 
@@ -325,7 +362,7 @@ namespace GraveyardShift.Gameplay.Minions
             to.y = 0f;
             if (to.sqrMagnitude > 0.001f)
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to), Time.deltaTime * 8f);
-            if (_bench.ApplyWork(this, Time.deltaTime, s.Stats.Get(MinionJobs.WorkStat(role))))
+            if (_bench.ApplyWork(this, Time.deltaTime, s.Stats.Get(MinionJobs.WorkStat(role)) * _strength))
                 _state = State.FindWork; // the next craft, if the table holds its inputs
         }
 
@@ -368,7 +405,7 @@ namespace GraveyardShift.Gameplay.Minions
             to.y = 0f;
             if (to.sqrMagnitude > 0.001f)
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to), Time.deltaTime * 8f);
-            if (_target.ApplyWork(Time.deltaTime, s.Stats.Get(MinionJobs.WorkStat(role))))
+            if (_target.ApplyWork(Time.deltaTime, s.Stats.Get(MinionJobs.WorkStat(role)) * _strength))
                 _state = State.FindWork; // the loot pops out; carriers grab it on their next FindWork
         }
 

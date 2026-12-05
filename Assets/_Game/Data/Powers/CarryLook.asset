@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d947139dc80fd54293bbe45ace80172, type: 3}
+  m_Name: CarryLook
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.CarryLook
+  wispsOn: 1
+  wispAlpha: 0.35
+  wispWidth: 0.035
+  wispWave: 0.12
+  wispReachSeconds: 0.25
+  wispStrands: 2
+  orbOn: 1
+  orbOffset: {x: 0.4, y: -0.4, z: 1.35}
+  orbRadius: 0.32
+  orbSpin: 70
+  orbItemScale: 1
+  orbGlowAlpha: 0.16
+  orbMotes: 18
+  green: {r: 0.45, g: 1, b: 0.6, a: 1}

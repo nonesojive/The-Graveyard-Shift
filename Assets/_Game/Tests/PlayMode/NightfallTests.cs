@@ -20,12 +20,11 @@ namespace GraveyardShift.Tests
     /// </summary>
     public class NightfallTests
     {
-        // The powers spike keeps the nightly crew down in the game; these tests raise minions from the stat sheet. And they
-        // load the late full game: the core-loop web's seals put every rank past the demo's depth-2 cap, so the edition
+        // These tests load the late full game: the core-loop web's seals put every rank past the demo's depth-2 cap, so the edition
         // is set to Full before the scene loads (GameSession picks its cap in Awake), whatever the editor plays as.
         EditionKind _edition;
-        [SetUp] public void CrewOn() { NightlyCrewSwitch.On(); _edition = Edition.Current; Edition.Current = EditionKind.Full; }
-        [TearDown] public void CrewRestore() { NightlyCrewSwitch.Restore(); Edition.Current = _edition; }
+        [SetUp] public void SetEdition() { _edition = Edition.Current; Edition.Current = EditionKind.Full; }
+        [TearDown] public void RestoreEdition() { Edition.Current = _edition; }
 
         const string Scene = "Assets/_Game/Scenes/Graveyard.unity";
 
@@ -46,7 +45,7 @@ namespace GraveyardShift.Tests
 #endif
             yield return null;
             var s = GameSession.Current;
-            LateGameSetup.BuyEverything(s); // opens every district and sets the late crew too
+            LateGameSetup.BuyEverything(s); // opens every district (the late crew is raised after nightfall, by tests that want it)
             LateGameSetup.LongNight(s);
             Assert.GreaterOrEqual(s.Stats.GetInt(StatId.LootPersists), 1, "the Ledger is bought (kept loot comes back at nightfall)");
         }
@@ -198,15 +197,13 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(a.Kept.Count, b.Kept.Count);
             for (int i = 0; i < a.Kept.Count; i++)
                 Assert.Less(Vector3.Distance(a.Kept[i], b.Kept[i]), 1e-4f, $"kept item {i}: {a.Kept[i]} vs {b.Kept[i]}");
-            Assert.AreEqual(a.Minions.Count, b.Minions.Count, "minions");
-            for (int i = 0; i < a.Minions.Count; i++)
-            {
-                Assert.AreEqual(a.Minions[i].role, b.Minions[i].role, $"minion {i}");
-                Assert.Less(Vector3.Distance(a.Minions[i].at, b.Minions[i].at), 1e-3f, $"minion {i} spawn point: {a.Minions[i].at} vs {b.Minions[i].at}");
-            }
+            // The minion half of the old comparison is dropped (piece 2, Task 7): nightfall spawns no minions now, so the
+            // staged and all-at-once paths have nothing to compare but zero. A deterministic raise afterwards would test
+            // the raise, not the staging (RaiseDeadSceneTests covers that), so both paths just prove they raise no crew.
+            Assert.AreEqual(0, b.Minions.Count, "the staged nightfall raises no crew either");
             Assert.Greater(a.Graves.Count, 12);
             Assert.Greater(a.Nodes.Count, 0);
-            Assert.Greater(a.Minions.Count, 0);
+            Assert.AreEqual(0, a.Minions.Count, "nightfall raises no crew (piece 2: Raise Dead is the only spawn)");
         }
 
         /// <summary>

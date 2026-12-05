@@ -5,6 +5,7 @@ using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Core.Onboarding;
 using GraveyardShift.Core.Orders;
+using GraveyardShift.Core.Powers;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Minions;
@@ -45,9 +46,35 @@ namespace GraveyardShift.Gameplay
         /// <summary>Tonight's order lines as they stood at clock-off (a copy); null when there was no order (Nights 0 and 1).</summary>
         public readonly OrderLine[] OrderLines;
 
-        public NightReport(int night, ResourceSet earned, int graves, int deposited, int lost, int left = 0, ResourceSet leftValue = default,
-            int kept = 0, int coffinsShipped = 0, int coffinsLeft = 0, bool orderMet = false, double orderPayout = 0, OrderLine[] orderLines = null)
+        /// <summary>
+        /// Minions raised tonight, counted as each one rose, by type in <see cref="MinionTypes.Order"/> order (a copy); null when
+        /// none were counted. A minion that sank away mid-night still counts: this is the paper's staff.
+        /// </summary>
+        public readonly int[] RaisedByType;
+
+        /// <summary>How many minions of <paramref name="role"/> were raised tonight.</summary>
+        public int Raised(MinionRole role)
         {
+            int at = System.Array.IndexOf(MinionTypes.Order, role);
+            return RaisedByType != null && at >= 0 && at < RaisedByType.Length ? RaisedByType[at] : 0;
+        }
+
+        /// <summary>Every minion raised tonight.</summary>
+        public int RaisedTotal
+        {
+            get
+            {
+                int n = 0;
+                if (RaisedByType != null) for (int i = 0; i < RaisedByType.Length; i++) n += RaisedByType[i];
+                return n;
+            }
+        }
+
+        public NightReport(int night, ResourceSet earned, int graves, int deposited, int lost, int left = 0, ResourceSet leftValue = default,
+            int kept = 0, int coffinsShipped = 0, int coffinsLeft = 0, bool orderMet = false, double orderPayout = 0, OrderLine[] orderLines = null,
+            int[] raisedByType = null)
+        {
+            RaisedByType = raisedByType;
             OrderMet = orderMet;
             OrderPayout = orderPayout;
             OrderLines = orderLines;
@@ -164,7 +191,9 @@ namespace GraveyardShift.Gameplay
         /// <summary>The player's verbs (their stamina is refilled at nightfall), looked up once.</summary>
         PlayerVerbs PlayerVerbs => _playerVerbs != null ? _playerVerbs : player != null ? _playerVerbs = player.GetComponent<PlayerVerbs>() : null;
 
-        int _gravesOpened, _itemsDeposited, _treesFelled, _minionsLastNight;
+        int _gravesOpened, _itemsDeposited, _treesFelled;
+        int _hiredTypes;          // bit 1 << (int)role = the paper has welcomed that minion type (its node was bought before the last report)
+        readonly int[] _raisedTonight = new int[MinionTypes.Order.Length]; // minions raised tonight, by type, counted as each rises
         int _coffinsShipped;      // tonight (Coffin Contract), counted from GameSession.CoffinsShipped
         bool _benchAnnounced;     // the Necromancer has already announced the bulk order
         int _lastTip = -1; // last night's Tip of the Night, so it is not repeated
@@ -179,10 +208,12 @@ namespace GraveyardShift.Gameplay
             Portal.Deposited += OnDeposited;
             Breakable.Broke += OnBroke;
             GameSession.CoffinsShipped += OnCoffinsShipped;
+            if (minions != null) minions.Raised += OnRaised;
         }
 
         void OnDisable()
         {
+            if (minions != null) minions.Raised -= OnRaised;
             Grave.Opened -= OnGraveOpened;
             Portal.Deposited -= OnDeposited;
             Breakable.Broke -= OnBroke;
@@ -244,16 +275,19 @@ namespace GraveyardShift.Gameplay
 
         /// <summary>Last night's Tip of the Night index (-1 = none yet), for the save.</summary>
         public int LastTip => _lastTip;
-        /// <summary>Staff count at the last clock-off (the paper's "new hire" line), for the save.</summary>
-        public int MinionsLastNight => _minionsLastNight;
+        /// <summary>
+        /// The minion types the paper has welcomed so far, a bit mask keyed on the role (bit <c>1 &lt;&lt; (int)MinionRole</c>), for
+        /// the save (<c>SaveData.hiredTypes</c>).
+        /// </summary>
+        public int HiredTypes => _hiredTypes;
         /// <summary>The bulk-order message has been printed (saved: it decides which rng draws the next paper makes).</summary>
         public bool BenchAnnounced => _benchAnnounced;
 
         /// <summary>Continue: what the newsletter remembers from the last night.</summary>
-        public void RestoreMemory(int lastTip, int minionsLastNight, bool benchAnnounced = false)
+        public void RestoreMemory(int lastTip, int hiredTypes, bool benchAnnounced = false)
         {
             _lastTip = lastTip;
-            _minionsLastNight = minionsLastNight;
+            _hiredTypes = hiredTypes;
             _benchAnnounced = benchAnnounced;
         }
 
@@ -264,6 +298,14 @@ namespace GraveyardShift.Gameplay
             // The orientation hold first (the stair top's 3-2-1), then the timer with whatever is left of the frame.
             s.Clock.Advance(Time.deltaTime);
             CheckStarted(s);
+            // Mana regenerates while the night runs (the timer and overtime). Whenever it is not a night (the Day, the
+            // Report) the pool is held full, so a ManaMax bought at the counter shows full at once (spec: refills to
+            // full whenever you are not in a night). Nightfall (Generate) leaves it alone: it refills at its end.
+            var phase = s.Clock.Phase;
+            if (phase == NightPhase.Running || phase == NightPhase.Overtime)
+                s.Mana.Tick(Time.deltaTime, s.Stats.Get(StatId.ManaRegen));
+            else if (phase != NightPhase.Generate)
+                s.Mana.Refill();
 
             // The director's stair lock holds by day too (the onboarding's shop steps): the top step starts no night.
             if (s.Clock.Phase == NightPhase.Day && !_stairsLocked && InZone(surfaceZone)) BeginNight();
@@ -390,6 +432,7 @@ namespace GraveyardShift.Gameplay
             _itemsDeposited = 0;
             _treesFelled = 0;
             _coffinsShipped = 0;
+            System.Array.Clear(_raisedTonight, 0, _raisedTonight.Length);
             _nightReady = false;
             _awaitingStart = false;
             _orientedTonight = false;
@@ -431,6 +474,7 @@ namespace GraveyardShift.Gameplay
             // Every night starts with full stamina (spec 2026-11-21-stamina-design), as the timer starts.
             var verbs = PlayerVerbs;
             if (verbs != null) verbs.Stamina.Refill();
+            s.Mana.Refill(); // a full pool at nightfall
             float orient = Mathf.Max(0f, OrientationSeconds);
             using (s_clockMarker.Auto()) s.Clock.StartRunning(orient);
             _orientedTonight = orient > 0f;
@@ -488,6 +532,7 @@ namespace GraveyardShift.Gameplay
             _itemsDeposited = 0;
             _treesFelled = 0;
             _coffinsShipped = 0;
+            System.Array.Clear(_raisedTonight, 0, _raisedTonight.Length);
             _nightReady = false;
             _awaitingStart = false;
             _orientedTonight = false;
@@ -503,6 +548,7 @@ namespace GraveyardShift.Gameplay
             yield return null;
             var verbs = PlayerVerbs;
             if (verbs != null) verbs.Stamina.Refill();
+            s.Mana.Refill();
             using (s_clockMarker.Auto()) s.Clock.StartRunning(); // Night 0 has no orientation hold (TimerHeld instead)
             _orientedTonight = false;
             _awaitingStart = true;
@@ -599,22 +645,26 @@ namespace GraveyardShift.Gameplay
             s.Clock.EndNight();
             LastReport = new NightReport(s.Clock.NightIndex, haul, _gravesOpened, _itemsDeposited, lost,
                 leftBehind.Items, leftBehind.Value, leftBehind.Kept, _coffinsShipped, leftBehind.Coffins,
-                orderMet, orderPayout, orderLines);
-            int staff = 0;
-            foreach (var role in MinionJobs.All) staff += s.Stats.GetInt(MinionJobs.CountStat(role));
+                orderMet, orderPayout, orderLines, (int[])_raisedTonight.Clone());
+            // New hires (piece 2): the first report after a minion type's node is bought welcomes it (RaiseDead for the
+            // haulers, Raise<Type> for the rest), whether or not one was raised yet.
+            int owned = 0;
+            for (int i = 0; i < MinionTypes.Order.Length; i++)
+                if (MinionTypes.Owns(s.Stats, MinionTypes.Order[i])) owned |= 1 << (int)MinionTypes.Order[i];
+            int newHires = owned & ~_hiredTypes;
             // The Necromancer announces the bulk order the first night the bench is on the books.
             bool benchBuilt = s.Stats.GetInt(StatId.CoffinBenchBuilt) >= 1;
             bool benchNew = benchBuilt && !_benchAnnounced;
             if (benchBuilt) _benchAnnounced = true;
             LastIssue = NewsletterWriter.Write(new NewsletterContext
             {
-                Report = LastReport, Minions = staff, MinionsLastNight = _minionsLastNight,
+                Report = LastReport, NewHires = newHires, FirstHire = _hiredTypes == 0,
                 TreesFelled = _treesFelled, Holding = s.Wallet.Current,
                 TipSeed = s.NightRng.Seed, Tips = TipStateBuilder.From(s, _lastTip), PlayerName = s.PlayerName,
                 BenchBuilt = benchBuilt, BenchNew = benchNew, Contract = s.Contract, ContractTarget = s.Config.contractTarget,
                 NextOrder = OrderForNextNight(s),
             }, s.NightRng.Events);
-            _minionsLastNight = staff;
+            _hiredTypes |= owned;
             _lastTip = LastIssue.TipIndex;
             ReportReady?.Invoke(LastReport);
 
@@ -704,7 +754,11 @@ namespace GraveyardShift.Gameplay
 
         void OnPhaseChanged(NightPhase from, NightPhase to)
         {
-            if (to == NightPhase.Day) RollOrderForNextNight();
+            if (to == NightPhase.Day)
+            {
+                RollOrderForNextNight();
+                S.Mana.Refill(); // the pool is full again when the Day starts
+            }
             // The shift whistle: the graves sink away, but what's already dug up can still be hauled in.
             if (to == NightPhase.Overtime) generator.ClearGraves();
             // The coffin bench's table takes nothing after the timer (a craft under way can still be finished).
@@ -731,6 +785,12 @@ namespace GraveyardShift.Gameplay
             if (b.Kind == WorkKind.Wood && b.GetComponentInParent<Grave>() == null) _treesFelled++;
         }
         void OnDeposited(ResourceSet _, int count, CarryStack __) => _itemsDeposited += count;
+
+        void OnRaised(MinionRole role)
+        {
+            int at = System.Array.IndexOf(MinionTypes.Order, role);
+            if (at >= 0) _raisedTonight[at]++;
+        }
         void OnCoffinsShipped(int n) => _coffinsShipped += n;
     }
 }

@@ -586,7 +586,7 @@ namespace GraveyardShift.Tests.Playtest
                 _exploreVerts = null;
                 _cur.MinionsAtStart = _spawner != null ? _spawner.Active.Count : 0;
                 Log.Event("nightStart", ("timer", S.Clock.Duration), ("graves", Grave.All.Count), ("breakables", WorkRegistry.Breakables.Count),
-                    ("minions", MinionCounts()), ("owned", OwnedNodes()), ("wallet", Wallet()), ("carryCapacity", _carry.Capacity),
+                    ("minions", MinionCounts(_spawner != null ? _spawner.Active : new List<MinionBrain>())), ("owned", OwnedNodes()), ("wallet", Wallet()), ("carryCapacity", _carry.Capacity),
                     ("tools", new J().F("digger", _verbs.Has(Equip.Digger)).F("axe", _verbs.Has(Equip.Axe)).F("pick", _verbs.Has(Equip.Pick)).F("grasp", S.Stats.Get(StatId.PullRange))));
             }
             else if (to == NightPhase.Overtime)
@@ -638,6 +638,39 @@ namespace GraveyardShift.Tests.Playtest
             SummariesChanged();
         }
 
+        /// <summary>
+        /// Raise Dead is the only way a minion appears now (piece 2). A player with the spell raises from the graves at
+        /// the start of the night, so the bot does: once the grave wave is up, it raises as many of the Spellbook's
+        /// selected minion type as the cap and its mana allow, from the graves nearest the portal, paying the spell's
+        /// cost. It does not walk or aim the spell like a hand would; it plays the effect directly. No spell, no raise.
+        /// Called after the wave, then every <see cref="RaiseEvery"/> s of the Running phase (minions clock off and mana
+        /// regenerates); each call that raises logs a raiseDead event (the first call logs even when it raised none).
+        /// </summary>
+        const float RaiseEvery = 2f;
+        float _nextRaise;
+
+        void RaiseTheDead(bool first = false)
+        {
+            _nextRaise = GameT + RaiseEvery;
+            if (S == null || S.Stats.Get(StatId.RaiseDead) < 0.5f) return;
+            var effect = Object.FindFirstObjectByType<GraveyardShift.Gameplay.Powers.RaiseDeadEffect>();
+            var book = Object.FindFirstObjectByType<GraveyardShift.Gameplay.Powers.Spellbook>();
+            if (effect == null || book == null || Portal.Active == null) return;
+            float cost = GraveyardShift.Core.Powers.PowerLevers.Cost(S.Stats, GraveyardShift.Core.Powers.Spell.RaiseDead);
+            if (!first && (effect.CapRoom(GraveyardShift.Core.Powers.Spell.RaiseDead) <= 0 || !S.Mana.CanAfford(cost))) return;
+            var near = Grave.All.Where(g => g != null && GraveyardShift.Gameplay.Powers.RaiseDeadRules.Accepts(g))
+                .OrderBy(g => Flat(g.transform.position - Portal.Active.BaseCentre)).ToList();
+            int room = effect.CapRoom(GraveyardShift.Core.Powers.Spell.RaiseDead);
+            int raised = 0;
+            foreach (var g in near)
+            {
+                if (raised >= room || !S.Mana.TrySpend(cost)) break;
+                effect.Play(g, book);
+                raised++;
+            }
+            if (raised > 0 || first) Log.Event("raiseDead", ("raised", raised), ("capRoom", room), ("mana", S.Mana.Current), ("type", book.SelectedType.ToString()), ("first", first));
+        }
+
         IEnumerator NightRoutine()
         {
             // Off the top step first (the stairwell isn't on the NavMesh).
@@ -661,10 +694,12 @@ namespace GraveyardShift.Tests.Playtest
                 if (Portal.Active != null) _aim = Portal.Active.SuctionPoint;
                 yield return null;
             }
+            RaiseTheDead(first: true); // the grave wave is up
 
             while (IsNightPhase)
             {
                 bool ot = Phase == NightPhase.Overtime;
+                if (Phase == NightPhase.Running && GameT >= _nextRaise) RaiseTheDead();
                 if (ot)
                 {
                     bool lootLeft = Candidates.All(this, includeWork: false).Count > 0;
@@ -1369,15 +1404,21 @@ namespace GraveyardShift.Tests.Playtest
             if (GameT - _lastMinionLog >= 30f)
             {
                 _lastMinionLog = GameT;
-                Log.Event("minions", ("count", active.Count), ("working", working), ("idle", idle), ("byRole", MinionCounts()),
+                Log.Event("minions", ("count", active.Count), ("working", working), ("idle", idle), ("byRole", MinionCounts(active)),
                     ("looseLoot", LootPickup.Loose.Count), ("graves", Grave.All.Count(x => x != null && x.IsDiggable)));
             }
         }
 
-        J MinionCounts()
+        // The minions out now, by role (the nightly crew's count stats are retired: Raise Dead is the only spawn).
+        static J MinionCounts(IReadOnlyList<MinionBrain> active)
         {
             var j = new J();
-            foreach (var role in MinionJobs.All) j.F(role.ToString(), S.Stats.GetInt(MinionJobs.CountStat(role)));
+            foreach (var role in MinionJobs.All)
+            {
+                int n = 0;
+                for (int i = 0; i < active.Count; i++) if (active[i] != null && active[i].Role == role) n++;
+                j.F(role.ToString(), n);
+            }
             return j;
         }
 

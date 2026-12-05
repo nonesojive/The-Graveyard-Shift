@@ -86,7 +86,7 @@ namespace GraveyardShift.Tests
             var ctx = new NewsletterContext
             {
                 Report = new Gameplay.NightReport(5, new Core.Economy.ResourceSet(42, 3, 2), 6, 9, 0),
-                Minions = 2, MinionsLastNight = 2, Holding = new Core.Economy.ResourceSet(57, 4, 6),
+                Holding = new Core.Economy.ResourceSet(57, 4, 6),
                 TipSeed = 12345, Tips = new TipState { FullGame = true, Fresh = TipFeature.Grasp | TipFeature.Smelter, LastTip = -1 },
             };
             NewsletterIssue issue = null;

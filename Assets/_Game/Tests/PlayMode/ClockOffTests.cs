@@ -445,10 +445,12 @@ namespace GraveyardShift.Tests
             {
                 // Both loss lines in the ledger, the value with all three resources (post-playtest fix, 2026-11-21).
                 Report = new NightReport(3, new ResourceSet(42, 3, 2), 6, 9, 4, 12, new ResourceSet(1250, 35, 18), coffinsShipped: 128,
-                    orderMet: true, orderPayout: 1234567, orderLines: LongOrder.Lines),
+                    orderMet: true, orderPayout: 1234567, orderLines: LongOrder.Lines,
+                    // Every minion type raised tonight: the longest crew line (Employee of the Night).
+                    raisedByType: new[] { 12, 10, 8, 9, 6, 5 }),
                 // Task 10: the front page's order (the widest, every material) and last night's result row in the ledger.
                 NextOrder = LongOrder,
-                Minions = 1, MinionsLastNight = 1, Holding = new ResourceSet(57, 4, 6),
+                Holding = new ResourceSet(57, 4, 6),
                 PlayerName = playerName,
                 // The contract rows (Task 8): the ledger grows by two lines once the bench is built.
                 BenchBuilt = true, Contract = 6969, ContractTarget = 6969,

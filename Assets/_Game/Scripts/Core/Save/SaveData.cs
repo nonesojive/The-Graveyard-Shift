@@ -50,11 +50,26 @@ namespace GraveyardShift.Core.Save
         public SmelterState smelter = new SmelterState();
         /// <summary>The coffin bench (Coffin Contract); a save without the field loads an empty bench.</summary>
         public BenchState bench = new BenchState();
+        /// <summary>
+        /// <c>minionsLastNight</c> was last night's staff count (the nightly crew). Unused since piece 2 (Raise Dead retired
+        /// the crew): nothing writes or reads it; it stays so older saves load. The welcomed minion types are <see cref="hiredTypes"/>.
+        /// </summary>
         public int lastTip, minionsLastNight;
+        /// <summary>
+        /// The minion types the newsletter has already welcomed, a bit mask keyed on the role (bit <c>1 &lt;&lt; (int)MinionRole</c>),
+        /// so reordering the Q cycle never changes what a saved bit means. A save without the field reads 0, and the next
+        /// report welcomes the types already owned once.
+        /// </summary>
+        public int hiredTypes;
         /// <summary>Coffins shipped toward the Coffin Contract; a save without the field reads as 0.</summary>
         public long contract;
         /// <summary>The Necromancer has announced the bulk order (the paper's bench-night message); an older save reads false.</summary>
         public bool benchAnnounced;
+        /// <summary>
+        /// The first-use prompts the player has used once (their Loc keys, e.g. "prompt.raise"), so one never comes back after
+        /// a Continue (powers, piece 2). Additive: an older version-2 save reads it as an empty list, no version bump.
+        /// </summary>
+        public List<string> promptsUsed = new List<string>();
         /// <summary>The promotion ladder: the rank held and the marks toward the next one (core-loop rebuild, save version 2).</summary>
         public int rank, marks;
         /// <summary>The shift order for the next night to play (empty = none: Nights 0 and 1, or a save written between nights).</summary>

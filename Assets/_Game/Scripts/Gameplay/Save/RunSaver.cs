@@ -111,10 +111,11 @@ namespace GraveyardShift.Gameplay.Save
                 d.bench.progress = bench.CaptureProgress();
             }
 
+            d.promptsUsed = new List<string>(s.PromptsUsed);
             if (n != null)
             {
                 d.lastTip = n.LastTip;
-                d.minionsLastNight = n.MinionsLastNight;
+                d.hiredTypes = n.HiredTypes; // the minion types the paper has welcomed, keyed on 1 << (int)MinionRole
                 d.benchAnnounced = n.BenchAnnounced;
             }
             else d.lastTip = -1;
@@ -136,6 +137,8 @@ namespace GraveyardShift.Gameplay.Save
             d.nextNight = 1;
             d.contract = 0;
             d.benchAnnounced = false;
+            d.hiredTypes = 0;
+            d.promptsUsed.Clear();
             d.rank = 0;
             d.marks = 0;
             d.order = new OrderLineSave[0];
@@ -208,6 +211,10 @@ namespace GraveyardShift.Gameplay.Save
             s.PlayerName = PlayerName.Sanitize(d.playerName);
             s.GaryGreeted = d.garyGreeted;
             s.RestoreContract(d.contract);
+            // The first-use prompts already used (an older save has none: an empty list).
+            s.PromptsUsed.Clear();
+            if (d.promptsUsed != null)
+                foreach (var key in d.promptsUsed) s.MarkPromptUsed(key);
         }
 
         /// <summary>
@@ -269,7 +276,7 @@ namespace GraveyardShift.Gameplay.Save
             Object.FindFirstObjectByType<DistrictMap>()?.SyncWith(s.Districts);
 
             var n = Object.FindFirstObjectByType<NightController>();
-            if (n != null) n.RestoreMemory(d.lastTip, d.minionsLastNight, d.benchAnnounced);
+            if (n != null) n.RestoreMemory(d.lastTip, d.hiredTypes, d.benchAnnounced);
         }
 
         /// <summary>

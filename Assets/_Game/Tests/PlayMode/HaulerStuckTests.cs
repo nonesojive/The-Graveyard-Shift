@@ -28,10 +28,10 @@ namespace GraveyardShift.Tests
         const string Scene = "Assets/_Game/Scenes/Graveyard.unity";
 
         [SetUp]
-        public void SetUp() { NightlyCrewSwitch.On(); ForgetLoot(); }
+        public void SetUp() { ForgetLoot(); }
 
         [TearDown]
-        public void TearDown() { ForgetLoot(); NightlyCrewSwitch.Restore(); }
+        public void TearDown() { ForgetLoot(); }
 
         void ForgetLoot()
         {
@@ -77,10 +77,10 @@ namespace GraveyardShift.Tests
             var s = GameSession.Current;
             s.Stats.AddModifier(new StatModifier(StatId.SmelterBuilt, StatOp.Add, 1, s));
             s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
-            if (haulers > 0) s.Stats.AddModifier(new StatModifier(StatId.MinionHaulers, StatOp.Add, haulers, s));
             var night = Object.FindFirstObjectByType<NightController>();
             night.BeginNight();
             yield return night.UntilNightReady();
+            if (haulers > 0) Assert.AreEqual(haulers, RaisedCrew.Rise(GraveyardShift.Gameplay.Minions.MinionRole.Hauler, haulers).Count, "the haulers rose"); // Raise Dead is the only spawn now
             yield return null;
             Assert.AreEqual(NightPhase.Running, s.Clock.Phase);
             Assert.IsTrue(Smelter.Active != null && Smelter.Active.Built, "the smelter is built");

@@ -212,6 +212,19 @@ namespace GraveyardShift.Gameplay.Dev
                 results.Add(w);
             }
 
+            // The powers in use (final review I1, 2026-12-05), in the budget line like the views: from the first view, after
+            // the warm-up, each spectral tool cast at full charge, Raise Dead through Raise to the cap, then the Grasp held
+            // (LateGameSetup.UsePowers, run beside the measurement).
+            {
+                if (player != null) player.Teleport(views[0].pos, Quaternion.LookRotation(views[0].look));
+                var powers = new LateGameSetup.PowersReport();
+                StartCoroutine(LateGameSetup.UsePowers(s, WarmupFrames, MeasuredFrames - 5, powers, LateGameSetup.FindLoot("Loot_Bones")));
+                var pw = new Window { Name = "powers_in_use (" + views[0].name + ")" };
+                yield return Measure(pw);
+                results.Add(pw);
+                _out.AppendLine("(powers: " + powers + ")");
+            }
+
             // Diagnostic (not in the budget line): the first view again with the IMGUI HUD switched off, to see the
             // HUD's own share of the garbage per frame.
             var hud = FindFirstObjectByType<UI.GreyboxHud>();
@@ -244,6 +257,10 @@ namespace GraveyardShift.Gameplay.Dev
             night.NightReady += OnReady;
             _countFrames = () => frameNo++;
             night.BeginNight();
+            // The late crew rises again once the second night has started (final review I1: Raise Dead retired the nightly
+            // crew, so the second night's windows had no minions and were lighter than the earlier baselines).
+            var recrew = new LateGameSetup.Result();
+            StartCoroutine(LateGameSetup.RaiseLateCrewWhenStarted(night, s, recrew));
             var ns = new Window { Name = "nightfall (second night)" };
             yield return Measure(ns, warmup: 0, frames: TransitionFrames);
             _countFrames = null;
@@ -255,7 +272,7 @@ namespace GraveyardShift.Gameplay.Dev
             var again = new LateGameSetup.Result();
             LateGameSetup.BreakHalf(again);
             for (float t0 = Time.time; Time.time - t0 < 2f;) yield return null;
-            _out.AppendLine($"(second night: graves {Grave.All.Count}, dug {again.Dug}, broke {again.Broken}, loose loot {LootPickup.Loose.Count})");
+            _out.AppendLine($"(second night: graves {Grave.All.Count}, dug {again.Dug}, broke {again.Broken}, loose loot {LootPickup.Loose.Count}, late crew raised again {recrew.Raised})");
             if (s.Clock.Phase == NightPhase.Running) s.Clock.Tick(s.Clock.Remaining + 1f);
             var ot2 = new Window { Name = "overtime (second night)" };
             yield return Measure(ot2, warmup: 0, frames: TransitionFrames);

@@ -100,6 +100,25 @@ namespace GraveyardShift.Gameplay.Player
         public bool JabVisible => (rightFist != null && rightFist.gameObject.activeSelf) || (leftFist != null && leftFist.gameObject.activeSelf);
         public bool JabIsLeft => _leftJab;
 
+        /// <summary>
+        /// The model the first-person hand holds for a tool (the wooden shovel for the digger, then the first one there is),
+        /// for the spectral tools to copy. Null for bare hands or a model that is not built.
+        /// </summary>
+        public GameObject ToolModel(Equip tool)
+        {
+            switch (tool)
+            {
+                case Equip.Axe: return axe;
+                case Equip.Pick: return pick;
+                case Equip.Digger:
+                    if (tools == null) return null;
+                    if (tools.Length > 1 && tools[1] != null) return tools[1];
+                    for (int i = 0; i < tools.Length; i++) if (tools[i] != null) return tools[i];
+                    return null;
+                default: return null;
+            }
+        }
+
         void Awake() => CacheRest();
 
         void CacheRest()

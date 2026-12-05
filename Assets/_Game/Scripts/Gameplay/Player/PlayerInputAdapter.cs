@@ -1,3 +1,5 @@
+using GraveyardShift.Core.Powers;
+using GraveyardShift.Gameplay.Powers;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -6,7 +8,7 @@ namespace GraveyardShift.Gameplay.Player
     /// <summary>
     /// Thin adapter: reads the "Player" action map and calls verbs on the motor / PlayerVerbs.
     /// Actions: Move, Look, Jump, Sprint, Attack (= hold to keep swinging: dig / punch / chop / mine), Interact (pick up or
-    /// toss), Grasp (hold), Slot1-4 and CycleTool (the wheel). Every key goes through an action, so the Options screen can
+    /// toss), Grasp (hold), Cast and Raise (held), NextMinionType (press), Slot1-4 and CycleTool (the wheel). Every key goes through an action, so the Options screen can
     /// rebind it (<see cref="Rebinding"/>); nothing here reads a device directly. The saved overrides are applied on Awake.
     /// </summary>
     public sealed class PlayerInputAdapter : MonoBehaviour
@@ -20,12 +22,26 @@ namespace GraveyardShift.Gameplay.Player
         public InputActionAsset Actions => actions;
         [SerializeField] FirstPersonMotor motor;
         [SerializeField] PlayerVerbs verbs;
+        [Tooltip("The player's Spellbook: Cast and Raise charge and release it; Attack pressed while charging cancels. Found on this object if left empty.")]
+        [SerializeField] Spellbook spellbook;
         [Tooltip("Degrees/sec-ish scale for gamepad right stick, converted to pixel-equivalent delta.")]
         [SerializeField] float stickLookScale = 600f;
 
         InputActionMap _map;
         InputAction _move, _look, _jump, _sprint, _dig, _interact, _grasp, _cycle;
         InputAction _slot1, _slot2, _slot3, _slot4;
+        InputAction _cast, _raise, _nextMinion;
+
+        bool _prevCast, _prevRaise;
+
+        /// <summary>True while the Cast button is held (right mouse by default).</summary>
+        public bool CastHeld { get; private set; }
+
+        /// <summary>True while the Raise button is held (R by default).</summary>
+        public bool RaiseHeld { get; private set; }
+
+        /// <summary>True for the one frame the Next minion type button went down (Q by default).</summary>
+        public bool NextMinionPressed { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => SharedActions = null;
@@ -34,6 +50,7 @@ namespace GraveyardShift.Gameplay.Player
         {
             if (motor == null) motor = GetComponent<FirstPersonMotor>();
             if (verbs == null) verbs = GetComponent<PlayerVerbs>();
+            if (spellbook == null) spellbook = GetComponent<Spellbook>();
             if (actions == null)
             {
                 Debug.LogError("PlayerInputAdapter needs the InputSystem_Actions asset.", this);
@@ -50,6 +67,9 @@ namespace GraveyardShift.Gameplay.Player
             _slot2 = _map.FindAction("Slot2", true);
             _slot3 = _map.FindAction("Slot3", true);
             _slot4 = _map.FindAction("Slot4", true);
+            _cast = _map.FindAction("Cast", true);
+            _raise = _map.FindAction("Raise", true);
+            _nextMinion = _map.FindAction("NextMinionType", true);
             _move = _map.FindAction("Move", true);
             _look = _map.FindAction("Look", true);
             _jump = _map.FindAction("Jump", true);
@@ -71,6 +91,25 @@ namespace GraveyardShift.Gameplay.Player
             verbs.Interact();
         }
 
+        /// <summary>
+        /// Cast (right mouse) holds a charge for the tool in hand and releases it; Raise (R) does the same for Raise Dead;
+        /// Attack pressed while charging cancels the charge.
+        /// </summary>
+        void DriveSpellbook()
+        {
+            bool cast = CastHeld, raise = RaiseHeld;
+            if (spellbook != null)
+            {
+                if (_dig.WasPressedThisFrame() && spellbook.IsCharging) spellbook.Cancel();
+                if (cast && !_prevCast) spellbook.BeginCast();
+                else if (!cast && _prevCast && spellbook.IsCharging && spellbook.Charging != Spell.RaiseDead) spellbook.Release();
+                if (raise && !_prevRaise) spellbook.BeginCharge(Spell.RaiseDead);
+                else if (!raise && _prevRaise && spellbook.IsCharging && spellbook.Charging == Spell.RaiseDead) spellbook.Release();
+            }
+            _prevCast = cast;
+            _prevRaise = raise;
+        }
+
         void OnEnable() => _map?.Enable();
         void OnDisable() => _map?.Disable();
 
@@ -79,8 +118,17 @@ namespace GraveyardShift.Gameplay.Player
             if (InputGate.Blocked)
             {
                 motor.SetMoveInput(Vector2.zero, false);
+                CastHeld = RaiseHeld = NextMinionPressed = false;
+                _prevCast = _prevRaise = false; // the Spellbook drops its own charge while input is blocked
                 return;
             }
+
+            CastHeld = _cast.IsPressed();
+            RaiseHeld = _raise.IsPressed();
+            NextMinionPressed = _nextMinion.WasPressedThisFrame();
+            // Q cycles the minion type Raise Dead raises, at any time (also while charging).
+            if (NextMinionPressed && spellbook != null) spellbook.CycleMinionType();
+            DriveSpellbook();
 
             motor.SetMoveInput(_move.ReadValue<Vector2>(), _sprint.IsPressed());
 

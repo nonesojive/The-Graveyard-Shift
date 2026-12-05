@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using GraveyardShift.Core.Audio;
 using GraveyardShift.Core.Night;
+using GraveyardShift.Core.Powers;
 using GraveyardShift.Gameplay.Audio;
+using GraveyardShift.Gameplay.Powers;
+using GraveyardShift.Gameplay.Progression;
 using GraveyardShift.Core.Stamina;
 using GraveyardShift.Core.Stats;
 using UnityEngine;
@@ -59,6 +62,9 @@ namespace GraveyardShift.Gameplay.Player
         readonly StrokeTimer _stroke = new();
         readonly List<LootPickup> _pulling = new();
         bool _pullHeld; // the Grasp's button last call (a press is its rising edge)
+        bool _graspActive; // the Grasp has been drawing since the press: letting go starts its cooldown
+        Spellbook _book; // the player's Spellbook (mana cost, cooldown, why-not); none in an older test rig
+        bool _bookLooked;
         float _staminaMax = -1f, _staminaCost = -1f, _staminaRegen = -1f;
         IWorkTarget _strokeTarget;
         Vector3 _hitPoint;
@@ -436,19 +442,28 @@ namespace GraveyardShift.Gameplay.Player
             return new Vector3(near.x, feet.y, near.z);
         }
 
-        /// <summary>
-        /// The Necromancer's Grasp: while held, loose loot within PullRange flies at PullStrength into your hands,
-        /// as much as your stack can take. Owned from the start (base PullRange 4 m, PullStrength 3 m/s since the owner's
-        /// playtest, 2026-11-27; a PullRange of 0 would still mean none). Pressing it with a tool out puts the
-        /// tool away and pulls at once (owner's playtest, 2026-11-27); taking a tool out while it is held lets go. While
-        /// it is held you walk (FirstPersonMotor: no sprint).
-        /// </summary>
         /// <summary>Loot the Grasp has brought into the stack since this component woke (Night 0's Grasp step counts them).</summary>
         public int GraspCatches { get; private set; }
 
-        /// <summary>SPIKE (necro powers): the loot the Grasp is drawing in right now (the spike's wisps read it).</summary>
+        /// <summary>The loot the Grasp is drawing in right now (<c>GraspWisps</c> reads it).</summary>
         public IReadOnlyList<LootPickup> Pulling => _pulling;
 
+        /// <summary>Where the Grasp draws loot to: in front of the camera, low, by your hands (<c>GraspWisps</c> starts its strands here).</summary>
+        public Vector3 GraspHand => cam != null ? cam.transform.position + cam.transform.forward * 0.7f - cam.transform.up * 0.35f : transform.position;
+
+        /// <summary>
+        /// The Necromancer's Grasp, a spell since piece 2 (spec 2026-12-05-powers-design): while held, loose loot within
+        /// PullRange flies at PullStrength into your hands, nearest first. Each piece costs GraspCost x ManaCostMult mana
+        /// as it starts flying; no mana means no new piece starts (pieces already flying arrive, and the Spellbook's why-not
+        /// line says so). At most GraspMaxTargets pieces and GraspStrength slots fly at once (<see cref="GraspRules"/>),
+        /// except that an empty Grasp always takes one piece, however big. Letting go starts the cooldown (GraspCooldown),
+        /// even when nothing flew; holding F during it starts nothing and shows the cooldown why-not. Cost and cooldown live
+        /// in the <see cref="Spellbook"/> (one clock for the HUD and the why-not line); with no Spellbook on the player the
+        /// Grasp is free and has no cooldown. Owned from the start (base PullRange 4 m, PullStrength 3 m/s since the owner's
+        /// playtest, 2026-11-27; a PullRange of 0 would still mean none). Pressing it with a tool out puts the
+        /// tool away and pulls at once (owner's playtest, 2026-11-27); taking a tool out while it is held lets go. While
+        /// it is held you walk (FirstPersonMotor: no sprint). Allocates nothing.
+        /// </summary>
         public void Pull(float dt, bool held)
         {
             var s = S;
@@ -457,27 +472,25 @@ namespace GraveyardShift.Gameplay.Player
             _pullHeld = held;
             bool can = range > 0f && s.Clock.IsWorkingNight && _carry != null && cam != null;
             if (pressed && can) ToHands();
-            IsPulling = held && HandsFree && can;
+            if (_book == null && !_bookLooked) { _bookLooked = true; _book = GetComponent<Spellbook>(); }
+            bool wants = held && HandsFree && can;
+            bool cooling = wants && !_graspActive && _book != null && !_book.IsReady(Spell.Grasp);
+            if (cooling) _book.ShowWhy(Spellbook.WhyCooldown);
+            IsPulling = wants && !cooling;
             if (!IsPulling)
             {
                 ReleasePulled();
+                if (_graspActive)
+                {
+                    _graspActive = false; // letting go starts the cooldown, even if nothing flew (not when the clock ran out)
+                    if (can && _book != null) _book.StartCooldown(Spell.Grasp);
+                }
                 return;
             }
+            _graspActive = true;
             float speed = Mathf.Max(0.5f, s.Stats.Get(StatId.PullStrength));
-            var hand = cam.transform.position + cam.transform.forward * 0.7f - cam.transform.up * 0.35f;
-            var loose = LootPickup.Loose;
-            for (int i = 0; i < loose.Count; i++)
-            {
-                var p = loose[i];
-                if (_pulling.Contains(p) || !p.IsCollectable) continue;
-                if (p.ClaimedBy != null && !ReferenceEquals(p.ClaimedBy, _carry)) continue;
-                if (Portal.Active != null && Portal.Active.IsOnBase(p.transform.position)) continue;
-                var d = p.transform.position - transform.position;
-                d.y = 0f;
-                if (d.sqrMagnitude > range * range || !_carry.CanFit(p)) continue;
-                p.ClaimedBy = _carry;
-                _pulling.Add(p);
-            }
+            var hand = GraspHand;
+            StartPieces(s, range);
             for (int i = _pulling.Count - 1; i >= 0; i--)
             {
                 var p = _pulling[i];
@@ -489,6 +502,55 @@ namespace GraveyardShift.Gameplay.Player
                     if (!_carry.TryAdd(p)) DropPulled(p);
                     else { GraspCatches++; GameAudio.Play(SoundId.GraspCatch); GameAudio.PickUp(p.Item.Def); }
                 }
+            }
+        }
+
+        /// <summary>
+        /// Starts the nearest loose pieces flying while the caps and the mana allow (see <see cref="Pull"/>). Each piece is
+        /// paid for as it starts; the first piece that cannot be paid ends the pass and shows the no-mana why-not.
+        /// </summary>
+        void StartPieces(GameSession s, float range)
+        {
+            int maxTargets = PowerLevers.MaxTargets(s.Stats, Spell.Grasp);
+            if (_pulling.Count >= maxTargets) return;
+            int strength = s.Stats.GetInt(StatId.GraspStrength);
+            float cost = _book != null ? PowerLevers.Cost(s.Stats, Spell.Grasp) : 0f;
+            var loose = LootPickup.Loose;
+            var feet = transform.position;
+            for (int started = 0; started < maxTargets; started++)
+            {
+                int flySlots = 0;
+                for (int i = 0; i < _pulling.Count; i++) flySlots += _pulling[i] != null ? _pulling[i].Item.Slots : 0;
+                LootPickup best = null;
+                float bestSq = range * range;
+                for (int i = 0; i < loose.Count; i++)
+                {
+                    var p = loose[i];
+                    if (!p.IsCollectable || _pulling.Contains(p)) continue;
+                    if (p.ClaimedBy != null && !ReferenceEquals(p.ClaimedBy, _carry)) continue;
+                    var d = p.transform.position - feet;
+                    d.y = 0f;
+                    float sq = d.sqrMagnitude;
+                    if (sq > bestSq) continue;
+                    if (Portal.Active != null && Portal.Active.IsOnBase(p.transform.position)) continue;
+                    int slots = p.Item.Slots;
+                    // The stack must have room for what is already flying as well as this piece, or the mana is wasted.
+                    if (!CarryRules.CanFit(_carry.UsedSlots + flySlots, _carry.Count + _pulling.Count, _carry.Capacity, slots)) continue;
+                    if (!GraspRules.CanStart(_pulling.Count, flySlots, slots, maxTargets, strength)) continue;
+                    best = p;
+                    bestSq = sq;
+                }
+                if (best == null) return;
+                if (cost > 0f)
+                {
+                    if (s.Mana == null || !s.Mana.TrySpend(cost))
+                    {
+                        _book.ShowWhy(Spellbook.WhyNoMana);
+                        return;
+                    }
+                }
+                best.ClaimedBy = _carry;
+                _pulling.Add(best);
             }
         }
 

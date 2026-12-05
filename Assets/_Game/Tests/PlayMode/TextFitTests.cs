@@ -503,6 +503,15 @@ namespace GraveyardShift.Tests
             yield return Check("day prompt", prompt.Root, shots, "prompt_day");
             prompt.Show(false, null, null);
 
+            // The first-use prompts (powers, Task 9) ride the same prompt: each at its longest, with a long key name.
+            foreach (var key in Core.Powers.FirstUsePrompts.All)
+            {
+                prompt.Show(true, Loc.Format(key, ("key", "Right Button")), null);
+                yield return Settle();
+                yield return Check("first-use prompt " + key, prompt.Root, shots, "prompt_" + key.Replace('.', '_'));
+            }
+            prompt.Show(false, null, null);
+
             night.BeginNight();
             yield return night.UntilNightReady();
             yield return Settle();

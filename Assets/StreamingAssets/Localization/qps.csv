@@ -62,6 +62,9 @@ options.bind.sprint,[Spríñt~~~],Key binding row label: the run faster key.
 options.bind.attack,"[Díg, swíñg (höld)~~~~~~~]",Key binding row label: the button held to dig graves and swing tools.
 options.bind.interact,"[Íñtéráçt, píçk üp, töss~~~~~~~~~~]","Key binding row label: the key for pickups, tossing loot and talking."
 options.bind.grasp,[Thé Grásp (höld)~~~~~~~],Key binding row label: the key held to pull loot toward you with the Necromancer's Grasp ability.
+options.bind.cast,[Çást spéll~~~~],Key binding row label: the button that casts the selected spell.
+options.bind.raise,[Ráísé thé déád~~~~~~],Key binding row label: the key held to raise dead minions from graves.
+options.bind.next_minion,[Ñéxt míñíöñ týpé~~~~~~~],Key binding row label: the key that switches which kind of minion the Raise Dead spell calls up.
 options.bind.hands,[Háñds~~],Key binding row label: the key that selects bare hands.
 options.bind.digtool,[Díggíñg tööl~~~~~],Key binding row label: the key that selects the shovel or spade.
 options.bind.axe,[Áxé~~],Key binding row label: the key that selects the axe.
@@ -121,6 +124,11 @@ hud.prompt.day,[Çlímb thé stáírs tö stárt ýöür ñéxt Shíft~~~~~~~~~~
 hud.prompt.overtime,[Rétürñ tö thé çrýpt tö éñd ýöür shíft~~~~~~~~~~~~~~~],Top-centre prompt once the night's timer has run out: go back down the crypt stairs to end the shift.
 hud.prompt.talkToGary,[Tálk tö Gárý~~~~~],"Prompt beside the interact key when standing at the counter of Gary, the Necromancer who runs the shop. Gary is a name."
 hud.prompt.takeReport,[Táké ýöür shíft répört~~~~~~~~~],"Prompt beside the interact key when standing by the mailman, who hands over the night's newsletter (the shift report)."
+prompt.raise,[Höld {key} tö ráísé thé déád~~~~~~~~~~~~],"Raise Dead is held over undug graves. Top-centre first-use prompt while the night runs, shown from the first night after the player buys this power until they use it once. {key} is the name of the key or mouse button bound to the action (such as R, Q or Right Button)."
+prompt.cast.shovel,[Höld {key} wíth thé shövél öüt tö çást thé Spéçtrál Shövél~~~~~~~~~~~~~~~~~~~~~~~~],"The Spectral Shovel is a ghostly digging tool; cast with the digging tool (a shovel) in hand. Top-centre first-use prompt while the night runs, shown from the first night after the player buys this power until they use it once. {key} is the name of the key or mouse button bound to the action (such as R, Q or Right Button)."
+prompt.cast.axe,[Höld {key} wíth thé áxé öüt tö çást thé Spéçtrál Áxé~~~~~~~~~~~~~~~~~~~~~],"The Spectral Axe is a ghostly axe; cast with the axe in hand. Top-centre first-use prompt while the night runs, shown from the first night after the player buys this power until they use it once. {key} is the name of the key or mouse button bound to the action (such as R, Q or Right Button)."
+prompt.cast.pick,[Höld {key} wíth thé píçk öüt tö çást thé Spéçtrál Píçk~~~~~~~~~~~~~~~~~~~~~~],"The Spectral Pick is a ghostly pickaxe; cast with the pick in hand. Top-centre first-use prompt while the night runs, shown from the first night after the player buys this power until they use it once. {key} is the name of the key or mouse button bound to the action (such as R, Q or Right Button)."
+prompt.next_minion,[{key} çháñgés thé míñíöñ týpé~~~~~~~~~~~~],"Shown once the player can raise a second kind of minion. Top-centre first-use prompt while the night runs, shown from the first night after the player buys this power until they use it once. {key} is the name of the key or mouse button bound to the action (such as R, Q or Right Button)."
 hud.night.timer,[Ñíght {night}   {time}~~~~~~~~~],"Top-left title during a night. {night} is the night number, {time} is the time left, like 3:45. Keep the three spaces."
 hud.night.overtime,[Ñíght {night}   ÖVÉRTÍMÉ~~~~~~~~~~],"Top-left title during overtime, after the timer has run out. {night} is the night number. Keep the three spaces."
 hud.day.title,[Dáý {day} — thé wörkshöp~~~~~~~~~~],Top-left title in the workshop between nights. {day} is the number of the day.
@@ -161,25 +169,25 @@ upgrade.soultithe.desc,[+1 máñá för évérý ítém thé pörtál swállöws
 upgrade.longgrasp.name,[Löñg Grásp~~~~],Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it. The Grasp is the player's spell that pulls loose loot into their hands.
 upgrade.longgrasp.desc,[Thé Grásp réáçhés 1.5 m fürthér.~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence. The Grasp is the player's spell that pulls loose loot into their hands."
 upgrade.firmgrasp.name,[Fírm Grásp~~~~],Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
-upgrade.firmgrasp.desc,[Thé Grásp lífts möré át öñçé.~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.firmgrasp.desc,[Thé Grásp çáñ líft 1 möré slöt's wörth át öñçé.~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
 upgrade.swiftgrasp.name,[Swíft Grásp~~~~~],Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
 upgrade.swiftgrasp.desc,[Lööt flíés tö ýöür háñds fástér.~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
 upgrade.manyhands.name,[Máñý Háñds~~~~],Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
-upgrade.manyhands.desc,[Thé Grásp hölds 2 möré ítéms.~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.manyhands.desc,[Thé Grásp kééps 2 möré píéçés íñ flíght át öñçé.~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
 upgrade.lighttouch.name,[Líght Töüçh~~~~~],Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
-upgrade.lighttouch.desc,[Thé Grásp çösts 15% léss máñá.~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.lighttouch.desc,[Éáçh píéçé thé Grásp pülls çösts 15% léss máñá.~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
 upgrade.quickreflexes.name,[Qüíçk Réfléxés~~~~~~],Upgrade name in the upgrade tree's popup (Grasp area). Every node of the family shares it.
-upgrade.quickreflexes.desc,[Thé Grásp ís réádý ágáíñ 15% sööñér.~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
+upgrade.quickreflexes.desc,[Thé Grásp ís réádý ágáíñ 15% sööñér áftér ýöü lét gö.~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Grasp area), under the name. One short sentence."
 upgrade.raisedead.name,[Ráísé Déád~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it. A big node: it unlocks the spell.
-upgrade.raisedead.desc,[Spéñd máñá tö püll á Zömbíé Háülér öüt öf á grávé. Ít háüls lööt tö thé pörtál üñtíl íts tímé ís üp.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence. A big node: it unlocks the spell."
+upgrade.raisedead.desc,[Spéñd máñá tö ráísé á Zömbíé Háülér fröm áñ üñdüg grávé. Ít háüls lööt tö thé pörtál üñtíl íts tímé ís üp.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence. A big node: it unlocks the spell."
 upgrade.gravereach.name,[Grávé Réáçh~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
-upgrade.gravereach.desc,[Ráísé thé déád fröm 1.5 m fürthér áwáý.~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.gravereach.desc,[Ráísé Déád wörks á wídér ríñg (+1.5 m).~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.darkvigor.name,[Dárk Vígör~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
 upgrade.darkvigor.desc,[Thé ráíséd déád wálk áñd wörk 6% fástér.~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.legion.name,[Légíöñ~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
 upgrade.legion.desc,[Öñé möré öf thé ráíséd déád öüt át öñçé.~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.cheaplabour.name,[Çhéáp Láböür~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
-upgrade.cheaplabour.desc,[Ráísíñg thé déád çösts 10% léss máñá.~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.cheaplabour.desc,[Éáçh grávé ýöü ráísé çösts 10% léss máñá.~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.restlessdead.name,[Réstléss Déád~~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
 upgrade.restlessdead.desc,[Ráísé ágáíñ 15% sööñér.~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.massgrave.name,[Máss Grávé~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
@@ -219,19 +227,19 @@ upgrade.briskcarpenters.desc,[Skélétöñ Çárpéñtérs wálk 15% fástér.~~
 upgrade.steadyhands.name,[Stéádý Háñds~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
 upgrade.steadyhands.desc,[Skélétöñ Çárpéñtérs wörk 15% fástér.~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.stoker.name,[Stökér~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
-upgrade.stoker.desc,[Zömbíés çárrý öré áñd wööd tö thé sméltér.~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.stoker.desc,[Ráíséd Zömbíé Háülérs çárrý öré áñd wööd tö thé sméltér.~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.benchsupply.name,[Béñçh Süpplý~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
-upgrade.benchsupply.desc,[Zömbíés bríñg wööd áñd íñgöts tö thé çöffíñ béñçh.~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.benchsupply.desc,[Ráíséd Zömbíé Háülérs bríñg wööd áñd íñgöts tö thé çöffíñ béñçh.~~~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.overtimepay.name,[Övértímé Páý~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
 upgrade.overtimepay.desc,[Míñíöñs kéép wörkíñg löñgér áftér thé ñíght tímér éñds.~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.spectralshovel.name,[Spéçtrál Shövél~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it. A big node: it unlocks the spell.
-upgrade.spectralshovel.desc,[Á ghöstlý shövél ýöü çást át á grávé tö díg ít fröm áfár.~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
+upgrade.spectralshovel.desc,[Çást á ghöstlý shövél át thé grávés íñsídé á ríñg tö díg thém fröm áfár. Ñééds thé shövél íñ háñd.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
 upgrade.spectralaxe.name,[Spéçtrál Áxé~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it. A big node: it unlocks the spell.
-upgrade.spectralaxe.desc,[Á ghöstlý áxé ýöü çást át á tréé tö çhöp ít fröm áfár.~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
+upgrade.spectralaxe.desc,[Çást á ghöstlý áxé át thé tréés íñsídé á ríñg tö çhöp thém fröm áfár. Ñééds thé áxé íñ háñd.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
 upgrade.spectralpick.name,[Spéçtrál Píçk~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it. A big node: it unlocks the spell.
-upgrade.spectralpick.desc,[Á ghöstlý píçk ýöü çást át öré tö míñé ít fröm áfár.~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
+upgrade.spectralpick.desc,[Çást á ghöstlý píçk át thé öré íñsídé á ríñg tö míñé ít fröm áfár. Ñééds thé píçk íñ háñd.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence. A big node: it unlocks the spell."
 upgrade.spectralshovelrange.name,[Shövél's Réáçh~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
-upgrade.spectralshovelrange.desc,[Thé Spéçtrál Shövél réáçhés 1.5 m fürthér.~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralshovelrange.desc,[Thé Spéçtrál Shövél wörks á wídér ríñg (+1.5 m).~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralshovelstrength.name,[Shövél's Bíté~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralshovelstrength.desc,[Éáçh ströké öf thé Spéçtrál Shövél döés 20% möré wörk.~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralshovelspeed.name,[Shövél's Témpö~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
@@ -239,11 +247,11 @@ upgrade.spectralshovelspeed.desc,[Thé Spéçtrál Shövél stríkés 20% fást�
 upgrade.spectralshoveltargets.name,[Shövél's Spréád~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralshoveltargets.desc,[Thé Spéçtrál Shövél wörks öñé möré grávé át öñçé.~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralshovelcost.name,[Shövél's Frügálítý~~~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
-upgrade.spectralshovelcost.desc,[Thé Spéçtrál Shövél çösts 12% léss máñá.~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralshovelcost.desc,[Éáçh grávé thé Spéçtrál Shövél wörks çösts 12% léss máñá.~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralshovelcooldown.name,[Shövél's Hásté~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralshovelcooldown.desc,[Thé Spéçtrál Shövél ís réádý ágáíñ 12% sööñér.~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralaxerange.name,[Áxé's Réáçh~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
-upgrade.spectralaxerange.desc,[Thé Spéçtrál Áxé réáçhés 1.5 m fürthér.~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralaxerange.desc,[Thé Spéçtrál Áxé wörks á wídér ríñg (+1.5 m).~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralaxestrength.name,[Áxé's Bíté~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralaxestrength.desc,[Éáçh ströké öf thé Spéçtrál Áxé döés 20% möré wörk.~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralaxespeed.name,[Áxé's Témpö~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
@@ -251,11 +259,11 @@ upgrade.spectralaxespeed.desc,[Thé Spéçtrál Áxé stríkés 20% fástér.~~~
 upgrade.spectralaxetargets.name,[Áxé's Spréád~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralaxetargets.desc,[Thé Spéçtrál Áxé wörks öñé möré tréé át öñçé.~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralaxecost.name,[Áxé's Frügálítý~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
-upgrade.spectralaxecost.desc,[Thé Spéçtrál Áxé çösts 12% léss máñá.~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralaxecost.desc,[Éáçh tréé thé Spéçtrál Áxé wörks çösts 12% léss máñá.~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralaxecooldown.name,[Áxé's Hásté~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralaxecooldown.desc,[Thé Spéçtrál Áxé ís réádý ágáíñ 12% sööñér.~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralpickrange.name,[Píçk's Réáçh~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
-upgrade.spectralpickrange.desc,[Thé Spéçtrál Píçk réáçhés 1.5 m fürthér.~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralpickrange.desc,[Thé Spéçtrál Píçk wörks á wídér ríñg (+1.5 m).~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralpickstrength.name,[Píçk's Bíté~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralpickstrength.desc,[Éáçh ströké öf thé Spéçtrál Píçk döés 20% möré wörk.~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralpickspeed.name,[Píçk's Témpö~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
@@ -263,7 +271,7 @@ upgrade.spectralpickspeed.desc,[Thé Spéçtrál Píçk stríkés 20% fástér.~
 upgrade.spectralpicktargets.name,[Píçk's Spréád~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralpicktargets.desc,[Thé Spéçtrál Píçk wörks öñé möré öré véíñ át öñçé.~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralpickcost.name,[Píçk's Frügálítý~~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
-upgrade.spectralpickcost.desc,[Thé Spéçtrál Píçk çösts 12% léss máñá.~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
+upgrade.spectralpickcost.desc,[Éáçh véíñ thé Spéçtrál Píçk wörks çösts 12% léss máñá.~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.spectralpickcooldown.name,[Píçk's Hásté~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it.
 upgrade.spectralpickcooldown.desc,[Thé Spéçtrál Píçk ís réádý ágáíñ 12% sööñér.~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Spectral tools area), under the name. One short sentence."
 upgrade.gardenspade.name,[Gárdéñ Spádé~~~~~],Upgrade name in the upgrade tree's popup (Tools area). One tier of the player's own tool; each tier has its own name.
@@ -340,3 +348,19 @@ material.nails,[Ñáíls~~],"Name of the Nails material on the shift order. Shor
 material.coffin#one,[Çöffíñ~~~],Name of the finished Coffin on the shift order when the amount is one. Short.
 material.coffin#other,[Çöffíñs~~~],Name of the finished Coffin on the shift order for other amounts. Short.
 tree.rank,[{rank} · {marks}/{need} ördérs töwárd {next}~~~~~~~~~~~~~~~~~~],"Header of the upgrade tree. {rank} is the player's job title, {marks} the shift orders met so far, {need} how many are needed for the next promotion, {next} the next job title."
+power.why.no_mana,[Ñöt éñöügh máñá~~~~~~],HUD line under the crosshair after a spell cast was refused or cut short because the mana pool could not pay. Short.
+power.why.cooldown,[Çöölíñg döwñ~~~~~],HUD line when the player tries to cast a spell that is still recharging from its last cast. Short.
+power.why.cap,[Míñíöñ çáp réáçhéd~~~~~~~~],HUD line when Raise Dead is cut short because the player already has as many raised minions as they may have at once. Short.
+power.why.nothing,[Ñöthíñg íñ ráñgé~~~~~~~],HUD line when a cast found nothing it could work inside the glowing ring on the ground. Short.
+power.why.overtime,[Ñö grávés tö ráísé íñ övértímé~~~~~~~~~~~~],HUD line when the player tries Raise Dead after the night timer ran out; the graves are gone by then. Short.
+power.why.not_owned,[Ýöü hávé ñöt léárñéd thát spéll~~~~~~~~~~~~~],HUD line when the player tries to cast a spell they have not bought on the upgrade tree yet. Short.
+power.why.tool,[Táké öüt thé mátçhíñg tööl~~~~~~~~~~~],"HUD line when Cast is pressed with bare hands or the wrong tool in hand; the spectral shovel, axe and pick follow the tool the player is holding. Short."
+power.why.not_now,[Ñöt ñöw~~~],"HUD line when the player tries to cast in the workshop, during the short countdown after nightfall, or on the first tutorial night. Very short."
+power.why.max_targets,[Tárgét límít réáçhéd~~~~~~~~],Reason given after Cast on {n} of {m}: the spell has a limit on how many targets one cast takes and the ring held more. Short.
+power.short,[Çást öñ {n} öf {m}: {why}~~~~~~~~~~],"HUD line when a cast took fewer targets than the ring held. {n} is how many it took, {m} how many were eligible in the ring, {why} the reason (such as Not enough mana)."
+minion.type.hauler,[Zömbíé Háülér~~~~~~],"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
+minion.type.digger,[Skélétöñ Díggér~~~~~~],"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
+minion.type.logger,[Skélétöñ Löggér~~~~~~],"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
+minion.type.miner,[Skélétöñ Míñér~~~~~~],"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
+minion.type.carpenter,[Skélétöñ Çárpéñtér~~~~~~~~],"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
+minion.type.intern,[Skélétöñ Íñtérñ~~~~~~],"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."

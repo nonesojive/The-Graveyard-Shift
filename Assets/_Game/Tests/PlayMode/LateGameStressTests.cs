@@ -59,7 +59,7 @@ namespace GraveyardShift.Tests
 
         static IEnumerator Run(EditionKind edition, string qualityName, string tag, bool lockBudget)
         {
-            s_fed = 0; s_benchFed = 0; s_benchChecks = 0; s_crafting = 0;
+            s_fed = 0; s_benchFed = 0; s_benchChecks = 0; s_crafting = 0; s_powers = null; s_recrew = 0;
             bool mcpWas = PauseMcpBridge();
             var before = Edition.Current;
             Edition.Current = edition; // before the scene loads: GameSession picks its cap in Awake
@@ -103,12 +103,12 @@ namespace GraveyardShift.Tests
             if (edition == EditionKind.Full && s.Stats.GetInt(StatId.CoffinBenchBuilt) < 1)
                 s.Stats.AddModifier(new StatModifier(StatId.CoffinBenchBuilt, StatOp.Add, 1, s));
             int contractAtStart = (int)s.Contract;
-            log.AppendLine($"coffin bench: built {s.Stats.GetInt(StatId.CoffinBenchBuilt) >= 1}, carpenters {s.Stats.GetInt(StatId.MinionCarpenters)}, spots {s.Stats.GetInt(StatId.CoffinSpots)}, " +
+            log.AppendLine($"coffin bench: built {s.Stats.GetInt(StatId.CoffinBenchBuilt) >= 1}, carpenters (raised after nightfall, counted below), spots {s.Stats.GetInt(StatId.CoffinSpots)}, " +
                            $"coffins a craft {s.Stats.GetInt(StatId.CoffinsPerCraft)}, craft speed x{s.Stats.Get(StatId.CraftSpeed):0.00}, bench supply {s.Stats.GetInt(StatId.BenchSupply) >= 1}");
             // A long night so overtime never clears the graves during the run.
             LateGameSetup.LongNight(s);
 
-            // Start the night, let the minions rise, dig out every other grave and break every other tree, cross and
+            // Start the night, raise the late crew, dig out every other grave and break every other tree, cross and
             // ore vein, and let the loot land.
             yield return LateGameSetup.NightWithLoot(night, setup);
             log.AppendLine($"BeginNight (generate, NavMesh bake, spawn): {setup.BeginNightMs} ms");
@@ -116,7 +116,7 @@ namespace GraveyardShift.Tests
 
             int minions = Object.FindObjectsByType<MinionBrain>(FindObjectsSortMode.None).Length;
             int agents = Object.FindObjectsByType<NavMeshAgent>(FindObjectsSortMode.None).Length;
-            log.AppendLine($"graves {Grave.All.Count} (dug out {dug}), breakables {WorkRegistry.Breakables.Count} (broke {broken}), loose loot {LootPickup.Loose.Count}, minions {minions} (agents {agents})");
+            log.AppendLine($"graves {Grave.All.Count} (dug out {dug}), breakables {WorkRegistry.Breakables.Count} (broke {broken}), loose loot {LootPickup.Loose.Count}, minions {minions} (late crew raised {setup.Raised}, agents {agents})");
             var map = Object.FindFirstObjectByType<DistrictMap>();
             if (map != null) log.AppendLine($"districts open: {map.Placements.Count(p => p != null && map.IsOpen(new Core.Map.Cell(p.cell.x, p.cell.y)))} of {map.Placements.Count}");
             log.AppendLine($"renderers active: {Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Count(r => r.enabled && r.gameObject.activeInHierarchy)}");
@@ -152,6 +152,30 @@ namespace GraveyardShift.Tests
                 }
                 Shot(player.Camera, Path.Combine(dir, $"lategame_{tag}_{v.name}.png"));
             }
+            // The powers in use (final review I1, 2026-12-05), a fourth view in the lock: from the stair top, after the
+            // warm-up, each spectral tool cast at full charge on fresh targets (its whole MaxTargets of ghost tools), Raise
+            // Dead cast through Raise to the cap (the climb-out and pit glows), then the Grasp held for the rest
+            // (LateGameSetup.UsePowers). Measured again, like the other views, if the editor's MCP bridge logged.
+            if (lockBudget || tag.StartsWith("demo"))
+            {
+                var pv = views[0];
+                var bones = LateGameSetup.FindLoot("Loot_Bones");
+                for (int attempt = 0; ; attempt++)
+                {
+                    player.Teleport(pv.pos, Quaternion.LookRotation(pv.look));
+                    s_noise = 0;
+                    var powers = new LateGameSetup.PowersReport();
+                    yield return MeasureWith(LateGameSetup.UsePowers(s, WarmupFrames, MeasuredFrames - 5, powers, bones),
+                        Measure("powers_in_use (" + pv.name + ")", WarmupFrames, MeasuredFrames, log, player.Camera));
+                    for (int i = 0; i < 60 && s_noise == 0; i++) yield return null;
+                    log.AppendLine("  (powers: " + powers + ")");
+                    s_powers = powers;
+                    if (s_noise == 0 || attempt >= MaxNoiseRetries) break;
+                    log.AppendLine($"  (powers_in_use: the editor's MCP bridge logged {s_noise} client checks during it; measured again)");
+                    s_samples.RemoveAt(s_samples.Count - 1);
+                }
+                Shot(player.Camera, Path.Combine(dir, $"lategame_{tag}_powers_in_use.png"));
+            }
             // Nightfall in the late game (coordinator's ruling, Task 4: the floor includes it). The timer runs out
             // (graves banished, the NavMesh rebaked; not locked: reported), the player clocks off and comes back up the
             // stairs: a second, warm nightfall (the first one, at set-up, also JIT-compiles the code). Measured from the
@@ -175,7 +199,14 @@ namespace GraveyardShift.Tests
                 {
                     s_noise = 0;
                     var countFrames = CountFrames(() => frameNo++);
-                    yield return MeasureWith(countFrames, Measure("nightfall (second night)", 0, NightfallFrames, log, player.Camera, () => night.BeginNight(), feed: false));
+                    // The late crew rises again once the second night has started (final review I1: Raise Dead retired the
+                    // nightly crew, so the second night had no minions and the window was lighter than its baselines).
+                    var recrew = new LateGameSetup.Result();
+                    var raiseAgain = LateGameSetup.RaiseLateCrewWhenStarted(night, s, recrew);
+                    yield return MeasureWith(Together(countFrames, raiseAgain), Measure("nightfall (second night)", 0, NightfallFrames, log, player.Camera, () => night.BeginNight(), feed: false));
+                    while (raiseAgain.MoveNext()) yield return null; // the rest of the crew, if the window ended first
+                    log.AppendLine($"  (second night: the late crew raised again, {recrew.Raised} minions)");
+                    s_recrew = recrew.Raised;
                     if (s_noise == 0 || attempt >= MaxNoiseRetries || !night.IsNightReady) break;
                     // Editor noise during it: clock off again and fall again.
                     log.AppendLine($"  (nightfall: the editor's MCP bridge logged {s_noise} client checks during it; measured again)");
@@ -227,6 +258,12 @@ namespace GraveyardShift.Tests
                 // The 60 fps floor (spec Part D): every view, after its warm-up, and the late game's nightfall (no warm-up:
                 // the transition is the point), p99 and max within 16.7 ms.
                 Assert.IsTrue(s_nightfallReady, "the second nightfall was ready inside its measured frames");
+                Assert.IsNotNull(s_powers, "the powers view ran");
+                Assert.AreEqual(3, s_powers.ToolCasts, "each spectral tool was cast: " + s_powers);
+                Assert.Greater(s_powers.ToolTargets, 3, "the casts took their targets: " + s_powers);
+                Assert.Greater(s_powers.Raised, 0, "minions rose through Raise: " + s_powers);
+                Assert.Greater(s_powers.GraspFrames, 30, "the Grasp was held: " + s_powers);
+                Assert.Greater(s_recrew, 20, "the late crew rose again on the second night");
                 var overBudget = s_samples.Select(sv => (sv.Name, why: Core.Perf.FrameBudget.Check(sv.FrameMs, sv.Warmup)))
                     .Where(x => x.why != null).Select(x => $"{x.Name}: {x.why}").ToList();
                 Assert.IsEmpty(overBudget, "late full game over the 60 fps budget:\n" + string.Join("\n", overBudget));
@@ -344,7 +381,7 @@ namespace GraveyardShift.Tests
                 int from = UnityEditorInternal.ProfilerDriver.lastFrameIndex + 1;
                 night.BeginNight();
                 yield return night.UntilNightReady();
-                for (int i = 0; i < 80; i++) yield return null; // the summons finish and the minions start work in here
+                for (int i = 0; i < 80; i++) yield return null; // the summons finish in here (nightfall raises no crew now; the minions come from Raise Dead)
                 ReadTransition("begin_night_2", from, 8.0);
             }
             UnityEditorInternal.ProfilerDriver.enabled = false;
@@ -472,6 +509,21 @@ namespace GraveyardShift.Tests
                 yield return body.Current;
             }
         }
+
+        /// <summary>Steps both, one frame each per frame (for <see cref="MeasureWith"/>); ends when both have.</summary>
+        static IEnumerator Together(IEnumerator a, IEnumerator b)
+        {
+            bool aa = true, bb = true;
+            while (aa || bb)
+            {
+                if (aa) aa = a.MoveNext();
+                if (bb) bb = b.MoveNext();
+                yield return null;
+            }
+        }
+
+        static LateGameSetup.PowersReport s_powers;
+        static int s_recrew;
 
         static IEnumerator CountFrames(System.Action tick)
         {

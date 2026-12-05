@@ -164,6 +164,9 @@ namespace GraveyardShift.Gameplay
                     s.Order?.Deliver(def.material, def.materialUnits);
             }
             if (coffins > 0) s.AddCoffins(coffins);
+            // Mana per deposit (Soul Tithe): every item the portal takes, a crate and a material too. Deposited's int is
+            // always 1 (one call per item), so the gain is made here, once per item, before the event.
+            s.Mana.Gain(s.Stats.Get(StatId.ManaPerDeposit));
             _punch = 1f;
             var who = p.LastCarrier;
             LootPickup.Release(p);

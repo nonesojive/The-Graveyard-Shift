@@ -8,6 +8,10 @@ using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Orders;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
+using GraveyardShift.Core.Powers;
+using GraveyardShift.Gameplay.Minions;
+using GraveyardShift.Gameplay.Player;
+using GraveyardShift.Gameplay.Powers;
 using GraveyardShift.Gameplay.Smelting;
 using UnityEngine;
 
@@ -29,6 +33,7 @@ namespace GraveyardShift.Gameplay.Progression
             public long BuyMs;        // including the fence rebuilds districts trigger
             public long BeginNightMs; // generate, NavMesh bake, spawn
             public int Dug;
+            public int Raised;        // late-crew minions raised after nightfall
             public int Broken;
         }
 
@@ -36,7 +41,7 @@ namespace GraveyardShift.Gameplay.Progression
         /// A rich wallet, then buy whatever is buyable until nothing more is (the edition's cap applies). Promotions gate
         /// the web's rings (core-loop rebuild, 2026-12-04): when nothing more is buyable at a rank, the orders the next
         /// seal needs count as met (its marks), and buying goes on, up to the top rank. Then the map and crew the web no
-        /// longer sells (<see cref="OpenMapAndCrew"/>).
+        /// longer sells (<see cref="OpenMap"/>); the late crew is raised after nightfall (<see cref="RaiseLateCrew"/>).
         /// </summary>
         public static int BuyEverything(GameSession s, Result r = null)
         {
@@ -61,31 +66,244 @@ namespace GraveyardShift.Gameplay.Progression
                 if (promo.Marks >= Promotions.MarksNeeded(next)) break; // marks in hand and still stuck: the cap
                 while (promo.Marks < Promotions.MarksNeeded(next)) promo.AddMark();
             }
-            OpenMapAndCrew(s);
+            OpenMap(s);
             if (r != null) { r.Bought = bought; r.BuyMs = sw.ElapsedMilliseconds; }
             return bought;
         }
 
-        /// <summary>The late-game crew's size per kind: the jam tree's last level of each crew node (Interns stopped at 3).</summary>
+        /// <summary>The late-game crew's size per kind: the old nightly crew's counts at the top of the jam tree (Interns stopped at 3).</summary>
         public const int LateCrew = 5;
+
+        /// <summary>Late-crew raises per frame: spread over frames so the stress test's frame times stay honest.</summary>
+        public const int RaisesPerFrame = 4;
 
         static readonly object CrewSource = new object();
 
         /// <summary>
         /// What the core-loop web (2026-12-04) no longer buys: every district open (each with its whole plotCount, as no
-        /// node governs it) and a late-game crew of <paramref name="crew"/> diggers, haulers, loggers, miners and carpenters
-        /// (interns capped at 3), set on the stat sheet. Both come back with the map and the Raise Dead powers.
-        /// <see cref="BuyEverything"/> calls it; call it again with other counts to replace the crew. The powers spike's
-        /// <c>NecroPowers.SuppressNightlyCrew</c> still decides whether that crew rises at nightfall.
+        /// node governs it). <see cref="BuyEverything"/> calls it. The late crew is not set here: minions only come from
+        /// Raise Dead now, so <see cref="RaiseLateCrew"/> raises them after nightfall.
         /// </summary>
-        public static void OpenMapAndCrew(GameSession s, int crew = LateCrew)
+        public static void OpenMap(GameSession s)
         {
             var map = Object.FindFirstObjectByType<Districts.DistrictMap>();
             if (map != null) map.UnlockAll();
+        }
+
+        /// <summary>
+        /// The late-game crew, raised after nightfall (piece 2, Task 7; the stats used to give it at nightfall): the old
+        /// counts, <paramref name="crew"/> diggers, haulers, loggers, miners and carpenters (5 each) and interns capped
+        /// at 3, so 28 minions as before. Raised through <see cref="MinionSpawner.RaiseAt"/> (the test and tool seam: no
+        /// climb-out, no grave used up, past the raise cap for this setup only), one beside each grave in turn, so the
+        /// graves stay for the diggers to dig and the load matches the old crew. <c>RaiseUntilClockOff</c> is set so a
+        /// duration end never thins the crew mid-measurement. At most <see cref="RaisesPerFrame"/> a frame. Call it once the
+        /// graves are up (after <c>UntilNightStarted</c>); every call raises another crew.
+        /// </summary>
+        public static IEnumerator RaiseLateCrew(GameSession s, Result r = null, int crew = LateCrew)
+        {
+            var spawner = Object.FindFirstObjectByType<MinionSpawner>();
+            if (spawner == null) yield break;
             s.Stats.RemoveModifiersFromSource(CrewSource);
-            foreach (var id in new[] { StatId.MinionDiggers, StatId.MinionHaulers, StatId.MinionLoggers, StatId.MinionMiners, StatId.MinionCarpenters })
-                s.Stats.AddModifier(new StatModifier(id, StatOp.Add, crew, CrewSource));
-            s.Stats.AddModifier(new StatModifier(StatId.MinionInterns, StatOp.Add, Mathf.Min(crew, 3), CrewSource));
+            s.Stats.AddModifier(new StatModifier(StatId.RaiseUntilClockOff, StatOp.Add, 1f, CrewSource));
+            var roles = new[] { MinionRole.Digger, MinionRole.Hauler, MinionRole.Logger, MinionRole.Miner, MinionRole.Carpenter, MinionRole.Intern };
+            int n = 0, thisFrame = 0;
+            foreach (var role in roles)
+            {
+                int count = role == MinionRole.Intern ? Mathf.Min(crew, 3) : crew;
+                for (int i = 0; i < count; i++)
+                {
+                    var graves = Grave.All;
+                    var at = graves.Count > 0 ? graves[n % graves.Count].transform.position : Vector3.zero;
+                    n++;
+                    if (spawner.RaiseAt(role, at) != null && r != null) r.Raised++;
+                    if (++thisFrame >= RaisesPerFrame) { thisFrame = 0; yield return null; }
+                }
+            }
+        }
+
+        /// <summary>What the powers phase (<see cref="UsePowers"/>) did, for the reports.</summary>
+        public sealed class PowersReport
+        {
+            public int ToolCasts;       // spectral tool casts released at full charge
+            public int ToolTargets;     // targets those casts queued
+            public int RaiseCasts;      // Raise Dead casts released at full charge
+            public int Raised;          // minions raised through Raise (the climb-out, the pit glow)
+            public int GraspFrames;     // frames the Grasp was held
+            public int GraspCatches;    // pieces the Grasp brought into the hands
+            public int ExtraLoot;       // pieces set round the player so the Grasp has work
+            public string Refused = ""; // why a cast did not begin, if one did not
+            public override string ToString() =>
+                $"spectral tool casts {ToolCasts} ({ToolTargets} targets), raise casts {RaiseCasts} ({Raised} raised through Raise), " +
+                $"Grasp held {GraspFrames} frames ({GraspCatches} caught, {ExtraLoot} pieces set round the player)" +
+                (Refused.Length > 0 ? $", refused: {Refused}" : "");
+        }
+
+        static readonly object PowersSource = new object();
+        static readonly Spell[] SpectralTools = { Spell.SpectralShovel, Spell.SpectralAxe, Spell.SpectralPick };
+
+        /// <summary>
+        /// The powers in use, the way a player uses them (final review I1, 2026-12-05: the 60 fps floor had never been
+        /// measured with a power in use). After <paramref name="delayFrames"/> frames (a view's warm-up), for
+        /// <paramref name="frames"/> frames: each owned spectral tool is taken out and cast at full charge on the fresh
+        /// targets nearest the player (<see cref="Spellbook.BeginCharge"/> and <see cref="Spellbook.Release"/> with
+        /// <see cref="Spellbook.AimOverride"/>, so its full MaxTargets of ghost tools fly), then Raise Dead is cast at full
+        /// charge until the cap is reached (through <see cref="MinionSpawner.Raise"/>: the climb-out and the pit glows run),
+        /// then the Grasp is held for the rest of the window (the stack tossed back out whenever it fills). The cap is the
+        /// real one, counted over the bench crew already standing (<see cref="RaiseLateCrew"/> bypasses it), and the pool
+        /// is made big enough to pay for all of it; both modifiers are removed at the end. The player's input adapter is
+        /// switched off meanwhile (its idle <c>Pull(false)</c> would let go of the Grasp every frame) and put back after.
+        /// Yields only null, so <c>LateGameStressTests.MeasureWith</c> can step it beside a measurement.
+        /// </summary>
+        public static IEnumerator UsePowers(GameSession s, int delayFrames, int frames, PowersReport rep, LootDef extraLoot = null)
+        {
+            for (int i = 0; i < delayFrames; i++) yield return null;
+            var book = Object.FindFirstObjectByType<Spellbook>();
+            var verbs = book != null ? book.GetComponent<PlayerVerbs>() : null;
+            if (s == null || book == null || verbs == null) { rep.Refused = "no Spellbook on the player"; yield break; }
+            var adapter = book.GetComponent<PlayerInputAdapter>();
+            var carry = verbs.GetComponent<CarryStack>();
+            var spawner = Object.FindFirstObjectByType<MinionSpawner>();
+            bool adapterWas = adapter != null && adapter.enabled;
+            if (adapter != null) adapter.enabled = false;
+            s.Stats.RemoveModifiersFromSource(PowersSource);
+            s.Stats.AddModifier(new StatModifier(StatId.ManaMax, StatOp.Add, 100000f, PowersSource));
+            if (spawner != null) s.Stats.AddModifier(new StatModifier(StatId.RaiseCap, StatOp.Add, spawner.RaisedWorking, PowersSource));
+            s.Mana.Refill();
+            int f = 0;
+            var refused = new System.Text.StringBuilder();
+
+            // 1. Each spectral tool, fully charged, on the fresh targets nearest the player.
+            foreach (var spell in SpectralTools)
+            {
+                if (f >= frames) break;
+                if (!PowerLevers.Owned(s.Stats, spell)) { refused.Append(spell).Append(" not owned; "); continue; }
+                verbs.Select(SpectralToolRules.ToolOf(spell));
+                book.Cooldowns.Reset();
+                if (!BestCentre(book, spell, PowerLevers.Range(s.Stats, spell), verbs.transform.position, out var at)) { refused.Append(spell).Append(" no target; "); continue; }
+                book.AimOverride = at;
+                if (!book.BeginCharge(spell)) { refused.Append(spell).Append(' ').Append(book.WhyNot).Append("; "); continue; }
+                while (book.IsCharging && book.ChargeFraction < 1f && f < frames) { f++; yield return null; }
+                if (!book.IsCharging) continue;
+                int taking = book.PreviewTargets.Count; // what this release takes (MaxTargets, mana and cap included)
+                book.Release();
+                rep.ToolCasts++;
+                rep.ToolTargets += taking;
+                f++; yield return null;
+            }
+
+            // 2. Raise Dead to the cap, the real climb-out.
+            verbs.Select(Equip.Hands);
+            int raiseUntil = frames * 2 / 3; // the last third of the window is the Grasp's
+            for (int tries = 0; tries < 8 && f < raiseUntil && PowerLevers.Owned(s.Stats, Spell.RaiseDead); tries++)
+            {
+                if (book.CapRoom != null && book.CapRoom(Spell.RaiseDead) <= 0) break;
+                book.Cooldowns.Reset();
+                if (!BestCentre(book, Spell.RaiseDead, PowerLevers.Range(s.Stats, Spell.RaiseDead), verbs.transform.position, out var at)) { refused.Append("RaiseDead no grave; "); break; }
+                book.AimOverride = at;
+                if (!book.BeginCharge(Spell.RaiseDead)) { refused.Append("RaiseDead ").Append(book.WhyNot).Append("; "); break; }
+                while (book.IsCharging && book.ChargeFraction < 1f && f < raiseUntil) { f++; yield return null; }
+                if (!book.IsCharging) break;
+                int before = spawner != null ? spawner.Active.Count : 0;
+                book.Release();
+                rep.RaiseCasts++;
+                while (book.QueuedCount > 0 && f < frames) { f++; yield return null; }
+                int now = spawner != null ? spawner.Active.Count : 0;
+                rep.Raised += now - before;
+                if (now == before) break; // nothing more rose
+            }
+            book.AimOverride = null;
+
+            // 3. The Grasp, held for the rest of the window, with loot round the player to pull.
+            if (extraLoot != null)
+            {
+                var feet = verbs.transform.position;
+                for (int k = 0; k < 12; k++)
+                {
+                    float a = k * (Mathf.PI * 2f / 12f);
+                    var to = feet + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (2f + (k % 3) * 0.6f);
+                    if (UnityEngine.AI.NavMesh.SamplePosition(to, out var hit, 2f, UnityEngine.AI.NavMesh.AllAreas)) to = hit.position;
+                    LootPickup.Spawn(new LootItem(extraLoot), to + Vector3.up * 0.5f, to);
+                    rep.ExtraLoot++;
+                }
+            }
+            int caught0 = verbs.GraspCatches;
+            while (f < frames)
+            {
+                if (carry != null && carry.IsFull)
+                {
+                    verbs.Pull(Time.deltaTime, false); // let go, throw the stack back out, and grasp again
+                    while (carry.Count > 0 && verbs.Toss()) { }
+                    book.Cooldowns.Reset();
+                }
+                else
+                {
+                    verbs.Pull(Time.deltaTime, true);
+                    rep.GraspFrames++;
+                }
+                f++;
+                yield return null;
+            }
+            verbs.Pull(Time.deltaTime, false);
+            rep.GraspCatches = verbs.GraspCatches - caught0;
+            rep.Refused = refused.ToString();
+            s.Stats.RemoveModifiersFromSource(PowersSource);
+            if (adapter != null) adapter.enabled = adapterWas;
+        }
+
+        static readonly List<Vector3> s_free = new List<Vector3>();
+
+        /// <summary>
+        /// Where to aim <paramref name="spell"/> so its full ring takes the most fresh targets: the free target with the
+        /// most others the spell takes within <paramref name="radius"/>, the one nearest <paramref name="from"/> on a tie.
+        /// Once per cast (not per frame); reuses one list.
+        /// </summary>
+        static bool BestCentre(Spellbook book, Spell spell, float radius, Vector3 from, out Vector3 at)
+        {
+            at = default;
+            var effect = book.EffectOf(spell);
+            if (effect == null) return false;
+            s_free.Clear();
+            var graves = Grave.All;
+            for (int i = 0; i < graves.Count; i++)
+            {
+                var g = graves[i];
+                if (g != null && g.ClaimedBy == null && effect.Accepts(g)) s_free.Add(g.transform.position);
+            }
+            var breakables = WorkRegistry.Breakables;
+            for (int i = 0; i < breakables.Count; i++)
+            {
+                var b = breakables[i];
+                if (b != null && b.ClaimedBy == null && effect.Accepts(b)) s_free.Add(b.transform.position);
+            }
+            if (s_free.Count == 0) return false;
+            float r2 = radius * radius;
+            int bestN = -1;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < s_free.Count; i++)
+            {
+                int n = 0;
+                for (int j = 0; j < s_free.Count; j++)
+                {
+                    var d = s_free[j] - s_free[i];
+                    d.y = 0f;
+                    if (d.sqrMagnitude <= r2) n++;
+                }
+                float far = (s_free[i] - from).sqrMagnitude;
+                if (n > bestN || (n == bestN && far < bestD)) { bestN = n; bestD = far; at = s_free[i]; }
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// The late crew raised again once a new night has started (final review I1: since Raise Dead replaced the nightly
+        /// crew, the second night's windows had no minions, so they were lighter than the baselines they are compared
+        /// with). Waits for <see cref="NightController.IsNightStarted"/>, then <see cref="RaiseLateCrew"/>. Yields only null.
+        /// </summary>
+        public static IEnumerator RaiseLateCrewWhenStarted(NightController night, GameSession s, Result r = null)
+        {
+            while (night != null && !night.IsNightStarted) yield return null;
+            var raise = RaiseLateCrew(s, r);
+            while (raise.MoveNext()) yield return null;
         }
 
         /// <summary>A night so long that overtime never clears the graves during a run.</summary>
@@ -93,7 +311,7 @@ namespace GraveyardShift.Gameplay.Progression
             s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 100000, s));
 
         /// <summary>
-        /// Starts the night, lets the summon wave finish and the minions rise (120 frames), digs out every other grave
+        /// Starts the night, raises the late crew (after the orientation hold), lets the summon wave finish (120 frames), digs out every other grave
         /// and breaks every other tree, cross and ore vein, then lets the loot land (60 frames).
         /// </summary>
         public static IEnumerator NightWithLoot(NightController night, Result r)
@@ -105,6 +323,7 @@ namespace GraveyardShift.Gameplay.Progression
             // The stair top's orientation countdown (3 s, 2026-11-27): the minions start with the timer, so wait it out
             // before the summon-wave wait below (the stress test and the Windows bench measure a working night).
             yield return night.UntilNightStarted();
+            yield return RaiseLateCrew(GameSession.Current, r); // Raise Dead is the only spawn now: the late crew rises with the graves up
             // Frames and game time both: the stress test steps 1/30 s a frame (120 frames = 4 s), a player runs at
             // hundreds of fps, where 120 frames ended before the summon wave (graves aren't diggable until it is done).
             float t0 = Time.time;

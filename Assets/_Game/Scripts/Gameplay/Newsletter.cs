@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Localization;
 using GraveyardShift.Core.Onboarding;
+using GraveyardShift.Core.Powers;
+using GraveyardShift.Gameplay.Minions;
 using GraveyardShift.Core.Rng;
 
 namespace GraveyardShift.Gameplay
@@ -10,8 +12,12 @@ namespace GraveyardShift.Gameplay
     public struct NewsletterContext
     {
         public NightReport Report;
-        public int Minions;            // minions on staff tonight (skeletons and zombies)
-        public int MinionsLastNight;   // to welcome new hires
+        // The crew copy counts the minions raised tonight, by type (Report.RaisedByType), not a standing crew: Raise Dead
+        // retired the nightly crew (piece 2).
+        /// <summary>Minion types whose node was bought since the last report, a bit mask keyed on the role (bit <c>1 &lt;&lt; (int)MinionRole</c>): the "new hire".</summary>
+        public int NewHires;
+        /// <summary>No minion type had been welcomed before this report (the first hire reads differently from the later ones).</summary>
+        public bool FirstHire;
         public int TreesFelled;        // tonight
         public ResourceSet Holding;    // what you hold after the shift
         /// <summary>The night's seed (run seed plus night), for the Tip of the Night's own stream.</summary>
@@ -116,8 +122,8 @@ namespace GraveyardShift.Gameplay
                 return "Welcome aboard! Your onboarding is complete. Your offboarding is not scheduled. " +
                        "Remember: every bone you bring me is a bone that isn't lying around doing nothing.";
             if (c.BenchNew) return ContractCopy.BenchNightMessage;
-            if (c.Minions > c.MinionsLastNight)
-                return c.MinionsLastNight == 0
+            if (c.NewHires != 0)
+                return c.FirstHire
                     ? "Please join me in welcoming our newest team member! They come highly recommended by their previous " +
                       "employer, who is also them. Do not ask about the gap in their CV. It is about four hundred years."
                     : "Our skeleton crew grows! I am told this is 'a figure of speech'. I am told wrong.";
@@ -136,10 +142,24 @@ namespace GraveyardShift.Gameplay
 
         static string EmployeeOfTheNight(in NewsletterContext c, RngStream rng)
         {
-            if (c.Minions > 0 && rng.Chance(0.5))
-                return "A skeleton! For outstanding commitment to the role (it cannot leave). " +
+            if (c.Report.RaisedTotal > 0 && rng.Chance(0.5))
+                return $"Your raised crew: {CrewList(c.Report)}! For outstanding commitment to the role (they cannot leave). " +
                        "Your own nomination has been filed under 'eventually'.";
             return Pick(EmployeeYou, rng);
+        }
+
+        /// <summary>"3 Zombie Haulers", "3 Zombie Haulers and 2 Skeleton Diggers": the minions raised tonight, by type, in cycle order.</summary>
+        public static string CrewList(in NightReport r)
+        {
+            var parts = new List<string>();
+            foreach (var role in MinionTypes.Order)
+            {
+                int n = r.Raised(role);
+                if (n > 0) parts.Add($"{n} {MinionJobs.Title(role)}{(n == 1 ? "" : "s")}");
+            }
+            if (parts.Count == 0) return "";
+            if (parts.Count == 1) return parts[0];
+            return string.Join(", ", parts.GetRange(0, parts.Count - 1)) + " and " + parts[parts.Count - 1];
         }
 
         /// <summary>

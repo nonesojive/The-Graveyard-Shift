@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Core.Onboarding;
 using GraveyardShift.Core.Stats;
@@ -25,14 +26,12 @@ namespace GraveyardShift.Tests
         public void On()
         {
             NightController.OrientationSeconds = NightController.DefaultOrientationSeconds;
-            NightlyCrewSwitch.On(); // the powers spike keeps the nightly crew down; these tests watch stat-spawned minions
         }
 
         [TearDown]
         public void Off()
         {
             NightController.OrientationSeconds = 0f;
-            NightlyCrewSwitch.Restore();
         }
 
         [Test]
@@ -92,7 +91,6 @@ namespace GraveyardShift.Tests
             var night = Object.FindFirstObjectByType<NightController>();
             var view = Object.FindFirstObjectByType<DawnCountdownView>();
             Assert.IsNotNull(view, "the scene has the big centre countdown");
-            s.Stats.AddModifier(new StatModifier(StatId.MinionDiggers, StatOp.Add, 2, s));
             int started = 0;
             night.NightStarted += () => started++;
 
@@ -103,8 +101,10 @@ namespace GraveyardShift.Tests
             Assert.IsFalse(night.IsNightStarted);
             Assert.AreEqual(0, started);
             float duration = s.Clock.Duration;
-            var brains = Object.FindObjectsByType<MinionBrain>(FindObjectsSortMode.None);
-            Assert.AreEqual(2, brains.Length, "the diggers rose with the nightfall");
+            // Raise Dead is the only spawn now: two diggers raised during the hold, which must wait for the timer too.
+            var raised = RaisedCrew.Rise(MinionRole.Digger, 2);
+            var brains = raised.ToArray();
+            Assert.AreEqual(2, brains.Length, "two diggers raised during the hold");
             var at = new Vector3[brains.Length];
             for (int i = 0; i < brains.Length; i++) at[i] = brains[i].transform.position;
 

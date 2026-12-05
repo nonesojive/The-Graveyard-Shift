@@ -30,7 +30,6 @@ namespace GraveyardShift.Tests
         [SetUp]
         public void SetUp()
         {
-            NightlyCrewSwitch.On();
             ForgetLoot();
             _folder = Path.Combine(Path.GetTempPath(), "gs_bench_scene_" + System.Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_folder);
@@ -41,7 +40,6 @@ namespace GraveyardShift.Tests
         [TearDown]
         public void TearDown()
         {
-            NightlyCrewSwitch.Restore();
             ForgetLoot();
             RunRequest.Clear();
             SaveStore.PathOverride = null;
@@ -83,11 +81,11 @@ namespace GraveyardShift.Tests
             yield return ClockOffTests.LoadScene();
             Add(StatId.CoffinBenchBuilt, 1);
             Add(StatId.NightLength, 1000);
-            if (haulers > 0) Add(StatId.MinionHaulers, haulers);
             if (smelter) Add(StatId.SmelterBuilt, 1);
             var night = Object.FindFirstObjectByType<NightController>();
             night.BeginNight();
             yield return night.UntilNightReady();
+            if (haulers > 0) Assert.AreEqual(haulers, RaisedCrew.Rise(GraveyardShift.Gameplay.Minions.MinionRole.Hauler, haulers).Count, "the haulers rose"); // Raise Dead is the only spawn now
             var bench = CoffinBench.Active;
             Assert.IsNotNull(bench, "a coffin bench in the scene");
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();

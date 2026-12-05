@@ -20,10 +20,6 @@ namespace GraveyardShift.Tests
     /// </summary>
     public class HeadstoneAimTests
     {
-        // The powers spike keeps the nightly crew down in the game; these tests raise minions from the stat sheet.
-        [SetUp] public void CrewOn() => NightlyCrewSwitch.On();
-        [TearDown] public void CrewRestore() => NightlyCrewSwitch.Restore();
-
         [SetUp, TearDown]
         public void ForgetLoot()
         {
@@ -39,13 +35,12 @@ namespace GraveyardShift.Tests
         }
 
         /// <summary>A long night with stone graves in the yard (grave tier 2), every grave summoned in.</summary>
-        static IEnumerator StoneNight(int interns = 0)
+        static IEnumerator StoneNight()
         {
             yield return ClockOffTests.LoadScene();
             var s = GameSession.Current;
             // Grave tier 2 (Deeper Records I-II in the jam; the yard's land nodes are off the core-loop web, 2026-12-04).
             s.Stats.AddModifier(new StatModifier(StatId.GraveTier, StatOp.Add, 2, s));
-            if (interns > 0) s.Stats.AddModifier(new StatModifier(StatId.MinionInterns, StatOp.Add, interns, s));
             LateGameSetup.LongNight(s);
             var night = Object.FindFirstObjectByType<NightController>();
             night.BeginNight();
@@ -197,7 +192,9 @@ namespace GraveyardShift.Tests
         [UnityTest]
         public IEnumerator Intern_DigsBeforeBreakingHeadstones()
         {
-            yield return StoneNight(interns: 2);
+            yield return StoneNight();
+            yield return UntilSummoned();
+            RaisedCrew.Rise(MinionRole.Intern, 2); // Raise Dead is the only spawn now; raised once the graves are in
             int checkedClaims = 0;
             for (float giveUp = Time.realtimeSinceStartup + 15f; Time.realtimeSinceStartup < giveUp && checkedClaims < 2;)
             {

@@ -334,7 +334,7 @@ namespace GraveyardShift.UI
 
         // ───────────────────────── Controls ─────────────────────────
 
-        static readonly string[] BindingOrder = { "Move", "Jump", "Sprint", "Attack", "Interact", "Grasp", "Slot1", "Slot2", "Slot3", "Slot4" };
+        static readonly string[] BindingOrder = { "Move", "Jump", "Sprint", "Attack", "Interact", "Grasp", "Cast", "Raise", "NextMinionType", "Slot1", "Slot2", "Slot3", "Slot4" };
 
         /// <summary>The key of an action's row label (null for an action this screen has no name for).</summary>
         static string ActionKey(string action) => action switch
@@ -344,6 +344,9 @@ namespace GraveyardShift.UI
             "Attack" => L.Key("options.bind.attack"),
             "Interact" => L.Key("options.bind.interact"),
             "Grasp" => L.Key("options.bind.grasp"),
+            "Cast" => L.Key("options.bind.cast"),
+            "Raise" => L.Key("options.bind.raise"),
+            "NextMinionType" => L.Key("options.bind.next_minion"),
             "Slot1" => L.Key("options.bind.hands"),
             "Slot2" => L.Key("options.bind.digtool"),
             "Slot3" => L.Key("options.bind.axe"),

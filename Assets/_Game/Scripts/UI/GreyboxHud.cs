@@ -5,6 +5,7 @@ using GraveyardShift.Core.Orders;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay;
 using GraveyardShift.Gameplay.Player;
+using GraveyardShift.Gameplay.Powers;
 using GraveyardShift.Gameplay.Progression;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -20,6 +21,8 @@ namespace GraveyardShift.UI
     {
         [SerializeField] NightController night;
         [SerializeField] PlayerVerbs verbs;
+        [Tooltip("The player's Spellbook: the HUD shows why a cast was refused or cut short. Found in the scene if left empty.")]
+        [SerializeField] Spellbook spellbook;
         [SerializeField] CarryStack playerCarry;
         [Tooltip("The Necromancer's upgrade tree (UI Toolkit). Without one the old list shop is drawn.")]
         [SerializeField] UpgradeTreeView tree;
@@ -54,7 +57,7 @@ namespace GraveyardShift.UI
         bool _shopOpen;
         Vector2 _paperScroll;
         Vector2 _shopScroll;
-        GUIStyle _big, _feedStyle, _gainStyle, _keyCapStyle, _promptStyle, _carryStyle, _centreLabel, _label, _walletLabel, _slotsStyle, _haulStyle, _paperTitle, _paperEdition, _paperHeading, _paperBody;
+        GUIStyle _big, _feedStyle, _gainStyle, _keyCapStyle, _promptStyle, _carryStyle, _centreLabel, _label, _walletLabel, _slotsStyle, _haulStyle, _raiseTypeStyle, _paperTitle, _paperEdition, _paperHeading, _paperBody;
         string _toast;
         float _toastTimer;
 
@@ -213,8 +216,9 @@ namespace GraveyardShift.UI
         // pulses while exhausted. State is advanced once a frame in Update; OnGUI only draws two cached-texture quads
         // (no strings, no allocation).
 
-        // Bottom 50: just above the slot bar's row (bottom right, 16 + 26), so they never overlap on a narrow screen.
-        public const float StaminaBarWidth = 240f, StaminaBarHeight = 8f, StaminaBarBottom = 50f;
+        // Bottom 64: above the mana bar, which sits clear of the slot bar's row (bottom right, 16 + 26), so neither
+        // overlaps it on a narrow screen (final review I2, 2026-12-05; it was 50, with the mana bar touching the row at 4:3).
+        public const float StaminaBarWidth = 240f, StaminaBarHeight = 8f, StaminaBarBottom = 64f;
         const float StaminaFadeOutSeconds = 0.6f, StaminaFadeInSeconds = 0.12f, StaminaFullHold = 0.5f, StaminaPulseHz = 2.2f;
         static readonly Color StaminaBack = new(0.05f, 0.06f, 0.05f, 0.55f);
         static readonly Color StaminaFillColor = new(0.86f, 0.84f, 0.62f, 0.95f);
@@ -278,7 +282,120 @@ namespace GraveyardShift.UI
             }
         }
 
+        // ───────────────────────────── the mana bar ─────────────────────────────
+        // Under the stamina bar, same width and height, drawn through the night (the Running and Overtime view). Two
+        // cached-texture quads, no strings and no per-frame state: the fill is read from the session's pool as it draws.
+        // A pale necro blue-green, apart from the stamina bar's cream and the lantern's green.
+        // Bottom 52 (final review I2, 2026-12-05; it was 38): the bar and the raise-type label beside it (24 high, centred
+        // on the bar) end above the slot bar's row (16 + 26 from the bottom), so they cannot overlap it at any width; at
+        // 1024x768 (960 units wide) the right-aligned slot line with every tool reaches well left of the bar's right edge.
+        public const float ManaBarWidth = 240f, ManaBarHeight = 8f, ManaBarBottom = 52f;
+        static readonly Color ManaBack = new(0.04f, 0.07f, 0.08f, 0.6f);
+        static readonly Color ManaFillColor = new(0.55f, 0.93f, 0.86f, 0.95f);
+
+        /// <summary>
+        /// Where the mana bar goes and its colours, in HUD units: bottom centre, directly under the stamina bar.
+        /// Shared by OnGUI and the tests. Allocates nothing.
+        /// </summary>
+        public static void ManaBarLayout(float w, float h, float fill, out Rect back, out Rect bar, out Color backColor, out Color fillColor)
+        {
+            back = new Rect(w * 0.5f - ManaBarWidth * 0.5f, h - ManaBarBottom - ManaBarHeight, ManaBarWidth, ManaBarHeight);
+            const float inset = 1.5f;
+            bar = new Rect(back.x + inset, back.y + inset, (back.width - inset * 2f) * Mathf.Clamp01(fill), back.height - inset * 2f);
+            backColor = ManaBack;
+            fillColor = ManaFillColor;
+        }
+
+        void DrawManaBar(GameSession s, float w, float h)
+        {
+            var mana = s.Mana;
+            if (mana == null || mana.Max <= 0f) return;
+            if (_white == null) _white = Texture2D.whiteTexture;
+            ManaBarLayout(w, h, mana.Current / mana.Max, out var back, out var bar, out var backColor, out var fillColor);
+            var old = GUI.color;
+            GUI.color = backColor;
+            GUI.DrawTexture(back, _white);
+            GUI.color = fillColor;
+            if (bar.width > 0f) GUI.DrawTexture(bar, _white);
+            GUI.color = old;
+        }
+
         Texture2D _white;
+
+        // ───────────────────────────── the raise type ─────────────────────────────
+        // Beside the mana bar, on its left (the slot bar takes the bottom right): the minion type Raise Dead will raise
+        // (Q cycles it). Shown once Raise Dead is owned. Cached: rebuilt only when the type or the language changes.
+        public const float RaiseTypeWidth = 220f, RaiseTypeGap = 10f;
+        string _raiseTypeText;
+        Gameplay.Minions.MinionRole _raiseTypeShown;
+        int _raiseTypeGeneration = -1;
+
+        /// <summary>Where the selected type's name goes: right-aligned, ending just left of the mana bar. Allocates nothing.</summary>
+        public static Rect RaiseTypeRect(float w, float h)
+        {
+            ManaBarLayout(w, h, 1f, out var back, out _, out _, out _);
+            return new Rect(back.x - RaiseTypeGap - RaiseTypeWidth, back.y + back.height * 0.5f - 12f, RaiseTypeWidth, 24f);
+        }
+
+        /// <summary>The selected minion type's name, or null while Raise Dead is not owned. Rebuilt only when it changes.</summary>
+        public string RaiseTypeLine()
+        {
+            var s = GameSession.Current;
+            if (s == null || !Core.Powers.PowerLevers.Owned(s.Stats, Core.Powers.Spell.RaiseDead)) return null;
+            if (spellbook == null) spellbook = FindFirstObjectByType<Spellbook>();
+            if (spellbook == null) return null;
+            var type = spellbook.SelectedType;
+            if (_raiseTypeText == null || type != _raiseTypeShown || Loc.Generation != _raiseTypeGeneration)
+            {
+                _raiseTypeShown = type;
+                _raiseTypeGeneration = Loc.Generation;
+                _raiseTypeText = Loc.Get(Core.Powers.MinionTypes.NameKey(type));
+            }
+            return _raiseTypeText;
+        }
+
+        void DrawRaiseType(float w, float h)
+        {
+            var line = RaiseTypeLine();
+            if (line != null) GUI.Label(RaiseTypeRect(w, h), line, _raiseTypeStyle);
+        }
+
+        // The Spellbook's last refusal ("Not enough mana", "Cast on 2 of 5: Not enough mana"), cached: rebuilt only when
+        // the key, the numbers or the language change (no string building in OnGUI).
+        string _whyText, _whyKeyShown;
+        int _whyTaken, _whyEligible, _whyGeneration = -1;
+
+        /// <summary>The refusal line to show now, or null. Rebuilt only when what it shows changes.</summary>
+        public string WhyNotLine()
+        {
+            if (spellbook == null) spellbook = FindFirstObjectByType<Spellbook>();
+            var key = spellbook != null ? spellbook.WhyNot : null;
+            if (key == null) { _whyKeyShown = null; return null; }
+            int n = spellbook.WhyTaken, m = spellbook.WhyEligible;
+            if (!ReferenceEquals(key, _whyKeyShown) || n != _whyTaken || m != _whyEligible || Loc.Generation != _whyGeneration)
+            {
+                _whyKeyShown = key;
+                _whyTaken = n;
+                _whyEligible = m;
+                _whyGeneration = Loc.Generation;
+                _whyText = n > 0 && m > n
+                    ? Loc.Format("power.short", ("n", n), ("m", m), ("why", Loc.Get(key)))
+                    : Loc.Get(key);
+            }
+            return _whyText;
+        }
+
+        /// <summary>The why-not line's width in HUD units: room for "Cast on 99 of 99: ..." in the pseudo-language (it was 420).</summary>
+        public const float WhyNotWidth = 640f, WhyNotHeight = 24f;
+
+        /// <summary>Where the why-not line goes: centred under the crosshair. Allocates nothing.</summary>
+        public static Rect WhyNotRect(float w, float h) => new Rect(w * 0.5f - WhyNotWidth * 0.5f, h * 0.5f + 118, WhyNotWidth, WhyNotHeight);
+
+        void DrawWhyNot(float w, float h)
+        {
+            var line = WhyNotLine();
+            if (line != null) GUI.Label(WhyNotRect(w, h), line, _centreLabel);
+        }
 
         void DrawStaminaBar(float w, float h)
         {
@@ -295,7 +412,7 @@ namespace GraveyardShift.UI
 
         [Tooltip("The shared input actions (the same asset the player's PlayerInputAdapter reads, so a rebind reaches both). Without it the adapter's is used.")]
         [SerializeField] InputActionAsset actions;
-        InputAction _pause, _interact;
+        InputAction _pause, _interact, _cast, _raise, _nextMinion;
         InputActionAsset _boundActions;
 
         /// <summary>The action asset the HUD reads Pause and Interact from (the adapter's, when none is wired).</summary>
@@ -309,6 +426,10 @@ namespace GraveyardShift.UI
             var map = want.FindActionMap("Player", false);
             _pause = map?.FindAction("Pause", false);
             _interact = map?.FindAction("Interact", false);
+            _cast = map?.FindAction("Cast", false);
+            _raise = map?.FindAction("Raise", false);
+            _nextMinion = map?.FindAction("NextMinionType", false);
+            _firstUsePath = null; // the prompt names the binding: look it up again
             if (map != null && !map.enabled) map.Enable();
         }
 
@@ -380,8 +501,7 @@ namespace GraveyardShift.UI
             // it on, the HUD made ~3 KB of garbage a frame in the Windows bench (Task 4, the 60 fps floor), ~1.9 KB with it
             // off; the rest is IMGUI's own (the bench's HUD-off window allocates nothing).
             useGUILayout = phase != NightPhase.Running && phase != NightPhase.Overtime && phase != NightPhase.Generate;
-            InputGate.Blocked = Paused || _shopOpen || (night != null && night.ReportOpen) || (nameSticker != null && nameSticker.IsOpen)
-                || Spike.NecroPowers.PanelOpen; // SPIKE: the tuning panel takes the mouse
+            InputGate.Blocked = Paused || _shopOpen || (night != null && night.ReportOpen) || (nameSticker != null && nameSticker.IsOpen);
             // Browsers (and the editor's Game view after losing focus) only grant pointer lock on a click,
             // so re-request it on any mouse button.
             var mouse = Mouse.current;
@@ -426,8 +546,97 @@ namespace GraveyardShift.UI
                 if (phase != NightPhase.Overtime) return null;
             }
             if (phase == NightPhase.Overtime) return OvertimePrompt.Text;
+            // A power's first-use prompt: only in the working night (timer running, orientation over, never Night 0).
+            if (phase == NightPhase.Running) return FirstUseLine(s);
             if (phase != NightPhase.Day || s == null || s.Clock == null) return null;
             return DayPromptText;
+        }
+
+        // ───────────────────────────── first-use prompts ─────────────────────────────
+        // Powers, Task 9: from the first night after buying Raise Dead, a spectral tool or a second minion type, the prompt
+        // line names the key (its current binding) until the action has been used once (the Spellbook records that in the
+        // session, the save keeps it). One at a time, the newest bought first. Cached: the string is rebuilt only when the
+        // prompt, its binding or the language changes.
+
+        readonly System.Collections.Generic.List<string> _boughtOrder = new();
+        GameSession _purchaseSession;
+        string _firstUseKey, _firstUsePath, _firstUseText;
+        int _firstUseGeneration = -1;
+
+        /// <summary>The prompt due now (a Loc key such as "prompt.raise"), or null. For tests and the HUD.</summary>
+        public string FirstUsePromptKey(GameSession s)
+        {
+            if (s == null || s.Clock == null || s.Stats == null) return null;
+            TrackPurchases(s);
+            var clock = s.Clock;
+            if (clock.Phase != NightPhase.Running || clock.Orienting || clock.NightIndex < 1) return null;
+            if (night != null && night.IsOnboardingNight) return null;
+            return Core.Powers.FirstUsePrompts.Pick(s.Stats, s.PromptsUsed, _boughtOrder);
+        }
+
+        /// <summary>The first-use prompt's text this frame (null = none). Allocates only when the prompt, its key binding or the language changes.</summary>
+        public string FirstUseLine(GameSession s)
+        {
+            var key = FirstUsePromptKey(s);
+            if (key == null) return null;
+            var action = key == Core.Powers.FirstUsePrompts.Raise ? _raise
+                : key == Core.Powers.FirstUsePrompts.NextMinion ? _nextMinion : _cast;
+            string path = BindingPath(action, out int index);
+            if (_firstUseText == null || key != _firstUseKey || path != _firstUsePath || Loc.Generation != _firstUseGeneration)
+            {
+                string name = index >= 0 ? action.GetBindingDisplayString(index) : null;
+                _firstUseKey = key;
+                _firstUsePath = path;
+                _firstUseGeneration = Loc.Generation;
+                _firstUseText = Loc.Format(key, ("key", string.IsNullOrEmpty(name) ? DefaultKeyName(key) : name));
+            }
+            return _firstUseText;
+        }
+
+        // The action's first keyboard or mouse binding (its effective path, so a rebind shows), -1 when it has none.
+        static string BindingPath(InputAction action, out int index)
+        {
+            index = -1;
+            if (action == null) return null;
+            var bindings = action.bindings;
+            for (int i = 0; i < bindings.Count; i++)
+            {
+                var b = bindings[i];
+                if (b.isComposite || b.isPartOfComposite) continue;
+                string path = b.effectivePath;
+                if (path == null || !(path.StartsWith("<Keyboard>", System.StringComparison.Ordinal) || path.StartsWith("<Mouse>", System.StringComparison.Ordinal))) continue;
+                index = i;
+                return path;
+            }
+            return null;
+        }
+
+        // Shown only when the action or its binding is missing (a scene without the input actions): the shipped defaults.
+        static string DefaultKeyName(string key) => key == Core.Powers.FirstUsePrompts.Raise ? "R"
+            : key == Core.Powers.FirstUsePrompts.NextMinion ? "Q" : "RMB";
+
+        // The order powers were bought in this session, from the shop's own purchases (a load or a test's SetLevel fires none: those
+        // fall back to the prompts' fixed order).
+        void TrackPurchases(GameSession s)
+        {
+            if (ReferenceEquals(s, _purchaseSession) || s.Upgrades == null) return;
+            if (_purchaseSession != null && _purchaseSession.Upgrades != null) _purchaseSession.Upgrades.Purchased -= OnPurchasedForPrompts;
+            _purchaseSession = s;
+            _boughtOrder.Clear();
+            s.Upgrades.Purchased += OnPurchasedForPrompts;
+        }
+
+        void OnPurchasedForPrompts(UpgradeDef def, int level)
+        {
+            var s = _purchaseSession;
+            if (s == null) return;
+            foreach (var key in Core.Powers.FirstUsePrompts.All)
+                if (!_boughtOrder.Contains(key) && Core.Powers.FirstUsePrompts.IsOwned(s.Stats, key)) _boughtOrder.Add(key);
+        }
+
+        void OnDestroy()
+        {
+            if (_purchaseSession != null && _purchaseSession.Upgrades != null) _purchaseSession.Upgrades.Purchased -= OnPurchasedForPrompts;
         }
 
         /// <summary>The Day's stairs line (the night number is no longer part of it; kept for callers that pass one).</summary>
@@ -526,7 +735,20 @@ namespace GraveyardShift.UI
         // The bench status cache key packs 1 + wood into 5 bits and ingots into 4; a test ties both to CoffinCore's maxima.
         public const int BenchWoodBits = 5, BenchIngotBits = 4;
 
-        /// <summary>Dev builds only. F1 +1000 Power, +100 Metal, +100 Wood · F2 skip to overtime · F3 toggle stress (+20 plots, +5/+5 skeletons) · F4 open the next district · F5 open all districts.</summary>
+        /// <summary>Dev builds only (F3): raises 5 diggers and 5 haulers beside the player at once, through the same seam the tests use.</summary>
+        void RaiseStressCrew()
+        {
+            var spawner = FindFirstObjectByType<Gameplay.Minions.MinionSpawner>();
+            if (spawner == null) return;
+            var at = verbs != null ? verbs.transform.position : Vector3.zero;
+            for (int i = 0; i < 5; i++)
+            {
+                spawner.RaiseAt(Gameplay.Minions.MinionRole.Digger, at);
+                spawner.RaiseAt(Gameplay.Minions.MinionRole.Hauler, at);
+            }
+        }
+
+        /// <summary>Dev builds only. F1 +1000 Power, +100 Metal, +100 Wood · F2 skip to overtime · F3 toggle stress (+20 plots for the next night; while a night runs, raises 5 diggers and 5 haulers at once) · F4 open the next district · F5 open all districts.</summary>
         void HandleDebugKeys(Keyboard kb, GameSession s)
         {
             if (kb.f1Key.wasPressedThisFrame)
@@ -541,10 +763,10 @@ namespace GraveyardShift.UI
                 if (on)
                 {
                     s.Stats.AddModifier(new Core.Stats.StatModifier(Core.Stats.StatId.PlotCount, Core.Stats.StatOp.Add, 20, DebugStressSource));
-                    s.Stats.AddModifier(new Core.Stats.StatModifier(Core.Stats.StatId.MinionDiggers, Core.Stats.StatOp.Add, 5, DebugStressSource));
-                    s.Stats.AddModifier(new Core.Stats.StatModifier(Core.Stats.StatId.MinionHaulers, Core.Stats.StatOp.Add, 5, DebugStressSource));
+                    // The nightly crew is retired (piece 2): the stress crew is raised at once, while a night runs.
+                    if (s.Clock.Phase == NightPhase.Running) RaiseStressCrew();
                 }
-                ShowToast(on ? "[debug] stress ON (applies next night)" : "[debug] stress OFF", 2f);
+                ShowToast(on ? "[debug] stress ON (+20 plots next night; 5 diggers and 5 haulers raised now if a night is running)" : "[debug] stress OFF", 2f);
             }
             // F4 unlock the next district, F5 unlock them all. The fence moves at once; graves and nodes
             // in the new ground come with the next night's generation.
@@ -934,6 +1156,9 @@ namespace GraveyardShift.UI
             DrawSlots(s, w, h);
             DrawCarry(w, h);
             DrawStaminaBar(w, h);
+            DrawManaBar(s, w, h);
+            DrawRaiseType(w, h);
+            DrawWhyNot(w, h);
 
             // Near the smelter: what's in it and what it needs.
             var smelter = Gameplay.Smelting.Smelter.Active;
@@ -1224,11 +1449,14 @@ namespace GraveyardShift.UI
                 _slotsLine = sb.ToString();
             }
             // Bottom right, right-aligned, 16 units from the edges (owner's night-6 playtest, 2026-11-21).
-            GUI.Label(new Rect(w - SlotsMargin - SlotsWidth, h - SlotsMargin - SlotsHeight, SlotsWidth, SlotsHeight), _slotsLine, _slotsStyle);
+            GUI.Label(SlotsRect(w, h), _slotsLine, _slotsStyle);
         }
 
         public const float SlotsMargin = 16f;
-        const float SlotsWidth = 760f, SlotsHeight = 26f;
+        public const float SlotsWidth = 760f, SlotsHeight = 26f;
+
+        /// <summary>The tool slot line's rect (its text is right-aligned in it). Allocates nothing.</summary>
+        public static Rect SlotsRect(float w, float h) => new Rect(w - SlotsMargin - SlotsWidth, h - SlotsMargin - SlotsHeight, SlotsWidth, SlotsHeight);
 
         /// <summary>The tier stat a slot's name is read from (Hands has none: ToolTier stands in, harmlessly).</summary>
         static Core.Stats.StatId ToolTierStat(Equip tool) => tool switch
@@ -1270,6 +1498,8 @@ namespace GraveyardShift.UI
             _centreLabel = new GUIStyle(_label) { alignment = TextAnchor.UpperCenter };
             _slotsStyle = new GUIStyle(_label) { wordWrap = false, alignment = TextAnchor.MiddleRight };
             _haulStyle = new GUIStyle(_label) { wordWrap = false, alignment = TextAnchor.UpperRight, fontSize = 13 };
+            _raiseTypeStyle = new GUIStyle(_label) { wordWrap = false, alignment = TextAnchor.MiddleRight, fontSize = 13 };
+            _raiseTypeStyle.normal.textColor = ManaFillColor;
             _paperTitle = new GUIStyle(GUI.skin.label) { richText = true, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             _paperTitle.normal.textColor = new Color(0.95f, 0.9f, 0.75f);
             _paperEdition = new GUIStyle(GUI.skin.label) { richText = true, alignment = TextAnchor.MiddleCenter, fontSize = 13 };
@@ -1278,7 +1508,7 @@ namespace GraveyardShift.UI
             _paperHeading.normal.textColor = new Color(0.55f, 0.95f, 0.6f);
             _paperBody = new GUIStyle(GUI.skin.label) { richText = true, wordWrap = true, fontSize = 15 };
             _paperBody.normal.textColor = new Color(0.9f, 0.9f, 0.88f);
-            _allStyles = new[] { _big, _feedStyle, _gainStyle, _keyCapStyle, _promptStyle, _carryStyle, _centreLabel, _label, _walletLabel, _slotsStyle, _haulStyle, _paperTitle, _paperEdition, _paperHeading, _paperBody };
+            _allStyles = new[] { _big, _feedStyle, _gainStyle, _keyCapStyle, _promptStyle, _carryStyle, _centreLabel, _label, _walletLabel, _slotsStyle, _haulStyle, _raiseTypeStyle, _paperTitle, _paperEdition, _paperHeading, _paperBody };
             ApplyFont();
         }
     }

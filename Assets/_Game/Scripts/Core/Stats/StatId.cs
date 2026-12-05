@@ -99,7 +99,7 @@ namespace GraveyardShift.Core.Stats
         // The Grasp's own numbers (its reach and flight speed stay PullRange 56 and PullStrength 57).
         GraspStrength = 81,       // how much the Grasp can lift at once (base 3)
         GraspMaxTargets = 82,     // loose items held at once (base 3)
-        GraspCost = 83,           // mana per cast (base 5)
+        GraspCost = 83,           // mana per item pulled (base 5)
         GraspCooldown = 84,       // seconds between casts (base 1)
         // Raise Dead: spectral minions.
         RaiseDead = 85,           // flag 0/1

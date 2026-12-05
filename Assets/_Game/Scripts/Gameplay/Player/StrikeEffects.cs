@@ -20,6 +20,11 @@ namespace GraveyardShift.Gameplay.Player
         [Tooltip("Degrees the camera nods on a blow.")]
         [SerializeField] float kick = 0.9f;
 
+        /// <summary>The burst systems, for the spectral tools to copy (they spray the same dirt, chips and sparks).</summary>
+        public ParticleSystem Dirt => dirt;
+        public ParticleSystem Chips => chips;
+        public ParticleSystem Sparks => sparks;
+
         void Awake()
         {
             if (verbs == null) verbs = GetComponent<PlayerVerbs>();

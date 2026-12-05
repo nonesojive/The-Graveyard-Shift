@@ -246,6 +246,49 @@ namespace GraveyardShift.Tests
             CollectionAssert.IsSubsetOf(duration, Hard(contract));
         }
 
+        /// <summary>
+        /// Piece 2 (powers), Task 9: the cards follow the lever table. A ring's Range is the ring's radius, so Raise Dead's and the
+        /// spectral tools' Range cards talk about a wider ring (never "further" or "reach"); the Grasp's Range is how far it
+        /// reaches; Max targets for the Grasp is pieces in flight, not "holds"; cost cards say mana.
+        /// </summary>
+        [Test]
+        public void PowerCards_MatchTheLeverTable()
+        {
+            var en = LocTable.Parse(File.ReadAllText(Application.dataPath + "/StreamingAssets/Localization/en.csv"), out _);
+            string Desc(UpgradeDef u) { Assert.IsTrue(en.TryGet(u.description, out var t), u.name); return t.ToLowerInvariant(); }
+            var ringRange = new[] { StatId.RaiseRange, StatId.ShovelRange, StatId.AxeRange, StatId.PickRange };
+            var costs = new[] { StatId.RaiseCost, StatId.ShovelCost, StatId.AxeCost, StatId.PickCost, StatId.GraspCost, StatId.ManaCostMult };
+            int ring = 0, targets = 0, grasp = 0, mana = 0;
+            foreach (var u in _all)
+            {
+                if (u.modifiersPerLevel == null) continue;
+                foreach (var m in u.modifiersPerLevel)
+                {
+                    if (System.Array.IndexOf(ringRange, m.stat) >= 0)
+                    {
+                        ring++;
+                        string d = Desc(u);
+                        StringAssert.DoesNotContain("further", d, u.name);
+                        StringAssert.DoesNotContain("reach", d, u.name);
+                        StringAssert.Contains("wider ring", d, u.name);
+                    }
+                    if (m.stat == StatId.GraspMaxTargets)
+                    {
+                        targets++;
+                        string d = Desc(u);
+                        StringAssert.DoesNotContain("holds", d, u.name);
+                        StringAssert.Contains("in flight at once", d, u.name);
+                    }
+                    if (m.stat == StatId.PullRange) { grasp++; StringAssert.Contains("reach", Desc(u), u.name); }
+                    if (System.Array.IndexOf(costs, m.stat) >= 0) { mana++; StringAssert.Contains("mana", Desc(u), u.name); }
+                }
+            }
+            Assert.AreEqual(16, ring, "Raise Dead's and the three spectral tools' Range chains, four nodes each");
+            Assert.AreEqual(4, targets, "Many Hands, four nodes");
+            Assert.Greater(grasp, 0);
+            Assert.Greater(mana, 4);
+        }
+
         [Test]
         public void EveryNode_HasALocKeyThatExists()
         {

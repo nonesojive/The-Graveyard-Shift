@@ -24,10 +24,10 @@ namespace GraveyardShift.Tests
     public class CarpenterSceneTests
     {
         [SetUp]
-        public void SetUp() { NightlyCrewSwitch.On(); ForgetLoot(); }
+        public void SetUp() { ForgetLoot(); }
 
         [TearDown]
-        public void TearDown() { ForgetLoot(); NightlyCrewSwitch.Restore(); }
+        public void TearDown() { ForgetLoot(); }
 
         static void ForgetLoot()
         {
@@ -69,8 +69,6 @@ namespace GraveyardShift.Tests
             yield return ClockOffTests.LoadScene();
             Add(StatId.CoffinBenchBuilt, 1);
             Add(StatId.NightLength, 1000);
-            Add(StatId.MinionCarpenters, carpenters);
-            if (haulers > 0) Add(StatId.MinionHaulers, haulers);
             if (spots > 1) SetTo(StatId.CoffinSpots, spots);
             var st = GameSession.Current.Stats;
             float craft = Mathf.Max(0.0001f, st.Get(StatId.CraftSpeed));
@@ -79,6 +77,8 @@ namespace GraveyardShift.Tests
             var night = Object.FindFirstObjectByType<NightController>();
             night.BeginNight();
             yield return night.UntilNightReady();
+            RaisedCrew.Rise(MinionRole.Carpenter, carpenters); // Raise Dead is the only spawn now
+            if (haulers > 0) RaisedCrew.Rise(MinionRole.Hauler, haulers);
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
             var top = GameObject.Find("StairTop").transform.position;
             player.Teleport(top + new Vector3(4f, 0.1f, 4f), Quaternion.identity);

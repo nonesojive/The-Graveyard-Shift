@@ -95,6 +95,60 @@ namespace GraveyardShift.Tests
             Assert.IsFalse(new SaveData().benchAnnounced, "an older save without the field reads false");
         }
 
+        /// <summary>Powers (piece 2, Task 9): the first-use prompts already used are saved; an older version-2 save has no such field and reads an empty list.</summary>
+        [Test]
+        public void PromptsUsed_RoundTrips_OldV2SaveReadsEmpty()
+        {
+            var a = Full();
+            a.promptsUsed = new List<string> { "prompt.raise", "prompt.cast.axe" };
+            SaveStore.Write(a);
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var b));
+            CollectionAssert.AreEqual(a.promptsUsed, b.promptsUsed, "the used prompts round-trip, in order");
+            Assert.AreEqual(SaveStore.Version, b.version, "no version bump for the new field");
+
+            // An older save: today's JSON with the new key cut out.
+            string json = System.Text.RegularExpressions.Regex.Replace(JsonUtility.ToJson(a), @"""promptsUsed"":\[[^\]]*\],?", "");
+            Assert.IsFalse(json.Contains("promptsUsed"), json);
+            File.WriteAllText(Path.Combine(_dir, "save.json"), json);
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var old));
+            Assert.IsNotNull(old.promptsUsed);
+            Assert.AreEqual(0, old.promptsUsed.Count, "an old save reads an empty list");
+            Assert.AreEqual(0, new SaveData().promptsUsed.Count);
+
+            // A Skip save starts the prompts over with everything else.
+            GraveyardShift.Gameplay.Save.RunSaver.MakeSkipSave(a);
+            Assert.AreEqual(0, a.promptsUsed.Count);
+        }
+
+        /// <summary>
+        /// Final review (M2): the newsletter's welcomed minion types are their own field, <c>hiredTypes</c>, keyed on
+        /// <c>1 &lt;&lt; (int)MinionRole</c>; <c>minionsLastNight</c> is no longer a mask. An older save without the field
+        /// reads 0 (the next report welcomes the owned types once), and a Skip save starts it over.
+        /// </summary>
+        [Test]
+        public void HiredTypes_RoundTrips_OldSaveReadsZero()
+        {
+            var a = Full();
+            int mask = (1 << (int)GraveyardShift.Gameplay.Minions.MinionRole.Hauler) | (1 << (int)GraveyardShift.Gameplay.Minions.MinionRole.Carpenter);
+            a.hiredTypes = mask;
+            SaveStore.Write(a);
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var b));
+            Assert.AreEqual(mask, b.hiredTypes, "the welcomed types round-trip");
+            Assert.AreEqual(9, b.minionsLastNight, "the old field is left alone");
+            Assert.AreEqual(SaveStore.Version, b.version, "no version bump for the new field");
+
+            // An older save: today's JSON with the new key cut out.
+            string json = System.Text.RegularExpressions.Regex.Replace(JsonUtility.ToJson(a), @"""hiredTypes"":-?\d+,?", "");
+            Assert.IsFalse(json.Contains("hiredTypes"), json);
+            File.WriteAllText(Path.Combine(_dir, "save.json"), json);
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var old));
+            Assert.AreEqual(0, old.hiredTypes, "an old save reads 0: the owned types are welcomed once");
+            Assert.AreEqual(0, new SaveData().hiredTypes);
+
+            GraveyardShift.Gameplay.Save.RunSaver.MakeSkipSave(a);
+            Assert.AreEqual(0, a.hiredTypes, "a Skip save starts the welcomes over");
+        }
+
         [Test]
         public void PlayerNameAndGaryGreeted_RoundTrip()
         {

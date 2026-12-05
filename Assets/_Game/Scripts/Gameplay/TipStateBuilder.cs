@@ -42,6 +42,15 @@ namespace GraveyardShift.Gameplay
             if (pick && !pickOwned) state.Fresh |= TipFeature.Pick;
             if (pay && !payOwned) state.Fresh |= TipFeature.OvertimePay;
             if (ledger && !ledgerOwned) state.Fresh |= TipFeature.Ledger;
+            // The powers' tips (piece 2): fresh while owned and not yet used; "used" is what the Spellbook recorded in the session
+            // (and the save keeps), the same record the first-use prompts read.
+            var used = s.PromptsUsed;
+            if (Core.Powers.FirstUsePrompts.IsOwned(s.Stats, Core.Powers.FirstUsePrompts.Raise) && !used.Contains(Core.Powers.FirstUsePrompts.Raise))
+                state.Fresh |= TipFeature.RaiseDead;
+            foreach (var key in new[] { Core.Powers.FirstUsePrompts.CastShovel, Core.Powers.FirstUsePrompts.CastAxe, Core.Powers.FirstUsePrompts.CastPick })
+                if (Core.Powers.FirstUsePrompts.IsOwned(s.Stats, key) && !used.Contains(key)) state.Fresh |= TipFeature.SpectralTools;
+            if (Core.Powers.FirstUsePrompts.IsOwned(s.Stats, Core.Powers.FirstUsePrompts.NextMinion) && !used.Contains(Core.Powers.FirstUsePrompts.NextMinion))
+                state.Fresh |= TipFeature.MinionTypes;
             // The bench's tips: from the night it is built until the contract is well under way.
             if (s.Stats.GetInt(StatId.CoffinBenchBuilt) >= 1 && s.Contract < BenchTipUntil) state.Fresh |= TipFeature.CoffinBench;
             return state;

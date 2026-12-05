@@ -75,6 +75,9 @@ namespace GraveyardShift.Gameplay
             s.Play(Mode.Vanish, delay);
         }
 
+        /// <summary>True while the arrival or the banish is playing (the object is not yet, or no longer, ready to work).</summary>
+        public bool IsPlaying => _mode != Mode.Done;
+
         bool _hideOnly;
         Core.Audio.SoundId _vanishSound = Core.Audio.SoundId.GraveBanished;
 

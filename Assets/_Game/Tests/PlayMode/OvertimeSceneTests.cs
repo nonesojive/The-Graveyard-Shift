@@ -23,10 +23,6 @@ namespace GraveyardShift.Tests
     /// </summary>
     public class OvertimeSceneTests
     {
-        // The powers spike keeps the nightly crew down in the game; these tests raise minions from the stat sheet.
-        [SetUp] public void CrewOn() => NightlyCrewSwitch.On();
-        [TearDown] public void CrewRestore() => NightlyCrewSwitch.Restore();
-
         [SetUp, TearDown]
         public void ForgetLoot()
         {
@@ -79,16 +75,15 @@ namespace GraveyardShift.Tests
         {
             yield return ClockOffTests.LoadScene();
             var s = GameSession.Current;
-            s.Stats.AddModifier(new StatModifier(StatId.MinionHaulers, StatOp.Add, 1, s));
             s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
             var night = Object.FindFirstObjectByType<NightController>();
             night.BeginNight();
             yield return night.UntilNightReady(); // nightfall is spread over frames (Task 4)
+            var zombies = RaisedCrew.Rise(MinionRole.Hauler, 1); // Raise Dead is the only spawn now
             PlayerOnTheLawn();
             yield return null;
-            var brains = Object.FindObjectsByType<MinionBrain>(FindObjectsSortMode.None);
-            Assert.AreEqual(1, brains.Length);
-            var zombie = brains[0];
+            Assert.AreEqual(1, zombies.Count);
+            var zombie = zombies[0];
             var head = zombie.GetComponent<CarryStack>();
             var offDuty = new List<MinionBrain>();
             void Logged(MinionBrain b) => offDuty.Add(b);
@@ -142,17 +137,17 @@ namespace GraveyardShift.Tests
         {
             yield return ClockOffTests.LoadScene();
             var s = GameSession.Current;
-            s.Stats.AddModifier(new StatModifier(StatId.MinionLoggers, StatOp.Add, 1, s));
             s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
             // A 2 s grace, so the test is quick; Overtime Pay only adds to the same stat.
             s.Stats.AddModifier(new StatModifier(StatId.MinionOvertime, StatOp.Add, 2f - s.Stats.Get(StatId.MinionOvertime), s));
             var nightfall = Object.FindFirstObjectByType<NightController>();
             nightfall.BeginNight();
             yield return nightfall.UntilNightReady(); // nightfall is spread over frames (Task 4)
+            var raisedLoggers = RaisedCrew.Rise(MinionRole.Logger, 1); // Raise Dead is the only spawn now
             PlayerOnTheLawn();
             yield return null;
-            var logger = Object.FindFirstObjectByType<MinionBrain>();
-            Assert.IsNotNull(logger);
+            Assert.AreEqual(1, raisedLoggers.Count);
+            var logger = raisedLoggers[0];
             float t = 0f;
             while (!logger.IsWorking && t < 60f) { t += Time.deltaTime; yield return null; }
             Assert.IsTrue(logger.IsWorking, $"the logger found a yard tree (after {t:0.0} s)");
@@ -187,16 +182,16 @@ namespace GraveyardShift.Tests
         {
             yield return ClockOffTests.LoadScene();
             var s = GameSession.Current;
-            s.Stats.AddModifier(new StatModifier(StatId.MinionLoggers, StatOp.Add, 1, s));
             s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
             s.Stats.AddModifier(new StatModifier(StatId.MinionOvertime, StatOp.Add, 0.5f - s.Stats.Get(StatId.MinionOvertime), s));
             var night = Object.FindFirstObjectByType<NightController>();
             night.BeginNight();
             yield return night.UntilNightReady();
+            var raisedLoggers = RaisedCrew.Rise(MinionRole.Logger, 1); // Raise Dead is the only spawn now
             PlayerOnTheLawn();
             yield return null;
-            var logger = Object.FindFirstObjectByType<MinionBrain>();
-            Assert.IsNotNull(logger);
+            Assert.AreEqual(1, raisedLoggers.Count);
+            var logger = raisedLoggers[0];
             var go = logger.gameObject;
             var fullScale = logger.transform.localScale;
             int fired = 0;
@@ -281,16 +276,15 @@ namespace GraveyardShift.Tests
         {
             yield return ClockOffTests.LoadScene();
             var s = GameSession.Current;
-            s.Stats.AddModifier(new StatModifier(StatId.MinionLoggers, StatOp.Add, 3, s));
             s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
             s.Stats.AddModifier(new StatModifier(StatId.MinionOvertime, StatOp.Add, 0.5f - s.Stats.Get(StatId.MinionOvertime), s));
             var night = Object.FindFirstObjectByType<NightController>();
             night.BeginNight();
             yield return night.UntilNightReady();
+            var brains = RaisedCrew.Rise(MinionRole.Logger, 3); // Raise Dead is the only spawn now
             PlayerOnTheLawn();
             yield return null;
-            var brains = Object.FindObjectsByType<MinionBrain>(FindObjectsSortMode.None);
-            Assert.AreEqual(3, brains.Length, "three loggers");
+            Assert.AreEqual(3, brains.Count, "three loggers");
             int fired = 0;
             void Logged(MinionBrain b) => fired++;
             MinionBrain.WentOffDuty += Logged;

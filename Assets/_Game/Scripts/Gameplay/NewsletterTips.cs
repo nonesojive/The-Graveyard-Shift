@@ -23,6 +23,12 @@ namespace GraveyardShift.Gameplay
         Ledger = 1 << 7,
         /// <summary>The Coffin Contract's bench: fresh once built, while the contract is young (<see cref="TipStateBuilder.BenchTipUntil"/>).</summary>
         CoffinBench = 1 << 8,
+        /// <summary>Raise Dead is owned and the player has never raised anyone (the powers, piece 2).</summary>
+        RaiseDead = 1 << 9,
+        /// <summary>A spectral tool is owned and its spell has never been cast.</summary>
+        SpectralTools = 1 << 10,
+        /// <summary>A second minion type is owned and Q has never been pressed.</summary>
+        MinionTypes = 1 << 11,
     }
 
     /// <summary>
@@ -102,6 +108,11 @@ namespace GraveyardShift.Gameplay
             new("Build the Smelter (after the Old Pick and a promotion) and feed its hearth ore and wood. Ingots come out for the shift orders. The hearth holds 8 of each.", TipFeature.Smelter, fullOnly: true),
             new("Overtime Pay nodes, off Raise Dead, lengthen the minions' grace after the timer. The first adds 10 seconds.", TipFeature.OvertimePay, fullOnly: true),
             new("The Night Watchman's Ledger keeps the loose loot lying in the yard when you clock off for the next night. Anything carried or in the air is lost as before.", TipFeature.Ledger, fullOnly: true),
+
+            // ── The powers (piece 2): each fresh while owned and unused, naming its action (default keys, as the other tips do).
+            new("Hold R over undug graves to raise the dead. Each grave you use is left empty, and the minion climbs out to work. It costs mana, and only so many can be out at once.", TipFeature.RaiseDead),
+            new("Take out the shovel, axe or pick, then hold the right mouse button. A ring grows, and the ghost tool works everything inside it from afar. It costs mana for each target.", TipFeature.SpectralTools),
+            new("Press Q to change which kind of minion Raise Dead raises. Haulers carry, diggers dig, loggers chop, miners mine, carpenters work the coffin bench, and interns do a bit of everything.", TipFeature.MinionTypes),
 
             // ── The Coffin Contract (full game only; the bench comes after the smelter). Copy: ContractCopy's owner edits these.
             new(ContractTipBench, TipFeature.CoffinBench, fullOnly: true),
