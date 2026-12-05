@@ -28,6 +28,12 @@
     {"store": "both", "path": "trailers/growth_full.mp4", "video": {"w": 1920, "h": 1080, "fps": 30, "min_s": 40, "max_s": 45, "min_kbps": 5000, "vcodec": "h264", "acodec": "aac"}},
     {"store": "both", "path": "trailers/spooky_demo.mp4", "video": {"w": 1920, "h": 1080, "fps": 30, "min_s": 40, "max_s": 45, "min_kbps": 5000, "vcodec": "h264", "acodec": "aac"}},
     {"store": "both", "path": "trailers/spooky_full.mp4", "video": {"w": 1920, "h": 1080, "fps": 30, "min_s": 40, "max_s": 45, "min_kbps": 5000, "vcodec": "h264", "acodec": "aac"}},
+    {"store": "both", "path": "trailers/shorts/recruitment_demo_short.mp4", "video": {"w": 1080, "h": 1920, "fps": 30, "min_s": 40, "max_s": 59, "min_kbps": 5000, "vcodec": "h264", "acodec": "aac"}},
+    {"store": "both", "path": "trailers/shorts/recruitment_full_short.mp4", "video": {"w": 1080, "h": 1920, "fps": 30, "min_s": 40, "max_s": 59, "min_kbps": 5000, "vcodec": "h264", "acodec": "aac"}},
+    {"store": "both", "path": "trailers/shorts/growth_demo_short.mp4", "video": {"w": 1080, "h": 1920, "fps": 30, "min_s": 40, "max_s": 59, "min_kbps": 5000, "vcodec": "h264", "acodec": "aac"}},
+    {"store": "both", "path": "trailers/shorts/growth_full_short.mp4", "video": {"w": 1080, "h": 1920, "fps": 30, "min_s": 40, "max_s": 59, "min_kbps": 5000, "vcodec": "h264", "acodec": "aac"}},
+    {"store": "both", "path": "trailers/shorts/spooky_demo_short.mp4", "video": {"w": 1080, "h": 1920, "fps": 30, "min_s": 40, "max_s": 59, "min_kbps": 5000, "vcodec": "h264", "acodec": "aac"}},
+    {"store": "both", "path": "trailers/shorts/spooky_full_short.mp4", "video": {"w": 1080, "h": 1920, "fps": 30, "min_s": 40, "max_s": 59, "min_kbps": 5000, "vcodec": "h264", "acodec": "aac"}},
     {"store": "both", "glob": "trailers/*_thumb.png", "w": 1920, "h": 1080, "formats": ["png", "jpg"], "min_count": 6}
   ]
 }

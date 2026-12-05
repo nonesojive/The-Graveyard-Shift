@@ -2,3 +2,7 @@
 assets/**
 !assets/*/
 !assets/*/brief.toml
+# Engine logs and results name folders on the machine that made them.
+*.log
+animation_result.json
+preview_result.json

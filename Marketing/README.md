@@ -14,6 +14,7 @@ footage). Every cut is 1920x1080, 30 fps, H.264 High at about 7 Mbps, AAC 256 kb
 | `recruitment_full.mp4` | The same, full-game footage | Steam: first trailer |
 | `growth_demo.mp4` / `growth_full.mp4` | Night 1 alone to Night 9 / Night 40 with a crew | itch: a second video or a social post / Steam: second trailer |
 | `spooky_demo.mp4` / `spooky_full.mp4` | Creepy open, then "Relax. It's just the Graveyard Shift." | Social posts, Halloween-style promo / Steam: third trailer |
+| `shorts/<name>_<cut>_short.mp4` (6) | The same six cuts reframed to 1080x1920 for YouTube Shorts (each capture's crop is in `trailers/shorts.json`; UI shots are zoomed over a blurred fill, and the cards sit high, clear of the Shorts buttons and caption) | YouTube Shorts; also TikTok, Instagram Reels; `python tools/cut.py <name> --cut demo|full --vertical` rebuilds one |
 | `*_thumb.png` (6) | 1920x1080 thumbnails, no text | YouTube thumbnails, one per cut |
 | `review/*_preview720.mp4` | 720p review copies | For review only; don't upload |
 | `<name>/edl.json` | Each trailer's edit list (shots in beats, cards, music edit) | Source; `python tools/cut.py <name> --cut demo|full` rebuilds a cut |

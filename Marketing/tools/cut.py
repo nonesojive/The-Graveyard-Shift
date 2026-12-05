@@ -18,6 +18,7 @@ from PIL import Image, ImageEnhance
 import brand
 import edl
 import sfx
+import vertical
 from check_sizes import FFMPEG
 
 W, H, FPS = 1920, 1080, 30
@@ -55,10 +56,15 @@ def loudnorm(src: Path, dst: Path):
     subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(src), "-af", af, "-ar", "48000", str(dst)], check=True)
 
 
-def build(name: str, cut: str, out: Path | None = None) -> list[str]:
+def build(name: str, cut: str, out: Path | None = None, vert: bool = False) -> list[str]:
     e = edl.load(edl.MARKETING / "trailers" / name / "edl.json")
     shots = edl.resolve(e, cut)
+    if vert:  # YouTube Shorts: 1080x1920, reframed per capture (vertical.py, trailers/shorts.json)
+        out = out or edl.MARKETING / "trailers" / "shorts" / f"{name}_{cut}_short.mp4"
+        out.parent.mkdir(exist_ok=True)
+        focus = vertical.load_focus()
     out = out or edl.MARKETING / "trailers" / f"{name}_{cut}.mp4"
+    ow, oh = (vertical.VW, vertical.VH) if vert else (W, H)
     missing = []
     with tempfile.TemporaryDirectory() as tmp:
         wav, norm = Path(tmp) / "m.wav", Path(tmp) / "n.wav"
@@ -72,7 +78,7 @@ def build(name: str, cut: str, out: Path | None = None) -> list[str]:
                             "-c:a", "pcm_f32le", str(mix)], check=True)
             wav = mix
         loudnorm(wav, norm)
-        p = subprocess.Popen([FFMPEG, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
+        p = subprocess.Popen([FFMPEG, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{ow}x{oh}",
                               "-r", str(FPS), "-i", "-", "-i", str(norm), "-c:v", "libx264", "-profile:v", "high",
                               "-preset", "slow", "-b:v", "10M", "-maxrate", "12M", "-bufsize", "20M", "-pix_fmt", "yuv420p",
                               "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
@@ -86,7 +92,13 @@ def build(name: str, cut: str, out: Path | None = None) -> list[str]:
             if frames is None:
                 missing.append(shot.id)
                 still = placeholder(shot)
-            card = brand.render_card(**shot.card) if shot.card else None
+            if vert:
+                spec = vertical.focus_for(focus, shot.raw.get("clip", shot.id), shot.raw.get("in"))
+            kw = dict(shot.card or {})
+            if vert and kw:
+                kw["size"] = (ow, oh)
+                kw["y"] = 0.2  # above the action and clear of the Shorts caption and buttons
+            card = brand.render_card(**kw) if kw else None
             for i in range(n):
                 fr = Image.open(frames[min(i, len(frames) - 1)]).convert("RGB") if frames else still
                 if fr.size != (W, H):
@@ -97,6 +109,8 @@ def build(name: str, cut: str, out: Path | None = None) -> list[str]:
                     g, c, s = shot.raw["lift"]
                     fr = fr.point([min(255, int(255 * (v / 255) ** (1 / g))) for v in range(256)] * 3)
                     fr = ImageEnhance.Color(ImageEnhance.Contrast(fr).enhance(c)).enhance(s)
+                if vert:
+                    fr = vertical.reframe(fr, spec, i, n)
                 if card is not None:
                     a = min(1.0, (i + 1) / 4, (n - i) / 4)
                     c = card if a >= 1 else Image.merge("RGBA", (*card.split()[:3], card.getchannel("A").point(lambda v: int(v * a))))
@@ -114,6 +128,7 @@ if __name__ == "__main__":
     ap.add_argument("name")
     ap.add_argument("--cut", default="demo", choices=["demo", "full"])
     ap.add_argument("--out")
+    ap.add_argument("--vertical", action="store_true", help="1080x1920 for YouTube Shorts")
     a = ap.parse_args()
-    miss = build(a.name, a.cut, Path(a.out) if a.out else None)
+    miss = build(a.name, a.cut, Path(a.out) if a.out else None, a.vertical)
     print(f"cut {a.name} {a.cut}" + (f"; placeholders for {len(miss)} shots: {', '.join(miss)}" if miss else "; all shots captured"))
