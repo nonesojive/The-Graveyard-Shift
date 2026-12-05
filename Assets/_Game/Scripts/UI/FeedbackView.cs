@@ -1,4 +1,5 @@
 using System;
+using GraveyardShift.Core.Localization;
 using GraveyardShift.Gameplay.Feedback;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -15,16 +16,23 @@ namespace GraveyardShift.UI
     /// </summary>
     public sealed class FeedbackView
     {
+        /// <summary>The category words as they are sent (data for the sheet, always English); what the buttons show comes from the table.</summary>
         public static readonly string[] Categories = { "Bug", "Balance", "Confusing", "Idea", "Other" };
-        public static readonly string[] RatingWords = { "Awful", "Meh", "Okay", "Good", "Great" };
-        public const string SentLine = "Thank you! Sent to the night shift's management.";
-        public const string SavedLine = "Thank you! Saved: it'll be sent next time you're online.";
-        public const string TooSoonLine = "Thanks! Give it a few seconds before the next one.";
-        public const string EmptyLine = "Pick a rating or write a few words first.";
-        public const string ContextLine = "Sent with it: game version, night, play time, upgrades owned, wallet, frame rate, " +
-                                          "screen size and graphics card. Nothing else about you.";
+
+        static readonly string[] CategoryKeys =
+        {
+            L.Key("feedback.category.bug"), L.Key("feedback.category.balance"), L.Key("feedback.category.confusing"),
+            L.Key("feedback.category.idea"), L.Key("feedback.category.other"),
+        };
+
+        static readonly string[] RatingKeys =
+        {
+            L.Key("feedback.rating.1"), L.Key("feedback.rating.2"), L.Key("feedback.rating.3"), L.Key("feedback.rating.4"), L.Key("feedback.rating.5"),
+        };
 
         readonly VisualElement _host;
+        LocBinder _binder;
+        string _statusKey;
         VisualElement _root, _shotRow;
         readonly Button[] _ratings = new Button[5];
         readonly Button[] _cats = new Button[Categories.Length];
@@ -55,6 +63,8 @@ namespace GraveyardShift.UI
         {
             if (IsOpen) return;
             Build();
+            _binder.Attach();
+            _binder.Refresh(); // the language may have changed while the form was closed
             _onClose = onClose;
             _jpg = screenshot;
             IsOpen = true;
@@ -69,6 +79,7 @@ namespace GraveyardShift.UI
         {
             if (!IsOpen) return;
             IsOpen = false;
+            _binder.Dispose();
             _jpg = null;
             UpgradeTreeView.ReleasePointerAndFocus(_root);
             _root.style.display = DisplayStyle.None;
@@ -99,13 +110,13 @@ namespace GraveyardShift.UI
             e.text = _text.value;
             e.contact = _contact.value;
             var r = FeedbackService.Submit(e, _shot.value ? _jpg : null);
-            _status.text = r switch
+            SetStatus(r switch
             {
-                FeedbackService.Result.Sent => SentLine,
-                FeedbackService.Result.SavedForLater => SavedLine,
-                FeedbackService.Result.TooSoon => TooSoonLine,
-                _ => EmptyLine,
-            };
+                FeedbackService.Result.Sent => L.Key("feedback.status.sent"),
+                FeedbackService.Result.SavedForLater => L.Key("feedback.status.saved"),
+                FeedbackService.Result.TooSoon => L.Key("feedback.status.tooSoon"),
+                _ => L.Key("feedback.status.empty"),
+            });
             if (r == FeedbackService.Result.Sent || r == FeedbackService.Result.SavedForLater)
             {
                 _closing = true;
@@ -122,8 +133,15 @@ namespace GraveyardShift.UI
             _text.SetValueWithoutNotify("");
             _contact.SetValueWithoutNotify("");
             _shot.SetValueWithoutNotify(true);
-            _status.text = "";
+            SetStatus(null);
             _send.SetEnabled(true);
+        }
+
+        /// <summary>The line under the form: a table key (kept so it follows a language change), or null for none.</summary>
+        void SetStatus(string key)
+        {
+            _statusKey = key;
+            _status.text = key == null ? "" : Loc.Get(key);
         }
 
         static void Mark(Button b, bool on)
@@ -136,7 +154,10 @@ namespace GraveyardShift.UI
         void Build()
         {
             if (_root != null) return;
+            _binder = new LocBinder();
+            _binder.OnChange(() => { if (_status != null) _status.text = _statusKey == null ? "" : Loc.Get(_statusKey); });
             _root = new VisualElement { name = "FeedbackView" };
+            _root.RegisterCallback<DetachFromPanelEvent>(_ => _binder.Dispose()); // a scene unloaded with the form open
             _root.AddToClassList("gs-scrim");
             _root.style.display = DisplayStyle.None;
             _root.RegisterCallback<NavigationCancelEvent>(e =>
@@ -152,58 +173,71 @@ namespace GraveyardShift.UI
             panel.style.width = 640;
             _root.Add(panel);
 
-            var title = new Label("FEEDBACK");
+            var title = new Label();
             title.AddToClassList("gs-title");
+            _binder.Bind(title, L.Key("feedback.title"));
             panel.Add(title);
-            var sub = new Label("Tell management what you think. We read every one.");
+            var sub = new Label();
             sub.AddToClassList("gs-dim");
             sub.AddToClassList("gs-subtitle");
+            _binder.Bind(sub, L.Key("feedback.subtitle"));
             panel.Add(sub);
 
-            panel.Add(Heading("HOW'S THE SHIFT?"));
+            panel.Add(Heading(L.Key("feedback.heading.rate")));
             var rateRow = Row();
             panel.Add(rateRow);
             for (int i = 0; i < 5; i++)
             {
                 int r = i + 1;
-                var b = new Button(() => SetRating(r)) { text = $"{r}  {RatingWords[i]}", name = "Feedback_Rate" + r };
+                var b = new Button(() => SetRating(r)) { name = "Feedback_Rate" + r };
+                _binder.Bind(b, RatingKeys[i]);
                 b.AddToClassList("gs-tab");
-                b.style.flexGrow = 1;
+                b.AddToClassList(LocBinder.FitClass);
+                EqualShare(b);
+                b.style.paddingLeft = 8; b.style.paddingRight = 8; // five equal shares are narrow: the words get the room
                 rateRow.Add(b);
                 _ratings[i] = b;
             }
 
-            panel.Add(Heading("WHAT IS IT ABOUT?"));
+            panel.Add(Heading(L.Key("feedback.heading.about")));
             var catRow = Row();
+            catRow.style.flexWrap = Wrap.Wrap;
             panel.Add(catRow);
             for (int i = 0; i < Categories.Length; i++)
             {
                 int c = i;
-                var b = new Button(() => SetCategory(c)) { text = Categories[i], name = "Feedback_Cat_" + Categories[i] };
+                var b = new Button(() => SetCategory(c)) { name = "Feedback_Cat_" + Categories[i] };
+                _binder.Bind(b, CategoryKeys[i]);
                 b.AddToClassList("gs-tab");
-                b.style.flexGrow = 1;
+                b.AddToClassList(LocBinder.FitClass);
+                b.style.flexGrow = 1; // the words set their widths (as before); the row wraps if a language needs more than the form's width
                 catRow.Add(b);
                 _cats[i] = b;
             }
 
-            panel.Add(Heading("TELL US MORE"));
+            panel.Add(Heading(L.Key("feedback.heading.more")));
             _text = new TextField { name = "Feedback_Text", multiline = true, maxLength = FeedbackService.MaxTextLength };
-            Paper(_text, 130);
+            Paper(_text, 56); // its least height: it takes the room the rest of the form leaves, up to 130 px
+            _text.style.height = 130;
+            _text.style.flexShrink = 1;
             _text.verticalScrollerVisibility = ScrollerVisibility.Auto;
             panel.Add(_text);
 
             _shotRow = Row();
-            _shot = new Toggle("Include a screenshot of where I am") { name = "Feedback_Shot", value = true };
+            _shot = new Toggle { name = "Feedback_Shot", value = true };
+            _shot.label = Loc.Get("feedback.screenshot"); // the label is only in the toggle once it has text, so set the property, not the element
+            _binder.OnChange(() => _shot.label = Loc.Get("feedback.screenshot"));
             _shot.style.color = new Color(0.13f, 0.1f, 0.14f);
             _shotRow.Add(_shot);
             panel.Add(_shotRow);
 
-            panel.Add(Heading("CONTACT (OPTIONAL)"));
+            panel.Add(Heading(L.Key("feedback.heading.contact")));
             _contact = new TextField { name = "Feedback_Contact", maxLength = FeedbackService.MaxContactLength };
             Paper(_contact, 34);
             panel.Add(_contact);
 
-            var note = new Label(ContextLine);
+            var note = new Label();
+            _binder.Bind(note, L.Key("feedback.context"));
             note.AddToClassList("gs-dim");
             note.style.whiteSpace = WhiteSpace.Normal;
             note.style.fontSize = 13;
@@ -221,12 +255,32 @@ namespace GraveyardShift.UI
             var footer = new VisualElement();
             footer.AddToClassList("gs-footer");
             panel.Add(footer);
-            _cancel = new Button(Close) { text = "Cancel", name = "Feedback_Cancel" };
+            _cancel = new Button(Close) { name = "Feedback_Cancel" };
+            _binder.Bind(_cancel, L.Key("feedback.cancel"));
             _cancel.AddToClassList("gs-btn");
+            _cancel.AddToClassList(LocBinder.FitClass);
             footer.Add(_cancel);
-            _send = new Button(() => Send()) { text = "Send", name = "Feedback_Send" };
+            _send = new Button(() => Send()) { name = "Feedback_Send" };
+            _binder.Bind(_send, L.Key("feedback.send"));
             _send.AddToClassList("gs-btn");
+            _send.AddToClassList(LocBinder.FitClass);
             footer.Add(_send);
+
+            // Nothing in the form is squeezed: at 720p its rows and buttons used to give up a few pixels each (the pause form is
+            // the tallest, with the screenshot row), which a longer translation made worse. Only the memo box gives (130 px
+            // when there is room, down to 56), and the rows and buttons keep their height.
+            foreach (var child in panel.Children()) if (child != _text) child.style.flexShrink = 0;
+            LocBinder.FitTogether(_ratings); // the five ratings read in one size, the smallest any of them needs
+            LocBinder.FitTogether(_cats);
+        }
+
+        /// <summary>One button of a row of equals: the row's width in equal shares whatever the words say (a long translation shrinks its font, <see cref="LocBinder.FitClass"/>, and cannot push the row wider than the form).</summary>
+        static void EqualShare(Button b)
+        {
+            b.style.flexGrow = 1;
+            b.style.flexShrink = 1;
+            b.style.flexBasis = 0;
+            b.style.minWidth = 0;
         }
 
         static VisualElement Row()
@@ -237,9 +291,10 @@ namespace GraveyardShift.UI
             return r;
         }
 
-        static Label Heading(string text)
+        Label Heading(string key)
         {
-            var h = new Label(text);
+            var h = new Label();
+            _binder.Bind(h, key);
             h.AddToClassList("gs-heading");
             h.style.marginTop = 10;
             h.style.marginBottom = 4;

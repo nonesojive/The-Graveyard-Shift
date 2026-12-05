@@ -1,6 +1,7 @@
 using System.Collections;
 using System.IO;
 using GraveyardShift.Core.Economy;
+using GraveyardShift.Core.Localization;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Core.Save;
 using GraveyardShift.Gameplay;
@@ -150,7 +151,7 @@ namespace GraveyardShift.Tests
             Assert.IsTrue(t.HasSave);
             Assert.IsTrue(Shown(t.ContinueButton), "Continue shows with a readable save");
             Assert.IsTrue(Shown(t.ContinueLine));
-            Assert.AreEqual("Night 4 · 1 h 12 m", t.ContinueLine.text);
+            Assert.AreEqual(Loc.Format("menu.title.continueInfo", ("night", 4), ("hours", 1), ("minutes", 12)), t.ContinueLine.text);
             Assert.IsTrue(Shown(t.NewShiftButton));
             Assert.AreSame(t.ContinueButton, Focused(t), "the first item, Continue, has the focus");
             Assert.AreEqual(Visibility.Visible, t.ContinueButton.Q(className: "gs-title-mark").resolvedStyle.visibility, "the focused item shows its markers");
@@ -232,7 +233,7 @@ namespace GraveyardShift.Tests
             Press(t.NewShiftButton);
             Assert.AreEqual(TitleScreen.NewShiftQuestion, ConfirmDialog.Text(t.Root), "the overwrite confirm comes first");
             Press(t.Root.Q<Button>(ConfirmDialog.YesName));
-            Assert.AreEqual("Start with the intro and onboarding?", ConfirmDialog.Text(t.Root));
+            Assert.AreEqual(Loc.Get("menu.title.onboard.question"), ConfirmDialog.Text(t.Root));
             Assert.AreEqual("Yes, onboard me", t.Root.Q<Button>(ConfirmDialog.YesName).text);
             Assert.AreEqual("Skip it", t.Root.Q<Button>(ConfirmDialog.NoName).text);
             Assert.AreEqual(RunRequest.Kind.None, RunRequest.Pending, "nothing started yet");

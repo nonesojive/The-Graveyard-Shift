@@ -47,8 +47,8 @@
 .gs-dim { color: rgb(100, 90, 95); font-size: 13px; }
 .gs-note { margin: 8px 0 2px 0; white-space: normal; }
 .gs-dialog-text { white-space: normal; -unity-text-align: middle-center; font-size: 20px; margin: 4px 0 18px 0; }
-.gs-dialog-row { flex-direction: row; justify-content: center; }
-.gs-dialog-row .gs-btn { min-width: 150px; margin: 0 8px; }
+.gs-dialog-row { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.gs-dialog-row .gs-btn { min-width: 150px; max-width: 100%; margin: 0 8px; }
 
 .gs-heading {
     font-size: 13px;
@@ -97,10 +97,10 @@
 .gs-options-scroll { height: 360px; }
 .gs-options-scroll .unity-scroll-view__content-container { padding-right: 12px; }
 
-.gs-row { flex-direction: row; align-items: center; height: 38px; }
-.gs-row-label { width: 270px; }
+.gs-row { flex-direction: row; align-items: center; min-height: 38px; }
+.gs-row-label { width: 270px; flex-shrink: 0; white-space: normal; }
 .gs-choice { flex-grow: 1; margin: 3px 0 3px 0; height: 32px; font-size: 16px; }
-.gs-value { width: 84px; -unity-text-align: middle-right; color: rgb(33, 26, 36); font-size: 16px; }
+.gs-value { min-width: 84px; flex-shrink: 0; -unity-text-align: middle-right; color: rgb(33, 26, 36); font-size: 16px; }
 
 .gs-slider { flex-grow: 1; margin: 0 8px 0 0; }
 .gs-slider .unity-base-slider__tracker {
@@ -144,6 +144,7 @@
 .gs-title-logo-big { font-size: 138px; letter-spacing: 8px; margin-bottom: -10px; }
 
 .gs-title-tagline {
+    white-space: normal;
     font-size: 21px;
     color: rgb(224, 218, 198);
     text-shadow: 1px 2px 4px rgba(0, 0, 0, 0.85);

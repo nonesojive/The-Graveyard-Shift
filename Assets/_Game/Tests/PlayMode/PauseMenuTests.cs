@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using GraveyardShift.Core.Localization;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Core.Save;
 using GraveyardShift.Gameplay;
@@ -158,7 +159,7 @@ namespace GraveyardShift.Tests
             menu.Open();
             menu.ReturnToMenu();
             Assert.IsTrue(ConfirmDialog.IsShowing(menu.Root), "mid-night the menu asks first");
-            Assert.AreEqual("Leave now? Tonight's work is lost.", ConfirmDialog.Text(menu.Root));
+            Assert.AreEqual(Loc.Get("menu.pause.leave"), ConfirmDialog.Text(menu.Root));
             Assert.IsNull(_loadedScene, "nothing has been left yet");
             Assert.AreEqual(before, SaveText(), "no save is written while it asks");
             Assert.IsTrue(menu.IsOpen);

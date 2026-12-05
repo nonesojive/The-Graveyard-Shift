@@ -22,6 +22,7 @@ namespace GraveyardShift.Gameplay.Player
         const string DisplayModeKey = "gs.opt.displaymode";
         const string ResolutionKey = "gs.opt.resolution";
         const string BindingsKey = "gs.opt.bindings";
+        const string LanguageKey = "gs.opt.language";
 
         public const float MinBrightness = -1f, MaxBrightness = 1f;
         public const int MinFrameCap = 30, MaxFrameCap = 360;
@@ -36,8 +37,16 @@ namespace GraveyardShift.Gameplay.Player
         static FullScreenMode s_displayMode = FullScreenMode.FullScreenWindow;
         static int s_resolution = -1;
         static string s_bindings = "";
+        static string s_language = "";
 
         public static event Action Changed;
+
+        /// <summary>The language code the player chose ("" = Auto: Steam's, else the system's). Saved only; <c>Loc</c> reads it at boot.</summary>
+        public static string Language
+        {
+            get { Load(); return s_language; }
+            set { Load(); s_language = value ?? ""; Save(); }
+        }
 
         public static float MouseSensitivity
         {
@@ -122,7 +131,7 @@ namespace GraveyardShift.Gameplay.Player
         public static void ResetToDefaults()
         {
             foreach (var k in new[] { SensKey, InvertKey, FovKey, BrightnessKey, ShakeKey, SwayKey, VSyncKey, FrameCapKey,
-                         DisplayModeKey, ResolutionKey, BindingsKey, DisplayChosenKey })
+                         DisplayModeKey, ResolutionKey, BindingsKey, LanguageKey, DisplayChosenKey })
                 PlayerPrefs.DeleteKey(k);
             s_loaded = true;
             SetDefaults();
@@ -138,7 +147,7 @@ namespace GraveyardShift.Gameplay.Player
         {
             s_sensitivity = 1f; s_invertY = false; s_fov = 75f; s_brightness = 0f;
             s_shake = true; s_sway = true; s_vsync = true; s_frameCap = 0;
-            s_displayMode = FullScreenMode.FullScreenWindow; s_resolution = -1; s_bindings = "";
+            s_displayMode = FullScreenMode.FullScreenWindow; s_resolution = -1; s_bindings = ""; s_language = "";
         }
 
         static void Load()
@@ -158,6 +167,7 @@ namespace GraveyardShift.Gameplay.Player
             s_displayMode = (FullScreenMode)PlayerPrefs.GetInt(DisplayModeKey, (int)FullScreenMode.FullScreenWindow);
             s_resolution = PlayerPrefs.GetInt(ResolutionKey, -1);
             s_bindings = PlayerPrefs.GetString(BindingsKey, "");
+            s_language = PlayerPrefs.GetString(LanguageKey, "");
         }
 
         /// <summary>
@@ -198,6 +208,7 @@ namespace GraveyardShift.Gameplay.Player
             PlayerPrefs.SetInt(DisplayModeKey, (int)s_displayMode);
             PlayerPrefs.SetInt(ResolutionKey, s_resolution);
             PlayerPrefs.SetString(BindingsKey, s_bindings);
+            PlayerPrefs.SetString(LanguageKey, s_language);
             PlayerPrefs.Save();
         }
 

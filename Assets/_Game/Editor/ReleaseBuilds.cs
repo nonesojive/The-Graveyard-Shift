@@ -408,9 +408,87 @@ namespace GraveyardShift.EditorTools
         /// <summary>The Windows players' graphics APIs, in order: Direct3D 11, then 12 as a fallback (see BuildOnly).</summary>
         public static readonly GraphicsDeviceType[] WindowsGraphicsApis = { GraphicsDeviceType.Direct3D11, GraphicsDeviceType.Direct3D12 };
 
+        // The per-script fonts (Resources/ScriptFonts, plus the fonts only they reference) stay out of the WebGL builds: the
+        // browser demo is English-only today, and LanguageFonts finds nothing to load there without logging. Unity packs
+        // every Resources folder, so the folder is moved out of Assets for the build and moved back after (its .meta
+        // too, so the GUIDs hold). A stash left by a crashed build is restored first.
+        const string ScriptFontsAssets = "Assets/_Game/Resources/ScriptFonts";
+        static string StashDir => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "ScriptFontsStash"));
+
+        static bool StashScriptFonts()
+        {
+            RestoreScriptFonts(true);
+            string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ScriptFontsAssets));
+            if (!Directory.Exists(dir)) return false;
+            Directory.CreateDirectory(StashDir);
+            // A stale stash that RestoreScriptFonts left in place (the Assets copy won) is never touched: this build's copy
+            // goes under a new timestamped name instead.
+            string name = Directory.Exists(Path.Combine(StashDir, "ScriptFonts"))
+                ? "ScriptFonts-" + System.DateTime.UtcNow.Ticks : "ScriptFonts";
+            string stash = Path.Combine(StashDir, name);
+            Directory.Move(dir, stash);
+            if (File.Exists(dir + ".meta")) File.Move(dir + ".meta", stash + ".meta");
+            s_stashed = stash;
+            AssetDatabase.Refresh();
+            Debug.Log("[Release] WebGL: the per-script fonts are left out of this build");
+            return true;
+        }
+
+        /// <param name="stale">True at the start of a build: a stash found then is a leftover of a build that did not finish (warn). False after our own build: the normal put-back.</param>
+        static void RestoreScriptFonts(bool stale = false)
+        {
+            string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ScriptFontsAssets));
+            string stash;
+            if (!stale)
+            {
+                // Our own put-back after this build: the stash this build made (Assets has no copy now).
+                stash = s_stashed;
+                s_stashed = null;
+                if (stash == null || !Directory.Exists(stash) || Directory.Exists(dir)) return;
+            }
+            else
+            {
+                if (!Directory.Exists(StashDir)) return;
+                var found = Directory.GetDirectories(StashDir, "ScriptFonts*");
+                if (found.Length == 0) return;
+                if (Directory.Exists(dir))
+                {
+                    // Both exist: keep the Assets copy and leave the stash alone for a person to look at (warn once per build).
+                    if (!s_warnedBoth)
+                        Debug.LogWarning("[Release] A script-font stash is left in " + StashDir + " but " + ScriptFontsAssets +
+                            " exists too: keeping the Assets copy, leaving the stash in place.");
+                    s_warnedBoth = true;
+                    return;
+                }
+                System.Array.Sort(found, System.StringComparer.Ordinal);
+                stash = found[0];
+                Debug.LogWarning("[Release] Restoring the per-script fonts from a stale stash (an earlier WebGL build did not finish).");
+            }
+            Directory.Move(stash, dir);
+            if (File.Exists(stash + ".meta") && !File.Exists(dir + ".meta")) File.Move(stash + ".meta", dir + ".meta");
+            AssetDatabase.Refresh();
+        }
+
+        static string s_stashed;
+        static bool s_warnedBoth;
+
+        // A build killed while the fonts were stashed would leave the editor without them (Play mode English-only, the folder
+        // shown as deleted in git status) until the next build; put them back as soon as the editor loads instead.
+        [InitializeOnLoadMethod]
+        static void RestoreStaleStashOnLoad()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                if (s_stashed != null || BuildPipeline.isBuildingPlayer) return; // our own build is mid-way
+                RestoreScriptFonts(true);
+            };
+        }
+
         /// <summary>Builds and logs the summary; true if it succeeded. Never exits, so a caller's finally still runs.</summary>
         static bool BuildOnly(BuildTarget target, string path, BuildTargetGroup group)
         {
+            s_warnedBoth = false;
+            RestoreScriptFonts(true); // a WebGL build killed midway leaves them stashed; any build starts with them back
             TitleSetup.EnsureBuildScenes(); // Title, Intro, then Graveyard, in every build
             FeedbackSetup.Report(); // the feedback button's address (made if missing; a warning when it isn't set)
             if (!File.Exists(IntroSetup.SquirrelPrefabPath))
@@ -434,6 +512,10 @@ namespace GraveyardShift.EditorTools
                 PlayerSettings.SetGraphicsAPIs(target, WindowsGraphicsApis);
             }
             BuildReport report;
+            bool stashed = target == BuildTarget.WebGL && StashScriptFonts();
+            // The base font assets' in-memory fallback lists may still name the script fonts (a Play session attached them): empty them,
+            // or the WebGL player would pull the stashed assets back in through those references.
+            if (stashed) GraveyardShift.UI.LanguageFonts.ClearFallbacks();
             try
             {
                 report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -447,6 +529,7 @@ namespace GraveyardShift.EditorTools
             }
             finally
             {
+                if (stashed) RestoreScriptFonts();
                 if (apisBefore != null)
                 {
                     PlayerSettings.SetGraphicsAPIs(target, apisBefore);

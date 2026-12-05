@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a76dbb0d1b2774442bf2193a7a173d51, type: 3}
+  m_Name: LanguageFonts
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.UI.LanguageFontTable
+  titleBase: {fileID: 11400000, guid: 290a384863ef416418af9801280c40c2, type: 2}
+  bodyBase: {fileID: 11400000, guid: b268d69b8195e444db4a4fb55482c188, type: 2}

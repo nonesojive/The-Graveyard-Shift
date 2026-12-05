@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 946f864557a3fc542a4a9d67fd8c336d, type: 3}
+  m_Name: SimplifiedChinese
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.UI.ScriptFonts
+  set: 3
+  title: {fileID: 11400000, guid: 48cff9ed6245f2b4f85ad24db576342e, type: 2}
+  body: {fileID: 11400000, guid: e7569209c6ef7114fa935ca2b8071586, type: 2}
+  imguiBody: {fileID: 12800000, guid: 996787b15f5c97345b2b2c081919c779, type: 3}

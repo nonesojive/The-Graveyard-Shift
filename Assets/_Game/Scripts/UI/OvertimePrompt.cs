@@ -22,7 +22,7 @@ namespace GraveyardShift.UI
     public sealed class OvertimePrompt : MonoBehaviour
     {
         /// <summary>The overtime line.</summary>
-        public const string Text = "Return to the crypt to end your shift";
+        public static string Text => Core.Localization.Loc.Get("hud.prompt.overtime");
 
         static readonly Color TextColour = new(0.93f, 0.97f, 0.92f);
         static readonly Color HazeTint = new(0.05f, 0.055f, 0.065f); // near-neutral dark: no saturated green
@@ -117,7 +117,7 @@ namespace GraveyardShift.UI
         {
             Build();
             if (_root == null) return;
-            _warm = new Label(Text + "\n0 lying · 0 on the way — Nothing left to haul, head down the stairs 123456789 Climb Night")
+            _warm = new Label(Text + "\n" + Core.Localization.Loc.Get("hud.haul.none") + " " + Core.Localization.Loc.Get("hud.prompt.day") + " 0123456789")
                 { name = "Warmup", pickingMode = PickingMode.Ignore };
             _warm.style.position = Position.Absolute;
             _warm.style.fontSize = 18;
@@ -193,7 +193,7 @@ namespace GraveyardShift.UI
             _pulse = new VisualElement { name = "Pulse", pickingMode = PickingMode.Ignore };
             _pulse.style.alignItems = Align.Center;
             _pulse.style.justifyContent = Justify.Center;
-            _pulse.style.width = BoxWidth; _pulse.style.height = BoxHeight;
+            _pulse.style.width = BoxWidth; _pulse.style.minHeight = BoxHeight; // grows when a longer language wraps the line
             _root.Add(_pulse);
 
             _haze = new VisualElement { name = "Haze", pickingMode = PickingMode.Ignore };
@@ -224,6 +224,8 @@ namespace GraveyardShift.UI
             _label.style.color = TextColour;
             _label.style.letterSpacing = 0.4f;
             _label.style.unityTextAlign = TextAnchor.MiddleCenter;
+            _label.style.whiteSpace = WhiteSpace.Normal; // the Day line in a longer language takes two lines inside the box's 420 px
+            _label.style.maxWidth = BoxWidth;
             _label.style.unityTextOutlineColor = new Color(0.02f, 0.02f, 0.03f, 0.85f);
             _label.style.unityTextOutlineWidth = 0.18f;
             _label.style.textShadow = new TextShadow { color = new Color(0f, 0f, 0f, 0.6f), offset = new Vector2(0f, 1f), blurRadius = 4f };

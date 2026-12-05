@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 946f864557a3fc542a4a9d67fd8c336d, type: 3}
+  m_Name: Japanese
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.UI.ScriptFonts
+  set: 4
+  title: {fileID: 11400000, guid: ffd7c80a4c9fb6848b0d73eab43df751, type: 2}
+  body: {fileID: 11400000, guid: ae2fcf109ccd68a4bb5bf06c06a3ed42, type: 2}
+  imguiBody: {fileID: 12800000, guid: b6de4eb447831654fafc7a1f83f5206e, type: 3}

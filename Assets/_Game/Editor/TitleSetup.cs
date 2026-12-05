@@ -46,6 +46,7 @@ namespace GraveyardShift.EditorTools
             ConfigureStill();
             var creepster = FontFor(CreepsterTtf, CreepsterAsset);
             var fell = FontFor(FellTtf, FellAsset);
+            LocalizationTools.BakeLanguageFonts(); // idempotent: bakes the per-script font assets (the two assets above carry no fallbacks; LanguageFonts attaches them at run time)
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             // Load after NewScene: switching scenes unloads unreferenced assets.
@@ -131,6 +132,7 @@ namespace GraveyardShift.EditorTools
                 var sb = new System.Text.StringBuilder();
                 for (char c = ' '; c <= '~'; c++) sb.Append(c);
                 sb.Append("·°×—–…’‘“”");
+                sb.Append(GraveyardShift.Core.Localization.PseudoLoc.MappedCharacters); // the pseudo-language's accents (qps)
                 return sb.ToString();
             }
         }
@@ -139,9 +141,25 @@ namespace GraveyardShift.EditorTools
         [MenuItem("Graveyard Shift/Art/Bake Menu Fonts", priority = 2)]
         public static void BakeMenuFonts()
         {
+            BakeBaseFonts();
+            LocalizationTools.BakeLanguageFonts(); // the per-script font assets LanguageFonts attaches to these two
+        }
+
+        /// <summary>The two base font assets only (Creepster, IM Fell English), static; <see cref="LocalizationTools.BakeLanguageFonts"/> calls this first.</summary>
+        public static void BakeBaseFonts()
+        {
             FontFor(CreepsterTtf, CreepsterAsset);
             FontFor(FellTtf, FellAsset);
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>True when every <see cref="MenuCharacters"/> character is in the asset's lookup table (else it is rebaked).</summary>
+        static bool HasEveryMenuCharacter(FontAsset fa)
+        {
+            fa.ReadFontAssetDefinition();
+            foreach (char c in MenuCharacters)
+                if (!fa.characterLookupTable.ContainsKey(c)) return false;
+            return true;
         }
 
         /// <summary>
@@ -155,7 +173,7 @@ namespace GraveyardShift.EditorTools
         static bool MakeStatic(FontAsset fa)
         {
             if (fa == null) return false;
-            if (fa.atlasPopulationMode == AtlasPopulationMode.Static && fa.characterTable.Count >= 95) return false;
+            if (fa.atlasPopulationMode == AtlasPopulationMode.Static && fa.characterTable.Count >= 95 && HasEveryMenuCharacter(fa)) return false;
             fa.atlasPopulationMode = AtlasPopulationMode.Dynamic;
             fa.ClearFontAssetData(false);
             fa.TryAddCharacters(MenuCharacters, out string missing);

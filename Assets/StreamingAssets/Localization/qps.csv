@@ -1,0 +1,145 @@
+key,text,context
+num.group,",","Thousands separator in grouped numbers like 6,969. Translate to the character your language uses."
+num.decimal,.,Decimal mark in short numbers like 1.2M. Translate to the character your language uses.
+num.suffix.k,K,Short suffix for thousands in numbers like 1.2K. Keep it as short as you can.
+num.suffix.m,M,Short suffix for millions in numbers like 34.5M. Keep it as short as you can.
+num.suffix.b,B,Short suffix for billions in numbers like 123B. Keep it as short as you can.
+num.suffix.t,T,Short suffix for trillions in numbers like 1.5T. Keep it as short as you can.
+options.title,[ÖPTÍÖÑS~~~],Heading of the Options screen. Shown in capital letters in English; use your language's habit for screen titles.
+options.tab.controls,[Çöñtröls~~~~],"Options screen tab: mouse look and key bindings. Short, it is a tab label."
+options.tab.graphics,[Gráphíçs~~~~],"Options screen tab: brightness, window and frame rate. Short, it is a tab label."
+options.tab.audio,[Áüdíö~~],"Options screen tab: volume sliders. Short, it is a tab label."
+options.tab.comfort,[Çömfört~~~],"Options screen tab: motion options such as camera shake and sway. Short, it is a tab label."
+options.reset,[Rését tö défáülts~~~~~~~],Button in the Options footer: puts every option and key binding back to the way it shipped.
+options.reset.confirm,[Rését évérý öptíöñ áñd kéý tö íts défáült?~~~~~~~~~~~~~~~~~],Question asked after pressing Reset to defaults in Options. Answered with the two buttons below.
+options.reset.yes,[Rését~~],Button that confirms the reset question in Options.
+options.reset.no,[Kéép~~],Button that cancels the reset question in Options: the player keeps their current settings.
+options.back,[Báçk~~],Button in the Options footer that closes the screen and goes back.
+options.language,[Láñgüágé~~~~],Options row label for choosing the game's language. The choices are language names in their own language and are not translated.
+options.language.auto,[Áütö~~],Choice in the language row: follow the computer's or Steam's language automatically.
+options.on,[Öñ~],Value of an Options switch that is turned on.
+options.off,[Öff~~],"Value of an Options switch that is turned off, and of the frame rate cap when there is no cap."
+options.default,[Défáült~~~],Shown on an Options choice that has nothing to choose from on this computer.
+options.heading.looking,[LÖÖKÍÑG ÁRÖÜÑD~~~~~~],Section heading in Options > Controls above the mouse look settings. Capital letters in English.
+options.heading.keys,[KÉÝS~~],Section heading in Options > Controls above the list of key bindings. Capital letters in English.
+options.heading.picture,[PÍÇTÜRÉ~~~],Section heading in Options > Graphics above the picture settings. Capital letters in English.
+options.heading.window,[WÍÑDÖW~~~],"Section heading in Options > Graphics above the window settings (display mode, resolution, frame rate). Capital letters in English."
+options.heading.volume,[VÖLÜMÉ~~~],Section heading in Options > Audio above the volume sliders. Capital letters in English.
+options.heading.comfort,[ÇÖMFÖRT~~~],Section heading in Options > Comfort above the motion switches. Capital letters in English.
+options.row.sensitivity,[Möüsé séñsítívítý~~~~~~~],Options slider label: how fast the view turns with the mouse.
+options.row.fov,[Fíéld öf víéw~~~~~~],"Options slider label: how wide the camera sees, in degrees."
+options.row.invert,[Íñvért Ý áxís~~~~~~],Options switch label: moving the mouse up looks down instead.
+options.row.brightness,[Bríghtñéss~~~~],Options slider label: overall picture brightness.
+options.row.displaymode,[Díspláý mödé~~~~~],"Options choice label: fullscreen, borderless window or windowed."
+options.row.resolution,[Résölütíöñ~~~~],Options choice label: the screen size in pixels.
+options.row.vsync,[Vértíçál sýñç~~~~~~],Options switch label: locks the frame rate to the monitor (vsync).
+options.row.framecap,[Frámé ráté çáp~~~~~~],Options choice label: the most frames per second the game draws.
+options.row.master,[Mástér~~~],Options volume slider label: the overall volume that scales the other three.
+options.row.music,[Müsíç~~],Options volume slider label: music volume.
+options.row.effects,[Éfféçts~~~],Options volume slider label: sound effects volume.
+options.row.ambience,[Ámbíéñçé~~~~],Options volume slider label: background ambience volume.
+options.row.shake,[Çámérá sháké öñ á blöw~~~~~~~~~],Options switch label: the view jolts when the shovel or axe lands.
+options.row.sway,[Héld pröps swáý~~~~~~],Options switch label: the held tool and lantern drift as you move.
+options.note.nokeys,[Kéý bíñdíñgs áré ñöt áváíláblé héré.~~~~~~~~~~~~~~~],Note in Options > Controls when the key binding list could not be built.
+options.note.fixedkeys,[Ésç öpéñs thé méñü áñd thé möüsé whéél çháñgés tööl. Ñéíthér çáñ bé çháñgéd. Préss Ésç whílé çhöösíñg á kéý tö çáñçél.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~],Note under the key list in Options > Controls. Esc is the Escape key; keep the key name as it is printed on keyboards.
+options.note.browser,[Thé bröwsér kééps íts öwñ wíñdöw áñd frámé ráté.~~~~~~~~~~~~~~~~~~~~],"Note in Options > Graphics for the browser version, which has no window or frame rate settings."
+options.note.comfort,[Öff hölds thé víéw áñd thé láñtérñ stíll.~~~~~~~~~~~~~~~~~],Note in Options > Comfort: turning the switches off stops the camera and the lantern from moving.
+options.quality,[Qüálítý: {level}~~~~~~~],Label in Options > Graphics naming the picture quality level. {level} is the next two entries.
+options.quality.pc,[PÇ~],"The quality level of the Windows version, shown after Quality:. Keep PC."
+options.quality.browser,[Bröwsér~~~],"The quality level of the browser version, shown after Quality:."
+options.mode.fullscreen,[Füllsçrééñ~~~~],Display mode choice: the game owns the whole screen.
+options.mode.borderless,[Bördérléss wíñdöw~~~~~~~],Display mode choice: a window with no border that covers the screen.
+options.mode.windowed,[Wíñdöwéd~~~~],Display mode choice: an ordinary window.
+options.value.ev,[{value} ÉV~~~~],"Brightness value, an exposure change in photographic stops. {value} is a number like +0.50. EV is the standard abbreviation."
+options.value.fps,[{n} fps~~~],"Frame rate cap value, frames per second. {n} is a number like 144."
+options.bind.move.up,[Mövé förwárd~~~~~],Key binding row label: the key that walks the player forward.
+options.bind.move.down,[Mövé báçk~~~~],Key binding row label: the key that walks the player backward.
+options.bind.move.left,[Mövé léft~~~~],Key binding row label: the key that walks the player left.
+options.bind.move.right,[Mövé ríght~~~~],Key binding row label: the key that walks the player right.
+options.bind.move.other,[Mövé {part}~~~~~],Key binding row label for an unexpected movement part. {part} is a short technical name.
+options.bind.jump,[Jümp~~],Key binding row label: the jump key.
+options.bind.sprint,[Spríñt~~~],Key binding row label: the run faster key.
+options.bind.attack,"[Díg, swíñg (höld)~~~~~~~]",Key binding row label: the button held to dig graves and swing tools.
+options.bind.interact,"[Íñtéráçt, píçk üp, töss~~~~~~~~~~]","Key binding row label: the key for pickups, tossing loot and talking."
+options.bind.grasp,[Thé Grásp (höld)~~~~~~~],Key binding row label: the key held to pull loot toward you with the Necromancer's Grasp ability.
+options.bind.hands,[Háñds~~],Key binding row label: the key that selects bare hands.
+options.bind.digtool,[Díggíñg tööl~~~~~],Key binding row label: the key that selects the shovel or spade.
+options.bind.axe,[Áxé~~],Key binding row label: the key that selects the axe.
+options.bind.pickaxe,[Píçkáxé~~~],Key binding row label: the key that selects the pickaxe.
+options.bind.alt,[{label} (ált)~~~~~~],"Second key bound to an action, for example the arrow keys beside WASD. {label} is the action name, such as Move forward."
+options.bind.press,[Préss á kéý…~~~~~],Shown on a key binding button while the game waits for the player to press the new key.
+menu.title.tagline,"[Évérý ñíght, thé déád gét á frésh stárt. Sö dö ýöü.~~~~~~~~~~~~~~~~~~~~~]","The game's tagline under the logo on the title screen. Keep the two-beat rhythm: the dead start fresh, and so does the player."
+menu.title.continue,[Çöñtíñüé~~~~],Title screen button: loads the saved run. Only shown when there is a save.
+menu.title.continueInfo,[Ñíght {night} · {hours} h {minutes} m~~~~~~~~~~~~~~~],"Small line under Continue on the title screen: the night the saved run will play next and the time played so far. {night} is a number, {hours} and {minutes} are numbers; h and m are the abbreviations for hours and minutes."
+menu.title.continueInfoShort,[Ñíght {night} · {minutes} m~~~~~~~~~~~],"Same line as the Continue info, used when less than an hour has been played. {night} and {minutes} are numbers; m is the abbreviation for minutes."
+menu.title.newShift,[Ñéw Shíft~~~~],Title screen button: starts a new run (the work shift is the game's run). Also the label of the yes button in the question below.
+menu.title.options,[Öptíöñs~~~],Title screen button: opens the Options screen.
+menu.title.feedback,[Féédbáçk~~~~],Title screen button: opens the feedback form.
+menu.title.quit,[Qüít~~],Title screen button: closes the game. Not shown in the browser.
+menu.title.newShift.confirm,[Stárt á ñéw shíft? Ýöür çürréñt rüñ wíll bé löst.~~~~~~~~~~~~~~~~~~~~],Question on the title screen when the player starts a new run while a saved run exists. Answered with the two buttons below.
+menu.title.newShift.yes,[Ñéw Shíft~~~~],Button that confirms starting a new run and loses the saved one.
+menu.title.newShift.no,[Kéép Ít~~~],Button that cancels the question and keeps the saved run.
+menu.title.onboard.question,[Stárt wíth thé íñtrö áñd öñböárdíñg?~~~~~~~~~~~~~~~],Question asked when a new run starts: whether to play the intro and the guided first night. Answered with the two buttons below.
+menu.title.onboard.yes,"[Ýés, öñböárd mé~~~~~~]",Button that plays the intro and the guided first night.
+menu.title.onboard.skip,[Skíp ít~~~],Button that skips the intro and the guided first night and goes straight to the graveyard.
+menu.pause.title,[PÁÜSÉD~~~],Heading of the Esc menu. Capital letters in English.
+menu.pause.subtitle,[Thé déád çáñ wáít.~~~~~~~~],Joke line under the Esc menu's heading: nothing is urgent while the game is paused.
+menu.pause.resume,[Résümé~~~],Esc menu button: closes the menu and carries on playing.
+menu.pause.options,[Öptíöñs~~~],Esc menu button: opens the Options screen.
+menu.pause.feedback,[Féédbáçk~~~~],Esc menu button: opens the feedback form.
+menu.pause.return,[Rétürñ tö Méñü~~~~~~],Esc menu button: goes back to the title screen.
+menu.pause.quit,[Qüít~~],Esc menu button: closes the game. Not shown in the browser.
+menu.pause.leave,[Léávé ñöw? Töñíght's wörk ís löst.~~~~~~~~~~~~~~],Question in the Esc menu when the player leaves in the middle of a night: the night's progress is not saved. Answered with the two buttons below.
+menu.pause.leave.yes,[Léávé~~],Button that confirms leaving in the middle of a night.
+menu.pause.leave.no,[Stáý~~],Button that cancels leaving and goes back to the game.
+feedback.title,[FÉÉDBÁÇK~~~~],Heading of the feedback form. Capital letters in English.
+feedback.subtitle,[Téll máñágéméñt whát ýöü thíñk. Wé réád évérý öñé.~~~~~~~~~~~~~~~~~~~~],"Line under the feedback form's heading. 'Management' is the game's joke employer, the Necromancer's company."
+feedback.heading.rate,[HÖW'S THÉ SHÍFT?~~~~~~~],Section heading above the 1 to 5 rating buttons. 'Shift' is the game's work shift. Capital letters in English.
+feedback.heading.about,[WHÁT ÍS ÍT ÁBÖÜT?~~~~~~~],"Section heading above the category buttons (Bug, Balance, Confusing, Idea, Other). Capital letters in English."
+feedback.heading.more,[TÉLL ÜS MÖRÉ~~~~~],Section heading above the free text box of the feedback form. Capital letters in English.
+feedback.heading.contact,[ÇÖÑTÁÇT (ÖPTÍÖÑÁL)~~~~~~~~],Section heading above the optional contact box (an email or a name) of the feedback form. Capital letters in English.
+feedback.rating.1,[1  Áwfül~~~~],"Rating button 1 of 5: the worst. Keep the number first, then two spaces and a short word."
+feedback.rating.2,[2  Méh~~~],"Rating button 2 of 5. Keep the number first, then two spaces and a short word."
+feedback.rating.3,[3  Ökáý~~~],"Rating button 3 of 5. Keep the number first, then two spaces and a short word."
+feedback.rating.4,[4  Gööd~~~],"Rating button 4 of 5. Keep the number first, then two spaces and a short word."
+feedback.rating.5,[5  Gréát~~~~],"Rating button 5 of 5: the best. Keep the number first, then two spaces and a short word."
+feedback.category.bug,[Büg~~],Feedback category button: something is broken.
+feedback.category.balance,[Báláñçé~~~],"Feedback category button: the game is too easy, too hard or too slow somewhere."
+feedback.category.confusing,[Çöñfüsíñg~~~~],Feedback category button: something was hard to understand.
+feedback.category.idea,[Ídéá~~],Feedback category button: a suggestion.
+feedback.category.other,[Öthér~~],Feedback category button: anything else.
+feedback.screenshot,[Íñçlüdé á sçrééñshöt öf whéré Í ám~~~~~~~~~~~~~~],Checkbox label on the feedback form: attaches a picture of the game view. Only shown when there is a game view to capture.
+feedback.context,"[Séñt wíth ít: gámé vérsíöñ, ñíght, pláý tímé, üpgrádés öwñéd, wállét, frámé ráté, sçrééñ sízé áñd gráphíçs çárd. Ñöthíñg élsé áböüt ýöü.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]",Small print on the feedback form listing the technical details sent along with the message. Keep the list complete and the promise that nothing else is sent.
+feedback.cancel,[Çáñçél~~~],Button on the feedback form: closes it without sending.
+feedback.send,[Séñd~~],Button on the feedback form: sends the feedback.
+feedback.status.sent,[Tháñk ýöü! Séñt tö thé ñíght shíft's máñágéméñt.~~~~~~~~~~~~~~~~~~~~],Shown on the feedback form after the feedback was sent. 'Night shift's management' is the game's joke employer.
+feedback.status.saved,[Tháñk ýöü! Sávéd: ít'll bé séñt ñéxt tímé ýöü'ré öñlíñé.~~~~~~~~~~~~~~~~~~~~~~~],Shown on the feedback form when there was no connection: the feedback is kept and sent later.
+feedback.status.tooSoon,[Tháñks! Gívé ít á féw séçöñds béföré thé ñéxt öñé.~~~~~~~~~~~~~~~~~~~~],Shown on the feedback form when the player sends a second one too quickly.
+feedback.status.empty,[Píçk á rátíñg ör wríté á féw wörds fírst.~~~~~~~~~~~~~~~~~],Shown on the feedback form when the player presses Send with nothing filled in.
+hud.prompt.day,[Çlímb thé stáírs tö stárt ýöür ñéxt Shíft~~~~~~~~~~~~~~~~~],"Top-centre prompt in the workshop between nights, telling the player to climb the crypt stairs to begin the next night."
+hud.prompt.overtime,[Rétürñ tö thé çrýpt tö éñd ýöür shíft~~~~~~~~~~~~~~~],Top-centre prompt once the night's timer has run out: go back down the crypt stairs to end the shift.
+hud.prompt.talkToGary,[Tálk tö Gárý~~~~~],"Prompt beside the interact key when standing at the counter of Gary, the Necromancer who runs the shop. Gary is a name."
+hud.prompt.takeReport,[Táké ýöür shíft répört~~~~~~~~~],"Prompt beside the interact key when standing by the mailman, who hands over the night's newsletter (the shift report)."
+hud.night.timer,[Ñíght {night}   {time}~~~~~~~~~],"Top-left title during a night. {night} is the night number, {time} is the time left, like 3:45. Keep the three spaces."
+hud.night.overtime,[Ñíght {night}   ÖVÉRTÍMÉ~~~~~~~~~~],"Top-left title during overtime, after the timer has run out. {night} is the night number. Keep the three spaces."
+hud.day.title,[Dáý {day} — thé wörkshöp~~~~~~~~~~],Top-left title in the workshop between nights. {day} is the number of the day.
+hud.target.needsHands,[ñééds báré háñds (1)~~~~~~~~],Shown under the crosshair when the tool in hand cannot work what is aimed at. (1) is the key that selects bare hands.
+hud.target.needsHandsOr,[ñééds báré háñds (1) ör ýöür {tool}~~~~~~~~~~~~~~],"Shown under the crosshair when the tool in hand cannot work what is aimed at. (1) is the key for bare hands, {tool} is the name of the tool that does work it (such as Hatchet)."
+hud.loot.tooFull,[Töö füll — sét ýöür stáçk öñ thé pörtál básé~~~~~~~~~~~~~~~~~~],Shown under the crosshair when the player's arms are full and they press pick up. The portal base is the rune slab in front of the portal.
+hud.haul.counts,[{lying} lýíñg · {coming} öñ thé wáý~~~~~~~~~~~~~~],"Small line in overtime. {lying} is how many items lie on the ground still to carry, {coming} is how many are already being carried or are on their way."
+hud.haul.none,[Ñöthíñg léft tö háül — héád döwñ thé stáírs~~~~~~~~~~~~~~~~~~],Small line in overtime when every item has been hauled: the player can end the shift.
+hud.grasp,[Ñéçrömáñçér's Grásp~~~~~~~~],Small label in the middle of the screen while the player holds the pull key (F) and loot flies into their hands. The Necromancer's Grasp is the name of the pull ability; Necromancer is a character.
+intro.skip,[Höld {key} tö skíp~~~~~~~~],"Bottom-right prompt during the opening cutscene. {key} is the name of the interact key (E by default), shown as a plain word. Pressing and holding the key skips the cutscene."
+tool.hands,[Háñds~~],Name of the bare-hands slot in the tool bar at the bottom right.
+tool.gardenSpade,[Gárdéñ Spádé~~~~~],Tool bar name of the first digging tool (a small spade).
+tool.woodenShovel,[Wöödéñ Shövél~~~~~~],Tool bar name of the second digging tool.
+tool.ironShovel,[Íröñ Shövél~~~~~],Tool bar name of the third digging tool.
+tool.hatchet,[Hátçhét~~~],"Tool bar name of the first axe, which chops wood."
+tool.woodsmansAxe,[Wöödsmáñ's Áxé~~~~~~],Tool bar name of the second axe.
+tool.ironAxe,[Íröñ Áxé~~~~],Tool bar name of the third axe.
+tool.oldPick,[Öld Píçk~~~~],"Tool bar name of the first pickaxe, which mines ore."
+tool.ironPick,[Íröñ Píçk~~~~],Tool bar name of the second pickaxe.
+tool.steelPick,[Stéél Píçk~~~~],Tool bar name of the third pickaxe.
+res.power,[Pöwér~~],"Word for the Power resource in the wallet line, used when the resource icons are missing. Short."
+res.metal,[Métál~~],"Word for the Metal resource in the wallet line, used when the resource icons are missing. Short."
+res.wood,[Wööd~~],"Word for the Wood resource in the wallet line, used when the resource icons are missing. Short."

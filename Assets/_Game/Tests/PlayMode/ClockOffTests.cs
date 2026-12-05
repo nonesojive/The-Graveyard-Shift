@@ -229,7 +229,7 @@ namespace GraveyardShift.Tests
             yield return null;
             Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase);
             LootPickup.ReleaseAllLoose();
-            Assert.AreEqual("Nothing left to haul — head down the stairs", hud.OvertimeLine());
+            Assert.AreEqual(GraveyardShift.Core.Localization.Loc.Get("hud.haul.none"), hud.OvertimeLine());
 
 #if UNITY_EDITOR
             var bones = UnityEditor.AssetDatabase.LoadAssetAtPath<Data.LootDef>("Assets/_Game/Data/Loot/Loot_Bones.asset");
@@ -248,14 +248,14 @@ namespace GraveyardShift.Tests
             Lie(lawn + Vector3.right);
             var carried = Lie(player.transform.position);
             Assert.IsTrue(carry.TryAdd(carried));
-            Assert.AreEqual("2 lying · 1 on the way", hud.OvertimeLine());
+            Assert.AreEqual(GraveyardShift.Core.Localization.Loc.Format("hud.haul.counts", ("lying", 2), ("coming", 1)), hud.OvertimeLine());
             Assert.AreSame(hud.OvertimeLine(), hud.OvertimeLine(), "the same string while nothing changes (no per-frame allocation)");
 
             // Loot on the portal's base is the portal's already: not counted.
             LootPickup.ReleaseAllLoose();
             Lie(Portal.Active.BaseCentre);
             carry.DropAll();
-            Assert.AreEqual("Nothing left to haul — head down the stairs", hud.OvertimeLine());
+            Assert.AreEqual(GraveyardShift.Core.Localization.Loc.Get("hud.haul.none"), hud.OvertimeLine());
             yield return null;
             Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase, "the line changes no rule");
         }

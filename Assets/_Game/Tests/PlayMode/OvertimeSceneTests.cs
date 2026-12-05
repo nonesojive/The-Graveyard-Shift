@@ -398,7 +398,8 @@ namespace GraveyardShift.Tests
             SkipToOvertime(s);
             yield return null;
             Assert.IsTrue(prompt.IsShown, "from the timer's end");
-            Assert.AreEqual("Return to the crypt to end your shift", prompt.Label.text);
+            Assert.AreEqual(GraveyardShift.Core.Localization.Loc.Get("hud.prompt.overtime"), prompt.Label.text);
+            Assert.AreEqual("Return to the crypt to end your shift", prompt.Label.text, "the English wording");
             Assert.AreEqual(hud.OvertimeLine(), prompt.HaulLabel.text, "the haul line under it");
             var root = prompt.Root;
             Assert.AreEqual(DisplayStyle.Flex, root.resolvedStyle.display);

@@ -23,6 +23,7 @@ namespace GraveyardShift.Tests
         {
             _dir = Path.Combine(Path.GetTempPath(), "gs_feedback_" + System.Guid.NewGuid().ToString("N"));
             FeedbackService.OverrideDir = _dir;
+            FeedbackService.OverrideEndpoint = ""; // no address: nothing here may reach the owner's real sheet (see NoNetwork)
             FeedbackService.FakeSend = null;
             FeedbackService.ForgetLastSubmit();
         }
@@ -102,7 +103,7 @@ namespace GraveyardShift.Tests
             var e = FeedbackService.NewEntry();
             e.text = "Saved for later";
             var r = FeedbackService.Submit(e, null);
-            Assert.AreEqual(FeedbackService.Result.SavedForLater, r, "the repo's config has no address");
+            Assert.AreEqual(FeedbackService.Result.SavedForLater, r, "no address (the endpoint is overridden to empty), so it is kept for later");
             Assert.IsTrue(File.Exists(Path.Combine(_dir, "pending", e.id + ".json")));
             Assert.AreEqual(1, FeedbackService.Pending().Count);
         }
