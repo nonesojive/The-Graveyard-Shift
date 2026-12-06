@@ -28,8 +28,12 @@ MonoBehaviour:
   rank: 2
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: f6a4532921affdd4190490c8d792a625, type: 2}
+  - {fileID: 11400000, guid: 7e4215e11876fd9459741db8d71fbe3b, type: 2}
+  - {fileID: 11400000, guid: f8a3d3343a53c854eb9e79a68ae984f7, type: 2}
+  - {fileID: 11400000, guid: 1c704a4d344cef54b93f5ee3699eec25, type: 2}
   - {fileID: 11400000, guid: cc5b15dca1b60834b967a571f21fe43a, type: 2}
-  treePosition: {x: 644, y: 0}
+  treePosition: {x: 644, y: -92}
   area: 9
   family: upgrade.keenminers.name
   big: 0

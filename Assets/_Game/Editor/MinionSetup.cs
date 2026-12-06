@@ -291,8 +291,9 @@ namespace GraveyardShift.EditorTools
             var shovel = HeldTool(root, slot, ShovelSeat);
             var axe = HeldTool(root, slot, AxeSeat);
             var pick = HeldTool(root, slot, PickSeat);
-            // Carpenters (the plain skeleton) hold the hammer; the intern never crafts, so its prefab gets none.
-            var hammer = outPath == InternPath ? null : HeldTool(root, slot, HammerSeat);
+            // Carpenters, smiths and interns (who craft last) hold the hammer; sawyers use the axe (no saw in the kit).
+            // Every minion prefab gets the same tools, PF_Minion (the plain skeleton) serves carpenter, sawyer and smith.
+            var hammer = HeldTool(root, slot, HammerSeat);
 
             Wire(root, animator, anchor, awakenLength, shovel, axe, pick, hammer);
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, outPath);

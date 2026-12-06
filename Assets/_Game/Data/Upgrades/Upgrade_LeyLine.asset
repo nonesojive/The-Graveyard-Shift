@@ -27,7 +27,8 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 03849734194d2a94d8e9d55a4dd14404, type: 2}
-  treePosition: {x: 184, y: -368}
+  - {fileID: 11400000, guid: 9954f8b7c25425c43bf0c3acec4ffc29, type: 2}
+  treePosition: {x: 184, y: -460}
   area: 7
   family: upgrade.leyline.name
   big: 0

@@ -28,9 +28,9 @@ MonoBehaviour:
   rank: 2
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 7d61dc9bbf6107a40832c5f86694a422, type: 2}
-  - {fileID: 11400000, guid: 7e4215e11876fd9459741db8d71fbe3b, type: 2}
-  treePosition: {x: 552, y: -184}
+  - {fileID: 11400000, guid: 606a841f9c2b92e48a50e3ed726a1ff3, type: 2}
+  - {fileID: 11400000, guid: 3b5a28b0e9d6f6d44a026c93b11c4566, type: 2}
+  treePosition: {x: 552, y: -276}
   area: 9
   family: upgrade.strongbacks.name
   big: 0

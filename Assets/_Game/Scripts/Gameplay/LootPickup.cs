@@ -410,10 +410,7 @@ namespace GraveyardShift.Gameplay
             // Already claimed: resting on the portal's base (it is the portal's) or ore/fuel on an accepting hearth.
             var portal = Portal.Active;
             if (portal != null && portal.IsOnBase(transform.position)) return LootCue.Level.Off;
-            var smelter = Smelting.Smelter.Active;
-            if (smelter != null && smelter.Holds(this)) return LootCue.Level.Off;
-            var bench = GraveyardShift.Gameplay.Coffins.CoffinBench.Active; // wood and ingots on an accepting table
-            if (bench != null && bench.Holds(this)) return LootCue.Level.Off;
+            if (Stations.Station.AnyHolds(this)) return LootCue.Level.Off; // input on a station's accepting intake
             return ReferenceEquals(focused, this) || _guided ? LootCue.Level.Focus : LootCue.Level.On;
         }
 

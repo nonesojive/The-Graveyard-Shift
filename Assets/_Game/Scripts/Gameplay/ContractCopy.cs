@@ -34,8 +34,5 @@ namespace GraveyardShift.Gameplay
         public static string LeftRow(int coffinsLeft) => "Coffins left in the yard: " + NumberFormat.Thousands(coffinsLeft);
         public static string ContractRow(long contract, long target) =>
             "Contract: " + NumberFormat.Thousands(contract) + " / " + NumberFormat.Thousands(target <= 0 ? DefaultTarget : target);
-
-        /// <summary>Shown aimed at the bench when the table accepts nothing (Overtime, nightfall).</summary>
-        public const string BenchClosedHint = "Takes nothing after dark";
     }
 }

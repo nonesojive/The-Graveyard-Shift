@@ -6,7 +6,6 @@ using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Minions;
 using GraveyardShift.Gameplay.Player;
 using GraveyardShift.Gameplay.Progression;
-using GraveyardShift.Gameplay.Smelting;
 using Unity.Profiling;
 using UnityEngine;
 
@@ -57,7 +56,7 @@ namespace GraveyardShift.Gameplay.Dev
 
         MinionSpawner _spawner;
         LateGameSetup.Result _setup;
-        LootDef _ore, _branch;
+        LateGameSetup.FeedLoot _feed;
         float _nextFeed;
         int _fed;
 
@@ -125,15 +124,14 @@ namespace GraveyardShift.Gameplay.Dev
             var night = FindFirstObjectByType<NightController>();
             var player = FindFirstObjectByType<FirstPersonMotor>();
             _spawner = FindFirstObjectByType<MinionSpawner>();
-            _ore = LateGameSetup.FindLoot(SmelterIntake.OreAsset);
-            _branch = LateGameSetup.FindLoot("Loot_DeadBranch");
+            _feed = LateGameSetup.FindFeedLoot();
 
             _setup = new LateGameSetup.Result();
             LateGameSetup.BuyEverything(s, _setup);
             LateGameSetup.LongNight(s);
             yield return LateGameSetup.NightWithLoot(night, _setup);
             Debug.Log($"[Bench] set up: edition {Edition.Current}, bought {_setup.Bought} of {s.Config.upgrades.Length} ({_setup.BuyMs} ms), " +
-                      $"BeginNight {_setup.BeginNightMs} ms, dug {_setup.Dug}, broke {_setup.Broken}, smelter built {Smelter.Active != null && Smelter.Active.Built}");
+                      $"BeginNight {_setup.BeginNightMs} ms, dug {_setup.Dug}, broke {_setup.Broken}, stations built {LateGameSetup.StationsBuilt(out int built)} ({built})");
 
             var views = LateGameSetup.Views();
             if (!_views)
@@ -199,7 +197,7 @@ namespace GraveyardShift.Gameplay.Dev
             if (_setup != null && Time.unscaledTime >= _nextFeed)
             {
                 _nextFeed = Time.unscaledTime + FeedSeconds;
-                if (LateGameSetup.FeedSmelter(_ore, _branch)) _fed++;
+                _fed += LateGameSetup.FeedStations(_feed);
             }
 
             if (Time.unscaledTime >= _nextRefresh)
@@ -238,7 +236,7 @@ namespace GraveyardShift.Gameplay.Dev
                 Num("setPass", n > 0 ? _winSetPass / n : -1);
                 Num("tris", n > 0 ? _winTris / n : -1);
                 Num("bought", _setup != null ? _setup.Bought : 0);
-                Num("smelterFed", _fed);
+                Num("stationsFed", _fed);
                 _sb.Append(",\"screen\":\"").Append(Screen.width).Append('x').Append(Screen.height).Append('"');
                 _sb.Append(",\"quality\":\"").Append(QualitySettings.names[QualitySettings.GetQualityLevel()]).Append('"');
                 _sb.Append(",\"edition\":\"").Append(Edition.Current.ToString()).Append("\"}");

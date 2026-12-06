@@ -142,8 +142,21 @@ namespace GraveyardShift.EditorTools
             C("LightTouch", "lighttouch", G, "glyph:hand", NodeBadge.Percent, new[] { 1, 2, 3, 4 }, 0.1, (StatId.GraspCost, Pct, -0.15f));
             C("QuickReflexes", "quickreflexes", G, "glyph:hand", NodeBadge.Time, new[] { 1, 2, 3, 4 }, 0.2, (StatId.GraspCooldown, Pct, -0.15f));
 
-            // ── Production (the stations that exist today: the smelter and the coffin bench; as today, in Power) ──
+            // ── Production (the five stations: kiln, smelter, sawmill, nail press, coffin bench; in Power) ──
             const TreeArea P = TreeArea.Production;
+            // Each station: a build diamond, a speed chain, an extra slot or work spot, and a keep node (stock stays overnight).
+            var buildKiln = One("BuildKiln", "buildkiln", P, "Kiln", NodeBadge.None, 1, 0, true, (StatId.KilnBuilt, Add, 1f));
+            var kilnSpeed = C("KilnSpeed", "kilnspeed", P, "Kiln", NodeBadge.Swing, new[] { 1, 2, 3 }, 0.1, (StatId.KilnSpeed, Pct, 0.35f));
+            var kilnSlots = C("KilnSlots", "kilnslots", P, "Kiln", NodeBadge.Plus, new[] { 2 }, 0, (StatId.KilnSlots, Add, 1f));
+            var kilnKeep = C("KilnKeep", "kilnkeep", P, "Kiln", NodeBadge.None, new[] { 2 }, 0.2, (StatId.KilnKeep, Add, 1f));
+            var buildSawmill = One("BuildSawmill", "buildsawmill", P, "Sawmill", NodeBadge.None, 2, 0, true, (StatId.SawmillBuilt, Add, 1f));
+            var sawmillSpeed = C("SawmillSpeed", "sawmillspeed", P, "Sawmill", NodeBadge.Speed, new[] { 2, 3, 4 }, 0.1, (StatId.SawmillSpeed, Pct, 0.30f));
+            var sawmillSpots = C("SawmillSpots", "sawmillspots", P, "Sawmill", NodeBadge.Plus, new[] { 3 }, 0, (StatId.SawmillSpots, Add, 1f));
+            var sawmillKeep = C("SawmillKeep", "sawmillkeep", P, "Sawmill", NodeBadge.None, new[] { 3 }, 0.2, (StatId.SawmillKeep, Add, 1f));
+            var buildPress = One("BuildNailPress", "buildnailpress", P, "NailPress", NodeBadge.None, 3, 0, true, (StatId.NailPressBuilt, Add, 1f));
+            var pressSpeed = C("NailPressSpeed", "nailpressspeed", P, "NailPress", NodeBadge.Speed, new[] { 3, 4, 4 }, 0.1, (StatId.NailPressSpeed, Pct, 0.30f));
+            var pressSpots = C("NailPressSpots", "nailpressspots", P, "NailPress", NodeBadge.Plus, new[] { 4 }, 0, (StatId.NailPressSpots, Add, 1f));
+            var pressKeep = C("NailPressKeep", "nailpresskeep", P, "NailPress", NodeBadge.None, new[] { 4 }, 0.2, (StatId.NailPressKeep, Add, 1f));
             var buildSmelter = One("BuildSmelter", "buildsmelter", P, "Smelter", NodeBadge.None, 1, 0, true, (StatId.SmelterBuilt, Add, 1f));
             var bankedCoals = C("BankedCoals", "bankedcoals", P, "IronIngot", NodeBadge.None, new[] { 2 }, 0.2, (StatId.SmelterKeep, Add, 1f));
             var bellows = C("Bellows", "bellows", P, "Smelter", NodeBadge.Swing, new[] { 1, 2, 3 }, 0.2, (StatId.SmeltSpeed, Pct, 0.35f));
@@ -156,8 +169,13 @@ namespace GraveyardShift.EditorTools
                 mass[k].modifiersPerLevel = new[] { new StatModifierSpec { stat = StatId.CoffinsPerCraft, op = Add, valuePerLevel = amounts[k] } };
             var workbench = C("SecondWorkbench", "secondworkbench", P, "CoffinBench", NodeBadge.Plus, new[] { 4 }, 0, (StatId.CoffinSpots, Add, 1f));
             var lumber = C("LumberStockpile", "lumberstockpile", P, "CoffinCrate", NodeBadge.None, new[] { 4 }, 0.2, (StatId.CoffinKeep, Add, 1f));
+            Needs(kilnSpeed, buildKiln); Needs(kilnSlots, buildKiln); Needs(kilnKeep, buildKiln);
+            Needs(sawmillSpeed, buildSawmill); Needs(sawmillSpots, buildSawmill); Needs(sawmillKeep, buildSawmill);
+            Needs(pressSpeed, buildPress); Needs(pressSpots, buildPress); Needs(pressKeep, buildPress);
+            Needs(new[] { buildSmelter }, buildKiln); // the smelter burns the kiln's charcoal
+            Needs(new[] { buildPress }, buildKiln, buildSmelter); // the press makes nails from the smelter's ingots (the kiln listed too, so the layout's link to it is a requirement link)
             Needs(bankedCoals, buildSmelter); Needs(bellows, buildSmelter); Needs(crucible, buildSmelter);
-            Needs(new[] { bench }, buildSmelter); // the bench takes the smelter's ingots
+            Needs(new[] { bench }, buildSawmill, buildPress); // the bench takes planks and nails
             Needs(saws, bench); Needs(mass, bench); Needs(lumber, bench);
             Needs(workbench, bench, saws[0]);
 
@@ -199,18 +217,25 @@ namespace GraveyardShift.EditorTools
                 "BriskCarpenters", "briskcarpenters", StatId.CarpenterMoveSpeed, "SteadyHands", "steadyhands", StatId.CarpenterWorkSpeed);
             // A carpenter works the bench: it waits for it (the in-area need listed last anchors it on the web).
             GreyboxSetup.Requires(carpenter.type, (bench, 1), (raise, 1));
+            // A sawyer works the sawmill, a smith the nail press, the same way.
+            var sawyer = Raised("SkeletonSawyer", "skeletonsawyer", "Sawyer", StatId.RaiseSawyers, 2,
+                "BriskSawyers", "brisksawyers", StatId.SawyerMoveSpeed, "SteadySaws", "steadysaws", StatId.SawyerWorkSpeed);
+            GreyboxSetup.Requires(sawyer.type, (buildSawmill, 1), (raise, 1));
+            var smith = Raised("SkeletonSmith", "skeletonsmith", "Smith", StatId.RaiseSmiths, 3,
+                "BriskSmiths", "brisksmiths", StatId.SmithMoveSpeed, "SteadyForge", "steadyforge", StatId.SmithWorkSpeed);
+            GreyboxSetup.Requires(smith.type, (buildPress, 1), (raise, 1));
             // The Skeleton Intern comes last (owner): every other type and the first two nodes of each type's chains.
             var intern = One("SkeletonIntern", "skeletonintern", R, "Intern", NodeBadge.None, 5, 0, true, (StatId.RaiseInterns, Add, 1f));
-            var internNeeds = new List<UpgradeDef> { raise, digger.type, logger.type, miner.type, carpenter.type };
+            var internNeeds = new List<UpgradeDef> { raise, digger.type, logger.type, miner.type, carpenter.type, sawyer.type, smith.type };
             foreach (var chain in new[] { briskZombies, strongBacks, digger.walk, digger.work, logger.walk, logger.work,
-                                          miner.walk, miner.work, carpenter.walk, carpenter.work })
+                                          miner.walk, miner.work, carpenter.walk, carpenter.work, sawyer.walk, sawyer.work, smith.walk, smith.work })
             { internNeeds.Add(chain[0]); internNeeds.Add(chain[1]); }
             Needs(new[] { intern }, internNeeds.ToArray());
-            // Zombies feed the stations (as today): Stoker the smelter, Bench Supply the bench.
+            // Zombies feed the stations: the Stoker the kiln and the smelter, Workshop Supply (Bench Supply) the sawmill, press and bench.
             var stoker = C("Stoker", "stoker", R, "Zombie", NodeBadge.None, new[] { 2 }, 0, (StatId.SmelterStoker, Add, 1f));
-            GreyboxSetup.Requires(stoker[0], (buildSmelter, 1), (raise, 1));
+            GreyboxSetup.Requires(stoker[0], (buildKiln, 1), (raise, 1));
             var benchSupply = C("BenchSupply", "benchsupply", R, "Zombie", NodeBadge.None, new[] { 3 }, 0.1, (StatId.BenchSupply, Add, 1f));
-            GreyboxSetup.Requires(benchSupply[0], (bench, 1), (raise, 1));
+            GreyboxSetup.Requires(benchSupply[0], (buildSawmill, 1), (raise, 1));
             // Overtime Pay (as today: +10, +15, +20, +30, +45 s of minion grace after the timer).
             var overtime = C("OvertimePay", "overtimepay", R, "Goods_Coin_Stack", NodeBadge.Time, new[] { 1, 2, 3, 4, 5 }, 0.3, (StatId.MinionOvertime, Add, 10f));
             for (int k = 0; k < overtime.Length; k++) overtime[k].modifiersPerLevel[0].valuePerLevel = GreyboxSetup.OvertimePaySeconds[k];

@@ -29,8 +29,8 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 634cdc2e074cbfe4f8deee1ee9f50bdf, type: 2}
-  - {fileID: 11400000, guid: 0e6a3bc8008db00488b992e78495c5f7, type: 2}
-  treePosition: {x: -644, y: 368}
+  - {fileID: 11400000, guid: cffddcd72741fa64ea88de7f8392c76e, type: 2}
+  treePosition: {x: -736, y: 92}
   area: 10
   family: upgrade.spectralpickstrength.name
   big: 0

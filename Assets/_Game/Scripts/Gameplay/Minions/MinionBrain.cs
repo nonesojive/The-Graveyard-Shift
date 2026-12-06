@@ -19,17 +19,24 @@ namespace GraveyardShift.Gameplay.Minions
     /// head still walks it to the portal and sets it down (nothing is stranded on a head). Then it goes off duty
     /// (<see cref="IsOffDuty"/>): <see cref="WentOffDuty"/> fires once (the playtest bot logs it) and it sinks into the
     /// ground with the green banish, hidden until the player clocks off (owner, 2026-11-27). Zombie haulers never clock out (owner, 2026-11-26): they haul through all of
-    /// overtime until the player clocks off. Skeleton Carpenters (Coffin Contract) ignore the grace too
-    /// (<see cref="MinionJobs.WorksThroughOvertime"/>): they craft at the Coffin Bench while it is workable and, in
-    /// overtime, go off duty once it isn't.</para>
-    /// <para><b>Carpenters</b> only work the Coffin Bench: they claim a work spot (<c>CoffinBench.ClaimSpot</c>), stand at its
-    /// <c>WorkSpot</c> and work it with <c>CoffinBench.ApplyWork(this, ...)</c> (which applies CraftSpeed). With nothing
-    /// workable or no spot free they wait a step back from their spot. The spot is released whenever they stop.</para>
+    /// overtime until the player clocks off. The crafters (Skeleton Carpenter, Sawyer, Smith) ignore the grace too
+    /// (<see cref="MinionJobs.WorksThroughOvertime"/>): they work their station while it is workable and, in overtime, go
+    /// off duty once it isn't.</para>
+    /// <para><b>Crafters</b> only work their own worked station (<see cref="MinionJobs.StationFor"/>: bench, sawmill, nail
+    /// press): they claim a work spot (<c>Station.ClaimSpot</c>), stand at its <c>WorkSpot</c> and work it with
+    /// <c>Station.ApplyWork(this, ...)</c> (which applies the station's speed stat). With nothing workable or no spot free
+    /// they wait a step back from their spot. The spot is released whenever they stop. The <b>Intern</b> takes any worked
+    /// station the same way, but only when no grave, tree or ore is free for it and its hands are empty
+    /// (<see cref="MinionJobs.CraftsLast"/>).</para>
+    /// <para><b>Feeding the stations</b> (piece 3): a carrier plans its load with <see cref="DeliveryRules"/> against a
+    /// <see cref="StationView"/> of every station (open = built, taking deliveries, its feeder node owned), walks to the
+    /// nearest stop the plan names (<c>MoveToStation</c>), plans again there and sets that station's share down, and so on
+    /// until only the portal is left. Each station is a stop once per load.</para>
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent), typeof(CarryStack))]
     public sealed class MinionBrain : MonoBehaviour
     {
-        enum State { FindWork, MoveToTarget, Work, MoveToLoot, MoveToPortal, MoveToSmelter, Idle, OffDuty, MoveToBench, MoveToBenchSupply }
+        enum State { FindWork, MoveToTarget, Work, MoveToLoot, MoveToPortal, MoveToStation, Idle, OffDuty, MoveToSpot }
 
         [SerializeField] MinionRole role;
         [Tooltip("How close (flat) to a grave's pivot, or to the edge of a tree or rock, to work it.")]
@@ -46,17 +53,13 @@ namespace GraveyardShift.Gameplay.Minions
         IWorkTarget _target;
         LootPickup _loot;
         float _idleTimer, _holdTimer, _stuckTimer;
-        bool _skipSmelter; // the hearth already had its share of this load
-        bool _skipBench;   // so has the bench's table (Bench Supply)
-        /// <summary>How close (flat) to the bench table's centre a carrier sets its bench share down.</summary>
-        const float BenchSupplyReach = 1.4f;
         bool _clockedOut; // the grace is over: finish the set-down, then off duty
-        // Carpenters: the bench and the work spot claimed there (-1 = none); the spot it last held, where it waits.
-        Coffins.CoffinBench _bench;
+        // Crafters: the station and the work spot claimed there (-1 = none); the spot it last held, where it waits.
+        Stations.Station _craft;
         int _spot = -1, _homeSpot;
-        /// <summary>How close (flat) to its work spot a carpenter starts working, and how close counts when it is stuck.</summary>
+        /// <summary>How close (flat) to its work spot a crafter starts working, and how close counts when it is stuck.</summary>
         const float SpotReach = 0.45f, StuckSpotReach = 1.2f;
-        /// <summary>How far back from its work spot (away from the bench) an idle carpenter waits, clear of a worker there.</summary>
+        /// <summary>How far back from its work spot (away from the station) an idle crafter waits, clear of a worker there.</summary>
         const float WaitBack = 0.9f;
 
         /// <summary>A minion went off duty (its stack is set down; it sinks into the ground and is hidden until clock-off).</summary>
@@ -137,8 +140,8 @@ namespace GraveyardShift.Gameplay.Minions
                 return;
             }
             // Zombie haulers are the cleanup crew (owner's playtest, 2026-11-26: overtime was two-thirds of a late night,
-            // the player hauling alone): they carry through all of overtime until clock-off. Carpenters craft while the
-            // bench is workable (they go off duty themselves once it isn't). Gatherers still stop at the grace.
+            // the player hauling alone): they carry through all of overtime until clock-off. Crafters work while their
+            // station is workable (they go off duty themselves once it isn't). Gatherers still stop at the grace.
             if (!_clockedOut && !MinionJobs.WorksThroughOvertime(role) && !s.Clock.MinionsOnDuty(s.Stats.Get(StatId.MinionOvertime))) ClockOut();
             // A raised minion's time (Raise Dead): when it runs out it sets down what it carries, then sinks away.
             if (!_clockedOut && _state != State.OffDuty && !float.IsPositiveInfinity(_durationLeft))
@@ -157,12 +160,11 @@ namespace GraveyardShift.Gameplay.Minions
             {
                 case State.FindWork: FindWork(); break;
                 case State.MoveToTarget: TickMoveToTarget(); break;
-                case State.MoveToBench: TickMoveToBench(); break;
+                case State.MoveToSpot: TickMoveToSpot(); break;
                 case State.Work: TickWork(s); break;
                 case State.MoveToLoot: TickMoveToLoot(); break;
                 case State.MoveToPortal: TickMoveToPortal(); break;
-                case State.MoveToSmelter: TickMoveToSmelter(); break;
-                case State.MoveToBenchSupply: TickMoveToBenchSupply(); break;
+                case State.MoveToStation: TickMoveToStation(); break;
                 case State.Idle:
                     _idleTimer -= Time.deltaTime;
                     if (_idleTimer <= 0f) _state = State.FindWork;
@@ -189,7 +191,7 @@ namespace GraveyardShift.Gameplay.Minions
         {
             _clockedOut = true;
             _carry.AutoCollect = false; // walking past loot on the way in must not load it again
-            bool delivering = _carry.Count > 0 && (_state == State.MoveToPortal || _state == State.MoveToSmelter || _state == State.MoveToBenchSupply);
+            bool delivering = _carry.Count > 0 && (_state == State.MoveToPortal || _state == State.MoveToStation);
             if (delivering) return; // already on its way to set the stack down: let it finish
             ReleaseClaims();
             if (_agent.isOnNavMesh) _agent.ResetPath();
@@ -232,15 +234,15 @@ namespace GraveyardShift.Gameplay.Minions
             ForgetOldIgnores();
             if (_clockedOut)
             {
-                if (_carry.Count > 0) GoToPortal(); // the portal (or, with Stoker and Banked Coals, the hearth first)
+                if (_carry.Count > 0) GoToPortal(); // the portal (or an open station first: in overtime only with its keep node)
                 else GoOffDuty();
                 return;
             }
-            if (_carry.Count == 0) { _skipSmelter = false; _skipBench = false; }
+            if (_carry.Count == 0) { _visited.Clear(); _stop = null; }
 
             if (Carries && _carry.IsFull) { GoToPortal(); return; }
 
-            if (role == MinionRole.Carpenter) { FindBenchWork(); return; }
+            if (MinionJobs.IsCrafter(role)) { FindCraftWork(); return; }
 
             if (MinionJobs.WorksAnything(role))
             {
@@ -255,6 +257,9 @@ namespace GraveyardShift.Gameplay.Minions
                     return;
                 }
             }
+
+            // The intern works a station only when nothing it digs, chops or mines is free, and not with a load on its head.
+            if (MinionJobs.CraftsLast(role) && _carry.Count == 0 && TryClaimNearestCraft()) return;
 
             if (Carries)
             {
@@ -294,90 +299,125 @@ namespace GraveyardShift.Gameplay.Minions
             else _stuckTimer = 0f;
         }
 
-        // ───────────────────────────── carpenters ─────────────────────────────
+        // ───────────────────────────── crafters ─────────────────────────────
 
         /// <summary>
-        /// A carpenter's work is the Coffin Bench only: claim a workable spot (<see cref="Coffins.CoffinBench.ClaimSpot"/>)
-        /// and walk to its <c>WorkSpot</c>. With nothing workable (no inputs, not built) or no spot free it waits by its
-        /// spot, standing; in overtime, once the bench has nothing workable at all, it goes off duty instead.
+        /// A crafter's work is its own worked station (<see cref="MinionJobs.StationFor"/>): claim a workable spot
+        /// (<see cref="Stations.Station.ClaimSpot"/>) and walk to its <c>WorkSpot</c>. With nothing workable (no inputs, not
+        /// built) or no spot free it waits by its spot, standing; in overtime, once the station has nothing workable at
+        /// all, it goes off duty instead.
         /// </summary>
-        void FindBenchWork()
+        void FindCraftWork()
         {
-            var bench = Coffins.CoffinBench.Active;
-            int spot = bench != null && bench.IsWorkable ? bench.ClaimSpot(this) : -1;
+            var station = Stations.Station.Find(MinionJobs.StationFor(role));
+            int spot = station != null && station.IsWorkable ? station.ClaimSpot(this) : -1;
             if (spot < 0)
             {
-                // In overtime nothing new can arrive (the table takes nothing), so once the bench has nothing workable
-                // it goes off duty; while a craft is still workable (another carpenter's spot) it waits for the spot.
+                // In overtime nothing new can arrive (the table takes nothing), so once the station has nothing workable
+                // it goes off duty; while a craft is still workable (another crafter's spot) it waits for the spot.
                 var s = GameSession.Current;
-                if (s != null && s.Clock.Phase == NightPhase.Overtime && (bench == null || !bench.IsWorkable))
+                if (s != null && s.Clock.Phase == NightPhase.Overtime && (station == null || !station.IsWorkable))
                 {
                     _clockedOut = true;
                     GoOffDuty();
                     return;
                 }
-                WaitAtBench(bench);
+                WaitAtStation(station);
                 return;
             }
-            _bench = bench;
-            _target = bench;
-            _spot = _homeSpot = spot;
-            Job = WorkKind.Craft;
-            SetDestinationNear(bench.WorkSpot(spot).position);
-            _stuckTimer = 0f;
-            _state = State.MoveToBench;
+            WalkToSpot(station, spot);
         }
 
-        /// <summary>Its claimed spot can still be worked (the bench stands, the night is on, and that spot has a craft or the inputs).</summary>
-        bool BenchStillMine() => _bench != null && _spot >= 0 && _bench.IsWorkable && _bench.Core.CanWork(_spot);
-
-        void TickMoveToBench()
+        /// <summary>
+        /// The intern's craft: the nearest worked station it works (<see cref="MinionJobs.WorksStation"/>) that is workable
+        /// and has a free spot, claimed and walked to. False (nothing claimed) when there is none.
+        /// </summary>
+        bool TryClaimNearestCraft()
         {
-            if (!BenchStillMine()) { _state = State.FindWork; return; }
-            float d = FlatDistance(_bench.WorkSpot(_spot).position);
-            if (d <= SpotReach) { StartBenchWork(); return; }
+            var all = Stations.Station.All;
+            ulong tried = 0; // stations that had no free spot (stack bits: no garbage)
+            for (int pass = 0; pass < all.Count && pass < 64; pass++)
+            {
+                Stations.Station best = null;
+                int bestAt = -1;
+                float bestD = float.MaxValue;
+                for (int i = 0; i < all.Count && i < 64; i++)
+                {
+                    var st = all[i];
+                    if ((tried & (1UL << i)) != 0 || st == null || st.Def == null || !st.IsWorked || !st.IsWorkable) continue;
+                    if (!MinionJobs.WorksStation(role, st.Def.id)) continue;
+                    float d = FlatDistance(st.IntakeCentre);
+                    if (d < bestD) { bestD = d; best = st; bestAt = i; }
+                }
+                if (best == null) return false;
+                int spot = best.ClaimSpot(this);
+                if (spot >= 0) { WalkToSpot(best, spot); return true; }
+                tried |= 1UL << bestAt;
+            }
+            return false;
+        }
+
+        void WalkToSpot(Stations.Station station, int spot)
+        {
+            _craft = station;
+            _target = station;
+            _spot = _homeSpot = spot;
+            Job = WorkKind.Craft;
+            SetDestinationNear(station.WorkSpot(spot).position);
+            _stuckTimer = 0f;
+            _state = State.MoveToSpot;
+        }
+
+        /// <summary>Its claimed spot can still be worked (the station stands, the night is on, and that spot has a craft or the inputs).</summary>
+        bool CraftStillMine() => _craft != null && _spot >= 0 && _craft.IsWorkable && _craft.Core.CanWork(_spot);
+
+        void TickMoveToSpot()
+        {
+            if (!CraftStillMine()) { _state = State.FindWork; return; }
+            float d = FlatDistance(_craft.WorkSpot(_spot).position);
+            if (d <= SpotReach) { StartCraftWork(); return; }
             if (!_agent.pathPending && (_agent.velocity.sqrMagnitude < 0.01f || _agent.pathStatus != NavMeshPathStatus.PathComplete))
             {
                 _stuckTimer += Time.deltaTime;
                 if (_stuckTimer >= stuckSeconds)
                 {
-                    if (d <= StuckSpotReach) StartBenchWork(); // close enough (another minion in the way)
+                    if (d <= StuckSpotReach) StartCraftWork(); // close enough (another minion in the way)
                     else _state = State.FindWork;               // lets the spot go and tries again
                 }
             }
             else _stuckTimer = 0f;
         }
 
-        void StartBenchWork()
+        void StartCraftWork()
         {
             if (_agent.isOnNavMesh) _agent.ResetPath();
             _state = State.Work;
         }
 
-        /// <summary>Works its own spot (the bench applies CraftSpeed itself). The crate drops at the bench; nobody here carries it.</summary>
-        void TickBenchWork(GameSession s)
+        /// <summary>Works its own spot (the station applies its speed stat itself). The output drops at the station; nobody here carries it.</summary>
+        void TickCraftWork(GameSession s)
         {
-            if (!BenchStillMine()) { _state = State.FindWork; return; }
-            var to = _bench.WorkPoint - transform.position;
+            if (!CraftStillMine()) { _state = State.FindWork; return; }
+            var to = _craft.WorkPoint - transform.position;
             to.y = 0f;
             if (to.sqrMagnitude > 0.001f)
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to), Time.deltaTime * 8f);
-            if (_bench.ApplyWork(this, Time.deltaTime, s.Stats.Get(MinionJobs.WorkStat(role)) * _strength))
-                _state = State.FindWork; // the next craft, if the table holds its inputs
+            if (_craft.ApplyWork(this, Time.deltaTime, s.Stats.Get(MinionJobs.WorkStat(role)) * _strength))
+                _state = State.FindWork; // the next craft, if the station holds its inputs
         }
 
         /// <summary>Stands a little back from its (last) work spot, idle, and looks again shortly.</summary>
-        void WaitAtBench(Coffins.CoffinBench bench)
+        void WaitAtStation(Stations.Station station)
         {
             _state = State.Idle;
             _idleTimer = idleRecheck;
-            if (bench == null)
+            if (station == null)
             {
                 if (_agent.isOnNavMesh) _agent.ResetPath();
                 return;
             }
-            var spot = bench.WorkSpot(_homeSpot).position;
-            var back = spot - bench.WorkPoint;
+            var spot = station.WorkSpot(_homeSpot).position;
+            var back = spot - station.WorkPoint;
             back.y = 0f;
             var at = spot + (back.sqrMagnitude > 0.01f ? back.normalized : Vector3.back) * WaitBack;
             if (FlatDistance(at) <= 0.8f)
@@ -399,7 +439,7 @@ namespace GraveyardShift.Gameplay.Minions
 
         void TickWork(GameSession s)
         {
-            if (_bench != null) { TickBenchWork(s); return; }
+            if (_craft != null) { TickCraftWork(s); return; }
             if (!Alive(_target) || !_target.IsWorkable) { _state = State.FindWork; return; }
             var to = _target.transform.position - transform.position;
             to.y = 0f;
@@ -446,142 +486,217 @@ namespace GraveyardShift.Gameplay.Minions
             }
         }
 
-        // Stoker: smelter-bound items are set down on the hearth first, the rest go on to the portal.
-        // Built and accepting, and in overtime only with Banked Coals (DeliveryRules.SmelterTakesDeliveries: the hearth
-        // accepts in overtime but starts no smelt, so without Banked Coals everything goes on to the portal).
-        static bool SmelterOpen(Smelting.Smelter sm) => sm != null && sm.TakesDeliveries;
+        // ───────────────────────────── feeding the stations (piece 3) ─────────────────────────────
+        // Stoker feeds the kiln and the smelter, Workshop Supply (Bench Supply's node) the sawmill, the nail press and
+        // the bench: a station is open to carriers while built, taking deliveries (in overtime only with its keep node)
+        // and its def's feeder node is owned. DeliveryRules says where each carried piece goes; the stops are walked
+        // nearest first, each once per load, then the portal. Nothing is lost: what a stop doesn't take goes on.
 
-        static bool HasStoker(GameSession s) => s != null && s.Stats != null && s.Stats.GetInt(StatId.SmelterStoker) >= 1;
+        /// <summary>How close (flat) to a station's intake centre a carrier sets its share down, at least.</summary>
+        const float StationReach = 1.5f;
 
-        bool PlansSmelterStop()
-        {
-            if (!SmelterRouteOpen()) return false;
-            foreach (var stop in PlanLoad()) if (stop == DeliveryStop.Smelter) return true;
-            return false;
-        }
+        // Reused buffers (no garbage per plan): one view per station in Station.All order, and the load as planned.
+        StationView[] _views = new StationView[8];
+        readonly List<Stations.Station> _viewStations = new();
+        int _viewCount;
+        readonly List<Stations.Station> _visited = new(); // stops this load has made
+        Stations.Station _stop;                            // the stop it is walking to
+        readonly List<MaterialKind> _loadKinds = new();
+        readonly List<double> _loadUnits = new();
+        readonly List<LootPickup> _loadItems = new();
+        readonly List<int> _stops = new();
+        int _setDownView;
+        System.Predicate<LootPickup> _boundHere;
+        // Units on other carriers' heads, by material kind (refilled per plan).
+        static readonly double[] s_carriedElsewhere = new double[16];
+        // Units lying free (loose, not on a station's intake, not on the portal's base), by material kind (refilled per plan).
+        static readonly double[] s_lyingFree = new double[16];
 
-        /// <summary>Stoker owned, the smelter open, and this load has not been to it yet.</summary>
-        bool SmelterRouteOpen() => !_skipSmelter && HasStoker(GameSession.Current) && SmelterOpen(Smelting.Smelter.Active);
+        static bool FeederOwned(GameSession s, Stations.Station st) =>
+            s != null && s.Stats != null && st.Def != null && s.Stats.GetInt(st.Def.feederStat) >= 1;
 
-        // Bench Supply: with the stat and the bench accepting, wood the smelter does not need and ingots go to the bench.
-        static bool HasBenchSupply(GameSession s) => s != null && s.Stats != null && s.Stats.GetInt(StatId.BenchSupply) >= 1;
-
-        static bool BenchOpen(Coffins.CoffinBench b) => b != null && b.isActiveAndEnabled && b.Built && b.Core.Accepting;
-
-        bool BenchRouteOpen() => !_skipBench && HasBenchSupply(GameSession.Current) && BenchOpen(Coffins.CoffinBench.Active);
-
-        bool PlansBenchStop()
-        {
-            if (!BenchRouteOpen()) return false;
-            foreach (var stop in PlanLoad()) if (stop == DeliveryStop.Bench) return true;
-            return false;
-        }
-
-        readonly List<(Smelting.SmeltRole role, int charges)> _planBuffer = new();
-        readonly List<(Coffins.BenchRole role, int charges)> _benchBuffer = new();
+        /// <summary>Whether carriers bring this station input now (the visited ones excluded when <paramref name="forPlan"/>).</summary>
+        bool OpenToCarriers(GameSession s, Stations.Station st, bool forPlan) =>
+            st != null && st.Built && st.TakesDeliveries && FeederOwned(s, st) && !(forPlan && _visited.Contains(st));
 
         /// <summary>
-        /// Stops for the carried items (in stack order), budgeted against the hearth and the bench table as they are now.
-        /// A stop already made (<c>_skipSmelter</c>, <c>_skipBench</c>) is planned as closed, so what is left goes on.
+        /// One view per station in <see cref="Stations.Station.All"/>, into the reused buffer: its inputs, the room each has
+        /// now and whether it is open. For a plan (<paramref name="forPlan"/>) each view also says how much of its output is
+        /// still to come, and the smelter's how short its fuel is for its ore; the priority reads neither.
         /// </summary>
-        DeliveryStop[] PlanLoad()
+        void BuildViews(bool forPlan)
         {
             var s = GameSession.Current;
-            var sm = Smelting.Smelter.Active;
-            var bench = Coffins.CoffinBench.Active;
-            bool smelter = SmelterRouteOpen();
-            bool benchOpen = BenchRouteOpen();
+            var all = Stations.Station.All;
+            _viewStations.Clear();
+            _viewCount = 0;
+            if (forPlan) TallyLyingFree();
+            for (int i = 0; i < all.Count; i++)
+            {
+                var st = all[i];
+                if (st == null || st.Def == null || st.Core == null) continue;
+                if (_viewCount == _views.Length) System.Array.Resize(ref _views, _views.Length * 2);
+                var inputs = st.Core.Recipe.inputs;
+                ref var v = ref _views[_viewCount];
+                if (v.takes == null || v.takes.Length != inputs.Length)
+                {
+                    v.takes = new MaterialKind[inputs.Length];
+                    v.room = new int[inputs.Length];
+                    v.unitsPer = new int[inputs.Length];
+                }
+                v.id = st.Def.id;
+                v.makes = st.Core.Recipe.output;
+                v.open = OpenToCarriers(s, st, forPlan);
+                v.fuelShortForOre = 0;
+                v.madeToCome = 0;
+                if (forPlan && st.Def.outputItem != null)
+                {
+                    v.madeToCome = st.Core.JobsToCome * (double)st.Def.outputItem.materialUnits;
+                    int made = (int)v.makes;
+                    if (made > 0 && made < s_lyingFree.Length) v.madeToCome += s_lyingFree[made];
+                }
+                for (int k = 0; k < inputs.Length; k++)
+                {
+                    v.takes[k] = inputs[k].material;
+                    v.unitsPer[k] = Mathf.Max(1, inputs[k].unitsPerMaterialUnit);
+                    v.room[k] = v.open ? st.RoomFor(inputs[k].material) : 0;
+                }
+                if (forPlan && v.open && v.id == Core.Stations.StationRecipes.Smelter.id)
+                    v.fuelShortForOre = FuelShortForOre(st, s != null ? s.Order : null);
+                _viewStations.Add(st);
+                _viewCount++;
+            }
+        }
+
+        /// <summary>
+        /// The smelter's fuel units short of its ore: ore on the hearth, less the fuel on hand and the charcoal on other
+        /// carriers' heads, still to come from the kiln and lying free, after the order's own short Charcoal (and Wood) lines
+        /// take theirs (<see cref="DeliveryRules.FuelShortForOre"/>; this load's own is counted as it is planned). Unclamped.
+        /// </summary>
+        static double FuelShortForOre(Stations.Station smelter, ShiftOrder order)
+        {
+            var core = smelter.Core;
+            int ore = core.InputFor(MaterialKind.Ore), fuel = core.InputFor(MaterialKind.Charcoal);
+            if (ore < 0 || fuel < 0) return 0;
+            int perCharcoal = Mathf.Max(1, core.Recipe.inputs[fuel].unitsPerMaterialUnit);
+            double charcoal = s_carriedElsewhere[(int)MaterialKind.Charcoal] + s_lyingFree[(int)MaterialKind.Charcoal];
+            var kiln = Stations.Station.Find(Core.Stations.StationRecipes.Kiln.id);
+            if (kiln != null && kiln.Built && kiln.Core != null && kiln.Def.outputItem != null)
+                charcoal += kiln.Core.JobsToCome * kiln.Def.outputItem.materialUnits;
+            double forOrder = order != null ? HaulPriority.StillShort(order, MaterialKind.Charcoal) : 0;
+            return DeliveryRules.FuelShortForOre(core.Units(ore), core.Units(fuel), perCharcoal, charcoal, forOrder);
+        }
+
+        /// <summary>
+        /// Material units lying free, by kind, into <see cref="s_lyingFree"/>: loose, collectable, off the portal's base and
+        /// not held on a station's intake (that is about to go in, or was refused there). Per plan, no allocation.
+        /// </summary>
+        static void TallyLyingFree()
+        {
+            System.Array.Clear(s_lyingFree, 0, s_lyingFree.Length);
+            var loose = LootPickup.Loose;
+            for (int i = 0; i < loose.Count; i++)
+            {
+                var p = loose[i];
+                var def = p != null ? p.Item.Def : null;
+                if (def == null || def.material == MaterialKind.None || !p.IsCollectable) continue;
+                int k = (int)def.material;
+                if (k <= 0 || k >= s_lyingFree.Length) continue;
+                if (Portal.Active != null && Portal.Active.IsOnBase(p.transform.position)) continue;
+                if (Stations.Station.AnyHolds(p)) continue;
+                s_lyingFree[k] += def.materialUnits;
+            }
+        }
+
+        /// <summary>
+        /// Plans the carried load (stack order) against the stations as they are now, into <c>_stops</c> (a view index per
+        /// item, or <see cref="DeliveryRules.Portal"/>); <c>_loadItems</c> holds the items in the same order.
+        /// </summary>
+        void PlanLoad()
+        {
             var items = _carry.Carried;
-            var load = _planBuffer; // reused (Task 4: no garbage per delivery); Plan copies what it needs
-            var benchLoad = _benchBuffer;
-            load.Clear();
-            benchLoad.Clear();
+            _loadItems.Clear();
+            _loadKinds.Clear();
+            _loadUnits.Clear();
             for (int i = 0; i < items.Count; i++)
             {
                 var def = items[i].Item.Def;
-                var role = Smelting.SmelterIntake.Classify(def, out int charges);
-                load.Add((role, charges));
-                int bc = 0;
-                var br = benchOpen ? Coffins.CoffinIntake.Classify(def, s != null ? s.Config : null, out bc) : Coffins.BenchRole.None;
-                benchLoad.Add((br, br == Coffins.BenchRole.Wood ? bc : 0));
+                _loadItems.Add(items[i]);
+                _loadKinds.Add(Stations.StationIntake.Classify(def));
+                _loadUnits.Add(def != null ? def.materialUnits : 0);
             }
-            // Unclamped: spare fuel on the hearth (fuel above its ore) makes the budget negative, so no branch is sent.
-            return DeliveryRules.Plan(load, benchLoad, true, smelter,
-                smelter ? sm.Core.OreRoom : 0, smelter ? sm.Core.FuelBudget : 0,
-                benchOpen, benchOpen ? bench.WoodRoom : 0, benchOpen ? bench.IngotRoom : 0);
+            Tally(s_carriedElsewhere, _carry); // other carriers only: this load is counted as it is planned
+            BuildViews(true);
+            var order = GameSession.Current != null ? GameSession.Current.Order : null;
+            DeliveryRules.PlanInto(_loadKinds, _loadUnits, order, _views, _viewCount, s_carriedElsewhere, _stops);
         }
 
-        void TickMoveToSmelter()
+        /// <summary>The nearest station the plan sends anything to, or null (then the portal).</summary>
+        Stations.Station NextStop()
+        {
+            if (_carry.Count == 0) return null;
+            PlanLoad();
+            Stations.Station best = null;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < _stops.Count; i++)
+            {
+                int v = _stops[i];
+                if (v < 0 || v >= _viewStations.Count) continue;
+                var st = _viewStations[v];
+                float d = FlatDistance(st.IntakeCentre);
+                if (d < bestD) { bestD = d; best = st; }
+            }
+            return best;
+        }
+
+        /// <summary>Walks to a station's intake, sets the items planned for it down there (planned again on arrival), carries the rest on.</summary>
+        void TickMoveToStation()
         {
             if (_carry.Count == 0) { _state = State.FindWork; return; }
-            var sm = Smelting.Smelter.Active;
-            if (!SmelterOpen(sm)) { _skipSmelter = true; GoToPortal(); return; } // overtime without Banked Coals, or gone: carry everything on
-            if (FlatDistance(sm.HearthCentre) <= 1.5f)
+            var st = _stop;
+            if (st == null || !OpenToCarriers(GameSession.Current, st, false)) { LeaveStop(st); return; } // overtime without the keep node, or gone
+            if (FlatDistance(st.IntakeCentre) <= Mathf.Max(StationReach, st.IntakeRadius + 0.3f))
             {
                 _agent.ResetPath();
-                // Budget again now, with what the hearth has room for at this moment.
-                var stops = PlanLoad();
-                // Each item's stop is found by its place in the load as planned, not by the order or number of calls.
-                var load = new List<LootPickup>(_carry.Carried);
-                _carry.SetDownAround(sm.HearthCentre, sm.HearthRadius * 0.7f, p =>
-                {
-                    int i = load.IndexOf(p);
-                    return i >= 0 && stops[i] == DeliveryStop.Smelter;
-                });
-                _skipSmelter = true; // whatever is left goes on (the bench, then the portal), never back to the hearth
-                GoToPortal();
+                PlanLoad(); // budget again against the room the station has now
+                _setDownView = _viewStations.IndexOf(st);
+                if (_boundHere == null) _boundHere = BoundHere;
+                _carry.SetDownAround(st.IntakeCentre, st.IntakeRadius * 0.7f, _boundHere);
+                LeaveStop(st);
                 return;
             }
             if (!_agent.pathPending && _agent.velocity.sqrMagnitude < 0.01f)
             {
                 _stuckTimer += Time.deltaTime;
-                if (_stuckTimer >= stuckSeconds) { _skipSmelter = true; GoToPortal(); }
+                if (_stuckTimer >= stuckSeconds) LeaveStop(st);
             }
             else _stuckTimer = 0f;
         }
 
-        /// <summary>Walks to the bench's table, sets the bench-bound items down on it (filtered), carries the rest on.</summary>
-        void TickMoveToBenchSupply()
+        /// <summary>Whether a carried piece is planned for the stop being set down at (by its place in the planned load).</summary>
+        bool BoundHere(LootPickup p)
         {
-            if (_carry.Count == 0) { _state = State.FindWork; return; }
-            var bench = Coffins.CoffinBench.Active;
-            if (!BenchOpen(bench)) { _skipBench = true; GoToPortal(); return; } // overtime or gone
-            if (FlatDistance(bench.TableCentre) <= BenchSupplyReach)
-            {
-                _agent.ResetPath();
-                var stops = PlanLoad(); // budget again against the room the table has now
-                var load = new List<LootPickup>(_carry.Carried);
-                _carry.SetDownAround(bench.TableCentre, bench.TableRadius * 0.7f, p =>
-                {
-                    int i = load.IndexOf(p);
-                    return i >= 0 && stops[i] == DeliveryStop.Bench;
-                });
-                _skipBench = true;
-                GoToPortal();
-                return;
-            }
-            if (!_agent.pathPending && _agent.velocity.sqrMagnitude < 0.01f)
-            {
-                _stuckTimer += Time.deltaTime;
-                if (_stuckTimer >= stuckSeconds) { _skipBench = true; GoToPortal(); }
-            }
-            else _stuckTimer = 0f;
+            int i = _loadItems.IndexOf(p);
+            return i >= 0 && _setDownView >= 0 && _stops[i] == _setDownView;
+        }
+
+        /// <summary>Done with this stop for the load (set down, closed or out of reach): on to the next, or the portal.</summary>
+        void LeaveStop(Stations.Station st)
+        {
+            if (st != null && !_visited.Contains(st)) _visited.Add(st);
+            _stop = null;
+            GoToPortal();
         }
 
         void GoToPortal()
         {
-            if (PlansSmelterStop())
+            var next = NextStop();
+            if (next != null)
             {
-                _agent.SetDestination(Smelting.Smelter.Active.HearthCentre);
+                _stop = next;
+                SetDestinationNear(next.IntakeCentre);
                 _stuckTimer = 0f;
-                _state = State.MoveToSmelter;
-                return;
-            }
-            if (PlansBenchStop())
-            {
-                SetDestinationNear(Coffins.CoffinBench.Active.TableCentre);
-                _stuckTimer = 0f;
-                _state = State.MoveToBenchSupply;
+                _state = State.MoveToStation;
                 return;
             }
             if (_portal == null) { _state = State.Idle; return; }
@@ -673,12 +788,9 @@ namespace GraveyardShift.Gameplay.Minions
                     var p = all[i];
                     if (p.Item.Def != null && p.Item.Def.kind == LootKind.Remains && Takeable(p)) anyRemainsFree = true;
                 }
-                TallyCarried();
+                Tally(s_carriedByKind, null);
+                BuildViews(false); // stations open to carriers: a material feeding one on the way to a short line ranks first
             }
-
-            var session = GameSession.Current;
-            bool smelterFeeds = order != null && HasStoker(session) && SmelterOpen(Smelting.Smelter.Active);
-            bool benchFeeds = order != null && HasBenchSupply(session) && BenchOpen(Coffins.CoffinBench.Active);
 
             LootPickup best = null;
             int bestPriority = int.MaxValue;
@@ -689,7 +801,8 @@ namespace GraveyardShift.Gameplay.Minions
                 if (!Takeable(p)) continue;
                 var def = p.Item.Def;
                 var m = def != null ? def.material : MaterialKind.None;
-                int prio = HaulPriority.Of(def != null ? def.kind : LootKind.Goods, m, order, anyRemainsFree, order != null ? CarriedFor(m) : 0, smelterFeeds, benchFeeds);
+                int prio = HaulPriority.Of(def != null ? def.kind : LootKind.Goods, m, order, anyRemainsFree, order != null ? HaulPriority.CarriedFor(s_carriedByKind, m) : 0,
+                    _views, order != null ? _viewCount : 0);
                 if (prio == HaulPriority.Leave || prio > bestPriority) continue;
                 float d = FlatDistance(p.transform.position);
                 if (prio < bestPriority || d < bestD) { bestPriority = prio; bestD = d; best = p; }
@@ -702,44 +815,33 @@ namespace GraveyardShift.Gameplay.Minions
             if (!p.IsCollectable || (p.ClaimedBy != null && !ReferenceEquals(p.ClaimedBy, _carry))) return false;
             if (_ignore.ContainsKey(p) || !_carry.CanFit(p)) return false; // a corpse won't go on a half-full head
             if (Portal.Active != null && Portal.Active.IsOnBase(p.transform.position)) return false; // already delivered
-            // Ore and wood on an accepting hearth are about to be eaten (or were refused and stay put until the
-            // smelter closes): leave them, or a carrier would take them off and set them back forever.
-            if (Smelting.Smelter.Active != null && Smelting.Smelter.Active.Holds(p)) return false;
-            // The same for wood and ingots on the coffin bench's accepting table.
-            var bench = GraveyardShift.Gameplay.Coffins.CoffinBench.Active;
-            if (bench != null && bench.Holds(p)) return false;
+            // Input on any crafting station's accepting intake (ore and charcoal on the smelter's hearth too:
+            // about to be eaten, or refused and left there until the station closes).
+            if (Stations.Station.AnyHolds(p)) return false;
             return true;
         }
 
-        static void TallyCarried()
+        /// <summary>
+        /// Material units on carriers' heads, by kind, into <paramref name="into"/> (cleared first); a crate counts its
+        /// coffins. <paramref name="skip"/>'s stack is left out (null = count every carrier).
+        /// </summary>
+        static void Tally(double[] into, CarryStack skip)
         {
-            for (int k = 0; k < s_carriedByKind.Length; k++) s_carriedByKind[k] = 0;
+            for (int k = 0; k < into.Length; k++) into[k] = 0;
             var stacks = CarryStack.All;
             for (int s = 0; s < stacks.Count; s++)
             {
+                if (stacks[s] == null || ReferenceEquals(stacks[s], skip)) continue;
                 var carried = stacks[s].Carried;
                 for (int i = 0; i < carried.Count; i++)
                 {
                     var def = carried[i].Item.Def;
                     if (def == null || def.material == MaterialKind.None) continue;
                     int k = (int)def.material;
-                    if (k < 0 || k >= s_carriedByKind.Length) continue;
-                    s_carriedByKind[k] += def.material == MaterialKind.Coffin ? carried[i].Coffins : def.materialUnits;
+                    if (k < 0 || k >= into.Length) continue;
+                    into[k] += def.material == MaterialKind.Coffin ? carried[i].Coffins : def.materialUnits;
                 }
             }
-        }
-
-        /// <summary>Units on heads that would fill a line of <paramref name="m"/>, in <paramref name="m"/> units.</summary>
-        static double CarriedFor(MaterialKind m)
-        {
-            if (m == MaterialKind.None) return 0;
-            double sum = 0;
-            for (int k = 1; k < s_carriedByKind.Length; k++)
-            {
-                if (s_carriedByKind[k] <= 0) continue;
-                if (Materials.CountsFor((MaterialKind)k, m, out double per)) sum += s_carriedByKind[k] * per;
-            }
-            return sum;
         }
 
         void ReleaseClaims()
@@ -747,10 +849,10 @@ namespace GraveyardShift.Gameplay.Minions
             if (_target is Grave g && g != null && ReferenceEquals(g.ClaimedBy, this)) g.ClaimedBy = null;
             if (_target is Breakable b && b != null && ReferenceEquals(b.ClaimedBy, this)) b.ClaimedBy = null;
             if (_loot != null && ReferenceEquals(_loot.ClaimedBy, _carry)) _loot.ClaimedBy = null;
-            // A carpenter's work spot (clock-off, despawn, the bench no longer workable, or just looking again).
-            if (_bench != null) _bench.ReleaseSpot(this);
-            else if (role == MinionRole.Carpenter && Coffins.CoffinBench.Active != null) Coffins.CoffinBench.Active.ReleaseSpot(this);
-            _bench = null;
+            // A crafter's work spot (clock-off, despawn, the station no longer workable, or just looking again).
+            if (_craft != null) _craft.ReleaseSpot(this);
+            else if (MinionJobs.IsCrafter(role)) Stations.Station.Find(MinionJobs.StationFor(role))?.ReleaseSpot(this);
+            _craft = null;
             _spot = -1;
             _target = null;
             _loot = null;

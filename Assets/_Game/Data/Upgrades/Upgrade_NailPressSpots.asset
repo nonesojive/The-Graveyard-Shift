@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_NailPressSpots
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: upgrade.nailpressspots.name
+  description: upgrade.nailpressspots.desc
+  branch: 1
+  maxLevel: 1
+  costResource: 0
+  baseCost: 9200
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 1dd59eae3792d654a8c221d545357c40, type: 2}
+    minLevel: 1
+  rank: 4
+  isPromotion: 0
+  links:
+  - {fileID: 11400000, guid: 08da18cc0fafd1443b967343cf24006f, type: 2}
+  - {fileID: 11400000, guid: ab3a361731240e44988478f2371c277c, type: 2}
+  - {fileID: 11400000, guid: bd60faa305d00714f983cdd18ed98748, type: 2}
+  - {fileID: 11400000, guid: 60aafed54af502043ac793299bed1c35, type: 2}
+  treePosition: {x: -276, y: 920}
+  area: 11
+  family: 
+  big: 0
+  icon: NailPress
+  badge: 3
+  modifiersPerLevel:
+  - stat: 131
+    op: 0
+    valuePerLevel: 1
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

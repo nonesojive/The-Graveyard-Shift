@@ -561,8 +561,7 @@ namespace GraveyardShift.Gameplay
         void EndOnboardingNight(GameSession s)
         {
             if (Portal.Active != null) Portal.Active.FlushOffered();
-            if (Smelting.Smelter.Active != null) Smelting.Smelter.Active.EndNight();
-            if (Coffins.CoffinBench.Active != null) Coffins.CoffinBench.Active.EndNight();
+            EndStationsNight();
             var carriers = CarryStack.All;
             for (int i = carriers.Count - 1; i >= 0; i--) carriers[i].DropAll();
             if (minions != null) minions.DespawnAll();
@@ -589,6 +588,14 @@ namespace GraveyardShift.Gameplay
             if (Time.time - _lastRefusedAt < StairsRefusedCooldown) return;
             _lastRefusedAt = Time.time;
             StairsRefused?.Invoke();
+        }
+
+        /// <summary>Dawn for every crafting station, in <see cref="Stations.Station.All"/> order (after the portal's flush).</summary>
+        static void EndStationsNight()
+        {
+            var stations = Stations.Station.All;
+            for (int i = 0; i < stations.Count; i++)
+                if (stations[i] != null) stations[i].EndNight();
         }
 
         /// <summary>The player is back underground: whatever is still carried is lost, the yard resets.</summary>
@@ -625,10 +632,8 @@ namespace GraveyardShift.Gameplay
             // The Night Watchman's Ledger (overtime redesign, 2026-11-21): loose loot resting in the yard stays for the
             // next night, hidden through the Day. What is in the air, carried, in a pit or in the smelter still goes.
             if (LeftBehind.LedgerOwned(s.Stats)) KeepLooseLoot();
-            // The smelter keeps its hearth overnight only with Banked Coals.
-            if (Smelting.Smelter.Active != null) Smelting.Smelter.Active.EndNight();
-            // The coffin bench keeps its table and half-made crafts only with Lumber Stockpile.
-            if (Coffins.CoffinBench.Active != null) Coffins.CoffinBench.Active.EndNight();
+            // Every crafting station (the coffin bench too: its table and half-made crafts need Lumber Stockpile) keeps its stock and jobs overnight only with its keep node.
+            EndStationsNight();
             // "Dropped on the stairs" is the player's own stack only (post-playtest fix, 2026-11-21: it used to add up
             // every minion's head too); the minions' stacks are in leftBehind.
             int lost = 0;
@@ -761,8 +766,6 @@ namespace GraveyardShift.Gameplay
             }
             // The shift whistle: the graves sink away, but what's already dug up can still be hauled in.
             if (to == NightPhase.Overtime) generator.ClearGraves();
-            // The coffin bench's table takes nothing after the timer (a craft under way can still be finished).
-            if (Coffins.CoffinBench.Active != null) Coffins.CoffinBench.Active.OnPhase(to);
             // The loot cue is dimmed while the timer runs and full in overtime (night-6 playtest), set once per change.
             LootCue.SetPhase(to);
         }

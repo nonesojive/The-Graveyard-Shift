@@ -26,7 +26,8 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 2a402801fc80c0f4f8a853091503b48d, type: 2}
+  - {fileID: 11400000, guid: 1e0cfcbc7ace0524bb9172f3ef9bdbc0, type: 2}
+  - {fileID: 11400000, guid: bd54c141d365d4a43a318ecf519bddd3, type: 2}
   treePosition: {x: 276, y: -736}
   area: 7
   family: upgrade.leyline.name

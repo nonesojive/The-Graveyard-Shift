@@ -31,7 +31,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 88b568d63bb8f444cad5dcbcc97588e2, type: 2}
   - {fileID: 11400000, guid: 86f2179b15e7ba74885fbfe1bc492939, type: 2}
   - {fileID: 11400000, guid: f56a2c06b61124440bb128525eab94f1, type: 2}
-  treePosition: {x: 920, y: -276}
+  treePosition: {x: 920, y: -368}
   area: 9
   family: upgrade.cheaplabour.name
   big: 0

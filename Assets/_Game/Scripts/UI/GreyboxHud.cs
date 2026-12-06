@@ -723,17 +723,14 @@ namespace GraveyardShift.UI
         void OnApplicationFocus(bool focused) => InputGate.NotifyFocus(focused);
 
         static readonly object DebugStressSource = new();
-        const float SmelterHudRange = 4f; // metres from the hearth
+        const float StationHudRange = 4f; // metres from a station's intake: inside it the HUD shows that station's status line
 
         /// <summary>
-        /// The smelter status line's rect (one 24 px line, 16 px text): wide enough for the longest Smelter.Status() at
+        /// The smelter status line's rect (one 24 px line, 16 px text): wide enough for the longest Station.Status() of the smelter at
         /// night, a full hearth smelting in overtime with Banked Coals (fix wave 2026-11-27; it was 460 and the overtime
         /// warning wrapped out of it). HudPolishTests measures it.
         /// </summary>
         public const float SmelterLineWidth = 600f, SmelterLineHeight = 24f, LabelFontSize = 16f;
-        const float BenchHudRange = 4f;   // metres from the coffin bench's table
-        // The bench status cache key packs 1 + wood into 5 bits and ingots into 4; a test ties both to CoffinCore's maxima.
-        public const int BenchWoodBits = 5, BenchIngotBits = 4;
 
         /// <summary>Dev builds only (F3): raises 5 diggers and 5 haulers beside the player at once, through the same seam the tests use.</summary>
         void RaiseStressCrew()
@@ -861,7 +858,7 @@ namespace GraveyardShift.UI
 
         // The 60 fps floor (Task 4): OnGUI runs twice a frame, so every HUD line is rebuilt only when what it shows
         // changes; in steady play the night HUD builds no strings. Keys are the values each line is made of.
-        string _titleLine, _purseLine, _carryLine, _slotsLine, _targetLine, _smelterLine, _dayTitle;
+        string _titleLine, _purseLine, _carryLine, _slotsLine, _targetLine, _dayTitle;
         long _titleKey = long.MinValue, _carryKey = long.MinValue, _slotsKey = long.MinValue;
         int _dayTitleKey = int.MinValue;
 
@@ -905,8 +902,7 @@ namespace GraveyardShift.UI
         /// <summary>The label under the crosshair while the Grasp pulls, cached per language (no string building per frame).</summary>
         string GraspLine => _graspLine ?? (_graspLine = "<color=#7CFF9A>" + Loc.Get("hud.grasp") + "</color>");
         double _purseP = double.NaN;
-        int _targetKey = int.MinValue, _smelterKey = int.MinValue, _benchKey = int.MinValue;
-        string _benchLine;
+        int _targetKey = int.MinValue;
 
         string TitleLine(GameSession s, bool overtime)
         {
@@ -1115,9 +1111,9 @@ namespace GraveyardShift.UI
             GUI.Label(new Rect(w * 0.5f - 6, h * 0.5f - 14, 20, 30), "+", _big);
 
             var target = verbs != null ? verbs.Target : null;
-            // An idle coffin bench under the crosshair is not work: say what it needs (under any loot hint) instead.
-            var benchNeeds = BenchNeedsHint();
-            if (target is Gameplay.Coffins.CoffinBench idle && !idle.IsWorkable) target = null;
+            // An idle worked station (the bench, the sawmill, the nail press) under the crosshair is not work: say what it needs (under any loot hint) instead.
+            var stationNeeds = StationNeedsHint();
+            if (target is Gameplay.Stations.Station idle && !idle.IsWorkable) target = null;
             if (target != null)
             {
                 bool wrong = verbs.WrongTool;
@@ -1148,8 +1144,8 @@ namespace GraveyardShift.UI
                 var line = LootHint();
                 if (ReferenceEquals(line, _keyLabel)) DrawInteractPrompt(w * 0.5f, h * 0.5f + 22f, null);
                 else if (line != null) GUI.Label(new Rect(w * 0.5f - 210, h * 0.5f + 24, 420, 24), line, _centreLabel);
-                if (benchNeeds != null)
-                    GUI.Label(new Rect(w * 0.5f - 210, h * 0.5f + (line != null ? 48 : 24), 420, 24), benchNeeds, _centreLabel);
+                if (stationNeeds != null)
+                    GUI.Label(new Rect(w * 0.5f - 210, h * 0.5f + (line != null ? 48 : 24), 420, 24), stationNeeds, _centreLabel);
             }
             if (verbs != null && verbs.IsPulling)
                 GUI.Label(new Rect(w * 0.5f - 90, h * 0.5f - 50, 220, 24), GraspLine, _label);
@@ -1160,27 +1156,18 @@ namespace GraveyardShift.UI
             DrawRaiseType(w, h);
             DrawWhyNot(w, h);
 
-            // Near the smelter: what's in it and what it needs.
-            var smelter = Gameplay.Smelting.Smelter.Active;
-            // Unbuilt, the site says nothing (playtest 2026-11-22: "doesnt need the explanation text").
-            if (smelter != null && smelter.Built && playerCarry != null)
+            // Within StationHudRange of a built station: its status line, one row each (Station.All order), under the
+            // crosshair. Unbuilt, the site says nothing (playtest 2026-11-22: "doesnt need the explanation text").
+            // Station.Status() is cached by the station and rebuilt only when what it shows changes.
+            float row = 70f;
+            var stations = Gameplay.Stations.Station.All;
+            for (int i = 0; i < stations.Count; i++)
             {
-                var d = playerCarry.transform.position - smelter.HearthCentre;
-                d.y = 0f;
-                if (d.sqrMagnitude <= SmelterHudRange * SmelterHudRange)
-                {
-                    // Status() reads the hearth, the phase and Banked Coals: rebuilt when any of them moves.
-                    var c = smelter.Core;
-                    int key = smelter.Built ? 1 + (c.Ore << 1) + (c.Fuel << 8) + (c.Smelting << 16) + ((int)s.Clock.Phase << 22) + ((c.OreRoom == 0 ? 1 : 0) << 26)
-                                              + ((s.Stats.GetInt(Core.Stats.StatId.SmelterKeep) >= 1 ? 1 : 0) << 27) : 0;
-                    if (_smelterLine == null || key != _smelterKey) { _smelterKey = key; _smelterLine = smelter.Status(); }
-                    GUI.Label(new Rect(w * 0.5f - SmelterLineWidth * 0.5f, h * 0.5f + 70, SmelterLineWidth, SmelterLineHeight), _smelterLine, _label);
-                }
+                string statusLine = StationStatusLine(stations[i]);
+                if (statusLine == null) continue;
+                GUI.Label(new Rect(w * 0.5f - SmelterLineWidth * 0.5f, h * 0.5f + row, SmelterLineWidth, SmelterLineHeight), statusLine, _label);
+                row += 24f;
             }
-
-            // Near the coffin bench: its table and the craft under way (like the smelter's line; unbuilt, nothing).
-            var line2 = BenchStatusLine();
-            if (line2 != null) GUI.Label(new Rect(w * 0.5f - 230, h * 0.5f + 94, 460, 24), line2, _label);
 
             // The built scene draws the overtime prompt and its haul line in UI Toolkit (OvertimePrompt); this is the
             // fallback for a scene without one. The haul line sits top right (night-6 playtest, 2026-11-21).
@@ -1195,19 +1182,20 @@ namespace GraveyardShift.UI
         }
 
         /// <summary>
-        /// What the coffin bench under the crosshair still needs ("Needs 1 more wood"), or null: only while the aimed
-        /// bench is built and not workable. Cached strings (<see cref="Gameplay.Coffins.CoffinBench.NeedsLine"/>).
+        /// What the worked station under the crosshair (the coffin bench, the sawmill, the nail press) still needs
+        /// ("Needs 1 Plank, 4 Nails"), or null: only while the aimed station is built and not workable. Cached strings
+        /// (<see cref="Gameplay.Stations.Station.NeedsLine"/>).
         /// </summary>
-        public string BenchNeedsHint()
+        public string StationNeedsHint()
         {
-            if (verbs == null || !(verbs.Target is Gameplay.Coffins.CoffinBench bench) || bench.IsWorkable) return null;
-            // After dark the table accepts nothing, so it must not say what it needs (Task 3 review): nightfall and overtime
-            // show a fixed line, the Day nothing. Only the running night names what is missing.
+            if (verbs == null || !(verbs.Target is Gameplay.Stations.Station st) || !st.IsWorked || st.IsWorkable) return null;
+            // After dark a station that accepts nothing (no keep node) must not say what it needs (Task 3 review):
+            // nightfall and overtime show a fixed line, the Day nothing. Only an accepting night names what is missing.
             var s = GameSession.Current;
             var phase = s != null && s.Clock != null ? s.Clock.Phase : NightPhase.Day;
-            if (phase == NightPhase.Generate || phase == NightPhase.Overtime) return bench.Built ? ContractCopy.BenchClosedHint : null;
-            if (phase != NightPhase.Running) return null;
-            return bench.NeedsLine();
+            if (phase == NightPhase.Generate || (phase == NightPhase.Overtime && !st.Core.Accepting)) return st.Built ? Loc.Get("station.hint.closed") : null;
+            if (phase != NightPhase.Running && phase != NightPhase.Overtime) return null;
+            return st.NeedsLine();
         }
 
         /// <summary>
@@ -1265,24 +1253,17 @@ namespace GraveyardShift.UI
         long _contractShown = -1, _contractTargetShown = -1;
 
         /// <summary>
-        /// The bench's status line while the player is within <see cref="BenchHudRange"/> of a built bench, else null.
-        /// <see cref="Gameplay.Coffins.CoffinBench.Status"/> formats, so it is rebuilt only when a count, the craft's
-        /// whole percent, the phase or Lumber Stockpile changes.
+        /// A station's status line while the player is within <see cref="StationHudRange"/> of its intake and it is
+        /// built, else null. <see cref="Gameplay.Stations.Station.Status"/> caches itself, so it is rebuilt only when a
+        /// count, the job's whole percent, the phase or a keep node changes.
         /// </summary>
-        public string BenchStatusLine()
+        public string StationStatusLine(Gameplay.Stations.Station st)
         {
-            var bench = Gameplay.Coffins.CoffinBench.Active;
-            var s = GameSession.Current;
-            if (bench == null || !bench.Built || playerCarry == null || s == null || s.Clock == null) return null;
-            var d = playerCarry.transform.position - bench.TableCentre;
+            if (st == null || !st.Built || playerCarry == null) return null;
+            var d = playerCarry.transform.position - st.IntakeCentre;
             d.y = 0f;
-            if (d.sqrMagnitude > BenchHudRange * BenchHudRange) return null;
-            var c = bench.Core;
-            int pct = Mathf.RoundToInt(bench.ProgressShown() * 100f);
-            int key = 1 + c.Wood + (c.Ingots << BenchWoodBits) + (pct << (BenchWoodBits + BenchIngotBits))
-                      + ((int)s.Clock.Phase << 24) + ((s.Stats.GetInt(Core.Stats.StatId.CoffinKeep) >= 1 ? 1 : 0) << 28);
-            if (_benchLine == null || key != _benchKey) { _benchKey = key; _benchLine = bench.Status(); }
-            return _benchLine;
+            if (d.sqrMagnitude > StationHudRange * StationHudRange) return null;
+            return st.Status();
         }
 
         HaulLeft _haulShown = new(-1, -1);

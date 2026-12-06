@@ -26,9 +26,9 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: b9ad76bc597462241804253069325b96, type: 2}
-  - {fileID: 11400000, guid: be686ec35fa6de04085c58c43978f247, type: 2}
-  treePosition: {x: 460, y: -828}
+  - {fileID: 11400000, guid: cb1cbf9099e41a44bb982cc8c3d5b4e4, type: 2}
+  - {fileID: 11400000, guid: 091129e0373ac044bbba03efdf2990d3, type: 2}
+  treePosition: {x: 644, y: -736}
   area: 8
   family: upgrade.lighttouch.name
   big: 0

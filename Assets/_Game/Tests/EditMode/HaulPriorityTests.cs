@@ -1,5 +1,6 @@
 using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Orders;
+using GraveyardShift.Core.Stations;
 using GraveyardShift.Gameplay.Minions;
 using NUnit.Framework;
 
@@ -61,26 +62,37 @@ namespace GraveyardShift.Tests
         static ShiftOrder WantsIngots(double n) => new ShiftOrder(1, 100, new OrderLine(MaterialKind.Ingot, n));
         static ShiftOrder WantsCoffins(double n) => new ShiftOrder(1, 100, new OrderLine(MaterialKind.Coffin, n));
 
+        /// <summary>The kiln and the smelter (Stoker) and the sawmill, press and bench (Workshop Supply), open or not.</summary>
+        static StationView[] Stations(bool stoker, bool supply) => new[]
+        {
+            StationView.Of(StationRecipes.Kiln, stoker, 8),
+            StationView.Of(StationRecipes.Smelter, stoker, 8, 8),
+            StationView.Of(StationRecipes.Sawmill, supply, 8),
+            StationView.Of(StationRecipes.NailPress, supply, 4),
+            StationView.Of(StationRecipes.Bench, supply, 12, 12),
+        };
+
         [Test]
         public void OreForAShortIngotLine_WithAStoker_IsFirst()
         {
-            Assert.AreEqual(0, HaulPriority.Of(LootKind.Goods, MaterialKind.Ore, WantsIngots(4), true, 0, smelterFeeds: true));
-            Assert.AreEqual(0, HaulPriority.Of(LootKind.Goods, MaterialKind.Wood, WantsIngots(4), true, 0, smelterFeeds: true), "fuel");
+            Assert.AreEqual(0, HaulPriority.Of(LootKind.Goods, MaterialKind.Ore, WantsIngots(4), true, 0, Stations(true, false)));
+            Assert.AreEqual(0, HaulPriority.Of(LootKind.Goods, MaterialKind.Charcoal, WantsIngots(4), true, 0, Stations(true, false)), "fuel");
+            Assert.AreEqual(0, HaulPriority.Of(LootKind.Goods, MaterialKind.Wood, WantsIngots(4), true, 0, Stations(true, false)), "wood for the kiln's charcoal");
         }
 
         [Test]
         public void OreForAShortIngotLine_WithoutAStoker_IsLeft()
         {
             Assert.AreEqual(int.MaxValue, HaulPriority.Of(LootKind.Goods, MaterialKind.Ore, WantsIngots(4), false, 0));
-            Assert.AreEqual(int.MaxValue, HaulPriority.Of(LootKind.Goods, MaterialKind.Ore, WantsIngots(4), false, 0, benchFeeds: true));
+            Assert.AreEqual(int.MaxValue, HaulPriority.Of(LootKind.Goods, MaterialKind.Ore, WantsIngots(4), false, 0, Stations(false, true)));
         }
 
         [Test]
-        public void WoodForAShortCoffinLine_WithBenchSupply_IsFirst_AndWithoutIsLeft()
+        public void PlanksAndNailsForAShortCoffinLine_WithBenchSupply_AreFirst_AndWithoutAreLeft()
         {
-            Assert.AreEqual(0, HaulPriority.Of(LootKind.Goods, MaterialKind.Wood, WantsCoffins(3), true, 0, benchFeeds: true));
-            Assert.AreEqual(0, HaulPriority.Of(LootKind.Goods, MaterialKind.Ingot, WantsCoffins(3), true, 0, benchFeeds: true));
-            Assert.AreEqual(int.MaxValue, HaulPriority.Of(LootKind.Goods, MaterialKind.Wood, WantsCoffins(3), false, 0));
+            Assert.AreEqual(0, HaulPriority.Of(LootKind.Goods, MaterialKind.Planks, WantsCoffins(3), true, 0, Stations(false, true)));
+            Assert.AreEqual(0, HaulPriority.Of(LootKind.Goods, MaterialKind.Nails, WantsCoffins(3), true, 0, Stations(false, true)));
+            Assert.AreEqual(int.MaxValue, HaulPriority.Of(LootKind.Goods, MaterialKind.Planks, WantsCoffins(3), false, 0));
         }
 
         [Test]
@@ -88,7 +100,7 @@ namespace GraveyardShift.Tests
         {
             var o = WantsIngots(1);
             o.Deliver(MaterialKind.Ingot, 1);
-            Assert.AreEqual(2, HaulPriority.Of(LootKind.Goods, MaterialKind.Ore, o, false, 0, smelterFeeds: true));
+            Assert.AreEqual(2, HaulPriority.Of(LootKind.Goods, MaterialKind.Ore, o, false, 0, Stations(true, true)));
         }
 
         [Test]

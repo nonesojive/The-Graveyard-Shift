@@ -26,9 +26,10 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: cb1cbf9099e41a44bb982cc8c3d5b4e4, type: 2}
+  - {fileID: 11400000, guid: b9ad76bc597462241804253069325b96, type: 2}
   - {fileID: 11400000, guid: 59f896ebda8da2d4f81ae616d109e150, type: 2}
-  - {fileID: 11400000, guid: c7da7a4c14e5a8647867d844c91a261b, type: 2}
-  treePosition: {x: 736, y: -460}
+  treePosition: {x: 460, y: -736}
   area: 8
   family: upgrade.manyhands.name
   big: 0

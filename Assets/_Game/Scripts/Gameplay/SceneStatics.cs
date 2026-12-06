@@ -28,6 +28,7 @@ namespace GraveyardShift.Gameplay
             MinionBrain.ResetStatics();
             Smelter.ResetStatics();
             Coffins.CoffinBench.ResetStatics();
+            Stations.Station.ResetStatics();
             OvertimePrompt.ResetStatics();
             GameSession.ResetEvents();
         }

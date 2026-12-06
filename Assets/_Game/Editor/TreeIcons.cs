@@ -48,6 +48,20 @@ namespace GraveyardShift.EditorTools
             ("Shovel", "PF_Shovel", null, new Vector3(0, 0, 35), new Vector2(0, 0)),
             ("Goods_Axe", "PF_Goods_Axe", null, new Vector3(0, 0, 0), new Vector2(0, 0)),
             ("Tool_Pickaxe", "PF_Tool_Pickaxe", null, new Vector3(0, 0, 0), new Vector2(0, 0)),
+            // The sawyer holds a plank bundle, the smith the hammer (turned the other way from the carpenter's view).
+            ("Sawyer", "PF_SkeletonMinion", "PF_LootSet_Planks", new Vector3(0, 0, 0), new Vector2(10, -25)),
+            ("Smith", "PF_SkeletonMinion", "PF_Goods_Hammer", new Vector3(0, 0, 0), new Vector2(10, 25)),
+        };
+
+        /// <summary>
+        /// The stations' greybox bodies (piece 3): no prefab exists for them (the scene builder makes them from toon
+        /// primitives), so each icon builds the same look in the preview scene through the station setup's visual.
+        /// </summary>
+        static readonly (string key, System.Action<Transform> visual, Vector2 view)[] StationBodies =
+        {
+            ("Kiln", StationSetup.BuildKilnVisual, new Vector2(15, -35)),
+            ("Sawmill", StationSetup.BuildSawmillVisual, new Vector2(25, -30)),
+            ("NailPress", StationSetup.BuildNailPressVisual, new Vector2(20, -30)),
         };
 
         /// <summary>
@@ -66,6 +80,7 @@ namespace GraveyardShift.EditorTools
             {
                 foreach (var i in Icons) yield return i.key;
                 foreach (var g in Spectral) yield return g.key;
+                foreach (var b in StationBodies) yield return b.key;
             }
         }
 
@@ -89,7 +104,7 @@ namespace GraveyardShift.EditorTools
                 var prefab = Find(icon.prefab);
                 if (prefab == null) { Debug.LogWarning($"[TreeIcons] {icon.prefab} is missing; {icon.key} not rendered"); continue; }
                 var tool = icon.tool != null ? Find(icon.tool) : null;
-                var tex = RenderOne(prefab, tool, icon.euler, icon.view);
+                var tex = RenderOne(sc => (GameObject)PrefabUtility.InstantiatePrefab(prefab, sc), tool, icon.euler, icon.view);
                 string path = $"{TextureFolder}/T_TreeIcon_{icon.key}.png";
                 File.WriteAllBytes(path, tex.EncodeToPNG());
                 sheet.Add(tex);
@@ -102,7 +117,7 @@ namespace GraveyardShift.EditorTools
                 int at = System.Array.FindIndex(Icons, i => i.key == g.toolKey);
                 var prefab = at >= 0 ? Find(Icons[at].prefab) : null;
                 if (prefab == null) { Debug.LogWarning($"[TreeIcons] {g.toolKey} is missing; {g.key} not rendered"); continue; } // loc-ok
-                var tex = RenderOne(prefab, null, Icons[at].euler, Icons[at].view);
+                var tex = RenderOne(sc => (GameObject)PrefabUtility.InstantiatePrefab(prefab, sc), null, Icons[at].euler, Icons[at].view);
                 StampGhost(tex);
                 string path = $"{TextureFolder}/T_TreeIcon_{g.key}.png";
                 File.WriteAllBytes(path, tex.EncodeToPNG());
@@ -110,6 +125,23 @@ namespace GraveyardShift.EditorTools
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
                 ResourceIcons.SetImporter(path);
                 entries.Add(new TreeIconSet.Entry { key = g.key, texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path) });
+            }
+            foreach (var b in StationBodies)
+            {
+                var visual = b.visual;
+                var tex = RenderOne(sc =>
+                {
+                    var root = new GameObject("StationBody");
+                    EditorSceneManager.MoveGameObjectToScene(root, sc);
+                    visual(root.transform);
+                    return root;
+                }, null, Vector3.zero, b.view);
+                string path = $"{TextureFolder}/T_TreeIcon_{b.key}.png";
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                sheet.Add(tex);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                ResourceIcons.SetImporter(path);
+                entries.Add(new TreeIconSet.Entry { key = b.key, texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path) });
             }
             set.entries = entries.ToArray();
             EditorUtility.SetDirty(set);
@@ -129,7 +161,7 @@ namespace GraveyardShift.EditorTools
             return null;
         }
 
-        static Texture2D RenderOne(GameObject prefab, GameObject tool, Vector3 euler, Vector2 view)
+        static Texture2D RenderOne(System.Func<UnityEngine.SceneManagement.Scene, GameObject> make, GameObject tool, Vector3 euler, Vector2 view)
         {
             int big = Size * Supersample;
             var scene = EditorSceneManager.NewPreviewScene();
@@ -140,7 +172,7 @@ namespace GraveyardShift.EditorTools
             {
                 ShaderUtil.allowAsyncCompilation = false;
                 RenderSettings.fog = false;
-                var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+                var go = make(scene);
                 go.transform.rotation = Quaternion.Euler(euler);
                 Pose(go);
                 if (tool != null)

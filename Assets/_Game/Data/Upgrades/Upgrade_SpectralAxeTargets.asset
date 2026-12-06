@@ -31,9 +31,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: db4ed54206f93cb4abaa01fa06379669, type: 2}
   - {fileID: 11400000, guid: 9979e9050d68e9e4383bd9dde899a006, type: 2}
   - {fileID: 11400000, guid: 72657829d9bed1b4cbea95bc13380820, type: 2}
-  - {fileID: 11400000, guid: 1c0c7d2407824524a87a822ba8f230e7, type: 2}
+  - {fileID: 11400000, guid: 45fdb8db267ed0e41bfa0f0552b59d94, type: 2}
   - {fileID: 11400000, guid: 7ed2b87cc9cd8874fa9f1549523b610f, type: 2}
-  treePosition: {x: -644, y: 184}
+  treePosition: {x: -644, y: 0}
   area: 10
   family: upgrade.spectralaxetargets.name
   big: 0

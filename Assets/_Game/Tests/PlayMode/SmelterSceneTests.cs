@@ -5,7 +5,9 @@ using GraveyardShift.Data;
 using GraveyardShift.Gameplay;
 using GraveyardShift.Gameplay.Player;
 using GraveyardShift.Gameplay.Progression;
+using GraveyardShift.Core.Localization;
 using GraveyardShift.Gameplay.Smelting;
+using GraveyardShift.Gameplay.Stations;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -73,7 +75,7 @@ namespace GraveyardShift.Tests
             nightfall.BeginNight();
             yield return nightfall.UntilNightReady(); // nightfall is spread over frames (Task 4)
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
-            var hearth = Smelter.Active.HearthCentre;
+            var hearth = Smelter.Active.IntakeCentre;
             player.Teleport(new Vector3(hearth.x - 5f, 0.1f, hearth.z - 5f), Quaternion.identity);
             yield return null;
             Assert.AreEqual(NightPhase.Running, s.Clock.Phase);
@@ -82,7 +84,7 @@ namespace GraveyardShift.Tests
 
         static LootPickup SetOnHearth(LootDef def, Vector3 offset)
         {
-            var at = Smelter.Active.HearthCentre + offset;
+            var at = Smelter.Active.IntakeCentre + offset;
             return LootPickup.Spawn(new LootItem(def), at + Vector3.up * 0.5f, at);
         }
 
@@ -111,10 +113,10 @@ namespace GraveyardShift.Tests
             Assert.IsTrue(pad.transform.IsChildOf(decor), "the pad is under the generator's decor root");
             Assert.LessOrEqual(pad.bounds.max.y, 0.15f, "a low pad");
 
-            Assert.IsTrue(smelter.OnHearth(smelter.HearthCentre));
-            Assert.IsFalse(smelter.OnHearth(smelter.OutputPoint), "ingots land off the hearth");
+            Assert.IsTrue(smelter.OnIntake(smelter.IntakeCentre));
+            Assert.IsFalse(smelter.OnIntake(smelter.OutputPoint), "ingots land off the hearth");
             Assert.IsFalse(Portal.Active.IsOnBase(smelter.OutputPoint), "ingots land off the portal base");
-            Assert.Greater(Vector3.Distance(smelter.HearthCentre, Portal.Active.BaseCentre), smelter.HearthRadius + 2.5f);
+            Assert.Greater(Vector3.Distance(smelter.IntakeCentre, Portal.Active.BaseCentre), smelter.IntakeRadius + 2.5f);
 
             // The portal's widest reach: every node that adds to PortalRadius (Portal Pull), bought to its last level.
             var s = GameSession.Current;
@@ -133,7 +135,7 @@ namespace GraveyardShift.Tests
             const float IngotSpread = 0.3f; // Smelter.PopIngot lands ingots up to MaxIngotSpread (0.18 m) from the output point; kept generous
             Assert.IsFalse(Portal.Active.IsOnBase(smelter.OutputPoint), "ingots land off the base at its widest reach");
             Assert.Greater(Flat(smelter.OutputPoint) - IngotSpread, reach, $"ingots land outside the widest reach ({reach} m)");
-            Assert.Greater(Flat(smelter.HearthCentre) - smelter.HearthRadius, reach, "the whole hearth is outside the widest reach");
+            Assert.Greater(Flat(smelter.IntakeCentre) - smelter.IntakeRadius, reach, "the whole hearth is outside the widest reach");
             s.Stats.RemoveModifiersFromSource(owner);
         }
 
@@ -145,9 +147,7 @@ namespace GraveyardShift.Tests
         public IEnumerator SmelterIngotIsTheConfigsIngot()
         {
             yield return LoadScene();
-            var field = typeof(Smelter).GetField("ingot", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            Assert.IsNotNull(field, "Smelter.ingot was renamed: update this test");
-            var sceneIngot = field.GetValue(Smelter.Active) as LootDef;
+            var sceneIngot = Smelter.Active.Def.outputItem;
             Assert.IsNotNull(sceneIngot, "the scene's Smelter has an ingot");
             Assert.AreSame(GameSession.Current.Config.smelterIngot, sceneIngot, "the scene's Smelter ingot is GameConfig.smelterIngot");
         }
@@ -190,7 +190,7 @@ namespace GraveyardShift.Tests
             Assert.IsTrue(InsideXZ(model3, chimneyAt), $"ChimneyTop {chimneyAt} over the model");
             Assert.AreEqual(model3.max.y, chimneyAt.y, 0.15f, "ChimneyTop at the chimney cap, the model's top");
             // The mouth faces the hearth: it sits on the model's hearth side.
-            var hearthAt = smelter.HearthCentre;
+            var hearthAt = smelter.IntakeCentre;
             Assert.Less(Vector2.Distance(new Vector2(mouthAt.x, mouthAt.z), new Vector2(hearthAt.x, hearthAt.z)),
                 Vector2.Distance(new Vector2(model3.center.x, model3.center.z), new Vector2(hearthAt.x, hearthAt.z)) - 0.3f,
                 "the mouth is on the hearth side of the furnace");
@@ -271,7 +271,7 @@ namespace GraveyardShift.Tests
 
         static Renderer MouthGlow()
         {
-            var f = typeof(Smelter).GetField("mouthGlow", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var f = typeof(Station).GetField("mouthGlow", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             var glow = (Renderer[])f.GetValue(Smelter.Active);
             Assert.IsNotNull(glow);
             Assert.Greater(glow.Length, 0, "the smelter has a mouth glow");
@@ -292,12 +292,12 @@ namespace GraveyardShift.Tests
         {
             yield return BuiltNight();
             var ore = Loot("Loot_IronOre");
-            var branch = Loot("Loot_DeadBranch");
+            var charcoal = Loot("Loot_Charcoal");
             var ingot = Loot("Loot_IronIngot");
             var glow = MouthGlow();
             Assert.IsFalse(glow.enabled, "idle: the mouth glow is hidden");
             SetOnHearth(ore, new Vector3(0.3f, 0f, 0f));
-            SetOnHearth(branch, new Vector3(-0.3f, 0f, 0.2f));
+            SetOnHearth(charcoal, new Vector3(-0.3f, 0f, 0.2f));
 
             float t = 0f;
             bool sawSmelting = false, glowWhileSmelting = true;
@@ -305,7 +305,7 @@ namespace GraveyardShift.Tests
             {
                 t += Time.deltaTime;
                 yield return null;
-                if (Smelter.Active.Core.Smelting > 0)
+                if (Smelter.Active.Core.Busy > 0)
                 {
                     sawSmelting = true;
                     glowWhileSmelting &= glow.enabled;
@@ -314,19 +314,72 @@ namespace GraveyardShift.Tests
             var core = Smelter.Active.Core;
             Assert.IsTrue(sawSmelting, "it smelted");
             Assert.IsTrue(glowWhileSmelting, "the mouth glows while it smelts");
-            Assert.AreEqual(0, core.Smelting, "one ore: nothing left smelting");
+            Assert.AreEqual(0, core.Busy, "one ore: nothing left smelting");
             for (float h = 0f; h < 0.6f; h += Time.deltaTime) yield return null; // past the 0.35 s hold
             Assert.IsFalse(glow.enabled, "the glow goes out after the hold");
-            Assert.AreEqual(1, LooseOf(ingot), $"an ingot came out (after {t:0.0} s; ore {core.Ore}, fuel {core.Fuel}, " +
-                                               $"smelting {core.Smelting}, loose ore {LooseOf(ore)}, loose branches {LooseOf(branch)})");
+            Assert.AreEqual(1, LooseOf(ingot), $"an ingot came out (after {t:0.0} s; ore {core.Units(0)}, fuel {core.Units(1)}, " +
+                                               $"smelting {core.Busy}, loose ore {LooseOf(ore)}, loose charcoal {LooseOf(charcoal)})");
             Assert.AreEqual(0, LooseOf(ore), "the ore went in");
-            Assert.AreEqual(0, LooseOf(branch), "the branch went in");
-            Assert.AreEqual(1, Smelter.Active.Core.Fuel, "a branch is two smelts: one left");
+            Assert.AreEqual(0, LooseOf(charcoal), "the charcoal went in");
+            Assert.AreEqual(1, Smelter.Active.Core.Units(1), "a charcoal is two fuel units, one smelt used: one left");
+        }
+
+        /// <summary>The smelter burns charcoal only: wood (a branch) set on the hearth is not its input and stays lying, so carriers take it elsewhere.</summary>
+        [UnityTest]
+        public IEnumerator Smelter_RefusesWood()
+        {
+            yield return BuiltNight();
+            var core = Smelter.Active.Core;
+            var branch = SetOnHearth(Loot("Loot_DeadBranch"), new Vector3(-0.3f, 0f, 0.2f));
+            SetOnHearth(Loot("Loot_IronOre"), new Vector3(0.3f, 0f, 0f));
+            for (float t = 0f; t < 3f && core.Units(0) + core.Busy < 1; t += Time.deltaTime) yield return null;
+            for (float t = 0f; t < 1f; t += Time.deltaTime) yield return null;
+            Assert.IsTrue(ContainsLoose(branch), "the branch set on the hearth stays lying there");
+            Assert.AreEqual(0, core.Units(1), "no fuel: wood is not charcoal");
+            Assert.IsFalse(Smelter.Active.Holds(branch), "the hearth does not hold it, so carriers take it to the portal or the bench");
+            Assert.IsFalse(Station.AnyHolds(branch), "and no other station holds it");
+            Assert.AreEqual(0, core.Busy, "ore with no charcoal starts no smelt");
+        }
+
+        /// <summary>One charcoal is two fuel units: it smelts two ore into two ingots, one after the other.</summary>
+        [UnityTest]
+        public IEnumerator Smelter_OneCharcoalSmeltsTwoOre()
+        {
+            yield return BuiltNight();
+            var core = Smelter.Active.Core;
+            var ingot = Loot("Loot_IronIngot");
+            SetOnHearth(Loot("Loot_IronOre"), new Vector3(0.3f, 0f, 0f));
+            SetOnHearth(Loot("Loot_IronOre"), new Vector3(0.3f, 0f, 0.3f));
+            SetOnHearth(Loot("Loot_Charcoal"), new Vector3(-0.3f, 0f, 0.2f));
+            for (float t = 0f; t < 3f && core.Units(1) + core.Busy < 1; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(2, core.Units(1) + core.Busy, "one charcoal is two fuel units (one of them already in the first smelt)");
+            for (float t = 0f; t < 25f && LooseOf(ingot) < 2; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(2, LooseOf(ingot), "two ingots from one charcoal");
+            Assert.AreEqual(0, core.Units(0), "both ore used");
+            Assert.AreEqual(0, core.Units(1), "and the charcoal burnt out");
+        }
+
+        /// <summary>
+        /// The kiln's charcoal lands near its output point; wherever it lands it must not be on the smelter's intake, or the
+        /// smelter would eat it where it fell (and the kiln would feed the smelter by itself). The whole spread, from the
+        /// output point out, stays outside the smelter's capture radius.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator KilnOutputsNeverLandOnTheSmelterIntake()
+        {
+            yield return LoadScene();
+            var kiln = Station.Find("kiln");
+            Assert.IsNotNull(kiln, "a kiln in the scene");
+            var smelter = Smelter.Active;
+            var d = kiln.OutputPoint - smelter.IntakeCentre;
+            d.y = 0f;
+            float clear = d.magnitude - smelter.IntakeRadius - kiln.OutputSpread;
+            Assert.Greater(clear, 0.5f, $"the kiln's output spread ends {clear:0.00} m from the smelter's intake (needs half a metre for a spinning piece)");
         }
 
         static Renderer HearthGlowPool()
         {
-            var f = typeof(Smelter).GetField("hotGlow", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var f = typeof(Station).GetField("hotGlow", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             Assert.IsNotNull(f, "Smelter.hotGlow");
             var pools = (Renderer[])f.GetValue(Smelter.Active);
             Assert.IsNotNull(pools);
@@ -353,7 +406,7 @@ namespace GraveyardShift.Tests
         {
             yield return BuiltNight();
             var ore = Loot("Loot_IronOre");
-            var branch = Loot("Loot_DeadBranch");
+            var charcoal = Loot("Loot_Charcoal");
             var ingot = Loot("Loot_IronIngot");
             var mouth = MouthGlow();
             var pool = HearthGlowPool();
@@ -361,14 +414,14 @@ namespace GraveyardShift.Tests
             Assert.IsFalse(pool.enabled, "idle: no glow pool");
 
             // Another path (not the smelter): cold.
-            var other = LootPickup.Spawn(new LootItem(ingot), Smelter.Active.HearthCentre + new Vector3(0f, 0.5f, -6f), Smelter.Active.HearthCentre + new Vector3(0f, 0f, -6f));
+            var other = LootPickup.Spawn(new LootItem(ingot), Smelter.Active.IntakeCentre + new Vector3(0f, 0.5f, -6f), Smelter.Active.IntakeCentre + new Vector3(0f, 0f, -6f));
             var otherHeat = other.GetComponentInChildren<HotIngot>(true);
             Assert.IsNotNull(otherHeat, "the ingot's wrapper carries HotIngot");
             Assert.IsFalse(otherHeat.IsHot, "an ingot from any other path starts cold");
             LootPickup.Release(other);
 
             SetOnHearth(ore, new Vector3(0.3f, 0f, 0f));
-            SetOnHearth(branch, new Vector3(-0.3f, 0f, 0.2f));
+            SetOnHearth(charcoal, new Vector3(-0.3f, 0f, 0.2f));
             bool sawHot = false, agreed = true;
             for (float t = 0f; LooseIngot(ingot) == null && t < 10f; t += Time.deltaTime)
             {
@@ -408,7 +461,7 @@ namespace GraveyardShift.Tests
             heat.Heat();
             Assert.IsTrue(heat.IsHot);
             LootPickup.Release(made);
-            var again = LootPickup.Spawn(new LootItem(ingot), Smelter.Active.HearthCentre + new Vector3(0f, 0.5f, -6f), Smelter.Active.HearthCentre + new Vector3(0f, 0f, -6f));
+            var again = LootPickup.Spawn(new LootItem(ingot), Smelter.Active.IntakeCentre + new Vector3(0f, 0.5f, -6f), Smelter.Active.IntakeCentre + new Vector3(0f, 0f, -6f));
             Assert.AreSame(made, again, "the pool reused the pickup");
             var reused = again.GetComponentInChildren<HotIngot>(true);
             Assert.IsFalse(reused.IsHot, "a reused pickup comes back cold");
@@ -426,14 +479,14 @@ namespace GraveyardShift.Tests
             var ore = Loot("Loot_IronOre");
             // Eight set down on the hearth go in (no fuel, so none is smelted)...
             for (int i = 0; i < SmelterCoreMax; i++) SetOnHearth(ore, new Vector3((i % 4 - 1.5f) * 0.3f, 0f, (i / 4 - 0.5f) * 0.4f));
-            for (float t = 0f; t < 3f && core.Ore < SmelterCoreMax; t += Time.deltaTime) yield return null;
-            Assert.AreEqual(SmelterCoreMax, core.Ore, "eight ore set on the hearth went in");
+            for (float t = 0f; t < 3f && core.Units(0) < SmelterCoreMax; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(SmelterCoreMax, core.Units(0), "eight ore set on the hearth went in");
 
             // ...the ninth doesn't.
             var ninth = SetOnHearth(ore, Vector3.zero);
             for (float t = 0f; t < 1f; t += Time.deltaTime) yield return null;
             Assert.IsTrue(ContainsLoose(ninth), "a full hearth leaves the ninth ore where it lies");
-            Assert.AreEqual(SmelterCoreMax, core.Ore);
+            Assert.AreEqual(SmelterCoreMax, core.Units(0));
         }
 
         /// <summary>
@@ -451,11 +504,11 @@ namespace GraveyardShift.Tests
             var core = Smelter.Active.Core;
             var ore = Loot("Loot_IronOre");
             var ingot = Loot("Loot_IronIngot");
-            // Running: one ore and one branch go in and a smelt starts.
+            // Running: one ore and one charcoal go in and a smelt starts.
             SetOnHearth(ore, new Vector3(0.3f, 0f, 0f));
-            SetOnHearth(Loot("Loot_DeadBranch"), new Vector3(-0.3f, 0f, 0.2f));
-            for (float t = 0f; t < 3f && core.Smelting < 1; t += Time.deltaTime) yield return null;
-            Assert.AreEqual(1, core.Smelting, "running: a smelt is under way");
+            SetOnHearth(Loot("Loot_Charcoal"), new Vector3(-0.3f, 0f, 0.2f));
+            for (float t = 0f; t < 3f && core.Busy < 1; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(1, core.Busy, "running: a smelt is under way");
             Assert.IsTrue(Smelter.Active.TakesDeliveries, "running: carriers bring it loads");
 
             s.Clock.Tick(s.Clock.Remaining + 1f);
@@ -463,31 +516,31 @@ namespace GraveyardShift.Tests
             yield return null;
             Assert.IsTrue(core.Accepting, "overtime with Banked Coals: the hearth still accepts");
             Assert.IsTrue(Smelter.Active.TakesDeliveries, "overtime with Banked Coals: carriers bring it loads");
-            StringAssert.EndsWith(Smelter.OvertimeKeptSuffix, Smelter.Active.Status());
+            StringAssert.EndsWith(Loc.Get("station.status.suffix.storing"), Smelter.Active.Status());
 
-            // Two more ore set down in overtime go in (one has the branch's spare charge) but neither starts.
+            // Two more ore set down in overtime go in (one has the charcoal's spare charge) but neither starts.
             var a = SetOnHearth(ore, Vector3.zero);
             var b = SetOnHearth(ore, new Vector3(0f, 0f, 0.35f));
-            for (float t = 0f; t < 2f && core.Ore < 2; t += Time.deltaTime) yield return null;
-            Assert.AreEqual(2, core.Ore, "overtime: the ore went in");
+            for (float t = 0f; t < 2f && core.Units(0) < 2; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(2, core.Units(0), "overtime: the ore went in");
             Assert.IsFalse(ContainsLoose(a) || ContainsLoose(b), "nothing left lying on the hearth");
             for (float t = 0f; t < 10f && LooseOf(ingot) == 0; t += Time.deltaTime) yield return null;
             Assert.AreEqual(1, LooseOf(ingot), "the smelt under way finished and its ingot came out");
             for (float t = 0f; t < 7f; t += Time.deltaTime) yield return null;
-            Assert.AreEqual(0, core.Smelting, "no new smelt starts in overtime");
-            Assert.AreEqual(2, core.Ore);
-            Assert.AreEqual(1, core.Fuel);
+            Assert.AreEqual(0, core.Busy, "no new smelt starts in overtime");
+            Assert.AreEqual(2, core.Units(0));
+            Assert.AreEqual(1, core.Units(1));
             Assert.AreEqual(1, LooseOf(ingot), "no second ingot");
 
             // A toss from in front, aimed just past the rim: it snaps onto the hearth and goes in.
             var tossed = TossOreFromThePorch(ore);
-            for (float t = 0f; t < 3f && core.Ore < 3; t += Time.deltaTime) yield return null;
-            Assert.AreEqual(3, core.Ore, $"the tossed ore was captured (it lies at {tossed.transform.position})");
+            for (float t = 0f; t < 3f && core.Units(0) < 3; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(3, core.Units(0), $"the tossed ore was captured (it lies at {tossed.transform.position})");
 
             var night = Object.FindFirstObjectByType<NightController>();
             night.EndNight();
-            Assert.AreEqual(3, core.Ore, "Banked Coals keeps what went in during overtime");
-            Assert.AreEqual(1, core.Fuel);
+            Assert.AreEqual(3, core.Units(0), "Banked Coals keeps what went in during overtime");
+            Assert.AreEqual(1, core.Units(1));
         }
 
         /// <summary>
@@ -501,11 +554,11 @@ namespace GraveyardShift.Tests
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
             var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
             var carry = player.GetComponentInChildren<CarryStack>();
-            var hearth = smelter.HearthCentre;
+            var hearth = smelter.IntakeCentre;
             var away = hearth - smelter.transform.Find("Furnace").position;
             away.y = 0f;
             away = Quaternion.AngleAxis(40f, Vector3.up) * away.normalized;
-            var stand = hearth + away * (smelter.HearthRadius + 0.5f + 3.2f);
+            var stand = hearth + away * (smelter.IntakeRadius + 0.5f + 3.2f);
             player.Teleport(new Vector3(stand.x, hearth.y + 0.1f, stand.z), Quaternion.LookRotation(-away));
             var piece = LootPickup.SpawnBuried(new LootItem(ore), player.transform.position, Quaternion.identity);
             piece.Unbury();
@@ -530,16 +583,16 @@ namespace GraveyardShift.Tests
             var ore = Loot("Loot_IronOre");
             var ingot = Loot("Loot_IronIngot");
             SetOnHearth(ore, new Vector3(0.3f, 0f, 0f));
-            SetOnHearth(Loot("Loot_DeadBranch"), new Vector3(-0.3f, 0f, 0.2f));
-            for (float t = 0f; t < 3f && core.Smelting < 1; t += Time.deltaTime) yield return null;
-            Assert.AreEqual(1, core.Smelting, "running: a smelt is under way");
+            SetOnHearth(Loot("Loot_Charcoal"), new Vector3(-0.3f, 0f, 0.2f));
+            for (float t = 0f; t < 3f && core.Busy < 1; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(1, core.Busy, "running: a smelt is under way");
 
             s.Clock.Tick(s.Clock.Remaining + 1f);
             Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase);
             yield return null;
             Assert.IsFalse(core.Accepting, "overtime without Banked Coals: the hearth takes nothing");
             Assert.IsFalse(smelter.TakesDeliveries, "and carriers take everything to the portal");
-            StringAssert.DoesNotContain(Smelter.OvertimeKeptSuffix, smelter.Status());
+            StringAssert.DoesNotContain(Loc.Get("station.status.suffix.storing"), smelter.Status());
             StringAssert.DoesNotContain("dawn", smelter.Status());
 
             // Set down on the hearth: it lies there, not the smelter's (carriers may take it to the portal).
@@ -547,14 +600,14 @@ namespace GraveyardShift.Tests
             for (float t = 0f; t < 1f; t += Time.deltaTime) yield return null;
             Assert.IsTrue(ContainsLoose(lying), "ore on the hearth stays loose");
             Assert.IsFalse(smelter.Holds(lying), "and is not the smelter's");
-            Assert.AreEqual(0, core.Ore);
+            Assert.AreEqual(0, core.Units(0));
 
             // A toss at the furnace from in front: not snapped onto the hearth, comes down on the ground, not captured.
             var piece = TossOreFromThePorch(ore);
-            Assert.IsFalse(smelter.OnHearth(piece.LandingPoint), $"not snapped onto the hearth (lands at {piece.LandingPoint})");
+            Assert.IsFalse(smelter.OnIntake(piece.LandingPoint), $"not snapped onto the hearth (lands at {piece.LandingPoint})");
             for (float t = 0f; t < 2f; t += Time.deltaTime) yield return null;
             Assert.IsTrue(ContainsLoose(piece), "it rests on the ground");
-            Assert.AreEqual(0, core.Ore, "nothing captured in overtime without Banked Coals");
+            Assert.AreEqual(0, core.Units(0), "nothing captured in overtime without Banked Coals");
 
             for (float t = 0f; t < 10f && LooseOf(ingot) == 0; t += Time.deltaTime) yield return null;
             Assert.AreEqual(1, LooseOf(ingot), "the smelt under way still finished");
@@ -570,27 +623,27 @@ namespace GraveyardShift.Tests
             yield return BuiltNight();
             var smelter = Smelter.Active;
             var ore = Loot("Loot_IronOre");
-            var hearth = smelter.HearthCentre;
+            var hearth = smelter.IntakeCentre;
             var furnace = smelter.transform.Find("Furnace").position;
             var away = hearth - furnace;
             away.y = 0f;
             away.Normalize();
-            float r = smelter.HearthRadius;
-            Assert.IsTrue(smelter.TossLandsOnHearth(ore, hearth + away * (r + 0.9f), null, hearth + away * 4f), "just past the rim in front: snaps");
-            Assert.IsFalse(smelter.TossLandsOnHearth(ore, hearth + away * (r + 1.2f), null, hearth + away * 4f), "1.2 m past the rim: no snap");
+            float r = smelter.IntakeRadius;
+            Assert.IsTrue(smelter.TossLandsOnIntake(ore, hearth + away * (r + 0.9f), null, hearth + away * 4f), "just past the rim in front: snaps");
+            Assert.IsFalse(smelter.TossLandsOnIntake(ore, hearth + away * (r + 1.2f), null, hearth + away * 4f), "1.2 m past the rim: no snap");
             // The grave at (6.6, 10), south of the pad: its centre and its near end are out of reach.
             var grave = new Vector3(6.6f, hearth.y, 10f);
-            Assert.IsFalse(smelter.TossLandsOnHearth(ore, grave, null, grave + Vector3.back), "aimed at the grave's centre");
-            Assert.IsFalse(smelter.TossLandsOnHearth(ore, grave + Vector3.forward * 0.8f, null, grave), "aimed at the grave's near half");
+            Assert.IsFalse(smelter.TossLandsOnIntake(ore, grave, null, grave + Vector3.back), "aimed at the grave's centre");
+            Assert.IsFalse(smelter.TossLandsOnIntake(ore, grave + Vector3.forward * 0.8f, null, grave), "aimed at the grave's near half");
             // Behind the furnace: not on the porch side, whether aimed there or thrown from there looking at the furnace.
             var behind = furnace - away * 2.2f;
             var furnaceCollider = smelter.transform.Find("Furnace").GetComponent<Collider>();
             Assert.IsFalse(smelter.OnPorchSide(behind));
-            Assert.IsFalse(smelter.TossLandsOnHearth(ore, behind, null, behind - away), "aimed behind the furnace");
-            Assert.IsFalse(smelter.TossLandsOnHearth(ore, furnace, furnaceCollider, behind), "from behind, looking at the furnace");
-            Assert.IsTrue(smelter.TossLandsOnHearth(ore, furnace, furnaceCollider, hearth + away * 2f), "from the porch side, looking at the furnace");
+            Assert.IsFalse(smelter.TossLandsOnIntake(ore, behind, null, behind - away), "aimed behind the furnace");
+            Assert.IsFalse(smelter.TossLandsOnIntake(ore, furnace, furnaceCollider, behind), "from behind, looking at the furnace");
+            Assert.IsTrue(smelter.TossLandsOnIntake(ore, furnace, furnaceCollider, hearth + away * 2f), "from the porch side, looking at the furnace");
             // Not ore or fuel: never snaps.
-            Assert.IsFalse(smelter.TossLandsOnHearth(Loot("Loot_Bones"), hearth, furnaceCollider, hearth + away * 2f), "a bone");
+            Assert.IsFalse(smelter.TossLandsOnIntake(Loot("Loot_Bones"), hearth, furnaceCollider, hearth + away * 2f), "a bone");
         }
 
         /// <summary>
@@ -612,7 +665,7 @@ namespace GraveyardShift.Tests
             var cam = verbs.GetComponentInChildren<Camera>();
             var input = player.GetComponent<PlayerInputAdapter>();
             if (input != null) input.enabled = false;
-            var hearth = smelter.HearthCentre;
+            var hearth = smelter.IntakeCentre;
             var furnace = smelter.transform.Find("Furnace");
             var away = hearth - furnace.position;
             away.y = 0f;
@@ -649,11 +702,11 @@ namespace GraveyardShift.Tests
                 var piece = LootPickup.SpawnBuried(new LootItem(ore), player.transform.position, Quaternion.identity);
                 piece.Unbury();
                 Assert.IsTrue(carry.TryAdd(piece), what);
-                int before = core.Ore;
+                int before = core.Units(0);
                 Assert.IsTrue(verbs.Toss(), $"{what}: tossed");
-                for (float t = 0f; t < 3f && core.Ore == before; t += Time.deltaTime) yield return null;
-                Assert.AreEqual(before + 1, core.Ore,
-                    $"{what}: the ore landed on the hearth and went in (it lies at {piece.transform.position}, hearth {hearth}, on hearth {smelter.OnHearth(piece.transform.position)})");
+                for (float t = 0f; t < 3f && core.Units(0) == before; t += Time.deltaTime) yield return null;
+                Assert.AreEqual(before + 1, core.Units(0),
+                    $"{what}: the ore landed on the hearth and went in (it lies at {piece.transform.position}, hearth {hearth}, on hearth {smelter.OnIntake(piece.transform.position)})");
             }
             if (input != null) input.enabled = true;
         }
@@ -674,7 +727,7 @@ namespace GraveyardShift.Tests
             yield return nightfall.UntilNightReady(); // nightfall is spread over frames (Task 4)
             RaisedCrew.Rise(GraveyardShift.Gameplay.Minions.MinionRole.Hauler, 1); // Raise Dead is the only spawn now
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
-            var hearth = Smelter.Active.HearthCentre;
+            var hearth = Smelter.Active.IntakeCentre;
             player.Teleport(new Vector3(hearth.x - 12f, 0.1f, hearth.z - 12f), Quaternion.identity);
             yield return null;
             Assert.AreEqual(NightPhase.Running, s.Clock.Phase);
@@ -682,8 +735,8 @@ namespace GraveyardShift.Tests
             var core = Smelter.Active.Core;
             var ore = Loot("Loot_IronOre");
             for (int i = 0; i < SmelterCoreMax; i++) SetOnHearth(ore, new Vector3((i % 4 - 1.5f) * 0.3f, 0f, (i / 4 - 0.5f) * 0.4f));
-            for (float t = 0f; t < 3f && core.Ore < SmelterCoreMax; t += Time.deltaTime) yield return null;
-            Assert.AreEqual(SmelterCoreMax, core.Ore, "the hearth is full");
+            for (float t = 0f; t < 3f && core.Units(0) < SmelterCoreMax; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(SmelterCoreMax, core.Units(0), "the hearth is full");
             var ninth = SetOnHearth(ore, Vector3.zero);
             for (float t = 0f; t < 0.5f; t += Time.deltaTime) yield return null; // landed and refused
             Assert.IsTrue(ContainsLoose(ninth), "the ninth ore is refused and lies on the hearth");
@@ -709,7 +762,7 @@ namespace GraveyardShift.Tests
             flat.y = 0f;
             Assert.Less(flat.magnitude, 1.4f, "the carrier stood within its collect radius of the ore");
             Assert.IsTrue(ContainsLoose(ninth), "the ninth ore is still loose on the hearth");
-            Assert.IsTrue(Smelter.Active.OnHearth(ninth.transform.position), "and still on the hearth");
+            Assert.IsTrue(Smelter.Active.OnIntake(ninth.transform.position), "and still on the hearth");
         }
 
         /// <summary>
@@ -745,7 +798,7 @@ namespace GraveyardShift.Tests
 
             yield return nightfall.UntilNightReady(); // nightfall is spread over frames (Task 4)
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
-            var hearth = smelter.HearthCentre;
+            var hearth = smelter.IntakeCentre;
             player.Teleport(new Vector3(hearth.x - 5f, 0.1f, hearth.z - 5f), Quaternion.identity);
             yield return null;
             Assert.AreEqual(NightPhase.Running, s.Clock.Phase);
@@ -763,13 +816,13 @@ namespace GraveyardShift.Tests
             yield return BuiltNight();
             var core = Smelter.Active.Core;
             SetOnHearth(Loot("Loot_IronOre"), new Vector3(0.3f, 0f, 0f));
-            for (float t = 0f; t < 3f && core.Ore < 1; t += Time.deltaTime) yield return null;
-            Assert.AreEqual(1, core.Ore, "the ore went in");
+            for (float t = 0f; t < 3f && core.Units(0) < 1; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(1, core.Units(0), "the ore went in");
 
             var night = Object.FindFirstObjectByType<NightController>();
             night.EndNight();
             Assert.AreEqual(NightPhase.Report, GameSession.Current.Clock.Phase);
-            Assert.AreEqual(0, core.Ore, "without Banked Coals the hearth is emptied");
+            Assert.AreEqual(0, core.Units(0), "without Banked Coals the hearth is emptied");
         }
 
         /// <summary>
@@ -786,18 +839,18 @@ namespace GraveyardShift.Tests
             var ore = Loot("Loot_IronOre");
             SetOnHearth(ore, new Vector3(0.3f, 0f, 0f));
             SetOnHearth(ore, new Vector3(0.3f, 0f, 0.3f));
-            SetOnHearth(Loot("Loot_DeadBranch"), new Vector3(-0.3f, 0f, 0.2f));
-            for (float t = 0f; t < 3f && !(core.Smelting == 1 && core.Ore == 1); t += Time.deltaTime) yield return null;
-            Assert.AreEqual(1, core.Smelting, "one smelting");
-            Assert.AreEqual(1, core.Ore, "one ore waiting");
-            Assert.AreEqual(1, core.Fuel, "one charge left");
+            SetOnHearth(Loot("Loot_Charcoal"), new Vector3(-0.3f, 0f, 0.2f));
+            for (float t = 0f; t < 3f && !(core.Busy == 1 && core.Units(0) == 1); t += Time.deltaTime) yield return null;
+            Assert.AreEqual(1, core.Busy, "one smelting");
+            Assert.AreEqual(1, core.Units(0), "one ore waiting");
+            Assert.AreEqual(1, core.Units(1), "one charge left");
 
             var night = Object.FindFirstObjectByType<NightController>();
             night.EndNight();
             Assert.AreEqual(NightPhase.Report, s.Clock.Phase);
-            Assert.AreEqual(1, core.Ore, "Banked Coals keeps the ore");
-            Assert.AreEqual(1, core.Fuel, "and the fuel");
-            Assert.AreEqual(1, core.Smelting, "and the smelt in progress");
+            Assert.AreEqual(1, core.Units(0), "Banked Coals keeps the ore");
+            Assert.AreEqual(1, core.Units(1), "and the fuel");
+            Assert.AreEqual(1, core.Busy, "and the smelt in progress");
 
             var glow = MouthGlow();
             var pool = HearthGlowPool();
@@ -815,7 +868,7 @@ namespace GraveyardShift.Tests
                 Assert.IsFalse(glow.enabled, "by Day the mouth stays dark");
                 Assert.IsFalse(pool.enabled, "by Day the hearth glow pool stays off");
             }
-            Assert.AreEqual(1, core.Smelting, "nothing smelts by day");
+            Assert.AreEqual(1, core.Busy, "nothing smelts by day");
         }
 
         /// <summary>The Stoker: a zombie hauler carries ore lying in the yard to the hearth, without the player.</summary>
@@ -832,25 +885,25 @@ namespace GraveyardShift.Tests
             yield return nightfall.UntilNightReady(); // nightfall is spread over frames (Task 4)
             RaisedCrew.Rise(GraveyardShift.Gameplay.Minions.MinionRole.Hauler, 1); // Raise Dead is the only spawn now
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
-            var hearth = Smelter.Active.HearthCentre;
+            var hearth = Smelter.Active.IntakeCentre;
             player.Teleport(new Vector3(hearth.x - 12f, 0.1f, hearth.z - 12f), Quaternion.identity);
             yield return null;
             Assert.AreEqual(NightPhase.Running, s.Clock.Phase);
 
             var ore = Loot("Loot_IronOre");
             var at = hearth + new Vector3(0f, 0f, -5f);
-            Assert.IsFalse(Smelter.Active.OnHearth(at));
+            Assert.IsFalse(Smelter.Active.OnIntake(at));
             var piece = LootPickup.Spawn(new LootItem(ore), at + Vector3.up * 0.5f, at);
 
             var ingot = Loot("Loot_IronIngot");
             float t = 0f;
             var core = Smelter.Active.Core;
-            while (core.Ore + core.Smelting == 0 && LooseOf(ingot) == 0 && t < 60f)
+            while (core.Units(0) + core.Busy == 0 && LooseOf(ingot) == 0 && t < 60f)
             {
                 t += Time.deltaTime;
                 yield return null;
             }
-            Assert.IsTrue(core.Ore + core.Smelting > 0 || LooseOf(ingot) > 0,
+            Assert.IsTrue(core.Units(0) + core.Busy > 0 || LooseOf(ingot) > 0,
                 $"the hauler brought the ore to the smelter (after {t:0.0} s; {HaulerReport(piece)}; ore still loose: {ContainsLoose(piece)}; haulers {Object.FindObjectsByType<GraveyardShift.Gameplay.Minions.MinionBrain>(FindObjectsSortMode.None).Length}, grave stoker stat {s.Stats.GetInt(StatId.SmelterStoker)}, raised {s.Stats.GetInt(StatId.RaiseUntilClockOff)}, built {Smelter.Active.Built}, phase {s.Clock.Phase})");
         }
 
@@ -872,7 +925,7 @@ namespace GraveyardShift.Tests
             yield return null;
             Assert.AreEqual(NightPhase.Running, s.Clock.Phase);
 
-            var hearth = Smelter.Active.HearthCentre;
+            var hearth = Smelter.Active.IntakeCentre;
             Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(hearth + new Vector3(0f, 0f, -5f), out var yard, 2f, UnityEngine.AI.NavMesh.AllAreas));
             Assert.GreaterOrEqual(brains.Count, 24);
             var path = new UnityEngine.AI.NavMeshPath();
@@ -1009,8 +1062,8 @@ namespace GraveyardShift.Tests
             var core = Smelter.Active.Core;
             var ore = Loot("Loot_IronOre");
             for (int i = 0; i < SmelterCoreMax; i++) SetOnHearth(ore, new Vector3((i % 4 - 1.5f) * 0.3f, 0f, (i / 4 - 0.5f) * 0.4f));
-            for (float t = 0f; t < 3f && core.Ore < SmelterCoreMax; t += Time.deltaTime) yield return null;
-            Assert.AreEqual(SmelterCoreMax, core.Ore, "the hearth is full");
+            for (float t = 0f; t < 3f && core.Units(0) < SmelterCoreMax; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(SmelterCoreMax, core.Units(0), "the hearth is full");
             var ninth = SetOnHearth(ore, Vector3.zero);
             for (float t = 0f; t < 0.5f; t += Time.deltaTime) yield return null;
             Assert.IsTrue(Smelter.Active.Holds(ninth), "the ninth ore is refused and lies on the hearth");
@@ -1023,7 +1076,7 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(value.power, r.LeftValue.power, 1e-6, "valued in Power only, as the portal pays");
             Assert.AreEqual(0.0, r.LeftValue.metal, "ore's Metal is not counted: it goes on orders, never in the wallet");
             Assert.IsFalse(ContainsLoose(ninth), "and dawn cleared it");
-            Assert.AreEqual(SmelterCoreMax, core.Ore, "Banked Coals kept what was inside");
+            Assert.AreEqual(SmelterCoreMax, core.Units(0), "Banked Coals kept what was inside");
         }
 
         /// <summary>
@@ -1037,8 +1090,8 @@ namespace GraveyardShift.Tests
             var core = Smelter.Active.Core;
             var ore = Loot("Loot_IronOre");
             for (int i = 0; i < SmelterCoreMax; i++) SetOnHearth(ore, new Vector3((i % 4 - 1.5f) * 0.3f, 0f, (i / 4 - 0.5f) * 0.4f));
-            for (float t = 0f; t < 3f && core.Ore < SmelterCoreMax; t += Time.deltaTime) yield return null;
-            Assert.AreEqual(SmelterCoreMax, core.Ore, "the hearth is full");
+            for (float t = 0f; t < 3f && core.Units(0) < SmelterCoreMax; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(SmelterCoreMax, core.Units(0), "the hearth is full");
             var ninth = SetOnHearth(ore, Vector3.zero);
             for (float t = 0f; t < 0.5f; t += Time.deltaTime) yield return null;
             Assert.IsTrue(Smelter.Active.Holds(ninth), "the ninth ore is refused and lies on the hearth");
@@ -1048,7 +1101,7 @@ namespace GraveyardShift.Tests
             var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
             var carry = player.GetComponentInChildren<CarryStack>();
             var hud = Object.FindFirstObjectByType<GraveyardShift.UI.GreyboxHud>();
-            var hearth = Smelter.Active.HearthCentre;
+            var hearth = Smelter.Active.IntakeCentre;
             var away = hearth - Smelter.Active.transform.Find("Furnace").position;
             away.y = 0f;
             away.Normalize();
@@ -1199,7 +1252,7 @@ namespace GraveyardShift.Tests
             var s = GameSession.Current;
             var generator = Object.FindFirstObjectByType<GraveyardGenerator>();
             var output = Smelter.Active.OutputPoint;
-            float reach = Smelter.MaxIngotSpread + 0.262f; // the 0.48 x 0.21 m bar's half-diagonal
+            float reach = Smelter.Active.OutputSpread + 0.262f; // the 0.48 x 0.21 m bar's half-diagonal
             var half = GraveyardGenerator.GraveHalf;
             foreach (var p in generator.YardPlotPositions(s.Config))
             {
@@ -1214,7 +1267,7 @@ namespace GraveyardShift.Tests
             Assert.Greater(dx, reach - 0.05f, $"ingots land clear of the furnace's side (gap {dx:0.00} m, body {body})");
         }
 
-        const int SmelterCoreMax = Core.Smelting.SmelterCore.MaxOre;
+        static readonly int SmelterCoreMax = GraveyardShift.Core.Stations.StationRecipes.Smelter.inputs[0].capacity;
 
         static bool ContainsLoose(LootPickup p)
         {

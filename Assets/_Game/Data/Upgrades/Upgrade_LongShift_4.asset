@@ -29,11 +29,9 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 7d61dc9bbf6107a40832c5f86694a422, type: 2}
-  - {fileID: 11400000, guid: 1c704a4d344cef54b93f5ee3699eec25, type: 2}
-  - {fileID: 11400000, guid: 019e2c43ae300de49ba8db54b1bd2a60, type: 2}
-  - {fileID: 11400000, guid: cc5b15dca1b60834b967a571f21fe43a, type: 2}
+  - {fileID: 11400000, guid: cae272aa87f936a44ab38598652a4769, type: 2}
   - {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
-  treePosition: {x: 644, y: -92}
+  treePosition: {x: 552, y: -184}
   area: 9
   family: upgrade.longshift.name
   big: 0

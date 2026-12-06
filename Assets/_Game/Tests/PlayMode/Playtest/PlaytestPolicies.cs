@@ -125,7 +125,7 @@ namespace GraveyardShift.Tests.Playtest
         {
             if (p == null || !p.IsCollectable || p.ClaimedBy != null) return false;
             if (Portal.Active != null && Portal.Active.IsOnBase(p.transform.position)) return false;
-            if (Smelter.Active != null && Smelter.Active.Holds(p)) return false;
+            if (GraveyardShift.Gameplay.Stations.Station.AnyHolds(p)) return false;
             return true;
         }
 

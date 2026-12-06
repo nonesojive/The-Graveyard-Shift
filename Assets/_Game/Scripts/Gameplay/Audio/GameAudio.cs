@@ -319,7 +319,14 @@ namespace GraveyardShift.Gameplay.Audio
                 Source.loop = true;
             }
 
-            public SoundId Id => _id;
+            /// <summary>The loop it plays or fades out; None once silent after a fade to None.</summary>
+            public SoundId Id => _wantNone && !_playing ? SoundId.None : _id;
+
+            // A fade to None pauses the source and keeps its clip: stopping a streamed clip (the music and ambience are
+            // streamed) tears its stream down on the main thread, 4-8 ms in the editor (SoundHandle.Instance.Destructor),
+            // which landed on the late game's second-nightfall bake frame (piece 3 fix wave, I2). Wanted again, it carries
+            // on where it paused; only a different clip stops and swaps.
+            bool _wantNone, _paused;
 
             /// <summary>An extra factor on the loop's volume (the clock tick swells toward zero).</summary>
             public float Scale = 1f;
@@ -327,11 +334,24 @@ namespace GraveyardShift.Gameplay.Audio
             /// <summary>Fades to <paramref name="id"/> (None: fade out). A different id fades out first, then swaps.</summary>
             public void Want(SoundId id, SoundBank bank, System.Func<float> next01)
             {
-                if (id == _id && (id == SoundId.None || Source.clip != null)) { _target = id == SoundId.None ? 0f : 1f; return; }
+                if (id == SoundId.None) { _wantNone = true; _target = 0f; return; } // fade out; paused once silent (Tick)
+                _wantNone = false;
+                if (id == _id && Source.clip != null)
+                {
+                    _target = 1f;
+                    if (!_playing)
+                    {
+                        if (_paused) Source.UnPause(); else Source.Play();
+                        _paused = false;
+                        _playing = true;
+                    }
+                    return;
+                }
                 if (_level > 0.001f && Source.clip != null) { _target = 0f; return; } // fade the old one out first
                 _id = id;
                 Source.Stop();
                 _playing = false;
+                _paused = false;
                 Source.clip = null;
                 var e = id != SoundId.None && bank != null ? bank.Get(id) : null;
                 var clip = e?.Pick(next01);
@@ -364,7 +384,7 @@ namespace GraveyardShift.Gameplay.Audio
                 _level = Mathf.MoveTowards(_level, _target, dt / Mathf.Max(0.01f, _fade));
                 Source.volume = _level * _baseVolume * Scale * ChannelVolume(_channel);
                 // Our own flag, not Source.isPlaying: on WebGL that asks a not-yet-loaded clip for its length every frame.
-                if (_playing && _level <= 0f && _target <= 0f) { Source.Stop(); _playing = false; }
+                if (_playing && _level <= 0f && _target <= 0f) { Source.Pause(); _playing = false; _paused = true; }
             }
         }
 
@@ -509,7 +529,7 @@ namespace GraveyardShift.Gameplay.Audio
             _grasp.Want(_verbs != null && _verbs.IsPulling ? SoundId.GraspPull : SoundId.None, _bank, Next01);
             var smelter = Smelting.Smelter.Active;
             if (smelter != null) _furnace.Source.transform.position = smelter.transform.position;
-            _furnace.Want(smelter != null && smelter.Core != null && smelter.Core.Smelting > 0 && night ? SoundId.FurnaceRoar : SoundId.None, _bank, Next01);
+            _furnace.Want(smelter != null && smelter.Core != null && smelter.Core.Busy > 0 && night ? SoundId.FurnaceRoar : SoundId.None, _bank, Next01);
 
             _ambNight.Tick(dt);
             _ambCrickets.Tick(dt);

@@ -73,7 +73,7 @@ namespace GraveyardShift.Gameplay
         /// <summary>The last night of the basics-only stretch.</summary>
         public const int EarlyNights = 3;
 
-        public const string ContractTipBench = "Two wood and an ingot make a coffin. Set them on the bench and get sawing.";
+        public const string ContractTipBench = "Four planks and four nails make a crate of coffins. Set them on the bench and get sawing.";
         public const string ContractTipCarpenters = "Carpenters work the bench through overtime. Haulers will take the crates in.";
 
         public static readonly IReadOnlyList<NewsletterTip> All = new NewsletterTip[]

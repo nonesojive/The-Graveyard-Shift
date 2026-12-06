@@ -226,10 +226,22 @@ upgrade.briskcarpenters.name,Brisk Carpenters,Upgrade name in the upgrade tree's
 upgrade.briskcarpenters.desc,Skeleton Carpenters walk 15% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.steadyhands.name,Steady Hands,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
 upgrade.steadyhands.desc,Skeleton Carpenters work 15% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.skeletonsawyer.name,Skeleton Sawyer,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.skeletonsawyer.desc,Raise Skeleton Sawyers too. They work the sawmill.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.brisksawyers.name,Brisk Sawyers,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.brisksawyers.desc,Skeleton Sawyers walk 15% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.steadysaws.name,Steady Saws,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.steadysaws.desc,Skeleton Sawyers work 15% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.skeletonsmith.name,Skeleton Smith,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.skeletonsmith.desc,Raise Skeleton Smiths too. They work the nail press.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.brisksmiths.name,Brisk Smiths,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.brisksmiths.desc,Skeleton Smiths walk 15% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.steadyforge.name,Steady Forge,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.steadyforge.desc,Skeleton Smiths work 15% faster.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.stoker.name,Stoker,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
-upgrade.stoker.desc,Raised Zombie Haulers carry ore and wood to the smelter.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
-upgrade.benchsupply.name,Bench Supply,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
-upgrade.benchsupply.desc,Raised Zombie Haulers bring wood and ingots to the coffin bench.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.stoker.desc,Raised Zombie Haulers feed the kiln and the smelter.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.benchsupply.name,Workshop Supply,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.benchsupply.desc,"Raised Zombie Haulers feed the sawmill, the nail press and the coffin bench.","Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.overtimepay.name,Overtime Pay,Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
 upgrade.overtimepay.desc,Minions keep working longer after the night timer ends.,"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.spectralshovel.name,Spectral Shovel,Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it. A big node: it unlocks the spell.
@@ -311,7 +323,7 @@ upgrade.slowdawn.desc,+15 s night length.,"Upgrade description in the upgrade tr
 upgrade.ledger.name,Night Watchman's Ledger,Upgrade name in the upgrade tree's popup (Night area). Every node of the family shares it.
 upgrade.ledger.desc,Loose loot left lying in the yard at clock-off is still there next night.,"Upgrade description in the upgrade tree's popup (Night area), under the name. One short sentence."
 upgrade.buildsmelter.name,Build the Smelter,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
-upgrade.buildsmelter.desc,A hearth in the yard. Set iron ore and wood on it; ingots come out.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.buildsmelter.desc,A hearth in the yard. Set iron ore and charcoal on it; ingots come out.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
 upgrade.bankedcoals.name,Banked Coals,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
 upgrade.bankedcoals.desc,What's left in the smelter keeps till tomorrow night.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
 upgrade.bellows.name,Bellows,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
@@ -319,7 +331,7 @@ upgrade.bellows.desc,+35% smelting speed.,"Upgrade description in the upgrade tr
 upgrade.secondcrucible.name,Second Crucible,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
 upgrade.secondcrucible.desc,The smelter melts two at once.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
 upgrade.buildbench.name,Build the Coffin Bench,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
-upgrade.buildbench.desc,A bench in the yard. Two wood and an ingot make a coffin.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.buildbench.desc,A bench in the yard. Four planks and four nails make a crate of coffins.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
 upgrade.sharpersaws.name,Sharper Saws,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
 upgrade.sharpersaws.desc,+30% crafting speed.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
 upgrade.massproduction.name,Mass Production,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
@@ -328,6 +340,30 @@ upgrade.secondworkbench.name,Second Workbench,Upgrade name in the upgrade tree's
 upgrade.secondworkbench.desc,A second spot at the bench.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
 upgrade.lumberstockpile.name,Lumber Stockpile,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
 upgrade.lumberstockpile.desc,What's on the bench keeps till tomorrow night.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.buildkiln.name,Build the Kiln,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.buildkiln.desc,A kiln in the yard. Set wood on it; charcoal comes out.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.kilnspeed.name,Draught Flues,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.kilnspeed.desc,+35% kiln speed.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.kilnslots.name,Second Firebox,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.kilnslots.desc,The kiln burns two at once.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.kilnkeep.name,Banked Kiln,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.kilnkeep.desc,What is in the kiln keeps till tomorrow night.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.buildsawmill.name,Build the Sawmill,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.buildsawmill.desc,A saw table in the yard. Two wood make three planks.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.sawmillspeed.name,Sharper Blades,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.sawmillspeed.desc,+30% sawing speed.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.sawmillspots.name,Second Sawyer Spot,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.sawmillspots.desc,A second spot at the sawmill.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.sawmillkeep.name,Timber Rack,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.sawmillkeep.desc,What is at the sawmill keeps till tomorrow night.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.buildnailpress.name,Build the Nail Press,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.buildnailpress.desc,A press in the yard. One ingot makes four nails.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.nailpressspeed.name,Heavier Hammer,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.nailpressspeed.desc,+30% nail pressing speed.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.nailpressspots.name,Second Press Spot,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.nailpressspots.desc,A second spot at the nail press.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.nailpresskeep.name,Nail Barrel,Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.nailpresskeep.desc,What is at the nail press keeps till tomorrow night.,"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
 upgrade.promotion.name,Promotion,"Upgrade name in the upgrade tree's popup (Promotion area). Every node of the family shares it. The seals are the promotion nodes, one per rank."
 upgrade.promotion.desc,"Meet the shift orders to earn marks, then take this seal to climb a rank and open the next ring of the web.","Upgrade description in the upgrade tree's popup (Promotion area), under the name. One short sentence. The seals are the promotion nodes, one per rank."
 hud.order,Order: {lines},"Small line under the wallet during the night showing today's shift order. {lines} is the list of order lines, each like 2/5 Wood, separated by commas. Order is a work order from the Necromancer."
@@ -342,9 +378,11 @@ material.metal,Metal,"Name of the Metal material on the shift order. Short, as i
 material.ore,Ore,"Name of raw ore on the shift order. Short, as it follows a number."
 material.ingot#one,Ingot,"Name of the smelted Ingot material on the shift order when the amount is one. Short."
 material.ingot#other,Ingots,"Name of the smelted Ingot material on the shift order for other amounts. Short."
-material.planks,Planks,"Name of the Planks material on the shift order. Short, as it follows a number."
+material.planks#one,Plank,"Name of the Planks material when the amount is one, on the shift order and in a station's needs line. Short, as it follows a number."
+material.planks#other,Planks,"Name of the Planks material for other amounts, on the shift order and in a station's needs line. Short, as it follows a number."
 material.charcoal,Charcoal,"Name of the Charcoal material on the shift order. Short, as it follows a number."
-material.nails,Nails,"Name of the Nails material on the shift order. Short, as it follows a number."
+material.nails#one,Nail,"Name of the Nails material when the amount is one, on the shift order and in a station's needs line. Short, as it follows a number."
+material.nails#other,Nails,"Name of the Nails material for other amounts, on the shift order and in a station's needs line. Short, as it follows a number."
 material.coffin#one,Coffin,"Name of the finished Coffin on the shift order when the amount is one. Short."
 material.coffin#other,Coffins,"Name of the finished Coffin on the shift order for other amounts. Short."
 tree.rank,{rank} · {marks}/{need} orders toward {next},"Header of the upgrade tree. {rank} is the player's job title, {marks} the shift orders met so far, {need} how many are needed for the next promotion, {next} the next job title."
@@ -363,4 +401,30 @@ minion.type.digger,Skeleton Digger,"HUD label beside the mana bar at night: the 
 minion.type.logger,Skeleton Logger,"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
 minion.type.miner,Skeleton Miner,"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
 minion.type.carpenter,Skeleton Carpenter,"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
+minion.type.sawyer,Skeleton Sawyer,"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
+minion.type.smith,Skeleton Smith,"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
 minion.type.intern,Skeleton Intern,"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
+station.kiln.name,Charcoal Kiln,"Name of the crafting station that burns wood into charcoal. Shown over the station and in its prompts. Short, a name only."
+station.smelter.name,Smelter,"Name of the crafting station that smelts ore and charcoal into ingots. Shown over the station and in its prompts. Short, a name only."
+station.sawmill.name,Sawmill,"Name of the crafting station that saws wood into plank bundles. Shown over the station and in its prompts. Short, a name only."
+station.nailpress.name,Nail Press,"Name of the crafting station that presses ingots into kegs of nails. Shown over the station and in its prompts. Short, a name only."
+station.bench.name,Coffin Bench,"Name of the crafting station that builds coffin crates from planks and nails. Shown over the station and in its prompts. Short, a name only."
+station.status.unbuilt,{name} site: build it in the upgrade web,"HUD status line beside a crafting station that is not built yet. {name} is the station's name, like Charcoal Kiln."
+station.status.idle,{name}: idle,"HUD status line beside a built crafting station by day, or with nothing kept. {name} is the station's name."
+station.status.kept,"{name}, kept for tomorrow: {contents}","HUD status line by day for a station whose stock is kept overnight by an upgrade. {contents} is a list like 3/8 Wood · 1/8 Charcoal."
+station.status.empty,{name}: empty,"HUD status line beside a crafting station at night with nothing in it. {name} is the station's name."
+station.status.stock,{name}: {contents},"HUD status line beside a crafting station at night. {contents} is a list like 3/8 Wood · 1/8 Charcoal. Endings below may follow it."
+station.status.input,{units}/{capacity} {material},"One input in a station's status line: how many units it holds out of its room, then the material, like 3/8 Wood."
+station.status.separator," · ","Separator between the inputs in a station's status line (a middle dot with spaces)."
+station.status.suffix.working," · working ({jobs})","Ending of a station's status line while it runs jobs on its own. {jobs} is how many at once. Starts with a separator."
+station.status.suffix.progress," · {percent}%","Ending of a worked station's status line: how far along the job is, a number from 0 to 100. Starts with a separator."
+station.status.suffix.full," · full","Ending of a station's status line when an input is full and more is refused. Starts with a separator."
+station.status.suffix.storing," · storing for tomorrow","Ending of a station's status line after the night timer, when an upgrade lets it keep taking input for the next night. Starts with a separator."
+station.status.suffix.closed," · takes nothing after dark","Ending of a station's status line after the night timer, when it no longer takes input. Starts with a separator."
+station.needs.line,Needs {what},"Hint when the player aims at a station that can't start a job yet. {what} is a list like 1 Wood, 2 Planks."
+station.needs.part,{n} {material},"One missing input in a station's needs hint: an amount and a material, like 2 Planks."
+station.needs.separator,", ","Separator between the missing inputs in a station's needs hint (a comma and a space)."
+station.hint.closed,Takes nothing after dark,"Hint when the player aims at a built crafting station (bench, sawmill, nail press) after dark, when it takes no input."
+loot.charcoal.name,Charcoal,"Name of the charcoal item a kiln makes, in carry and order text. Short, a name only."
+loot.planks.name,Bundle of Planks,"Name of the plank bundle a sawmill makes (3 planks), in carry and order text. Short, a name only."
+loot.nails.name,Keg of Nails,"Name of the keg of nails a nail press makes (4 nails), in carry and order text. Short, a name only."

@@ -40,7 +40,8 @@ namespace GraveyardShift.Tests
             foreach (var d in all)
             {
                 bool powerOnly = Yield(d, Resource.Metal) <= 0 && Yield(d, Resource.Wood) <= 0;
-                if (d.kind == LootKind.Remains || (powerOnly && d.name != "Loot_CoffinCrate" && d.name != "Loot_IronOre" && d.name != "Loot_IronIngot"))
+                if (d.kind == LootKind.Remains || (powerOnly && d.name != "Loot_CoffinCrate" && d.name != "Loot_IronOre" && d.name != "Loot_IronIngot"
+                    && d.name != "Loot_Charcoal" && d.name != "Loot_PlankBundle" && d.name != "Loot_NailBundle")) // the stations' items pay no Power but are materials
                 {
                     Assert.AreEqual(MaterialKind.None, d.material, d.name + ": remains and pure Power are no material");
                     continue;

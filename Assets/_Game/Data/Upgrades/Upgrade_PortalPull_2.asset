@@ -30,8 +30,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d9c06bf5109af74408b3ea6b2744d299, type: 2}
   - {fileID: 11400000, guid: 223edd6d1d094294cb41b30aef4eb576, type: 2}
   - {fileID: 11400000, guid: ee4762a077f7dca4a9de81f8b2347736, type: 2}
-  - {fileID: 11400000, guid: 28e7dd620904f7d43857e245f868251b, type: 2}
-  treePosition: {x: -184, y: -460}
+  treePosition: {x: -184, y: -552}
   area: 3
   family: upgrade.portalpull.name
   big: 0

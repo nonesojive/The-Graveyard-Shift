@@ -30,7 +30,8 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: 1efc3733cdede2342b5313028a7144b0, type: 2}
   - {fileID: 11400000, guid: b0506e5c2f4774f4a90577d3f673e065, type: 2}
-  - {fileID: 11400000, guid: 6899097db99e6874c82f8703ec1b233a, type: 2}
+  - {fileID: 11400000, guid: f237dac7d41ce8d45aca5399aad8f070, type: 2}
+  - {fileID: 11400000, guid: a5f5d37861cae6848b81f10ea7ca7c39, type: 2}
   treePosition: {x: 276, y: 644}
   area: 9
   family: upgrade.legion.name

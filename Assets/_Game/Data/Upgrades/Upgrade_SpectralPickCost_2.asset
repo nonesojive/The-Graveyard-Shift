@@ -28,10 +28,9 @@ MonoBehaviour:
   rank: 4
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 76ba714d5013e2c4ebe49a4ae8b0d45c, type: 2}
-  - {fileID: 11400000, guid: 90255da247afa1f439e972b7de05277b, type: 2}
-  - {fileID: 11400000, guid: 3a2a2299c35d00c4da5e512089ce379e, type: 2}
-  treePosition: {x: -920, y: 552}
+  - {fileID: 11400000, guid: bbef901ccfebf0f46bd73fcc3fc9bbf1, type: 2}
+  - {fileID: 11400000, guid: cb79efc45fe82c24b8eecec2b2fe1987, type: 2}
+  treePosition: {x: -1012, y: 368}
   area: 10
   family: upgrade.spectralpickcost.name
   big: 0

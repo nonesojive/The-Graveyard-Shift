@@ -28,11 +28,9 @@ MonoBehaviour:
   rank: 4
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 1200ddde3fce92049957057210377673, type: 2}
-  - {fileID: 11400000, guid: 05eb2eba8e171d34b831ddbf53526ad1, type: 2}
   - {fileID: 11400000, guid: 40fa9ca6357fd564cae3a1ff585c9ccf, type: 2}
   - {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
-  treePosition: {x: 920, y: 92}
+  treePosition: {x: 920, y: -92}
   area: 9
   family: upgrade.steadyhands.name
   big: 0

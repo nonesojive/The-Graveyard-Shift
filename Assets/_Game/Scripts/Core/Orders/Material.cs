@@ -22,12 +22,12 @@ namespace GraveyardShift.Core.Orders
     /// </summary>
     public static class Materials
     {
-        /// <summary>Units of the next material down that one step of making gives (piece 3 swaps in recipe amounts).</summary>
-        public const double StepUnits = 1;
-
-        /// <summary>The materials the stations that exist now can make (piece 3 adds to it).</summary>
+        /// <summary>Every material the stations can make, so orders may ask for any of them.</summary>
         public static readonly MaterialKind[] BuildableToday =
-            { MaterialKind.Wood, MaterialKind.Metal, MaterialKind.Ore, MaterialKind.Ingot, MaterialKind.Coffin };
+        {
+            MaterialKind.Wood, MaterialKind.Metal, MaterialKind.Ore, MaterialKind.Ingot,
+            MaterialKind.Planks, MaterialKind.Charcoal, MaterialKind.Nails, MaterialKind.Coffin,
+        };
 
         static readonly MaterialKind[] None = { MaterialKind.None };
         static readonly MaterialKind[] WoodOnly = { MaterialKind.Wood };
@@ -57,21 +57,32 @@ namespace GraveyardShift.Core.Orders
         }
 
         /// <summary>
+        /// Line units one unit of <paramref name="item"/> fills on a <paramref name="line"/> line (0 if it can't):
+        /// itself 1, a plank 2/3 Wood, charcoal 1 Wood, an ingot 1 Metal, a nail 1/4 Ingot or 1/4 Metal. Coffins stand
+        /// in for nothing.
+        /// </summary>
+        public static double StandIn(MaterialKind item, MaterialKind line)
+        {
+            if (line == MaterialKind.None || item == MaterialKind.None) return 0;
+            if (item == line) return 1;
+            switch (item)
+            {
+                case MaterialKind.Planks: return line == MaterialKind.Wood ? 2.0 / 3.0 : 0;
+                case MaterialKind.Charcoal: return line == MaterialKind.Wood ? 1 : 0;
+                case MaterialKind.Ingot: return line == MaterialKind.Metal ? 1 : 0;
+                case MaterialKind.Nails: return line == MaterialKind.Ingot || line == MaterialKind.Metal ? 0.25 : 0;
+                default: return 0;
+            }
+        }
+
+        /// <summary>
         /// True when <paramref name="item"/> can fill a <paramref name="line"/> line; <paramref name="unitsPerItem"/>
-        /// is how many line units one item is worth (StepUnits for each step down the chain).
+        /// is how many line units one item is worth (<see cref="StandIn"/>).
         /// </summary>
         public static bool CountsFor(MaterialKind item, MaterialKind line, out double unitsPerItem)
         {
-            unitsPerItem = 0;
-            if (line == MaterialKind.None) return false;
-            var chain = StandsInOrder(item);
-            double units = 1;
-            for (int i = 0; i < chain.Length; i++)
-            {
-                if (chain[i] == line) { unitsPerItem = units; return true; }
-                units *= StepUnits;
-            }
-            return false;
+            unitsPerItem = StandIn(item, line);
+            return unitsPerItem > 0;
         }
     }
 }

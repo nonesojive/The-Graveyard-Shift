@@ -28,8 +28,9 @@ MonoBehaviour:
   rank: 2
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: 7bb67189d5171aa4a8c35f8fe8a339fa, type: 2}
   - {fileID: 11400000, guid: 634cdc2e074cbfe4f8deee1ee9f50bdf, type: 2}
-  treePosition: {x: -552, y: 368}
+  treePosition: {x: -644, y: 92}
   area: 10
   family: upgrade.spectralpickrange.name
   big: 0

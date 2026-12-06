@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.IO;
-using GraveyardShift.Core.Coffins;
 using GraveyardShift.Core.Rng;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
@@ -39,10 +38,14 @@ namespace GraveyardShift.EditorTools
         public static readonly Vector3 PadSize = new(3.6f, 0.16f, 2.7f);
         const float PadTop = 0.12f;
         const float TableRadius = 0.95f;
+        const float TossSnapMargin = 0.4f; // a toss aimed this far past the table's edge still lands on it (small: the plots are close)
         const float BenchLength = 2.0f;   // the table model along the pad's x (2.0 x 1.0 x 0.5 m: the long table at 0.87)
         const float BenchBackGap = 0.08f; // its back this far inside the pad's south edge
         const float OutputGap = 0.55f;    // the crate drop, out from the pad's east edge
         const float PieceLength = 0.85f;  // each spot's coffin taking shape (two fit end to end on the bench)
+        const int PlankPieces = 12;       // one log per plank on the table (the bench holds 12)
+        const int NailPieces = 3;         // one bar per 4 nails (the bench holds 12)
+        const string DefPath = "Assets/_Game/Data/Stations/Station_Bench.asset";
         const int Pieces = 2;             // spots with a coffin on the bench (Second Workbench is the second)
 
         const string TableModel = "PF_Dungeon_Table_Long";
@@ -110,8 +113,8 @@ namespace GraveyardShift.EditorTools
             // Stock: logs piled on the pad at the bench's west end, ingots stacked at its east end. On the pad, inside
             // its box, no colliders (CoffinBench shows one per wood charge and one per ingot).
             float endGap = (PadSize.x - tb.size.x) * 0.25f;
-            var wood = StockPile(bench.transform, LogModel, CoffinCore.MaxWood, new Vector3(tb.min.x - endGap, 0f, 0f), 0.42f, 3, true);
-            var ingots = StockPile(bench.transform, IngotModel, CoffinCore.MaxIngots, new Vector3(tb.max.x + endGap, 0f, 0f), 0.4f, 2, false);
+            var wood = StockPile(bench.transform, LogModel, PlankPieces, new Vector3(tb.min.x - endGap, 0f, 0f), 0.42f, 3, true);
+            var ingots = StockPile(bench.transform, IngotModel, NailPieces, new Vector3(tb.max.x + endGap, 0f, 0f), 0.4f, 2, false);
 
             // The anchors hang off the pad, not the bench: the summon scales the bench up from nothing, and they must
             // stay put (and exist while it is hidden). Pad-local.
@@ -126,19 +129,23 @@ namespace GraveyardShift.EditorTools
 
             var cbench = pad.AddComponent<CoffinBench>();
             var so = new SerializedObject(cbench);
-            so.FindProperty("bench").objectReferenceValue = bench;
-            so.FindProperty("table").objectReferenceValue = tableAnchor;
-            so.FindProperty("stock").objectReferenceValue = stock;
+            so.FindProperty("def").objectReferenceValue = AssetDatabase.LoadAssetAtPath<StationDef>(DefPath);
+            so.FindProperty("body").objectReferenceValue = bench;
+            so.FindProperty("intake").objectReferenceValue = tableAnchor;
+            so.FindProperty("mouth").objectReferenceValue = stock;
             so.FindProperty("output").objectReferenceValue = output;
-            so.FindProperty("tableRadius").floatValue = TableRadius;
+            so.FindProperty("intakeRadius").floatValue = TableRadius;
+            so.FindProperty("tossSnapMargin").floatValue = TossSnapMargin;
             SetArray(so.FindProperty("workSpots"), new Object[] { spot0, spot1 });
             SetArray(so.FindProperty("workPieces"), pieces);
-            SetArray(so.FindProperty("stockWood"), wood.ToArray());
-            SetArray(so.FindProperty("stockIngots"), ingots.ToArray());
-            so.FindProperty("dust").objectReferenceValue = vfx.Dust;
-            so.FindProperty("puff").objectReferenceValue = vfx.Puff;
+            SetArray(so.FindProperty("stockPlanks"), wood.ToArray());
+            SetArray(so.FindProperty("stockNails"), ingots.ToArray());
+            so.FindProperty("smoke").objectReferenceValue = vfx.Dust; // the sawdust runs while someone works
+            so.FindProperty("burst").objectReferenceValue = vfx.Puff;
             so.FindProperty("summonMaterial").objectReferenceValue = GreyboxSetup.SummonMaterial();
             so.ApplyModifiedPropertiesWithoutUndo();
+            if (so.FindProperty("def").objectReferenceValue == null)
+                Debug.LogWarning("[CoffinBenchSetup] Station_Bench is missing: run Create Default Content.");
 
             bench.SetActive(false); // until Build the Coffin Bench (CoffinBench summons it)
             return cbench;
@@ -245,7 +252,7 @@ namespace GraveyardShift.EditorTools
             Shot(cam, Path.Combine(dir, "bench_idle_wide.png"), wide, t);
 
             var so = new SerializedObject(bench);
-            var body = (GameObject)so.FindProperty("bench").objectReferenceValue;
+            var body = (GameObject)so.FindProperty("body").objectReferenceValue;
             body.SetActive(true);
             Shot(cam, Path.Combine(dir, "bench_built.png"), near, at);
             Shot(cam, Path.Combine(dir, "bench_built_wide.png"), wide, t);
@@ -256,14 +263,14 @@ namespace GraveyardShift.EditorTools
                 var p = so.FindProperty(array);
                 for (int i = 0; i < p.arraySize; i++) ((GameObject)p.GetArrayElementAtIndex(i).objectReferenceValue).SetActive(i < n);
             }
-            Show("stockWood", 5);
-            Show("stockIngots", 2);
+            Show("stockPlanks", 8);
+            Show("stockNails", 2);
             var piece = (Transform)so.FindProperty("workPieces").GetArrayElementAtIndex(0).objectReferenceValue;
             piece.gameObject.SetActive(true);
             piece.localScale = new Vector3(1f, 0.7f, 1f);
-            var dust = (ParticleSystem)so.FindProperty("dust").objectReferenceValue;
+            var dust = (ParticleSystem)so.FindProperty("smoke").objectReferenceValue;
             dust.Simulate(1.5f, true, true);
-            var puff = (ParticleSystem)so.FindProperty("puff").objectReferenceValue;
+            var puff = (ParticleSystem)so.FindProperty("burst").objectReferenceValue;
             puff.Emit(18);
             puff.Simulate(0.3f, true, false);
             var crate = config.coffinCrate != null

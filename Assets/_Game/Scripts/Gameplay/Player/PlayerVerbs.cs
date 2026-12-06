@@ -349,8 +349,7 @@ namespace GraveyardShift.Gameplay.Player
         static bool IsClaimedSpot(LootPickup p)
         {
             if (Portal.Active != null && Portal.Active.IsOnBase(p.transform.position)) return true;
-            if (Coffins.CoffinBench.Active != null && Coffins.CoffinBench.Active.Holds(p)) return true;
-            return Smelting.Smelter.Active != null && Smelting.Smelter.Active.Holds(p);
+            return Stations.Station.AnyHolds(p); // the smelter's hearth is one
         }
 
         /// <summary>E would refuse this loot (it doesn't fit and isn't already the portal's or the hearth's).</summary>
@@ -359,7 +358,7 @@ namespace GraveyardShift.Gameplay.Player
         /// <summary>
         /// Throws the top of your stack a few metres ahead (onto the portal's base, say); with a tool out it is put away
         /// first. Ore and fuel thrown near the smelter's hearth, or while looking at the furnace, land on the hearth
-        /// (<see cref="Smelting.Smelter.TossLandsOnHearth"/>, owner's playtest 2026-11-27). True if it threw.
+        /// (<see cref="Stations.Station.TossLandsOnIntake"/>, owner's playtest 2026-11-27). True if it threw.
         /// </summary>
         public bool Toss()
         {
@@ -370,11 +369,22 @@ namespace GraveyardShift.Gameplay.Player
             fwd = fwd.sqrMagnitude > 0.001f ? fwd.normalized : transform.forward;
             var aimed = transform.position + fwd * tossDistance;
             var top = _carry.Top;
-            var sm = Smelting.Smelter.Active;
-            Vector3 land;
-            if (sm != null && top != null && !OnPortalBase(aimed) && sm.TossLandsOnHearth(top.Item.Def, aimed, LookedAtCollider(TossLookReach), transform.position))
-                land = sm.HearthLanding(top);
-            else land = GroundLanding(aimed, 4f, 8f);
+            Vector3 land = default;
+            bool snapped = false;
+            if (top != null && !OnPortalBase(aimed))
+            {
+                var lookedAt = LookedAtCollider(TossLookReach);
+                // Any built station's intake first (the forgiving set-down, generalised), then the smelter's hearth.
+                var stations = Stations.Station.All;
+                for (int i = 0; i < stations.Count && !snapped; i++)
+                {
+                    var st = stations[i];
+                    if (st == null || !st.TossLandsOnIntake(top.Item.Def, aimed, lookedAt, transform.position)) continue;
+                    land = st.IntakeLanding(top);
+                    snapped = true;
+                }
+            }
+            if (!snapped) land = GroundLanding(aimed, 4f, 8f);
             if (_carry.Toss(land + Vector3.up * 0.05f, 1.1f, 0.55f) == null) return false;
             GameAudio.Play(SoundId.TossWhoosh);
             return true;
@@ -653,8 +663,9 @@ namespace GraveyardShift.Gameplay.Player
                 return b;
             }
             // The coffin bench is the target whenever it is built, workable or not, so the HUD can say what it needs.
-            var bench = c.GetComponentInParent<Coffins.CoffinBench>();
-            if (bench != null && bench.Built && bench.IsBody(c)) return bench;
+            // Any worked station (the bench now, the sawmill and nail press later) is the target whenever it is built.
+            var station = c.GetComponentInParent<Stations.Station>();
+            if (station != null && station.IsWorked && station.Built && station.IsBody(c)) return station;
             var g = c.GetComponentInParent<Grave>();
             return g != null && g.IsDiggable ? g : null;
         }

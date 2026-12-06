@@ -11,12 +11,16 @@ namespace GraveyardShift.Gameplay.Minions
         Logger = 3,  // skeleton: chops trees and crosses
         Miner = 4,   // skeleton: mines ore
         Carpenter = 5, // skeleton: works the Coffin Bench only (Coffin Contract, 2026-11-26)
+        Sawyer = 6,    // skeleton: works the sawmill only (crafting stations, piece 3)
+        Smith = 7,     // skeleton: works the nail press only (crafting stations, piece 3)
     }
 
     /// <summary>
     /// Who does what (owner, 2026-11-18). The Intern works on anything and carries; the specialists only do
-    /// their own job and leave what they free on the ground; zombies only carry. Skeleton Carpenters (Coffin Contract,
-    /// 2026-11-26) only work the Coffin Bench (<see cref="WorkKind.Craft"/>; the intern doesn't craft) and carry nothing.
+    /// their own job and leave what they free on the ground; zombies only carry. The crafters (Skeleton Carpenter, Sawyer
+    /// and Smith) each work one station (<see cref="StationFor"/>: the bench, the sawmill, the nail press;
+    /// <see cref="WorkKind.Craft"/>) and carry nothing. The intern works any station, but only when nothing else is free
+    /// for it (piece 3).
     /// Plain C#, tested.
     /// </summary>
     public static class MinionJobs
@@ -28,16 +32,49 @@ namespace GraveyardShift.Gameplay.Minions
         /// <summary>Whether <paramref name="role"/> works things of <paramref name="kind"/>.</summary>
         public static bool Works(MinionRole role, WorkKind kind) => role switch
         {
-            MinionRole.Intern => kind != WorkKind.Craft,
+            MinionRole.Intern => true,
             MinionRole.Digger => kind == WorkKind.Grave,
             MinionRole.Logger => kind == WorkKind.Wood,
             MinionRole.Miner => kind == WorkKind.Metal,
-            MinionRole.Carpenter => kind == WorkKind.Craft,
+            MinionRole.Carpenter or MinionRole.Sawyer or MinionRole.Smith => kind == WorkKind.Craft,
             _ => false,
         };
 
-        /// <summary>Whether it looks for graves and breakables to work (carpenters only go to the bench).</summary>
-        public static bool WorksAnything(MinionRole role) => role is not (MinionRole.Hauler or MinionRole.Carpenter);
+        /// <summary><see cref="StationFor"/>'s answer for a role that works any worked station (the intern).</summary>
+        public const string AnyStation = "*";
+
+        /// <summary>
+        /// The worked station a role crafts at, by its <c>StationDef</c> id: the carpenter the bench, the sawyer the sawmill,
+        /// the smith the nail press; the intern <see cref="AnyStation"/> (last, see <see cref="CraftsLast"/>); null for
+        /// everyone else.
+        /// </summary>
+        public static string StationFor(MinionRole role) => role switch
+        {
+            MinionRole.Carpenter => Core.Stations.StationRecipes.Bench.id,
+            MinionRole.Sawyer => Core.Stations.StationRecipes.Sawmill.id,
+            MinionRole.Smith => Core.Stations.StationRecipes.NailPress.id,
+            MinionRole.Intern => AnyStation,
+            _ => null,
+        };
+
+        /// <summary>Whether <paramref name="role"/> works the station with this def id (see <see cref="StationFor"/>).</summary>
+        public static bool WorksStation(MinionRole role, string stationId)
+        {
+            var own = StationFor(role);
+            return own != null && stationId != null && (own == AnyStation || own == stationId);
+        }
+
+        /// <summary>A crafter that has no work but a station (carpenter, sawyer, smith): it never looks for graves or breakables.</summary>
+        public static bool IsCrafter(MinionRole role) => role is MinionRole.Carpenter or MinionRole.Sawyer or MinionRole.Smith;
+
+        /// <summary>
+        /// Takes a station only when no grave, tree or ore is free for it (like <see cref="MarkersLast"/>): so a raised
+        /// intern is not pulled off the work it was raised for.
+        /// </summary>
+        public static bool CraftsLast(MinionRole role) => role == MinionRole.Intern;
+
+        /// <summary>Whether it looks for graves and breakables to work (the crafters only go to their station).</summary>
+        public static bool WorksAnything(MinionRole role) => role is not (MinionRole.Hauler or MinionRole.Carpenter or MinionRole.Sawyer or MinionRole.Smith);
 
         /// <summary>
         /// Leaves grave markers (headstones, 2026-11-27) until nothing else it works is free: Skeleton Miners keep to the
@@ -53,9 +90,9 @@ namespace GraveyardShift.Gameplay.Minions
 
         /// <summary>
         /// Ignores the overtime grace (MinionOvertime): zombie haulers haul until clock-off (owner, 2026-11-26) and
-        /// carpenters craft while the bench is workable; everyone else clocks out when the grace ends.
+        /// crafters work while their station is workable; everyone else clocks out when the grace ends.
         /// </summary>
-        public static bool WorksThroughOvertime(MinionRole role) => role is MinionRole.Hauler or MinionRole.Carpenter;
+        public static bool WorksThroughOvertime(MinionRole role) => role is MinionRole.Hauler or MinionRole.Carpenter or MinionRole.Sawyer or MinionRole.Smith;
 
         public static StatId CountStat(MinionRole role) => role switch
         {
@@ -64,6 +101,9 @@ namespace GraveyardShift.Gameplay.Minions
             MinionRole.Hauler => StatId.MinionHaulers,
             MinionRole.Logger => StatId.MinionLoggers,
             MinionRole.Carpenter => StatId.MinionCarpenters,
+            // Raised only (Raise Dead is the only spawn): the type's own flag stands in, a count nobody reads.
+            MinionRole.Sawyer => StatId.RaiseSawyers,
+            MinionRole.Smith => StatId.RaiseSmiths,
             _ => StatId.MinionMiners,
         };
 
@@ -74,6 +114,8 @@ namespace GraveyardShift.Gameplay.Minions
             MinionRole.Hauler => StatId.ZombieMoveSpeed,
             MinionRole.Logger => StatId.LoggerMoveSpeed,
             MinionRole.Carpenter => StatId.CarpenterMoveSpeed,
+            MinionRole.Sawyer => StatId.SawyerMoveSpeed,
+            MinionRole.Smith => StatId.SmithMoveSpeed,
             _ => StatId.MinerMoveSpeed,
         };
 
@@ -84,6 +126,8 @@ namespace GraveyardShift.Gameplay.Minions
             MinionRole.Digger => StatId.MinionDigSpeed,
             MinionRole.Logger => StatId.LoggerChopSpeed,
             MinionRole.Carpenter => StatId.CarpenterWorkSpeed,
+            MinionRole.Sawyer => StatId.SawyerWorkSpeed,
+            MinionRole.Smith => StatId.SmithWorkSpeed,
             _ => StatId.MinerSwingSpeed,
         };
 
@@ -102,6 +146,8 @@ namespace GraveyardShift.Gameplay.Minions
             MinionRole.Hauler => "Zombie Hauler",
             MinionRole.Logger => "Skeleton Logger",
             MinionRole.Carpenter => "Skeleton Carpenter",
+            MinionRole.Sawyer => "Skeleton Sawyer",
+            MinionRole.Smith => "Skeleton Smith",
             _ => "Skeleton Miner",
         };
     }

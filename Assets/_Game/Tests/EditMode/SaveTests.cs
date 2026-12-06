@@ -6,7 +6,8 @@ using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Core.Rng;
 using GraveyardShift.Core.Save;
-using GraveyardShift.Core.Smelting;
+using GraveyardShift.Core.Orders;
+using GraveyardShift.Core.Stations;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Progression;
 using NUnit.Framework;
@@ -52,7 +53,7 @@ namespace GraveyardShift.Tests
             pity = new List<PityEntry> { new PityEntry { graveType = "Grave_Shallow", chance = 0.43f } },
             brokenTrees = new List<string> { "Tree_3", "Tree_8" },
             kept = new List<KeptItem> { new KeptItem { loot = "Loot_Coin", x = 1.25f, y = 0.5f, z = -7.75f, still = true } },
-            smelter = new SmelterState { ore = 3, fuel = 2, crucibles = new[] { -1f, 2.5f } },
+            stations = new[] { new StationSave { id = "smelter", units = new[] { 3, 2 }, progress = new[] { -1f, 2.5f } } },
             lastTip = 4,
             minionsLastNight = 9,
             benchAnnounced = true,
@@ -86,9 +87,9 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(1.25f, b.kept[0].x);
             Assert.AreEqual(0.5f, b.kept[0].y);
             Assert.IsTrue(b.kept[0].still);
-            Assert.AreEqual(3, b.smelter.ore);
-            Assert.AreEqual(2, b.smelter.fuel);
-            CollectionAssert.AreEqual(new[] { -1f, 2.5f }, b.smelter.crucibles);
+            Assert.AreEqual("smelter", b.stations[0].id);
+            CollectionAssert.AreEqual(new[] { 3, 2 }, b.stations[0].units);
+            CollectionAssert.AreEqual(new[] { -1f, 2.5f }, b.stations[0].progress);
             Assert.AreEqual(4, b.lastTip);
             Assert.AreEqual(9, b.minionsLastNight);
             Assert.IsTrue(b.benchAnnounced, "the bulk-order flag round-trips");
@@ -411,13 +412,58 @@ namespace GraveyardShift.Tests
         [Test]
         public void MinimalValidSave_ReadsOk()
         {
-            // Absent lists and smelter are fine: they read as empty.
+            // Absent lists and stations are fine: they read as empty.
             File.WriteAllText(Path.Combine(_dir, "save.json"),
                 "{\"version\":2,\"nextNight\":1,\"seed\":\"5\",\"walletCurrent\":[0,0,0],\"walletLifetime\":[0,0,0]}");
             Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var d));
             Assert.IsNotNull(d.nodes);
             Assert.IsNotNull(d.kept);
-            Assert.IsNotNull(d.smelter);
+            Assert.IsNotNull(d.stations);
+        }
+
+        /// <summary>Crafting stations (piece 3): every station's units and progress survive a write and read, by id.</summary>
+        [Test]
+        public void Stations_RoundTrip()
+        {
+            var a = Full();
+            a.stations = new[]
+            {
+                new StationSave { id = "kiln", units = new[] { 1 }, progress = new[] { 0.25f } },
+                new StationSave { id = "smelter", units = new[] { 3, 2 }, progress = new[] { -1f, 0.5f } },
+                new StationSave { id = "sawmill", units = new[] { 2 }, progress = new[] { -1f, -1f } },
+                new StationSave { id = "nailpress", units = new[] { 0 }, progress = new[] { -1f } },
+                new StationSave { id = "bench", units = new[] { 2, 4 }, progress = new[] { 0.4f, -1f } },
+            };
+            SaveStore.Write(a);
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var b));
+            Assert.AreEqual(5, b.stations.Length);
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.AreEqual(a.stations[i].id, b.stations[i].id);
+                CollectionAssert.AreEqual(a.stations[i].units, b.stations[i].units, a.stations[i].id);
+                CollectionAssert.AreEqual(a.stations[i].progress, b.stations[i].progress, a.stations[i].id);
+            }
+        }
+
+        /// <summary>A save naming a station this build does not have still loads; no station answers to the id, so it is ignored.</summary>
+        [Test]
+        public void UnknownStationId_IsIgnored()
+        {
+            var a = Full();
+            a.stations = new[]
+            {
+                new StationSave { id = "teleporter", units = new[] { 9 }, progress = new[] { 0.5f } },
+                new StationSave { id = null },
+            };
+            SaveStore.Write(a);
+            Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var b));
+            Assert.AreEqual(2, b.stations.Length);
+            Assert.IsNotNull(b.stations[1].units, "a missing array reads as empty");
+            // The load path: every entry is looked up by id; one no station answers to is skipped without a throw.
+            var asked = new List<string>();
+            Assert.DoesNotThrow(() => GraveyardShift.Gameplay.Save.RunSaver.RestoreStations(b.stations, id => { asked.Add(id); return null; }));
+            CollectionAssert.AreEqual(new[] { "teleporter" }, asked, "the unknown id is looked up, the entry with no id is skipped");
+            Assert.DoesNotThrow(() => GraveyardShift.Gameplay.Save.RunSaver.RestoreStations(null, id => null), "a save with no stations loads");
         }
 
         [Test]
@@ -516,31 +562,31 @@ namespace GraveyardShift.Tests
         }
 
         [Test]
-        public void Smelter_RestoreKeepsQueueAndProgress()
+        public void Smelter_RestoreKeepsStockAndProgress()
         {
-            var a = new SmelterCore { Accepting = true };
-            for (int i = 0; i < 5; i++) a.TryAddOre();
-            a.TryAddFuel(4);
-            a.Tick(2f, 1f, 2); // two smelts under way, 2 s in
-            var (ore, fuel, crucibles) = a.Capture();
-            Assert.AreEqual(3, ore);
-            Assert.AreEqual(2, fuel);
-            Assert.AreEqual(2, crucibles.Length);
+            var a = new StationCore(StationRecipes.Smelter) { Accepting = true, Slots = 2 };
+            for (int i = 0; i < 5; i++) a.TryAdd(MaterialKind.Ore, 1);
+            a.TryAdd(MaterialKind.Charcoal, 1); a.TryAdd(MaterialKind.Charcoal, 1); // 2 charcoal = 4 fuel units
+            a.Tick(2f, 1f); // two jobs under way, 2 s in
+            var (units, progress) = a.Capture();
+            Assert.AreEqual(3, units[0], "ore left");
+            Assert.AreEqual(2, units[1], "fuel units left");
+            Assert.AreEqual(2, a.Busy);
 
-            var b = new SmelterCore { Accepting = true };
-            b.Restore(ore, fuel, crucibles);
-            Assert.AreEqual(3, b.Ore);
-            Assert.AreEqual(2, b.Fuel);
-            Assert.AreEqual(2, b.Smelting);
+            var b = new StationCore(StationRecipes.Smelter) { Accepting = true, Slots = 2 };
+            b.Restore(units, progress);
+            Assert.AreEqual(3, b.Units(0));
+            Assert.AreEqual(2, b.Units(1));
+            Assert.AreEqual(2, b.Busy);
 
             // Same progress: both finish their first two ingots on the same tick, and the rest follow alike.
             int da = 0, db = 0;
-            for (int i = 0; i < 40; i++) { da += a.Tick(0.5f, 1f, 2); db += b.Tick(0.5f, 1f, 2); Assert.AreEqual(da, db, "tick " + i); }
+            for (int i = 0; i < 40; i++) { da += a.Tick(0.5f, 1f); db += b.Tick(0.5f, 1f); Assert.AreEqual(da, db, "tick " + i); }
             Assert.AreEqual(4, da);
 
             // The captured array is a copy.
-            crucibles[0] = 99f;
-            Assert.AreNotEqual(99f, a.Capture().crucibles[0]);
+            progress[0] = 99f;
+            Assert.AreNotEqual(99f, a.Capture().progress[0]);
         }
     }
 }

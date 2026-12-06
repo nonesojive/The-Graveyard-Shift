@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f26310fe313ab86499d52974670aaed2, type: 3}
+  m_Name: Station_Bench
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.StationDef
+  id: bench
+  nameKey: station.bench.name
+  mode: 1
+  inputs:
+  - material: 5
+    capacity: 12
+    perJob: 4
+    unitsPerMaterialUnit: 1
+  - material: 7
+    capacity: 12
+    perJob: 4
+    unitsPerMaterialUnit: 1
+  outputItem: {fileID: 11400000, guid: 1a1e9b102c7be3448bf8262d6122d8e7, type: 2}
+  jobSeconds: 10
+  maxSlots: 4
+  builtStat: 68
+  keepStat: 69
+  speedStat: 70
+  slotsStat: 71
+  feederStat: 73

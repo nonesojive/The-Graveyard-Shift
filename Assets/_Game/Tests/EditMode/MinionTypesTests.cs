@@ -32,20 +32,24 @@ namespace GraveyardShift.Tests
             s.SetBase(StatId.RaiseMiners, 1);
             s.SetBase(StatId.RaiseDiggers, 1);
             s.SetBase(StatId.RaiseCarpenters, 1);
+            s.SetBase(StatId.RaiseSmiths, 1);
+            s.SetBase(StatId.RaiseSawyers, 1);
             s.SetBase(StatId.RaiseLoggers, 1);
             MinionTypes.Owned(s, owned);
             CollectionAssert.AreEqual(new[]
             {
-                MinionRole.Hauler, MinionRole.Digger, MinionRole.Logger, MinionRole.Miner, MinionRole.Carpenter, MinionRole.Intern,
+                MinionRole.Hauler, MinionRole.Digger, MinionRole.Logger, MinionRole.Miner, MinionRole.Carpenter,
+                MinionRole.Sawyer, MinionRole.Smith, MinionRole.Intern,
             }, owned);
 
             // The cycle visits each once and wraps back to the Hauler.
             var seen = new List<MinionRole>();
             var t = MinionRole.Hauler;
-            for (int i = 0; i < 6; i++) { t = MinionTypes.Next(s, t); seen.Add(t); }
+            for (int i = 0; i < 8; i++) { t = MinionTypes.Next(s, t); seen.Add(t); }
             CollectionAssert.AreEqual(new[]
             {
-                MinionRole.Digger, MinionRole.Logger, MinionRole.Miner, MinionRole.Carpenter, MinionRole.Intern, MinionRole.Hauler,
+                MinionRole.Digger, MinionRole.Logger, MinionRole.Miner, MinionRole.Carpenter, MinionRole.Sawyer, MinionRole.Smith,
+                MinionRole.Intern, MinionRole.Hauler,
             }, seen);
 
             // Only some owned: the cycle skips the rest.
@@ -57,6 +61,41 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(MinionRole.Miner, MinionTypes.Next(some, MinionRole.Digger), "from an unowned type: the next owned one after it");
             Assert.AreEqual(MinionRole.Miner, MinionTypes.Valid(some, MinionRole.Miner));
             Assert.AreEqual(MinionRole.Hauler, MinionTypes.Valid(some, MinionRole.Intern));
+        }
+
+        /// <summary>The Sawyer and the Smith join the cycle between the Carpenter and the Intern, each only once its own flag is owned.</summary>
+        [Test]
+        public void Types_CycleIncludesSawyerAndSmithOnceOwned()
+        {
+            var s = new StatSheet();
+            s.SetBase(StatId.RaiseDead, 1);
+            s.SetBase(StatId.RaiseCarpenters, 1);
+            s.SetBase(StatId.RaiseInterns, 1);
+            var owned = new List<MinionRole>();
+
+            // Neither owned: the cycle skips them.
+            MinionTypes.Owned(s, owned);
+            CollectionAssert.AreEqual(new[] { MinionRole.Hauler, MinionRole.Carpenter, MinionRole.Intern }, owned);
+            Assert.AreEqual(MinionRole.Intern, MinionTypes.Next(s, MinionRole.Carpenter));
+            Assert.AreEqual(MinionRole.Hauler, MinionTypes.Valid(s, MinionRole.Sawyer), "an unowned pick falls back to the Hauler");
+
+            // The Sawyer alone, then the Smith too.
+            s.SetBase(StatId.RaiseSawyers, 1);
+            Assert.AreEqual(MinionRole.Sawyer, MinionTypes.Next(s, MinionRole.Carpenter));
+            Assert.AreEqual(MinionRole.Intern, MinionTypes.Next(s, MinionRole.Sawyer));
+            Assert.AreEqual(MinionRole.Sawyer, MinionTypes.Valid(s, MinionRole.Sawyer));
+            s.SetBase(StatId.RaiseSmiths, 1);
+            Assert.AreEqual(MinionRole.Smith, MinionTypes.Next(s, MinionRole.Sawyer));
+            Assert.AreEqual(MinionRole.Intern, MinionTypes.Next(s, MinionRole.Smith));
+            MinionTypes.Owned(s, owned);
+            CollectionAssert.AreEqual(new[]
+            {
+                MinionRole.Hauler, MinionRole.Carpenter, MinionRole.Sawyer, MinionRole.Smith, MinionRole.Intern,
+            }, owned);
+            Assert.AreEqual(StatId.RaiseSawyers, MinionTypes.FlagOf(MinionRole.Sawyer));
+            Assert.AreEqual(StatId.RaiseSmiths, MinionTypes.FlagOf(MinionRole.Smith));
+            Assert.AreEqual("minion.type.sawyer", MinionTypes.NameKey(MinionRole.Sawyer));
+            Assert.AreEqual("minion.type.smith", MinionTypes.NameKey(MinionRole.Smith));
         }
 
         [Test]

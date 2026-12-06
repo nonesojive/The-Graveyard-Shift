@@ -23,12 +23,27 @@ namespace GraveyardShift.Tests
             }
         }
 
+        /// <summary>Piece 3, Task 10: over 50 seeds, a rank 3 order rolls planks, charcoal and nails (the stations' products) as well.</summary>
+        [Test]
+        public void Orders_RollPlanksCharcoalAndNails()
+        {
+            var seen = new System.Collections.Generic.HashSet<MaterialKind>();
+            for (ulong seed = 1; seed <= 50; seed++)
+                foreach (var line in OrderRoller.Roll(3, new RngStream(seed), Materials.BuildableToday).Lines)
+                    seen.Add(line.material);
+            Assert.IsTrue(seen.Contains(MaterialKind.Planks), "planks");
+            Assert.IsTrue(seen.Contains(MaterialKind.Charcoal), "charcoal");
+            Assert.IsTrue(seen.Contains(MaterialKind.Nails), "nails");
+        }
+
         [Test]
         public void OrderRoller_NeverRollsAMaterialTheBuildCantMake()
         {
+            // The build with no stations yet (the old list): only what the player can make by hand.
+            var withoutStations = new[] { MaterialKind.Wood, MaterialKind.Metal, MaterialKind.Ore, MaterialKind.Ingot, MaterialKind.Coffin };
             for (ulong seed = 1; seed <= 200; seed++)
             {
-                var o = OrderRoller.Roll(3, new RngStream(seed), Materials.BuildableToday);
+                var o = OrderRoller.Roll(3, new RngStream(seed), withoutStations);
                 Assert.Greater(o.Lines.Length, 0);
                 foreach (var line in o.Lines)
                     Assert.That(line.material, Is.Not.EqualTo(MaterialKind.Planks)

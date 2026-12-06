@@ -32,7 +32,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7bb67189d5171aa4a8c35f8fe8a339fa, type: 2}
   - {fileID: 11400000, guid: 3076f58ccb0a3534085c6e4833b40a3c, type: 2}
   - {fileID: 11400000, guid: 7ed2b87cc9cd8874fa9f1549523b610f, type: 2}
-  treePosition: {x: -552, y: 92}
+  treePosition: {x: -552, y: -92}
   area: 10
   family: upgrade.spectralaxerange.name
   big: 0

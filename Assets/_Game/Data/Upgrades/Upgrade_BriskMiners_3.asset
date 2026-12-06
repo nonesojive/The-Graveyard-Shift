@@ -29,10 +29,9 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 0b71836f54becf144a50a0b030f01e54, type: 2}
+  - {fileID: 11400000, guid: ab65132f5889d1e48b96040fecf99c34, type: 2}
   - {fileID: 11400000, guid: 25b60c288bac2004fbc1fa4ce90008f5, type: 2}
-  - {fileID: 11400000, guid: 300850bd89685e84caa5c689907c533d, type: 2}
-  - {fileID: 11400000, guid: f9667f8a526896942ab7103667120525, type: 2}
-  treePosition: {x: 920, y: -184}
+  treePosition: {x: 920, y: -276}
   area: 9
   family: upgrade.briskminers.name
   big: 0

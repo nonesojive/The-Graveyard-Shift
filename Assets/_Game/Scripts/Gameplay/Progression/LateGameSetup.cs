@@ -12,7 +12,7 @@ using GraveyardShift.Core.Powers;
 using GraveyardShift.Gameplay.Minions;
 using GraveyardShift.Gameplay.Player;
 using GraveyardShift.Gameplay.Powers;
-using GraveyardShift.Gameplay.Smelting;
+using GraveyardShift.Gameplay.Stations;
 using UnityEngine;
 
 namespace GraveyardShift.Gameplay.Progression
@@ -74,6 +74,9 @@ namespace GraveyardShift.Gameplay.Progression
         /// <summary>The late-game crew's size per kind: the old nightly crew's counts at the top of the jam tree (Interns stopped at 3).</summary>
         public const int LateCrew = 5;
 
+        /// <summary>Sawyers and Smiths in the late crew (each): a player may raise this many and more.</summary>
+        public const int LateCrafters = 3;
+
         /// <summary>Late-crew raises per frame: spread over frames so the stress test's frame times stay honest.</summary>
         public const int RaisesPerFrame = 4;
 
@@ -93,7 +96,9 @@ namespace GraveyardShift.Gameplay.Progression
         /// <summary>
         /// The late-game crew, raised after nightfall (piece 2, Task 7; the stats used to give it at nightfall): the old
         /// counts, <paramref name="crew"/> diggers, haulers, loggers, miners and carpenters (5 each) and interns capped
-        /// at 3, so 28 minions as before. Raised through <see cref="MinionSpawner.RaiseAt"/> (the test and tool seam: no
+        /// at 3 (28 minions as before), plus <see cref="LateCrafters"/> sawyers and smiths (piece 3), who work the sawmill and the nail
+        /// press (Task 10 cut them to one each over a nightfall spike; the fix wave found the spike was the NavMesh source
+        /// collection and a streamed loop's teardown, not the crew, and put three of each back). Raised through <see cref="MinionSpawner.RaiseAt"/> (the test and tool seam: no
         /// climb-out, no grave used up, past the raise cap for this setup only), one beside each grave in turn, so the
         /// graves stay for the diggers to dig and the load matches the old crew. <c>RaiseUntilClockOff</c> is set so a
         /// duration end never thins the crew mid-measurement. At most <see cref="RaisesPerFrame"/> a frame. Call it once the
@@ -105,11 +110,11 @@ namespace GraveyardShift.Gameplay.Progression
             if (spawner == null) yield break;
             s.Stats.RemoveModifiersFromSource(CrewSource);
             s.Stats.AddModifier(new StatModifier(StatId.RaiseUntilClockOff, StatOp.Add, 1f, CrewSource));
-            var roles = new[] { MinionRole.Digger, MinionRole.Hauler, MinionRole.Logger, MinionRole.Miner, MinionRole.Carpenter, MinionRole.Intern };
+            var roles = new[] { MinionRole.Digger, MinionRole.Hauler, MinionRole.Logger, MinionRole.Miner, MinionRole.Carpenter, MinionRole.Intern, MinionRole.Sawyer, MinionRole.Smith };
             int n = 0, thisFrame = 0;
             foreach (var role in roles)
             {
-                int count = role == MinionRole.Intern ? Mathf.Min(crew, 3) : crew;
+                int count = role == MinionRole.Intern ? Mathf.Min(crew, 3) : role == MinionRole.Sawyer || role == MinionRole.Smith ? Mathf.Min(crew, LateCrafters) : crew;
                 for (int i = 0; i < count; i++)
                 {
                     var graves = Grave.All;
@@ -347,49 +352,133 @@ namespace GraveyardShift.Gameplay.Progression
             r.Broken = broken;
         }
 
-        /// <summary>
-        /// Keeps the smelter busy the way a player would: while it has room, set 2 ore and a branch on the hearth.
-        /// Returns true if it fed it.
-        /// </summary>
-        public static bool FeedSmelter(LootDef ore, LootDef branch)
+        /// <summary>Asset names of the loot the feeders set down, one per station input (the ore's name is the sim's constant).</summary>
+        public const string WoodAsset = "Loot_DeadBranch";
+        public const string OreAsset = SimSmelterRules.OreAsset;
+        public const string CharcoalAsset = "Loot_Charcoal";
+        public const string IngotAsset = "Loot_IronIngot";
+        public const string PlanksAsset = "Loot_PlankBundle";
+        public const string NailsAsset = "Loot_NailBundle";
+
+        /// <summary>The loot the feeders set on each station's intake, found once (<see cref="FindFeedLoot"/>).</summary>
+        public sealed class FeedLoot
         {
-            var sm = Smelter.Active;
-            if (sm == null || !sm.Built || sm.Core.Ore >= 6 || ore == null || branch == null) return false;
-            for (int k = 0; k < 2; k++)
+            public LootDef Wood, Ore, Charcoal, Ingot, Planks, Nails;
+
+            /// <summary>The loot that is made of <paramref name="m"/> (the station inputs only), or null.</summary>
+            public LootDef For(MaterialKind m) => m switch
             {
-                var at = sm.HearthCentre + new Vector3(k * 0.3f - 0.15f, 0f, 0f);
-                LootPickup.Spawn(new LootItem(ore), at + Vector3.up * 0.5f, at);
-            }
-            var b = sm.HearthCentre + new Vector3(0f, 0f, 0.3f);
-            LootPickup.Spawn(new LootItem(branch), b + Vector3.up * 0.5f, b);
+                MaterialKind.Wood => Wood,
+                MaterialKind.Ore => Ore,
+                MaterialKind.Charcoal => Charcoal,
+                MaterialKind.Ingot => Ingot,
+                MaterialKind.Planks => Planks,
+                MaterialKind.Nails => Nails,
+                _ => null,
+            };
+        }
+
+        static readonly HashSet<MaterialKind> s_warned = new HashSet<MaterialKind>();
+
+        /// <summary>
+        /// Finds the six loot assets the feeders use. A missing one is a dev warning here and again, once per material, when a
+        /// station that needs it is fed: a feeder that quietly did nothing would let a stress run pass without the chain.
+        /// </summary>
+        public static FeedLoot FindFeedLoot()
+        {
+            s_warned.Clear();
+            var f = new FeedLoot
+            {
+                Wood = FindLoot(WoodAsset), Ore = FindLoot(OreAsset), Charcoal = FindLoot(CharcoalAsset),
+                Ingot = FindLoot(IngotAsset), Planks = FindLoot(PlanksAsset), Nails = FindLoot(NailsAsset),
+            };
+            foreach (var m in FeedMaterials) WarnIfMissing(f, m);
+            return f;
+        }
+
+        static readonly MaterialKind[] FeedMaterials =
+            { MaterialKind.Wood, MaterialKind.Ore, MaterialKind.Charcoal, MaterialKind.Ingot, MaterialKind.Planks, MaterialKind.Nails };
+
+        static bool WarnIfMissing(FeedLoot loot, MaterialKind m)
+        {
+            if (loot != null && loot.For(m) != null) return false;
+            if (s_warned.Add(m)) UnityEngine.Debug.LogWarning($"[LateGameSetup] no loot asset for {m}: the stations that take it are not fed with it"); // loc-ok
             return true;
         }
 
         /// <summary>
-        /// Keeps the Coffin Bench busy the way a player would (Coffin Contract, Task 9): while the table has room for
-        /// them, set a branch (2 wood) and an iron ingot on it, so the carpenters (bought with everything else) keep
-        /// crafting and crates keep dropping for the haulers. Bench Supply haulers feed it too, on top of this.
-        /// Returns true if it fed it.
+        /// Keeps every built station busy the way a player would (piece 3, Task 10): for each input of each built station
+        /// that takes deliveries now (<see cref="Station.TakesDeliveries"/>: accepting, in overtime only with its keep node)
+        /// with room for a whole item (<see cref="Station.RoomFor"/>), one item of that material is set on its intake: wood on the kiln and the
+        /// sawmill, ore and charcoal on the smelter, an ingot on the nail press, planks and nails on the bench (the
+        /// haulers feed them too, on top of this). The station draws it in, so jobs run and outputs drop for the haulers.
+        /// Returns how many items it set down (0 when nothing was built or everything was full).
         /// </summary>
-        public static bool FeedBench(LootDef branch, LootDef ingot)
+        public static int FeedStations(FeedLoot loot)
         {
-            var b = Coffins.CoffinBench.Active;
-            if (b == null || !b.Built || branch == null || ingot == null) return false;
-            if (b.WoodRoom < 2 || b.IngotRoom < 1) return false;
-            var c = b.TableCentre;
-            var w = c + new Vector3(-0.25f, 0f, 0.2f);
-            var i = c + new Vector3(0.25f, 0f, 0.2f);
-            LootPickup.Spawn(new LootItem(branch), w + Vector3.up * 0.5f, w);
-            LootPickup.Spawn(new LootItem(ingot), i + Vector3.up * 0.5f, i);
-            return true;
+            int fed = 0;
+            var all = Station.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var st = all[i];
+                // Only while it takes deliveries (accepting; in overtime only with its keep node), as carriers do: an item
+                // set on a station that refuses it would lie there and be lost at dawn (final review, T10 Minor).
+                if (st == null || !st.Built || st.Core == null || !st.TakesDeliveries) continue;
+                var inputs = st.Core.Recipe.inputs;
+                for (int k = 0; k < inputs.Length; k++)
+                {
+                    var m = inputs[k].material;
+                    if (WarnIfMissing(loot, m)) continue;
+                    var def = loot.For(m);
+                    int units = (int)System.Math.Floor(def.materialUnits * inputs[k].unitsPerMaterialUnit + 1e-9);
+                    if (units <= 0 || st.RoomFor(m) < units) continue;
+                    var at = st.IntakeCentre + new Vector3((k - (inputs.Length - 1) * 0.5f) * 0.35f, 0f, 0f);
+                    LootPickup.Spawn(new LootItem(def), at + Vector3.up * 0.5f, at);
+                    fed++;
+                }
+            }
+            return fed;
         }
 
-        /// <summary>A loaded LootDef by asset name (Loot_IronOre, Loot_DeadBranch), or null; for players without AssetDatabase.</summary>
+        /// <summary>The ids of the built stations, for the reports ("kiln smelter ..."), and how many there are.</summary>
+        public static string StationsBuilt(out int count)
+        {
+            var sb = new System.Text.StringBuilder();
+            count = 0;
+            var all = Station.All;
+            for (int i = 0; i < all.Count; i++)
+                if (all[i] != null && all[i].Built) { if (count++ > 0) sb.Append(' '); sb.Append(all[i].Def.id); }
+            return sb.ToString();
+        }
+
+        /// <summary>How many built stations have a job under way (a timed one's busy slot, a worked one's started craft): the stress run's "the chain is working" check.</summary>
+        public static int StationsWorking()
+        {
+            int n = 0;
+            var all = Station.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var st = all[i];
+                if (st == null || !st.Built || st.Core == null) continue;
+                for (int slot = 0; slot < st.Core.Slots; slot++)
+                    if (st.Core.SlotProgress(slot) > 0f) { n++; break; }
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// A LootDef by asset name (Loot_IronOre, Loot_DeadBranch), or null: a loaded one, else (editor only) the asset
+        /// itself, since a def no scene object points to is not loaded in Play mode. Players have no AssetDatabase.
+        /// </summary>
         public static LootDef FindLoot(string assetName)
         {
             foreach (var d in Resources.FindObjectsOfTypeAll<LootDef>())
                 if (d != null && d.name == assetName) return d;
+#if UNITY_EDITOR
+            return UnityEditor.AssetDatabase.LoadAssetAtPath<LootDef>($"Assets/_Game/Data/Loot/{assetName}.asset");
+#else
             return null;
+#endif
         }
 
         /// <summary>The three views the stress test measures: stair top north, the yard west into the districts, the portal south over the map.</summary>

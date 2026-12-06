@@ -8,7 +8,7 @@ using GraveyardShift.Core.Save;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Districts;
 using GraveyardShift.Gameplay.Progression;
-using GraveyardShift.Gameplay.Smelting;
+using GraveyardShift.Gameplay.Stations;
 using UnityEngine;
 
 namespace GraveyardShift.Gameplay.Save
@@ -93,23 +93,17 @@ namespace GraveyardShift.Gameplay.Save
                 d.kept.Add(new KeptItem { loot = p.Item.Def.name, x = at.x, y = at.y, z = at.z, still = p.KeptStill, coffins = p.Coffins });
             }
 
-            if (Smelter.Active != null)
+            // Every station, by id. Its stock and half-made jobs are saved only while its keep node is owned (without it
+            // dawn has emptied the station already, so it is saved empty).
+            var stations = new List<StationSave>(Station.All.Count);
+            foreach (var st in Station.All)
             {
-                var (ore, fuel, crucibles) = Smelter.Active.CaptureCore();
-                d.smelter = new SmelterState { ore = ore, fuel = fuel, crucibles = crucibles };
+                if (st == null || st.Def == null || string.IsNullOrEmpty(st.Def.id)) continue;
+                var save = new StationSave { id = st.Def.id };
+                if (st.Keeps(s)) (save.units, save.progress) = st.CaptureCore();
+                stations.Add(save);
             }
-
-            // The coffin bench: only what Lumber Stockpile keeps over the Day (the table and each half-made craft);
-            // without it dawn has emptied the bench already, so it is saved empty.
-            var bench = GraveyardShift.Gameplay.Coffins.CoffinBench.Active;
-            d.bench = new BenchState();
-            if (bench != null && s.Stats.GetInt(Core.Stats.StatId.CoffinKeep) >= 1)
-            {
-                var (wood, ingots) = bench.CaptureCore();
-                d.bench.wood = wood;
-                d.bench.ingots = ingots;
-                d.bench.progress = bench.CaptureProgress();
-            }
+            d.stations = stations.ToArray();
 
             d.promptsUsed = new List<string>(s.PromptsUsed);
             if (n != null)
@@ -219,7 +213,7 @@ namespace GraveyardShift.Gameplay.Save
 
         /// <summary>
         /// NightController.Start, in the Day, before the player can move: felled yard trees, the Ledger's kept loot
-        /// (exactly where it lay; nightfall resettles it as for a run that never stopped), the smelter's hearth, open
+        /// (exactly where it lay; nightfall resettles it as for a run that never stopped), the stations' stock, open
         /// districts and the newsletter's memory.
         /// </summary>
         public static void ApplyScene(SaveData d)
@@ -261,22 +255,26 @@ namespace GraveyardShift.Gameplay.Save
                 }
             }
 
-            if (Smelter.Active != null && d.smelter != null)
-                Smelter.Active.RestoreCore(d.smelter.ore, d.smelter.fuel, d.smelter.crucibles);
-
-            // The coffin bench's stockpiled table and crafts; an old save without it loads an empty bench.
-            var bench = GraveyardShift.Gameplay.Coffins.CoffinBench.Active;
-            if (bench != null)
-            {
-                if (d.bench != null) bench.RestoreCore(d.bench.wood, d.bench.ingots, d.bench.progress);
-                else bench.RestoreCore(0, 0, null);
-            }
+            // Every station gets its saved stock and jobs back by id; a station the save has no entry for (an older
+            // save) loads empty, and an id no station answers to is ignored.
+            RestoreStations(d.stations, Station.Find);
 
             // Owned unlock nodes open their districts (restoring the levels fired no Purchased, so no sync ran yet).
             Object.FindFirstObjectByType<DistrictMap>()?.SyncWith(s.Districts);
 
             var n = Object.FindFirstObjectByType<NightController>();
             if (n != null) n.RestoreMemory(d.lastTip, d.hiredTypes, d.benchAnnounced);
+        }
+
+        /// <summary>Puts each saved station entry back on the station <paramref name="find"/> returns for its id; an entry with no id or no such station is skipped.</summary>
+        public static void RestoreStations(StationSave[] saves, System.Func<string, Station> find)
+        {
+            if (saves == null) return;
+            foreach (var save in saves)
+            {
+                if (save == null || string.IsNullOrEmpty(save.id)) continue;
+                find(save.id)?.RestoreCore(save.units, save.progress);
+            }
         }
 
         /// <summary>

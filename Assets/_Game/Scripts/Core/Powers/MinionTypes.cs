@@ -6,7 +6,7 @@ namespace GraveyardShift.Core.Powers
 {
     /// <summary>
     /// The minion types Raise Dead can raise (piece 2, Task 6), in the order Q cycles them: Zombie Hauler (the Raise Dead
-    /// node), then Skeleton Digger, Logger, Miner, Carpenter and Intern (each its own <c>Raise&lt;Type&gt;</c> flag).
+    /// node), then Skeleton Digger, Logger, Miner, Carpenter, Sawyer, Smith and Intern (each its own <c>Raise&lt;Type&gt;</c> flag).
     /// Plain C#, reads the stat sheet and holds no state. Allocation-free.
     /// </summary>
     public static class MinionTypes
@@ -14,7 +14,8 @@ namespace GraveyardShift.Core.Powers
         /// <summary>The cycle order. The Hauler comes first: it is the type every run starts on.</summary>
         public static readonly MinionRole[] Order =
         {
-            MinionRole.Hauler, MinionRole.Digger, MinionRole.Logger, MinionRole.Miner, MinionRole.Carpenter, MinionRole.Intern,
+            MinionRole.Hauler, MinionRole.Digger, MinionRole.Logger, MinionRole.Miner, MinionRole.Carpenter,
+            MinionRole.Sawyer, MinionRole.Smith, MinionRole.Intern,
         };
 
         /// <summary>The flag stat that unlocks raising <paramref name="role"/>.</summary>
@@ -25,6 +26,8 @@ namespace GraveyardShift.Core.Powers
             MinionRole.Logger => StatId.RaiseLoggers,
             MinionRole.Miner => StatId.RaiseMiners,
             MinionRole.Carpenter => StatId.RaiseCarpenters,
+            MinionRole.Sawyer => StatId.RaiseSawyers,
+            MinionRole.Smith => StatId.RaiseSmiths,
             _ => StatId.RaiseInterns,
         };
 
@@ -36,6 +39,8 @@ namespace GraveyardShift.Core.Powers
             MinionRole.Logger => "minion.type.logger",
             MinionRole.Miner => "minion.type.miner",
             MinionRole.Carpenter => "minion.type.carpenter",
+            MinionRole.Sawyer => "minion.type.sawyer",
+            MinionRole.Smith => "minion.type.smith",
             _ => "minion.type.intern",
         };
 

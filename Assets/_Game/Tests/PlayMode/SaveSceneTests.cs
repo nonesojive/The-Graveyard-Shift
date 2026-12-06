@@ -52,6 +52,9 @@ namespace GraveyardShift.Tests
             return def;
         }
 
+        /// <summary>One station's entry in a save by its def id, or null.</summary>
+        static StationSave StationOf(SaveData d, string id) => d.stations?.FirstOrDefault(x => x != null && x.id == id);
+
         static SaveData ReadSave()
         {
             Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var d), "a readable save is there");
@@ -356,26 +359,73 @@ namespace GraveyardShift.Tests
             yield return null;
             var sm = Smelter.Active;
             Assert.IsTrue(sm.Built);
-            for (int i = 0; i < 3; i++) Assert.IsTrue(sm.Core.TryAddOre());
-            Assert.IsTrue(sm.Core.TryAddFuel(2));
-            sm.Core.Tick(2f, 1f, 1); // one smelt under way
+            for (int i = 0; i < 3; i++) Assert.IsTrue(sm.Core.TryAdd(GraveyardShift.Core.Orders.MaterialKind.Ore, 1));
+            Assert.IsTrue(sm.Core.TryAdd(GraveyardShift.Core.Orders.MaterialKind.Charcoal, 1)); // 2 fuel units
+            sm.Core.Tick(2f, 1f); // one smelt under way
             night.EndNight(); // Banked Coals keeps it; the save is written
-            var (ore, fuel, crucibles) = sm.Core.Capture();
+            var (units, crucibles) = sm.Core.Capture();
+            int ore = units[0], fuel = units[1];
             Assert.Greater(ore, 0);
 
             var d = ReadSave();
-            Assert.AreEqual(ore, d.smelter.ore);
-            Assert.AreEqual(fuel, d.smelter.fuel);
-            CollectionAssert.AreEqual(crucibles, d.smelter.crucibles);
+            var saved = StationOf(d, "smelter");
+            Assert.IsNotNull(saved, "the smelter is in the save");
+            Assert.AreEqual(ore, saved.units[0]);
+            Assert.AreEqual(fuel, saved.units[1]);
+            CollectionAssert.AreEqual(crucibles, saved.progress);
 
             RunRequest.Continue(d);
             yield return ClockOffTests.LoadScene();
             sm = Smelter.Active;
             var after = sm.Core.Capture();
-            Assert.AreEqual(ore, after.ore);
-            Assert.AreEqual(fuel, after.fuel);
-            CollectionAssert.AreEqual(crucibles, after.crucibles);
+            Assert.AreEqual(ore, after.units[0]);
+            Assert.AreEqual(fuel, after.units[1]);
+            CollectionAssert.AreEqual(crucibles, after.progress);
             Assert.IsTrue(sm.Built, "the furnace is up by day");
+        }
+
+        /// <summary>Lumber Stockpile keeps the bench's leftovers: 2 planks on the table are saved and are still 2 after Continue.</summary>
+        [UnityTest]
+        public IEnumerator Continue_KeepsLeftoverUnits_WithTheKeepNode()
+        {
+            RunRequest.StartNew();
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            s.Upgrades.SetLevel(Node(s, "Upgrade_CoffinBench"), 1);
+            s.Upgrades.SetLevel(Node(s, "Upgrade_LumberStockpile"), 1);
+            yield return null;
+            var bench = GraveyardShift.Gameplay.Coffins.CoffinBench.Active;
+            bench.RestoreCore(new[] { 2, 0 }, new[] { -1f });
+            Assert.AreEqual(2, bench.Core.Units(0), "two planks on the table");
+            RunSaver.Save();
+            var d = ReadSave();
+            Assert.AreEqual(2, StationOf(d, "bench").units[0], "saved with the keep node");
+
+            RunRequest.Continue(d);
+            yield return ClockOffTests.LoadScene();
+            Assert.AreEqual(2, GraveyardShift.Gameplay.Coffins.CoffinBench.Active.Core.Units(0), "still 2 planks");
+        }
+
+        /// <summary>Without the keep node nothing of the station is saved: Continue loads it empty.</summary>
+        [UnityTest]
+        public IEnumerator Continue_WithoutKeep_LoadsStationsEmpty()
+        {
+            RunRequest.StartNew();
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            s.Upgrades.SetLevel(Node(s, "Upgrade_CoffinBench"), 1);
+            yield return null;
+            var bench = GraveyardShift.Gameplay.Coffins.CoffinBench.Active;
+            bench.RestoreCore(new[] { 2, 0 }, new[] { -1f });
+            RunSaver.Save();
+            var d = ReadSave();
+            var saved = StationOf(d, "bench");
+            Assert.IsNotNull(saved);
+            Assert.IsTrue(saved.units.All(u => u == 0), "no keep node: no units saved");
+
+            RunRequest.Continue(d);
+            yield return ClockOffTests.LoadScene();
+            Assert.AreEqual(0, GraveyardShift.Gameplay.Coffins.CoffinBench.Active.Core.Units(0), "the bench loads empty");
         }
 
         [UnityTest]

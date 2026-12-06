@@ -30,7 +30,7 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: db4ed54206f93cb4abaa01fa06379669, type: 2}
   - {fileID: 11400000, guid: f39732625efb51542abd5063a1de93b1, type: 2}
-  treePosition: {x: -460, y: 184}
+  treePosition: {x: -552, y: 92}
   area: 10
   family: upgrade.spectralshoveltargets.name
   big: 0

@@ -31,8 +31,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 9979e9050d68e9e4383bd9dde899a006, type: 2}
   - {fileID: 11400000, guid: e46ddb03b12367441b19690e359e4796, type: 2}
   - {fileID: 11400000, guid: 7bb67189d5171aa4a8c35f8fe8a339fa, type: 2}
-  - {fileID: 11400000, guid: cffddcd72741fa64ea88de7f8392c76e, type: 2}
-  treePosition: {x: -644, y: 92}
+  - {fileID: 11400000, guid: 954215321a2708f4587cdc984cba7c82, type: 2}
+  treePosition: {x: -644, y: -92}
   area: 10
   family: upgrade.spectralshoveltargets.name
   big: 0

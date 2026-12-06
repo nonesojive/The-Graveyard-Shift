@@ -72,7 +72,7 @@ namespace GraveyardShift.Gameplay
             var portal = Portal.Active;
             // Refused ore and fuel waiting on a full hearth are counted too (fix round 1, 2026-11-21): they are loose
             // pickups, which the generator's Clear releases at dawn. Banked Coals (SmelterKeep) keeps only what is
-            // inside the smelter (SmelterCore's queue, fuel and smelts), never the loot lying on the hearth.
+            // inside the smelter (the station core: stock and jobs), never the loot lying on the hearth.
             var loose = LootPickup.Loose;
             for (int i = 0; i < loose.Count; i++)
             {

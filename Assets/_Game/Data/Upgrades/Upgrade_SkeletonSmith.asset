@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_SkeletonSmith
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: upgrade.skeletonsmith.name
+  description: upgrade.skeletonsmith.desc
+  branch: 2
+  maxLevel: 1
+  costResource: 0
+  baseCost: 1400
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 1dd59eae3792d654a8c221d545357c40, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
+    minLevel: 1
+  rank: 3
+  isPromotion: 0
+  links:
+  - {fileID: 11400000, guid: 39b9068b492c9534881031b77c73c3b7, type: 2}
+  - {fileID: 11400000, guid: fcb724fc82c655b46a763dd4046154d9, type: 2}
+  - {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
+  - {fileID: 11400000, guid: a3b64b2d3c84b944cb3ba76704f493b6, type: 2}
+  - {fileID: 11400000, guid: 3dffccc7332d3a2429c1bc70f8bb65e4, type: 2}
+  - {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
+  - {fileID: 11400000, guid: a84618f270d8fd144b2eb006c4d2a996, type: 2}
+  - {fileID: 11400000, guid: ec1108a79e3e36f439635746ab8a035d, type: 2}
+  treePosition: {x: 736, y: 184}
+  area: 9
+  family: 
+  big: 1
+  icon: Smith
+  badge: 0
+  modifiersPerLevel:
+  - stat: 135
+    op: 0
+    valuePerLevel: 1
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

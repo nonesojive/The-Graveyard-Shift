@@ -158,6 +158,71 @@ namespace GraveyardShift.Tests
             Assert.IsEmpty(missing, "power stats no node writes: " + string.Join(", ", missing));
         }
 
+        /// <summary>The crafting stations' stats (120-137, piece 3): every one is written by some node.</summary>
+        [Test]
+        public void EveryStationStat_IsWrittenByANode()
+        {
+            var written = new HashSet<StatId>(_all.SelectMany(u => u.modifiersPerLevel).Select(m => m.stat));
+            var missing = new List<StatId>();
+            for (int id = (int)StatId.KilnBuilt; id <= (int)StatId.SmithWorkSpeed; id++)
+                if (!written.Contains((StatId)id)) missing.Add((StatId)id);
+            Assert.AreEqual(120, (int)StatId.KilnBuilt);
+            Assert.AreEqual(137, (int)StatId.SmithWorkSpeed);
+            Assert.IsEmpty(missing, "station stats no node writes: " + string.Join(", ", missing));
+        }
+
+        [Test]
+        public void Smelter_NeedsTheKiln() => CollectionAssert.Contains(Hard(Node("Upgrade_BuildSmelter")), "Upgrade_BuildKiln");
+
+        [Test]
+        public void Bench_NeedsTheSawmillAndThePress()
+        {
+            var hard = Hard(Node("Upgrade_CoffinBench"));
+            CollectionAssert.Contains(hard, "Upgrade_BuildSawmill");
+            CollectionAssert.Contains(hard, "Upgrade_BuildNailPress");
+            CollectionAssert.Contains(Hard(Node("Upgrade_BuildNailPress")), "Upgrade_BuildSmelter");
+        }
+
+        [Test]
+        public void Stoker_NeedsTheKiln()
+        {
+            var hard = Hard(Node("Upgrade_Stoker"));
+            CollectionAssert.Contains(hard, "Upgrade_BuildKiln");
+            CollectionAssert.DoesNotContain(hard, "Upgrade_BuildSmelter");
+        }
+
+        [Test]
+        public void WorkshopSupply_NeedsTheSawmill()
+        {
+            var hard = Hard(Node("Upgrade_BenchSupply"));
+            CollectionAssert.Contains(hard, "Upgrade_BuildSawmill");
+            CollectionAssert.DoesNotContain(hard, "Upgrade_CoffinBench");
+        }
+
+        [Test]
+        public void SawyerAndSmith_NeedTheirStationAndRaiseDead()
+        {
+            var sawyer = Hard(Node("Upgrade_SkeletonSawyer"));
+            CollectionAssert.Contains(sawyer, "Upgrade_BuildSawmill");
+            CollectionAssert.Contains(sawyer, "Upgrade_RaiseDead");
+            var smith = Hard(Node("Upgrade_SkeletonSmith"));
+            CollectionAssert.Contains(smith, "Upgrade_BuildNailPress");
+            CollectionAssert.Contains(smith, "Upgrade_RaiseDead");
+        }
+
+        [Test]
+        public void Intern_NeedsSawyerAndSmith()
+        {
+            var hard = Hard(Node("Upgrade_SkeletonIntern"));
+            CollectionAssert.Contains(hard, "Upgrade_SkeletonSawyer");
+            CollectionAssert.Contains(hard, "Upgrade_SkeletonSmith");
+            foreach (var chain in new[] { "BriskSawyers", "SteadySaws", "BriskSmiths", "SteadyForge" })
+            {
+                CollectionAssert.Contains(hard, "Upgrade_" + chain, chain + " I");
+                CollectionAssert.Contains(hard, "Upgrade_" + chain + "_2", chain + " II");
+            }
+        }
+
         UpgradeDef[] Seals() => _all.Where(u => u.isPromotion).OrderBy(u => u.rank).ToArray();
 
         [Test]
@@ -313,6 +378,31 @@ namespace GraveyardShift.Tests
                     if (l != _centre) Assert.Contains(u, l.links, $"{u.name} -> {l.name}");
         }
 
+        /// <summary>A link that is not a requirement link never runs over another node: every cell its straight line passes is empty.</summary>
+        [Test]
+        public void NoLink_PassesThroughAnotherNode()
+        {
+            var at = _all.ToDictionary(Cell, u => u);
+            var bad = new List<string>();
+            foreach (var u in _all)
+                foreach (var l in u.links)
+                {
+                    // A requirement link may span cells so a gate shows (it is allowed across the web, see the layout test).
+                    if (u.prerequisites.Any(p => p.upgrade == l) || l.prerequisites.Any(p => p.upgrade == u)) continue;
+                    var (x1, y1) = Cell(u); var (x2, y2) = Cell(l);
+                    int steps = Math.Max(Math.Abs(x1 - x2), Math.Abs(y1 - y2));
+                    for (int k = 1; k < steps; k++)
+                    {
+                        double t = k / (double)steps;
+                        int x = (int)Math.Round(x1 + (x2 - x1) * t), y = (int)Math.Round(y1 + (y2 - y1) * t);
+                        // Only cells the line crosses exactly count (a whole-number point on it).
+                        if (Math.Abs(x1 + (x2 - x1) * t - x) > 1e-6 || Math.Abs(y1 + (y2 - y1) * t - y) > 1e-6) continue;
+                        if (at.TryGetValue((x, y), out var o)) bad.Add($"{u.name} - {l.name} passes through {o.name} at ({x},{y})");
+                    }
+                }
+            Assert.IsEmpty(bad, "links over nodes:\n" + string.Join("\n", bad.Distinct()));
+        }
+
         [Test]
         public void Layout_NoOverlap_NeighbourLinks_NoCrossingDiagonals()
         {
@@ -327,7 +417,10 @@ namespace GraveyardShift.Tests
                     int cheb = Math.Max(Math.Abs(x1 - x2), Math.Abs(y1 - y2));
                     // A requirement link (one end needs the other; 2026-11-28) may span further so a gate shows.
                     bool requirement = u.prerequisites.Any(p => p.upgrade == l) || l.prerequisites.Any(p => p.upgrade == u);
-                    if (!requirement && cheb > (l == _centre ? 2 : 1)) bad.Add($"{u.name} (rank {u.rank}) - {l.name} (rank {l.rank}): {cheb} cells");
+                    // Named exception (piece 3): at 315 nodes the Mana and Portal sectors hold no ring-2 cell, so their rank-0 roots
+                    // sit at ring 3 and reach the centre across 3 cells.
+                    bool rootException = l == _centre && cheb == 3 && (u.name == "Upgrade_DeepWell" || u.name == "Upgrade_BoneAppetit");
+                    if (!requirement && !rootException && cheb > (l == _centre ? 2 : 1)) bad.Add($"{u.name} (rank {u.rank}) - {l.name} (rank {l.rank}): {cheb} cells");
                     if (Math.Abs(x1 - x2) == 1 && Math.Abs(y1 - y2) == 1 && at.TryGetValue((x1, y2), out var o1) && at.TryGetValue((x2, y1), out var o2))
                         Assert.IsFalse(o1.links.Contains(o2), $"{u.name}-{l.name} crosses {o1.name}-{o2.name}");
                 }

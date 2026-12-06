@@ -28,10 +28,8 @@ MonoBehaviour:
   rank: 2
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 26adf60f09de61d4698a87fa20555c79, type: 2}
-  - {fileID: 11400000, guid: 3076f58ccb0a3534085c6e4833b40a3c, type: 2}
-  - {fileID: 11400000, guid: 22cb1c79592ca654f8c37dde9930488a, type: 2}
-  treePosition: {x: -552, y: -92}
+  - {fileID: 11400000, guid: 1bcdebd0768187d458130b14d51a7dc4, type: 2}
+  treePosition: {x: -736, y: 276}
   area: 10
   family: upgrade.spectralshovelcost.name
   big: 0

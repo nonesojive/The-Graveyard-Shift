@@ -28,8 +28,10 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 6899097db99e6874c82f8703ec1b233a, type: 2}
-  treePosition: {x: 460, y: 736}
+  - {fileID: 11400000, guid: b334676d289f57348b6754153e992d43, type: 2}
+  - {fileID: 11400000, guid: b0506e5c2f4774f4a90577d3f673e065, type: 2}
+  - {fileID: 11400000, guid: 81d41b122f17e0646820e144c7e1219b, type: 2}
+  treePosition: {x: 368, y: 828}
   area: 9
   family: upgrade.overtimepay.name
   big: 0

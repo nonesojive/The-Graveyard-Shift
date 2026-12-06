@@ -28,13 +28,13 @@ MonoBehaviour:
   rank: 4
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: 80e044414e0bf2b4abe62a48561a0159, type: 2}
   - {fileID: 11400000, guid: 88b568d63bb8f444cad5dcbcc97588e2, type: 2}
   - {fileID: 11400000, guid: bfc855505e03e8a4898a18daaec5f6aa, type: 2}
-  - {fileID: 11400000, guid: 4e6ef263468deb641822ba65db3801c5, type: 2}
   - {fileID: 11400000, guid: ab65132f5889d1e48b96040fecf99c34, type: 2}
-  - {fileID: 11400000, guid: 300850bd89685e84caa5c689907c533d, type: 2}
+  - {fileID: 11400000, guid: 40fa9ca6357fd564cae3a1ff585c9ccf, type: 2}
   - {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
-  treePosition: {x: 920, y: -92}
+  treePosition: {x: 920, y: -184}
   area: 9
   family: upgrade.longshift.name
   big: 0

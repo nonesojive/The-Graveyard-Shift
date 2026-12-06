@@ -29,10 +29,11 @@ namespace GraveyardShift.Tests
         public void Deliver_NailsFillAnIngotLine_ThenMetal()
         {
             var o = Order(100, new OrderLine(MaterialKind.Ingot, 2), new OrderLine(MaterialKind.Metal, 5));
-            double credited = o.Deliver(MaterialKind.Nails, 4);
+            // A nail is a quarter ingot: 8 nails fill the ingot line, the other 4 are 1 Metal.
+            double credited = o.Deliver(MaterialKind.Nails, 12);
             Assert.AreEqual(2, o.Lines[0].delivered, 1e-9);
-            Assert.AreEqual(2, o.Lines[1].delivered, 1e-9);
-            Assert.AreEqual(4, credited, 1e-9);
+            Assert.AreEqual(1, o.Lines[1].delivered, 1e-9);
+            Assert.AreEqual(12, credited, 1e-9);
         }
 
         [Test]

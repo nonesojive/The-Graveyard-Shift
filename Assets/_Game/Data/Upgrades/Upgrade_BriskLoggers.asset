@@ -30,6 +30,7 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: 5b68ab6f77c68034384860dec768e922, type: 2}
   - {fileID: 11400000, guid: 7f7d2cda9e144d446a03bf7a0fab5b6e, type: 2}
+  - {fileID: 11400000, guid: 760b47ced9aeb9645a5dcc3ac315fd3e, type: 2}
   treePosition: {x: 644, y: 184}
   area: 9
   family: upgrade.briskloggers.name

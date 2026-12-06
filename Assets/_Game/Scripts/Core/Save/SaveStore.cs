@@ -145,10 +145,13 @@ namespace GraveyardShift.Core.Save
             parsed.pity ??= new System.Collections.Generic.List<PityEntry>();
             parsed.brokenTrees ??= new System.Collections.Generic.List<string>();
             parsed.kept ??= new System.Collections.Generic.List<KeptItem>();
-            parsed.smelter ??= new SmelterState();
-            parsed.smelter.crucibles ??= Array.Empty<float>();
-            parsed.bench ??= new BenchState();
-            parsed.bench.progress ??= Array.Empty<float>();
+            parsed.stations ??= Array.Empty<StationSave>();
+            foreach (var st in parsed.stations)
+            {
+                if (st == null) continue;
+                st.units ??= Array.Empty<int>();
+                st.progress ??= Array.Empty<float>();
+            }
             parsed.order ??= Array.Empty<OrderLineSave>();
             d = parsed;
             return LoadResult.Ok;

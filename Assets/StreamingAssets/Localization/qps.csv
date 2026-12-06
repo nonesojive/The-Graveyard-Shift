@@ -226,10 +226,22 @@ upgrade.briskcarpenters.name,[Brísk Çárpéñtérs~~~~~~~],Upgrade name in the
 upgrade.briskcarpenters.desc,[Skélétöñ Çárpéñtérs wálk 15% fástér.~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.steadyhands.name,[Stéádý Háñds~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
 upgrade.steadyhands.desc,[Skélétöñ Çárpéñtérs wörk 15% fástér.~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.skeletonsawyer.name,[Skélétöñ Sáwýér~~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.skeletonsawyer.desc,[Ráísé Skélétöñ Sáwýérs töö. Théý wörk thé sáwmíll.~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.brisksawyers.name,[Brísk Sáwýérs~~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.brisksawyers.desc,[Skélétöñ Sáwýérs wálk 15% fástér.~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.steadysaws.name,[Stéádý Sáws~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.steadysaws.desc,[Skélétöñ Sáwýérs wörk 15% fástér.~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.skeletonsmith.name,[Skélétöñ Smíth~~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.skeletonsmith.desc,[Ráísé Skélétöñ Smíths töö. Théý wörk thé ñáíl préss.~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.brisksmiths.name,[Brísk Smíths~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.brisksmiths.desc,[Skélétöñ Smíths wálk 15% fástér.~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.steadyforge.name,[Stéádý Förgé~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.steadyforge.desc,[Skélétöñ Smíths wörk 15% fástér.~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.stoker.name,[Stökér~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
-upgrade.stoker.desc,[Ráíséd Zömbíé Háülérs çárrý öré áñd wööd tö thé sméltér.~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
-upgrade.benchsupply.name,[Béñçh Süpplý~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
-upgrade.benchsupply.desc,[Ráíséd Zömbíé Háülérs bríñg wööd áñd íñgöts tö thé çöffíñ béñçh.~~~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.stoker.desc,[Ráíséd Zömbíé Háülérs fééd thé kílñ áñd thé sméltér.~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
+upgrade.benchsupply.name,[Wörkshöp Süpplý~~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
+upgrade.benchsupply.desc,"[Ráíséd Zömbíé Háülérs fééd thé sáwmíll, thé ñáíl préss áñd thé çöffíñ béñçh.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.overtimepay.name,[Övértímé Páý~~~~~],Upgrade name in the upgrade tree's popup (Raise Dead area). Every node of the family shares it.
 upgrade.overtimepay.desc,[Míñíöñs kéép wörkíñg löñgér áftér thé ñíght tímér éñds.~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Raise Dead area), under the name. One short sentence."
 upgrade.spectralshovel.name,[Spéçtrál Shövél~~~~~~],Upgrade name in the upgrade tree's popup (Spectral tools area). Every node of the family shares it. A big node: it unlocks the spell.
@@ -311,7 +323,7 @@ upgrade.slowdawn.desc,[+15 s ñíght léñgth.~~~~~~~~],"Upgrade description in 
 upgrade.ledger.name,[Ñíght Wátçhmáñ's Lédgér~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Night area). Every node of the family shares it.
 upgrade.ledger.desc,[Löösé lööt léft lýíñg íñ thé ýárd át çlöçk-öff ís stíll théré ñéxt ñíght.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Night area), under the name. One short sentence."
 upgrade.buildsmelter.name,[Büíld thé Sméltér~~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
-upgrade.buildsmelter.desc,[Á héárth íñ thé ýárd. Sét íröñ öré áñd wööd öñ ít; íñgöts çömé öüt.~~~~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.buildsmelter.desc,[Á héárth íñ thé ýárd. Sét íröñ öré áñd çhárçöál öñ ít; íñgöts çömé öüt.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
 upgrade.bankedcoals.name,[Báñkéd Çöáls~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
 upgrade.bankedcoals.desc,[Whát's léft íñ thé sméltér kééps tíll tömörröw ñíght.~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
 upgrade.bellows.name,[Béllöws~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
@@ -319,7 +331,7 @@ upgrade.bellows.desc,[+35% sméltíñg spééd.~~~~~~~~],"Upgrade description in
 upgrade.secondcrucible.name,[Séçöñd Çrüçíblé~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
 upgrade.secondcrucible.desc,[Thé sméltér mélts twö át öñçé.~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
 upgrade.buildbench.name,[Büíld thé Çöffíñ Béñçh~~~~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
-upgrade.buildbench.desc,[Á béñçh íñ thé ýárd. Twö wööd áñd áñ íñgöt máké á çöffíñ.~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.buildbench.desc,[Á béñçh íñ thé ýárd. Föür pláñks áñd föür ñáíls máké á çráté öf çöffíñs.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
 upgrade.sharpersaws.name,[Shárpér Sáws~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
 upgrade.sharpersaws.desc,[+30% çráftíñg spééd.~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
 upgrade.massproduction.name,[Máss Prödüçtíöñ~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
@@ -328,6 +340,30 @@ upgrade.secondworkbench.name,[Séçöñd Wörkbéñçh~~~~~~~],Upgrade name in t
 upgrade.secondworkbench.desc,[Á séçöñd spöt át thé béñçh.~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
 upgrade.lumberstockpile.name,[Lümbér Stöçkpílé~~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
 upgrade.lumberstockpile.desc,[Whát's öñ thé béñçh kééps tíll tömörröw ñíght.~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.buildkiln.name,[Büíld thé Kílñ~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.buildkiln.desc,[Á kílñ íñ thé ýárd. Sét wööd öñ ít; çhárçöál çömés öüt.~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.kilnspeed.name,[Dráüght Flüés~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.kilnspeed.desc,[+35% kílñ spééd.~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.kilnslots.name,[Séçöñd Fíréböx~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.kilnslots.desc,[Thé kílñ bürñs twö át öñçé.~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.kilnkeep.name,[Báñkéd Kílñ~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.kilnkeep.desc,[Whát ís íñ thé kílñ kééps tíll tömörröw ñíght.~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.buildsawmill.name,[Büíld thé Sáwmíll~~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.buildsawmill.desc,[Á sáw táblé íñ thé ýárd. Twö wööd máké thréé pláñks.~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.sawmillspeed.name,[Shárpér Bládés~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.sawmillspeed.desc,[+30% sáwíñg spééd.~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.sawmillspots.name,[Séçöñd Sáwýér Spöt~~~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.sawmillspots.desc,[Á séçöñd spöt át thé sáwmíll.~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.sawmillkeep.name,[Tímbér Ráçk~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.sawmillkeep.desc,[Whát ís át thé sáwmíll kééps tíll tömörröw ñíght.~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.buildnailpress.name,[Büíld thé Ñáíl Préss~~~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.buildnailpress.desc,[Á préss íñ thé ýárd. Öñé íñgöt mákés föür ñáíls.~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.nailpressspeed.name,[Héávíér Hámmér~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.nailpressspeed.desc,[+30% ñáíl préssíñg spééd.~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.nailpressspots.name,[Séçöñd Préss Spöt~~~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.nailpressspots.desc,[Á séçöñd spöt át thé ñáíl préss.~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
+upgrade.nailpresskeep.name,[Ñáíl Bárrél~~~~~],Upgrade name in the upgrade tree's popup (Production area). Every node of the family shares it.
+upgrade.nailpresskeep.desc,[Whát ís át thé ñáíl préss kééps tíll tömörröw ñíght.~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Production area), under the name. One short sentence."
 upgrade.promotion.name,[Prömötíöñ~~~~],"Upgrade name in the upgrade tree's popup (Promotion area). Every node of the family shares it. The seals are the promotion nodes, one per rank."
 upgrade.promotion.desc,"[Méét thé shíft ördérs tö éárñ márks, théñ táké thís séál tö çlímb á ráñk áñd öpéñ thé ñéxt ríñg öf thé wéb.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Promotion area), under the name. One short sentence. The seals are the promotion nodes, one per rank."
 hud.order,[Ördér: {lines}~~~~~~],"Small line under the wallet during the night showing today's shift order. {lines} is the list of order lines, each like 2/5 Wood, separated by commas. Order is a work order from the Necromancer."
@@ -342,9 +378,11 @@ material.metal,[Métál~~],"Name of the Metal material on the shift order. Short
 material.ore,[Öré~~],"Name of raw ore on the shift order. Short, as it follows a number."
 material.ingot#one,[Íñgöt~~],Name of the smelted Ingot material on the shift order when the amount is one. Short.
 material.ingot#other,[Íñgöts~~~],Name of the smelted Ingot material on the shift order for other amounts. Short.
-material.planks,[Pláñks~~~],"Name of the Planks material on the shift order. Short, as it follows a number."
+material.planks#one,[Pláñk~~],"Name of the Planks material when the amount is one, on the shift order and in a station's needs line. Short, as it follows a number."
+material.planks#other,[Pláñks~~~],"Name of the Planks material for other amounts, on the shift order and in a station's needs line. Short, as it follows a number."
 material.charcoal,[Çhárçöál~~~~],"Name of the Charcoal material on the shift order. Short, as it follows a number."
-material.nails,[Ñáíls~~],"Name of the Nails material on the shift order. Short, as it follows a number."
+material.nails#one,[Ñáíl~~],"Name of the Nails material when the amount is one, on the shift order and in a station's needs line. Short, as it follows a number."
+material.nails#other,[Ñáíls~~],"Name of the Nails material for other amounts, on the shift order and in a station's needs line. Short, as it follows a number."
 material.coffin#one,[Çöffíñ~~~],Name of the finished Coffin on the shift order when the amount is one. Short.
 material.coffin#other,[Çöffíñs~~~],Name of the finished Coffin on the shift order for other amounts. Short.
 tree.rank,[{rank} · {marks}/{need} ördérs töwárd {next}~~~~~~~~~~~~~~~~~~],"Header of the upgrade tree. {rank} is the player's job title, {marks} the shift orders met so far, {need} how many are needed for the next promotion, {next} the next job title."
@@ -363,4 +401,30 @@ minion.type.digger,[Skélétöñ Díggér~~~~~~],"HUD label beside the mana bar 
 minion.type.logger,[Skélétöñ Löggér~~~~~~],"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
 minion.type.miner,[Skélétöñ Míñér~~~~~~],"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
 minion.type.carpenter,[Skélétöñ Çárpéñtér~~~~~~~~],"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
+minion.type.sawyer,[Skélétöñ Sáwýér~~~~~~],"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
+minion.type.smith,[Skélétöñ Smíth~~~~~~],"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
 minion.type.intern,[Skélétöñ Íñtérñ~~~~~~],"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
+station.kiln.name,[Çhárçöál Kílñ~~~~~~],"Name of the crafting station that burns wood into charcoal. Shown over the station and in its prompts. Short, a name only."
+station.smelter.name,[Sméltér~~~],"Name of the crafting station that smelts ore and charcoal into ingots. Shown over the station and in its prompts. Short, a name only."
+station.sawmill.name,[Sáwmíll~~~],"Name of the crafting station that saws wood into plank bundles. Shown over the station and in its prompts. Short, a name only."
+station.nailpress.name,[Ñáíl Préss~~~~],"Name of the crafting station that presses ingots into kegs of nails. Shown over the station and in its prompts. Short, a name only."
+station.bench.name,[Çöffíñ Béñçh~~~~~],"Name of the crafting station that builds coffin crates from planks and nails. Shown over the station and in its prompts. Short, a name only."
+station.status.unbuilt,[{name} síté: büíld ít íñ thé üpgrádé wéb~~~~~~~~~~~~~~~~],"HUD status line beside a crafting station that is not built yet. {name} is the station's name, like Charcoal Kiln."
+station.status.idle,[{name}: ídlé~~~~~],"HUD status line beside a built crafting station by day, or with nothing kept. {name} is the station's name."
+station.status.kept,"[{name}, képt för tömörröw: {contents}~~~~~~~~~~~~~~~]",HUD status line by day for a station whose stock is kept overnight by an upgrade. {contents} is a list like 3/8 Wood · 1/8 Charcoal.
+station.status.empty,[{name}: émptý~~~~~~],HUD status line beside a crafting station at night with nothing in it. {name} is the station's name.
+station.status.stock,[{name}: {contents}~~~~~~~~],HUD status line beside a crafting station at night. {contents} is a list like 3/8 Wood · 1/8 Charcoal. Endings below may follow it.
+station.status.input,[{units}/{capacity} {material}~~~~~~~~~~~~],"One input in a station's status line: how many units it holds out of its room, then the material, like 3/8 Wood."
+station.status.separator,[ · ~~],Separator between the inputs in a station's status line (a middle dot with spaces).
+station.status.suffix.working,[ · wörkíñg ({jobs})~~~~~~~~],Ending of a station's status line while it runs jobs on its own. {jobs} is how many at once. Starts with a separator.
+station.status.suffix.progress,[ · {percent}%~~~~~~],"Ending of a worked station's status line: how far along the job is, a number from 0 to 100. Starts with a separator."
+station.status.suffix.full,[ · füll~~~],Ending of a station's status line when an input is full and more is refused. Starts with a separator.
+station.status.suffix.storing,[ · störíñg för tömörröw~~~~~~~~~~],"Ending of a station's status line after the night timer, when an upgrade lets it keep taking input for the next night. Starts with a separator."
+station.status.suffix.closed,[ · tákés ñöthíñg áftér dárk~~~~~~~~~~~],"Ending of a station's status line after the night timer, when it no longer takes input. Starts with a separator."
+station.needs.line,[Ñééds {what}~~~~~],"Hint when the player aims at a station that can't start a job yet. {what} is a list like 1 Wood, 2 Planks."
+station.needs.part,[{n} {material}~~~~~~],"One missing input in a station's needs hint: an amount and a material, like 2 Planks."
+station.needs.separator,"[, ~]",Separator between the missing inputs in a station's needs hint (a comma and a space).
+station.hint.closed,[Tákés ñöthíñg áftér dárk~~~~~~~~~~],"Hint when the player aims at a built crafting station (bench, sawmill, nail press) after dark, when it takes no input."
+loot.charcoal.name,[Çhárçöál~~~~],"Name of the charcoal item a kiln makes, in carry and order text. Short, a name only."
+loot.planks.name,[Büñdlé öf Pláñks~~~~~~~],"Name of the plank bundle a sawmill makes (3 planks), in carry and order text. Short, a name only."
+loot.nails.name,[Kég öf Ñáíls~~~~~],"Name of the keg of nails a nail press makes (4 nails), in carry and order text. Short, a name only."

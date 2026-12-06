@@ -234,7 +234,7 @@ namespace GraveyardShift.Tests
         public IEnumerator OreOnTheHearthHasNoCue()
         {
             yield return Night(smelter: true);
-            var hearth = Smelter.Active.HearthCentre;
+            var hearth = Smelter.Active.IntakeCentre;
             // Fill the hearth so the next ore is refused and lies there waiting (still the smelter's).
             var ore = new LootPickup[12];
             for (int i = 0; i < 12; i++) ore[i] = Drop(Loot("Loot_IronOre"), hearth + new Vector3(0.1f * (i % 4), 0f, 0.1f * (i / 4)));
@@ -243,7 +243,7 @@ namespace GraveyardShift.Tests
             int waiting = 0;
             foreach (var p in LootPickup.Loose)
             {
-                if (!Smelter.Active.OnHearth(p.transform.position)) continue;
+                if (!Smelter.Active.OnIntake(p.transform.position)) continue;
                 waiting++;
                 Assert.AreEqual(LootCue.Level.Off, p.Cue, "ore waiting on the hearth is the smelter's: no cue");
             }

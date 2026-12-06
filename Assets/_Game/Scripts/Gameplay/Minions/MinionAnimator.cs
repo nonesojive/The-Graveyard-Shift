@@ -28,11 +28,11 @@ namespace GraveyardShift.Gameplay.Minions
         [SerializeField] Animator animator;
         [Tooltip("Held shovel (diggers, interns digging).")]
         [SerializeField] GameObject digTool;
-        [Tooltip("Held axe (loggers, interns chopping).")]
+        [Tooltip("Held axe (loggers, sawyers, interns chopping).")]
         [SerializeField] GameObject axeTool;
         [Tooltip("Held pickaxe (miners, interns mining).")]
         [SerializeField] GameObject pickTool;
-        [Tooltip("Held hammer (carpenters). They work the bench with the Chop state.")]
+        [Tooltip("Held hammer (carpenters, smiths, interns crafting). They work a station with the Chop state.")]
         [SerializeField] GameObject hammerTool;
         [Tooltip("How long the rise-from-the-ground clip holds the minion in place.")]
         [SerializeField] float awakenSeconds = 1.6f;
@@ -84,7 +84,8 @@ namespace GraveyardShift.Gameplay.Minions
             MinionRole.Digger => WorkKind.Grave,
             MinionRole.Logger => WorkKind.Wood,
             MinionRole.Miner => WorkKind.Metal,
-            MinionRole.Carpenter => WorkKind.Craft,
+            MinionRole.Carpenter or MinionRole.Smith => WorkKind.Craft, // the hammer
+            MinionRole.Sawyer => WorkKind.Wood,                        // the axe stands in for a saw
             MinionRole.Intern => _brain.Job ?? WorkKind.Grave,
             _ => null,
         };
@@ -137,7 +138,7 @@ namespace GraveyardShift.Gameplay.Minions
             if (target != null && target.transform != null)
             {
                 // The bench's pivot is its pad: face the bench itself.
-                var at = target is Coffins.CoffinBench bench ? bench.WorkPoint : target.transform.position;
+                var at = target is Stations.Station station && station.IsWorked ? station.WorkPoint : target.transform.position;
                 var to = at - transform.position;
                 to.y = 0f;
                 if (to.sqrMagnitude > 0.01f)

@@ -13,12 +13,12 @@ namespace GraveyardShift.Core.Save
         public int coffins;
         public int CoffinCount => coffins < 1 ? 1 : coffins;
     }
-    [Serializable] public sealed class SmelterState { public int ore, fuel; public float[] crucibles = Array.Empty<float>(); }
     /// <summary>
-    /// The coffin bench's table and each spot's craft (negative = idle). Written with contents only while Lumber
-    /// Stockpile (CoffinKeep) is owned; without it dawn empties the table anyway, so it is saved empty.
+    /// One crafting station's stock and jobs, keyed by its def id (kiln, smelter, sawmill, nailpress, bench). <see cref="units"/> is
+    /// the stock per input, <see cref="progress"/> each slot's job (negative = idle). Written with contents only while the
+    /// station's keep node is owned (without it dawn empties the station anyway, so it is saved empty).
     /// </summary>
-    [Serializable] public sealed class BenchState { public int wood, ingots; public float[] progress = Array.Empty<float>(); }
+    [Serializable] public sealed class StationSave { public string id; public int[] units = Array.Empty<int>(); public float[] progress = Array.Empty<float>(); }
 
     /// <summary>One line of the saved shift order: <see cref="material"/> is a MaterialKind as an int.</summary>
     [Serializable] public sealed class OrderLineSave { public int material; public double wanted, delivered; }
@@ -47,9 +47,8 @@ namespace GraveyardShift.Core.Save
         public List<PityEntry> pity = new List<PityEntry>();
         public List<string> brokenTrees = new List<string>();
         public List<KeptItem> kept = new List<KeptItem>();
-        public SmelterState smelter = new SmelterState();
-        /// <summary>The coffin bench (Coffin Contract); a save without the field loads an empty bench.</summary>
-        public BenchState bench = new BenchState();
+        /// <summary>Every station's state by id (crafting stations, piece 3); a save without the field loads every station empty. Unknown ids are ignored on load.</summary>
+        public StationSave[] stations = Array.Empty<StationSave>();
         /// <summary>
         /// <c>minionsLastNight</c> was last night's staff count (the nightly crew). Unused since piece 2 (Raise Dead retired
         /// the crew): nothing writes or reads it; it stays so older saves load. The welcomed minion types are <see cref="hiredTypes"/>.

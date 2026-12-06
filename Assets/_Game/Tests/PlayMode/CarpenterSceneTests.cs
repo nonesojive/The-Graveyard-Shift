@@ -1,6 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
-using GraveyardShift.Core.Coffins;
+using GraveyardShift.Core.Stations;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
@@ -72,7 +72,7 @@ namespace GraveyardShift.Tests
             if (spots > 1) SetTo(StatId.CoffinSpots, spots);
             var st = GameSession.Current.Stats;
             float craft = Mathf.Max(0.0001f, st.Get(StatId.CraftSpeed));
-            SetTo(StatId.CarpenterWorkSpeed, CoffinCore.CraftWork / (craftSeconds * craft));
+            SetTo(StatId.CarpenterWorkSpeed, StationRecipes.Bench.jobSeconds / (craftSeconds * craft));
             if (grace >= 0f) SetTo(StatId.MinionOvertime, grace);
             var night = Object.FindFirstObjectByType<NightController>();
             night.BeginNight();
@@ -102,18 +102,19 @@ namespace GraveyardShift.Tests
             return LootPickup.Spawn(new LootItem(def), at + Vector3.up * 0.5f, at);
         }
 
-        /// <summary>A branch (two wood) and an ingot per craft, and waits until the table has taken them.</summary>
+        /// <summary>Two plank bundles (6 planks) and a nail bundle (4 nails) per craft, and waits until the table has taken them.</summary>
         static IEnumerator InputsFor(int crafts)
         {
             for (int i = 0; i < crafts; i++)
             {
-                SetOnTable(Loot("Loot_DeadBranch"), new Vector3(-0.35f, 0f, (i - 0.5f) * 0.35f));
-                SetOnTable(Ingot, new Vector3(0.35f, 0f, (i - 0.5f) * 0.35f));
+                SetOnTable(Loot("Loot_PlankBundle"), new Vector3(-0.35f, 0f, (i - 0.5f) * 0.7f));
+                SetOnTable(Loot("Loot_PlankBundle"), new Vector3(-0.35f, 0f, (i - 0.5f) * 0.7f + 0.35f));
+                SetOnTable(Loot("Loot_NailBundle"), new Vector3(0.35f, 0f, (i - 0.5f) * 0.7f));
             }
             var c = CoffinBench.Active.Core;
-            for (float t = 0f; t < 4f && !(c.Wood == 2 * crafts && c.Ingots == crafts); t += Time.deltaTime) yield return null;
-            Assert.AreEqual(2 * crafts, c.Wood, "wood on the table");
-            Assert.AreEqual(crafts, c.Ingots, "ingots on the table");
+            for (float t = 0f; t < 4f && !(c.Units(0) == 6 * crafts && c.Units(1) == 4 * crafts); t += Time.deltaTime) yield return null;
+            Assert.AreEqual(6 * crafts, c.Units(0), "planks on the table");
+            Assert.AreEqual(4 * crafts, c.Units(1), "nails on the table");
         }
 
         static IEnumerator Wait(float seconds)
@@ -133,7 +134,7 @@ namespace GraveyardShift.Tests
         {
             var bench = CoffinBench.Active;
             float best = float.MaxValue;
-            for (int i = 0; i < CoffinCore.MaxSpots; i++) best = Mathf.Min(best, Flat(m.transform.position, bench.WorkSpot(i).position));
+            for (int i = 0; i < StationRecipes.Bench.maxSlots; i++) best = Mathf.Min(best, Flat(m.transform.position, bench.WorkSpot(i).position));
             return best;
         }
 
@@ -146,8 +147,8 @@ namespace GraveyardShift.Tests
 
         static object[] Claims()
         {
-            var f = typeof(CoffinBench).GetField("_claims", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            Assert.IsNotNull(f, "CoffinBench._claims was renamed: update this test");
+            var f = typeof(GraveyardShift.Gameplay.Stations.Station).GetField("_claims", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Assert.IsNotNull(f, "Station._claims was renamed: update this test");
             return (object[])f.GetValue(CoffinBench.Active);
         }
 
@@ -278,7 +279,7 @@ namespace GraveyardShift.Tests
             foreach (var c in Claims()) Assert.IsNull(c, "every work spot is released");
         }
 
-        /// <summary>Bench Supply (Task 5): a zombie hauler takes a branch and an ingot lying in the yard to the bench's table, not the portal.</summary>
+        /// <summary>Bench Supply (Task 5): a zombie hauler takes a plank bundle and a nail bundle lying in the yard to the bench's table, not the portal.</summary>
         [UnityTest]
         public IEnumerator BenchSupplyHaulerFeedsTheBench()
         {
@@ -287,20 +288,20 @@ namespace GraveyardShift.Tests
             Add(StatId.BenchSupply, 1);
             var bench = CoffinBench.Active;
             var c = bench.Core;
-            Assert.AreEqual(0, c.Wood + c.Ingots, "an empty table");
+            Assert.AreEqual(0, c.Units(0) + c.Units(1), "an empty table");
 
             // Lying off the table on the lawn north of it, where a walker can reach.
             var want = bench.TableCentre + new Vector3(0f, 0f, 6f);
             Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(want, out var hit, 4f, UnityEngine.AI.NavMesh.AllAreas), "walkable ground near the bench");
-            Assert.IsFalse(bench.OnTable(hit.position));
-            LootPickup.Spawn(new LootItem(Loot("Loot_DeadBranch")), hit.position + Vector3.up * 0.5f, hit.position);
+            Assert.IsFalse(bench.OnIntake(hit.position));
+            LootPickup.Spawn(new LootItem(Loot("Loot_PlankBundle")), hit.position + Vector3.up * 0.5f, hit.position);
             var second = hit.position + new Vector3(0.9f, 0f, 0f);
-            LootPickup.Spawn(new LootItem(Ingot), second + Vector3.up * 0.5f, second);
+            LootPickup.Spawn(new LootItem(Loot("Loot_NailBundle")), second + Vector3.up * 0.5f, second);
 
             float t = 0f;
-            while ((c.Wood < 2 || c.Ingots < 1) && t < 90f) { t += Time.deltaTime; yield return null; }
-            Assert.AreEqual(2, c.Wood, $"the hauler set the branch on the bench's table (after {t:0.0} s)");
-            Assert.AreEqual(1, c.Ingots, "and the ingot");
+            while ((c.Units(0) < 3 || c.Units(1) < 4) && t < 90f) { t += Time.deltaTime; yield return null; }
+            Assert.AreEqual(3, c.Units(0), $"the hauler set the plank bundle on the bench's table (after {t:0.0} s)");
+            Assert.AreEqual(4, c.Units(1), "and the nail bundle");
             Assert.AreEqual(0, s.Wallet.LifetimeEarned(GraveyardShift.Core.Economy.Resource.Wood), "nothing went through the portal");
         }
 
@@ -317,8 +318,8 @@ namespace GraveyardShift.Tests
             while (!(pair[0].IsWorking && pair[1].IsWorking) && t < 30f) { t += Time.deltaTime; yield return null; }
             Assert.IsTrue(pair[0].IsWorking && pair[1].IsWorking, $"two spots: both carpenters work (after {t:0.0} s)");
             yield return Wait(1f);
-            Assert.Greater(bench.Core.SpotProgress(0), 0f, "spot 0 is under way");
-            Assert.Greater(bench.Core.SpotProgress(1), 0f, "spot 1 is under way");
+            Assert.Greater(bench.Core.SlotProgress(0), 0f, "spot 0 is under way");
+            Assert.Greater(bench.Core.SlotProgress(1), 0f, "spot 1 is under way");
             Assert.Greater(Flat(pair[0].transform.position, pair[1].transform.position), 0.5f, "each at its own spot");
             Assert.Less(ToNearestSpot(pair[0]), 0.8f);
             Assert.Less(ToNearestSpot(pair[1]), 0.8f);
@@ -337,12 +338,12 @@ namespace GraveyardShift.Tests
             held.HoldFor(5f);
             bench.ReleaseSpot(held);
             Assert.IsNull(Claims()[freeSpot], "the lower spot is free");
-            float freeBefore = bench.Core.SpotProgress(freeSpot), ownBefore = bench.Core.SpotProgress(ownSpot);
+            float freeBefore = bench.Core.SlotProgress(freeSpot), ownBefore = bench.Core.SlotProgress(ownSpot);
             yield return Wait(1.5f);
             Assert.IsTrue(other.IsWorking, "the other carpenter is still working");
             Assert.AreSame(other, Claims()[ownSpot], "it still holds its own spot");
-            Assert.AreEqual(freeBefore, bench.Core.SpotProgress(freeSpot), 1e-5f, "nobody advanced the free spot");
-            Assert.Greater(bench.Core.SpotProgress(ownSpot), ownBefore + 0.03f, "the other advanced its own spot");
+            Assert.AreEqual(freeBefore, bench.Core.SlotProgress(freeSpot), 1e-5f, "nobody advanced the free spot");
+            Assert.Greater(bench.Core.SlotProgress(ownSpot), ownBefore + 0.03f, "the other advanced its own spot");
         }
     }
 }

@@ -11,7 +11,7 @@ using GraveyardShift.Gameplay.Districts;
 using GraveyardShift.Gameplay.Minions;
 using GraveyardShift.Gameplay.Player;
 using GraveyardShift.Gameplay.Progression;
-using GraveyardShift.Gameplay.Smelting;
+using GraveyardShift.Gameplay.Stations;
 using GraveyardShift.Data;
 using NUnit.Framework;
 using Unity.Profiling;
@@ -59,7 +59,7 @@ namespace GraveyardShift.Tests
 
         static IEnumerator Run(EditionKind edition, string qualityName, string tag, bool lockBudget)
         {
-            s_fed = 0; s_benchFed = 0; s_benchChecks = 0; s_crafting = 0; s_powers = null; s_recrew = 0;
+            s_fed = 0; s_checks = 0; s_working.Clear(); s_feedLoot = null; s_powers = null; s_recrew = 0;
             bool mcpWas = PauseMcpBridge();
             var before = Edition.Current;
             Edition.Current = edition; // before the scene loads: GameSession picks its cap in Awake
@@ -233,12 +233,14 @@ namespace GraveyardShift.Tests
             log.AppendLine();
             yield return Breakdown(player.Camera, log);
             log.AppendLine();
-            if (Smelter.Active != null)
-                log.AppendLine($"smelter at the end: built {Smelter.Active.Built}, hand-fed {s_fed} rounds of 2 ore + 1 branch, hearth ore {Smelter.Active.Core.Ore}, fuel {Smelter.Active.Core.Fuel}, smelting {Smelter.Active.Core.Smelting}, ingots lying about {IngotsLoose()}");
-            var bench = Gameplay.Coffins.CoffinBench.Active;
-            if (bench != null)
-                log.AppendLine($"coffin bench at the end: built {bench.Built}, hand-fed {s_benchFed} rounds of 1 branch + 1 ingot, table wood {bench.Core.Wood}, ingots {bench.Core.Ingots}, " +
-                               $"a craft under way at {s_crafting} of {s_benchChecks} checks, crates lying about {CratesLoose(s)}, contract shipped during the run {(int)s.Contract - contractAtStart}");
+            log.AppendLine($"stations hand-fed {s_fed} items (every {FeedEveryFrames} frames: wood, ore, charcoal, an ingot, planks and nails, wherever a built station had room); contract shipped during the run {(int)s.Contract - contractAtStart}");
+            foreach (var st in Station.All)
+            {
+                if (st == null) continue;
+                s_working.TryGetValue(st.Def.id, out int w);
+                log.AppendLine($"  {st.Def.id}: built {st.Built}, a job under way at {w} of {s_checks} checks, stock [{string.Join(" ", Enumerable.Range(0, st.Core.Recipe.inputs.Length).Select(k => st.Core.Units(k)))}]");
+            }
+            log.AppendLine($"crates lying about {CratesLoose(s)}, ingots lying about {IngotsLoose()}");
             log.AppendLine($"after the run: loose loot {LootPickup.Loose.Count}, power earned this night {s.Wallet.Get(Resource.Power):0}");
             log.AppendLine((mcpWas ? "The editor's MCP bridge was stopped for the run (its client validation is editor noise) and started again." : "The editor's MCP bridge was not running.") +
                            (System.Environment.GetEnvironmentVariable("UNITY_MCP_DISABLE_BATCH") is { Length: > 0 } ? " UNITY_MCP_DISABLE_BATCH is set." : " Set UNITY_MCP_DISABLE_BATCH=1 for batch perf runs (CLAUDE.md)."));
@@ -251,8 +253,18 @@ namespace GraveyardShift.Tests
             QualitySettings.renderPipeline = pipelineBefore;
             ResumeMcpBridge(mcpWas);
             Assert.Greater(Grave.All.Count, 12, "late game has more than the starting yard's graves");
-            if (edition == EditionKind.Full)
-                Assert.Greater(s_crafting, 0, "the coffin bench was fed and worked during the stress views");
+            if (edition == EditionKind.Full && !noSmelter) // the no-smelter baseline starves the press and the bench on purpose
+            {
+                // The whole chain: every station is built (buying everything built them) and had a job under way during the views.
+                foreach (var id in new[] { "kiln", "smelter", "sawmill", "nailpress", "bench" })
+                {
+                    var st = Station.Find(id);
+                    Assert.IsNotNull(st, $"a {id} station in the scene");
+                    Assert.IsTrue(st.Built, $"the {id} is built");
+                    s_working.TryGetValue(id, out int w);
+                    Assert.Greater(w, 0, $"the {id} was fed and worked during the stress views");
+                }
+            }
             if (lockBudget)
             {
                 // The 60 fps floor (spec Part D): every view, after its warm-up, and the late game's nightfall (no warm-up:
@@ -339,7 +351,7 @@ namespace GraveyardShift.Tests
                 int readFrom = int.MaxValue;
                 for (int i = 0; i < WarmupFrames + ProfileFrames; i++)
                 {
-                    if (i % 45 == 0) FeedSmelter();
+                    if (i % FeedEveryFrames == 0) FeedStations();
                     yield return null;
                     var prev = player.Camera.targetTexture; player.Camera.targetTexture = rt; player.Camera.Render(); player.Camera.targetTexture = prev;
                     if (i == WarmupFrames) readFrom = UnityEditorInternal.ProfilerDriver.lastFrameIndex + 1;
@@ -382,7 +394,7 @@ namespace GraveyardShift.Tests
                 night.BeginNight();
                 yield return night.UntilNightReady();
                 for (int i = 0; i < 80; i++) yield return null; // the summons finish in here (nightfall raises no crew now; the minions come from Raise Dead)
-                ReadTransition("begin_night_2", from, 8.0);
+                ReadTransition("begin_night_2", from, 6.0);
             }
             UnityEditorInternal.ProfilerDriver.enabled = false;
             UnityEngine.Profiling.Profiler.enableAllocationCallstacks = false;
@@ -537,32 +549,33 @@ namespace GraveyardShift.Tests
                 (stack != null && stack.Contains("Unity.AI.MCP"))) s_noise++;
         }
 
-        static int s_fed;
+        static int s_fed, s_checks;
+        static readonly Dictionary<string, int> s_working = new Dictionary<string, int>();
+        static LateGameSetup.FeedLoot s_feedLoot;
+        const int FeedEveryFrames = 45; // 1.5 s at the stress test's 1/30 s step
 
         /// <summary>
-        /// Keeps the smelter busy the way a player would: while it has room, set ore and a branch on the hearth
-        /// (the demo has no Stoker; in the full run the haulers feed it too, on top of this).
+        /// Keeps every built station busy the way a player would (<see cref="LateGameSetup.FeedStations"/>: wood on the kiln
+        /// and sawmill, ore and charcoal on the smelter, an ingot on the press, planks and nails on the bench; the haulers
+        /// feed them too, on top of this), and notes which stations had a job under way since the last feed.
         /// </summary>
-        static void FeedSmelter()
+        static void FeedStations()
         {
-#if UNITY_EDITOR
-            var ore = UnityEditor.AssetDatabase.LoadAssetAtPath<LootDef>("Assets/_Game/Data/Loot/Loot_IronOre.asset");
-            var branch = UnityEditor.AssetDatabase.LoadAssetAtPath<LootDef>("Assets/_Game/Data/Loot/Loot_DeadBranch.asset");
-            if (LateGameSetup.FeedSmelter(ore, branch)) s_fed++;
-            // The Coffin Bench (Task 9): fed the same way, and checked for a craft under way (the carpenters at work).
-            var ingot = GameSession.Current != null ? GameSession.Current.Config.smelterIngot : null;
-            if (LateGameSetup.FeedBench(branch, ingot)) s_benchFed++;
-            var bench = Gameplay.Coffins.CoffinBench.Active;
-            if (bench != null && bench.Built)
+            s_feedLoot ??= LateGameSetup.FindFeedLoot();
+            s_checks++;
+            foreach (var st in Station.All)
             {
-                s_benchChecks++;
-                for (int i = 0; i < Core.Coffins.CoffinCore.MaxSpots; i++)
-                    if (bench.Core.SpotProgress(i) > 0f) { s_crafting++; break; }
+                if (st == null || !st.Built || st.Core == null) continue;
+                for (int slot = 0; slot < st.Core.Slots; slot++)
+                    if (st.Core.SlotProgress(slot) > 0f)
+                    {
+                        s_working.TryGetValue(st.Def.id, out int w);
+                        s_working[st.Def.id] = w + 1;
+                        break;
+                    }
             }
-#endif
+            s_fed += LateGameSetup.FeedStations(s_feedLoot);
         }
-
-        static int s_benchFed, s_benchChecks, s_crafting;
 
         static int CratesLoose(GameSession s) =>
             LootPickup.Loose.Count(p => p != null && p.Item.Def != null && p.Item.Def == s.Config.coffinCrate);
@@ -592,6 +605,36 @@ namespace GraveyardShift.Tests
 
         static readonly List<ViewSamples> s_samples = new List<ViewSamples>();
 
+        /// <summary>A transition frame slower than this gets its markers printed.</summary>
+        const double SlowTransitionMs = 10.0;
+
+        /// <summary>The markers a transition window records per frame (ms, the frame's total for each).</summary>
+        static readonly (ProfilerCategory cat, string name)[] TransitionMarkers =
+        {
+            (ProfilerCategory.Scripts, "GS.BeginNight.Generate"), (ProfilerCategory.Scripts, "GS.Generate.Districts"),
+            (ProfilerCategory.Scripts, "GS.Generate.Bake"), (ProfilerCategory.Scripts, "GS.Generate.Summons"),
+            (ProfilerCategory.Scripts, "GS.BeginNight.RestoreKept"), (ProfilerCategory.Scripts, "GS.BeginNight.Minions"),
+            (ProfilerCategory.Scripts, "GS.BeginNight.Clock"), (ProfilerCategory.Scripts, "BehaviourUpdate"),
+            (ProfilerCategory.Scripts, "CoroutinesDelayedCalls"), (ProfilerCategory.Internal, "Destroy"),
+            (ProfilerCategory.Internal, "GC.Collect"), (ProfilerCategory.Scripts, "LateBehaviourUpdate"),
+            (ProfilerCategory.Internal, "PreLateUpdate.DirectorUpdateAnimationBegin"), (ProfilerCategory.Internal, "PreLateUpdate.DirectorUpdateAnimationEnd"),
+            (ProfilerCategory.Ai, "NavMeshManager"), (ProfilerCategory.Physics, "Physics.Simulate"),
+            (ProfilerCategory.Internal, "EditorLoop"), (ProfilerCategory.Internal, "GetComponentNullErrorMessage"),
+            (ProfilerCategory.Internal, "PlayerLoop"), (ProfilerCategory.Internal, "Update.ScriptRunBehaviourUpdate"),
+            (ProfilerCategory.Internal, "Update.ScriptRunDelayedDynamicFrameRate"), (ProfilerCategory.Internal, "FixedUpdate.PhysicsFixedUpdate"),
+            (ProfilerCategory.Internal, "PreLateUpdate.ScriptRunBehaviourLateUpdate"), (ProfilerCategory.Internal, "PostLateUpdate.FinishFrameRendering"),
+            (ProfilerCategory.Internal, "PostLateUpdate.UpdateAllRenderers"), (ProfilerCategory.Internal, "PostLateUpdate.UpdateAllSkinnedMeshes"),
+            (ProfilerCategory.Internal, "PreUpdate.AIUpdatePostScript"), (ProfilerCategory.Internal, "PreLateUpdate.AIUpdatePostScript"),
+            (ProfilerCategory.Internal, "EarlyUpdate.UpdatePreloading"), (ProfilerCategory.Internal, "PostLateUpdate.UpdateCustomRenderTextures"),
+            (ProfilerCategory.Internal, "PreLateUpdate.ParticleSystemBeginUpdateAll"), (ProfilerCategory.Internal, "PostLateUpdate.ParticleSystemEndUpdateAll"),
+            (ProfilerCategory.Internal, "PostLateUpdate.UpdateRectTransform"), (ProfilerCategory.Internal, "PostLateUpdate.PlayerUpdateCanvases"),
+            (ProfilerCategory.Internal, "PreLateUpdate.UIElementsUpdatePanels"), (ProfilerCategory.Internal, "PostLateUpdate.UIElementsRepaintPanels"),
+            (ProfilerCategory.Internal, "FixedUpdate.ScriptRunBehaviourFixedUpdate"), (ProfilerCategory.Internal, "Initialization.PlayerUpdateTime"),
+            (ProfilerCategory.Internal, "EarlyUpdate.PhysicsResetInterpFrameUpdate"), (ProfilerCategory.Internal, "PreUpdate.PhysicsUpdate"),
+            (ProfilerCategory.Internal, "PostLateUpdate.UpdateAudio"),
+            (ProfilerCategory.Internal, "Gfx.WaitForPresentOnGfxThread"), (ProfilerCategory.Internal, "NavMesh.AddTile"),
+        };
+
         static IEnumerator Measure(string name, int warmup, int frames, StringBuilder log, Camera cam, System.Action atStart = null, bool feed = true)
         {
             // Batch mode runs no player-loop rendering, so render the player camera ourselves each frame (the CPU side
@@ -610,6 +653,14 @@ namespace GraveyardShift.Tests
             var tris = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count", total);
             var gc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame", total);
             var v = new ViewSamples { Name = name, Warmup = warmup };
+            // A transition window (no warm-up) also records where each frame went (piece 3 fix wave, I2: the second
+            // nightfall's frame-13 spike), printed for every frame over SlowTransitionMs.
+            var marks = warmup == 0 ? new ProfilerRecorder[TransitionMarkers.Length] : null;
+            var markMs = warmup == 0 ? new double[TransitionMarkers.Length, total] : null;
+            var frameRenderMs = new double[total];
+            if (marks != null)
+                for (int k = 0; k < marks.Length; k++)
+                    marks[k] = ProfilerRecorder.StartNew(TransitionMarkers[k].cat, TransitionMarkers[k].name, total);
             var unscaled = new List<double>(total);
             var mainMs = new List<double>(total);
             var timing = new FrameTiming[1];
@@ -620,7 +671,7 @@ namespace GraveyardShift.Tests
             atStart?.Invoke(); // a transition's own call (nightfall) lands in the first measured frame
             for (int i = 0; i < total; i++)
             {
-                if (feed && i % 45 == 0) FeedSmelter();
+                if (feed && i % FeedEveryFrames == 0) FeedStations();
                 yield return null;
                 if (cam != null)
                 {
@@ -628,6 +679,7 @@ namespace GraveyardShift.Tests
                     cam.targetTexture = rt;
                     rsw.Restart();
                     cam.Render();
+                    frameRenderMs[i] = rsw.Elapsed.TotalMilliseconds;
                     if (i >= warmup) renderMs.Add(rsw.Elapsed.TotalMilliseconds);
                     cam.targetTexture = prev;
                 }
@@ -637,6 +689,8 @@ namespace GraveyardShift.Tests
                 v.FrameMs.Add(sw.Elapsed.TotalMilliseconds);
                 sw.Restart();
                 unscaled.Add(Time.unscaledDeltaTime * 1000.0);
+                if (marks != null)
+                    for (int k = 0; k < marks.Length; k++) markMs[k, i] = marks[k].Valid ? marks[k].LastValue / 1e6 : -1;
                 FrameTimingManager.CaptureFrameTimings();
                 if (FrameTimingManager.GetLatestTimings(1, timing) > 0)
                 {
@@ -649,6 +703,19 @@ namespace GraveyardShift.Tests
                 if (draws.Valid) { drawSum += draws.LastValue; setSum += setpass.LastValue; triSum += tris.LastValue; samples++; }
             }
             main.Dispose(); draws.Dispose(); setpass.Dispose(); tris.Dispose(); gc.Dispose();
+            if (marks != null)
+            {
+                foreach (var m in marks) m.Dispose();
+                for (int i = 0; i < total; i++)
+                {
+                    // Every frame over the line, and nightfall frames 10-16 whatever they cost (the frame-13 spike's window).
+                    if (v.FrameMs[i] <= SlowTransitionMs && !(name.StartsWith("nightfall") && i >= 10 && i <= 16)) continue;
+                    var parts = new List<string> { $"render {frameRenderMs[i]:0.0}" };
+                    for (int k = 0; k < marks.Length; k++)
+                        if (markMs[k, i] >= 0.3) parts.Add($"{TransitionMarkers[k].name} {markMs[k, i]:0.0}");
+                    log.AppendLine($"  {name} frame {i}: {v.FrameMs[i]:0.0} ms: " + string.Join(" | ", parts));
+                }
+            }
             Object.Destroy(rt);
             s_samples.Add(v);
             if (warmup == 0) log.AppendLine($"  {name}, frame by frame (ms): " + string.Join(" ", v.FrameMs.Take(40).Select(x => x.ToString("0.0"))));

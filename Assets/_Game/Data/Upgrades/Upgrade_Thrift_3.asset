@@ -26,9 +26,11 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 466de02899f9b064e85d5aee42c7f15a, type: 2}
   - {fileID: 11400000, guid: 63136fa7435003842af8ab1de14d1fff, type: 2}
-  treePosition: {x: 92, y: -828}
+  - {fileID: 11400000, guid: 7cbbf4c62770f2e478bc7249ea4d9cd4, type: 2}
+  - {fileID: 11400000, guid: cd0f5bf4fb83171449283b6ffe7ce421, type: 2}
+  - {fileID: 11400000, guid: 0ab73c632863ec141b92a8daceafad2e, type: 2}
+  treePosition: {x: 276, y: -828}
   area: 7
   family: upgrade.thrift.name
   big: 0

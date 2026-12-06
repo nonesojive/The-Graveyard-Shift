@@ -1,17 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using GraveyardShift.Core.Coffins;
 using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Rng;
-using GraveyardShift.Core.Smelting;
 using GraveyardShift.Core.Stamina;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
-using GraveyardShift.Gameplay.Coffins;
 using GraveyardShift.Gameplay.Districts;
 using GraveyardShift.Gameplay.Player;
-using GraveyardShift.Gameplay.Smelting;
 
 namespace GraveyardShift.Gameplay.Progression
 {
@@ -67,47 +63,11 @@ namespace GraveyardShift.Gameplay.Progression
     /// picked it up) is kept instead (<see cref="NightResult.LootKept"/>) and is loose loot from the start of the next
     /// night, at the same distance; what a carrier holds is still lost.</para>
     ///
-    /// <para><b>Smelter</b> (once Build the Smelter is owned): ore and wood-only loot (Dead Branches, Splintered
-    /// Crosses...) reach the hearth only when someone carries them there, during Running:</para>
-    /// <list type="bullet">
-    /// <item>the player's and interns' own ore and fuel go on the hearth when their stack is set down before the
-    /// timer; a stack that lands in overtime is paid raw at the portal, unless Banked Coals is owned (below);</item>
-    /// <item>specialists' ore and fuel: without Stoker zombies take everything to the portal (DeliveryRules), so it
-    /// is paid raw; with Stoker, a zombie's load that lands before the timer goes on the hearth, later ones raw
-    /// (with Banked Coals, on the hearth up to the overtime cap).</item>
-    /// <item>overtime (owner's playtest, 2026-11-27): the hearth still takes ore and fuel but starts no smelt. With
-    /// Banked Coals, ore and fuel that reach it after the timer and before the cap, and what waited at the timer, go in
-    /// (ore while there is room, fuel while it is short of its ore) and are kept for the next night instead of paid at
-    /// the portal (what does not fit lands at the portal late, under the clock-off rule); without it, as before.</item>
-    /// </list>
-    /// <para>Of the fuel that arrives, only as much as the night's ore needs is burned (in arrival order); the rest of
-    /// the wood is paid. The night's arrivals (work time / efficiency, on the real clock) are fed to a real
-    /// <see cref="SmelterCore"/> (8 ore and 8 fuel, 6 s / SmeltSpeed per crucible, all-or-nothing fuel) ticked over
-    /// the night timer; each ingot pays its <see cref="GameConfig.smelterIngot"/> value. In <see cref="Smelt"/> ore only
-    /// goes on the hearth while there is fuel for it and (without Banked Coals) it can still finish before the
-    /// timer; ore and fuel that never went in are paid raw at the portal beside it (ore at its own value, wood its
-    /// Wood), and the hearth's contents are lost at clock-off (kept with Banked Coals, <see cref="SmelterCore.EndNight"/>).</para>
-    ///
-    /// <para><b>The Coffin Bench and the contract</b> (Coffin Contract, 2026-11-26, Task 7; <see cref="Bench"/>): once the
-    /// bench is built, the night's ingots and the wood-only loot the smelter's fuel budget leaves over (everything that
-    /// reached the yard before the timer: the bench, like the hearth, takes nothing in overtime) are offered to a real
-    /// <see cref="CoffinCore"/> (8 wood charges, 4 ingots; 2 wood + 1 ingot a craft, <see cref="CoffinCore.CraftWork"/>
-    /// work-seconds). Before Bench Supply the player puts <see cref="BenchShare"/> of each on the table; with Bench Supply
-    /// all of it goes (DeliveryRules' order: fuel first, then the bench), up to the caps and refilled as crafts use the
-    /// table up. What never goes on is paid at the portal (ingots 3 Metal, wood its Wood). Carpenters work from when
-    /// they reach the bench (<see cref="BenchDistance"/> at CarpenterMoveSpeed after waking) through overtime, at
-    /// CarpenterWorkSpeed x CraftSpeed, one per spot up to CoffinSpots. The player crafts by hand at HandSpeed x
-    /// CraftSpeed on a spot no carpenter has, only in overtime, once their own stack is in, and carries their crates in;
-    /// those are ordinary late landings, so the clock-off rule decides as before (they never hold the player up there).
-    /// A finished craft is one crate of CoffinsPerCraft coffins; a carpenter's crate lies by the bench
-    /// (<see cref="BenchDistance"/> from the portal) and is hauled as ordinary loose loot (<see cref="HaulAll"/>: with everything else,
-    /// nearest the portal first, each trip costing its hauler's time) by a zombie (all night and overtime) or the
-    /// player (from the timer), and ships when it lands before the player walks down; otherwise it is lost like loot, or
-    /// kept with its count by the Ledger (and joins tomorrow's loose loot). The haul runs twice: a dry pass over the
-    /// loose loot finds what Stoker zombies bring the hearth and what wood reaches the bench before the timer (Smelt and
-    /// Bench need it), then the real pass hauls the loose loot and the crates together. <see cref="NightResult.Contract"/> is the
-    /// run's shipped total; the win is the first night it reaches <see cref="GameConfig.contractTarget"/>
-    /// (<see cref="SimPacing"/>).</para>
+    /// <para><b>Stations</b> (piece 3, Task 10): the sim has no smelting, crafting or charcoal. The game's kiln, smelter,
+    /// sawmill, nail press and bench are scene stations now (<c>Gameplay/Stations</c>), and this model of the old jam
+    /// smelter and coffin bench is switched off: every piece pays raw at the portal (ore its Metal, wood its Wood), no
+    /// ingot is smelted and no crate is made (<see cref="NightResult.IngotsSmelted"/> and <see cref="NightResult.CoffinsMade"/>
+    /// stay 0, the contract never rises). The pacing sim is rebuilt with the stations later; its tests stay ignored.</para>
     ///
     /// <para><b>Stamina</b> (2026-11-21, spec 2026-11-21-stamina-design): the player's work runs blow by blow through a
     /// real <see cref="StaminaCore"/> (<see cref="Exert"/>), limits from StaminaMax / StaminaCost / StaminaRegen, refilled
@@ -119,24 +79,17 @@ namespace GraveyardShift.Gameplay.Progression
     /// <see cref="NightResult.ExhaustedSeconds"/> reports the night's exhausted work. Minions have no stamina; the player's
     /// overtime hauling is walking (free). Sprinting is not modelled (the sim walks at MoveSpeed).</para>
     ///
-    /// <para><b>Known gaps:</b> no overtime smelting (the smelts under way at the timer neither finish nor pop, they are
-    /// kept with Banked Coals) and no overtime work; a Stoker zombie's overtime load reaches the hearth even if the
-    /// player has already walked down; interns never pick up what specialists leave
+    /// <para><b>Known gaps:</b> no smelting or crafting (the stations are not modelled) and no overtime work; interns never pick up what specialists leave
     /// lying, and the player only fetches it from the timer on (never while the timer runs), on round trips from the
     /// portal that count as "not their own" for the clock-off rule; haulers take the nearest piece lying free when they
     /// set out (by its distance to the portal, not to where they stand; fix round 1 of the Coffin Contract, it was freed
-    /// order), and a load's trip is set by its furthest piece; nobody carries another
-    /// worker's ore to the hearth except Stoker zombies; the walk out to a target is a flat <c>walkBetweenGraves</c>,
+    /// order), and a load's trip is set by its furthest piece; the walk out to a target is a flat <c>walkBetweenGraves</c>,
     /// only the haul trip pays for distance, and distances are straight lines to a district's middle; the player's
     /// clock-off rule (<see cref="ClockOff"/>) counts pieces, not what they are worth; nobody
     /// but the player breaks grave markers (the wooden ones and, since 2026-11-27, the headstones: in the game interns,
     /// loggers and miners break them too, miners only once the ore is gone); the Grasp, Portal Pull/Hunger and walk boosts other than each worker's own walk
     /// stat are not modelled; stamina rests only on walks and haul trips (never in the efficiency's wasted time) and
-    /// sprinting is not modelled. The bench: the player's hand crafting runs beside their overtime fetching (never
-    /// costing them hauling time) and costs no stamina; carpenters walk to the bench once and never walk again; the
-    /// bench is run up to the overtime cap and the crates finished after clock-off are dropped, so with Lumber Stockpile
-    /// the table it keeps can be a little emptier than a real one; the player carries each crate in on its own, one way; a load the crates delay past the timer still went to the
-    /// hearth or the bench as the dry haul pass found it.
+    /// sprinting is not modelled.
     /// <see cref="Settings.efficiency"/> stands in for a real person's wasted time (looking
     /// around, missed pickups, the walk up the stairs) and slows every worker's clock, the zombies' included.</para>
     /// </summary>
@@ -232,19 +185,9 @@ namespace GraveyardShift.Gameplay.Progression
             public float ExhaustedSeconds; // real seconds the player spent swinging while exhausted (stamina, 2026-11-21)
         }
 
-        /// <summary>Before Bench Supply, the share of the night's ingots and spare wood the player puts on the bench.</summary>
-        public const float BenchShare = 0.5f;
-        /// <summary>Metres from the bench (the yard's south-west) to the portal's deposit point: a crate's haul.</summary>
-        public const float BenchDistance = 23f;
-
         readonly GameConfig _config;
         readonly Settings _settings;
         readonly bool[] _yardTreeFelled;
-        readonly SmelterCore _smelter = new();
-
-        /// <summary>The hearth as the last night left it (kept across nights with Banked Coals). For tests.</summary>
-        public SmelterCore Hearth => _smelter;
-        readonly CoffinCore _bench = new();
         long _contract; // coffins shipped this run
         // Loot the Ledger kept lying at clock-off: tomorrow night it is loose loot again from the start.
         readonly List<Loose> _carried = new();
@@ -333,11 +276,11 @@ namespace GraveyardShift.Gameplay.Progression
             public float stackDistance; // furthest target in the current stack (trip length back to the portal)
             public bool carrier;        // the player and interns carry what they free; specialists leave it lying
             public bool done;           // nothing left it can finish before the timer
-            // What the carrier holds: it is paid (or reaches the hearth) only when the stack is set down.
+            // What the carrier holds: it is paid only when the stack is set down.
             public readonly List<(LootDef def, Source source)> held = new();
         }
 
-        /// <summary>Loot a specialist left lying: only a zombie brings it in (to the hearth too, with Stoker).</summary>
+        /// <summary>Loot a specialist left lying: only a zombie brings it in.</summary>
         struct Loose
         {
             public float time;     // work seconds into the night when it was freed
@@ -345,7 +288,6 @@ namespace GraveyardShift.Gameplay.Progression
             public LootDef def;
             public Source source;
             public int count;      // a coffin crate's coffins (0 for everything else)
-            public bool taken;     // the dry haul pass gave it to the hearth or the bench (Haul)
         }
 
         /// <summary>Loot that lands after the timer (see <see cref="ClockOff"/>).</summary>
@@ -361,25 +303,6 @@ namespace GraveyardShift.Gameplay.Progression
             public float made;     // a crate: when it was finished (made after clock-off = never made)
         }
 
-        /// <summary>A piece offered to the coffin bench (work time): spare wood, or an ingot.</summary>
-        struct BenchIn
-        {
-            public float time;
-            public LootDef def;
-            public int charges;    // wood charges (0 for an ingot)
-            public bool ingot;
-            public Source source;
-        }
-
-        struct Arrival
-        {
-            public float time;   // real seconds into the night
-            public LootDef def;
-            public int charges;
-            public Source source;
-            public float workTime;  // the same moment on the sim's work clock
-            public bool overtime;   // reached the hearth after the timer (only with Banked Coals)
-        }
 
         struct NightTally { public double wood, metal, powerLost, powerKept; public int ingots, trees, ore, lost, crosses, headstones, kept; public float overtime, exhausted; public long made, coffinsLost; }
         // The player's stamina (work-time clock) and a scratch copy for trying a target before taking it.
@@ -388,8 +311,7 @@ namespace GraveyardShift.Gameplay.Progression
         // This night's timer and overtime limit, in work time (the sim's clock: real seconds x efficiency); minions stop
         // starting anything new at _minionStop (the timer + MinionOvertime: the overtime redesign, 2026-11-21).
         float _timer, _deadline, _minionStop;
-        float _lastLanding; // work time the last hauled loot reached the portal or hearth
-        readonly List<Arrival> _oreIn = new(), _fuelIn = new();
+        float _lastLanding; // work time the last hauled loot reached the portal
         readonly List<Loose> _loose = new();
         // Loot that lands after the timer: paid only if the player is still up there (ClockOff). pickup: when it left
         // the ground (float.MinValue for a stack already carried): if the player leaves before that, it is still lying.
@@ -399,22 +321,10 @@ namespace GraveyardShift.Gameplay.Progression
         bool Ledger => Stats.GetInt(StatId.LootPersists) >= 1;
         int _onTime; // pieces that landed before the timer (the night's pace for ClockOff)
         float _playerIn; // work time the player's last own stack landed tonight
-        // The coffin bench's night: what was offered to it (spare wood, ingots), and the carpenters' crates lying by it.
-        readonly List<BenchIn> _benchIn = new();
-        readonly List<Loose> _crates = new();
-        // The haulers (HaulLoose sets them up; the crates' haul after the bench continues from where they are).
+        // The haulers (HaulLoose sets them up; HaulAll sends them out).
         float[] _hFree = new float[0], _hStop = new float[0], _hSpeed = new float[0], _hStart = new float[0];
         int[] _hCap = new int[0];
         int _hZombies;
-        bool _hStoker;
-        bool _benchClosed; // the bench has had its night (Bench ran): what lands later is paid, never offered to it
-
-        bool SmelterOn => Stats.GetInt(StatId.SmelterBuilt) >= 1 && _config.smelterIngot != null;
-        // With Banked Coals the hearth is worth feeding in overtime: it takes ore and fuel then (smelting nothing new)
-        // and keeps them for the next night (owner's playtest, 2026-11-27). Without it, carriers take it all to the portal.
-        bool OvertimeHearth => SmelterOn && Stats.GetInt(StatId.SmelterKeep) >= 1;
-        float _mineHearthLate; // work time the player's own last ore or fuel reached the overtime hearth (ClockOff waits for it)
-        bool BenchOn => Stats.GetInt(StatId.CoffinBenchBuilt) >= 1 && _config.coffinCrate != null && _config.smelterIngot != null;
         bool IsCrate(LootDef def) => def != null && def == _config.coffinCrate;
 
         int PlayNight(RunRng rng, GraveLootRoller roller)
@@ -424,17 +334,11 @@ namespace GraveyardShift.Gameplay.Progression
             _deadline = night + Math.Max(0f, _settings.overtimeCapSeconds) * _settings.efficiency;
             _minionStop = Math.Min(_deadline, night + Math.Max(0f, Stats.Get(StatId.MinionOvertime)) * _settings.efficiency);
             _lastLanding = 0f;
-            _oreIn.Clear();
-            _fuelIn.Clear();
             _loose.Clear();
             _late.Clear();
             _leftover.Clear();
-            _benchIn.Clear();
-            _crates.Clear();
             _onTime = 0;
             _playerIn = 0f;
-            _mineHearthLate = 0f;
-            _benchClosed = false; // nightfall: the bench takes tonight's wood and ingots again
             // Nightfall refills the player's stamina (older content without the stamina bases: the core's defaults).
             if (Stats.Get(StatId.StaminaMax) > 0f)
                 _stamina.SetLimits(Stats.Get(StatId.StaminaMax), Stats.Get(StatId.StaminaCost), Stats.Get(StatId.StaminaRegen));
@@ -583,12 +487,6 @@ namespace GraveyardShift.Gameplay.Progression
             foreach (var w in workers)
                 if (w.carrier && w.count > 0) Deposit(w);
             HaulLoose(workers[0]);
-            // The smelter's ingots and the spare wood feed the bench; its crates are then hauled with the loose loot.
-            if (SmelterOn) Smelt();
-            if (BenchOn) Bench(workers[0]);
-            else PayBenchIn(0);
-            _benchClosed = true;
-            HaulAll();
             float leave = ClockOff();
             float overtime = Math.Min(Math.Max(0f, leave - _timer), _deadline - _timer);
             _night.overtime = overtime / Math.Max(0.01f, _settings.efficiency);
@@ -730,7 +628,7 @@ namespace GraveyardShift.Gameplay.Progression
 
         /// <summary>
         /// A carrier walks its stack to the portal and back; the stack lands halfway through the trip (<see cref="Land"/>:
-        /// paid, on the hearth beside the portal, or lost past the overtime cap). Specialists carry nothing, so for
+        /// paid, or lost past the overtime cap). Specialists carry nothing, so for
         /// them this only empties the count.
         /// </summary>
         void Deposit(Worker w)
@@ -739,7 +637,7 @@ namespace GraveyardShift.Gameplay.Progression
             {
                 float arrive = w.time + w.stackDistance / w.moveSpeed;
                 if (w.player && arrive > _playerIn) _playerIn = arrive;
-                foreach (var (def, source) in w.held) Land(def, source, arrive, true, w.player, float.MinValue, w.stackDistance);
+                foreach (var (def, source) in w.held) Land(def, source, arrive, w.player, float.MinValue, w.stackDistance);
                 w.held.Clear();
                 float trip = 2f * w.stackDistance / w.moveSpeed;
                 w.time += trip;
@@ -756,56 +654,32 @@ namespace GraveyardShift.Gameplay.Progression
         /// </summary>
         void Receive(LootDef def, Worker w, float distance, Source source)
         {
-            var role = SmelterIntake.Classify(def, out _);
-            if (role == SmeltRole.Ore && source == Source.Vein) _night.ore++;
+            if (def != null && def.name == SimSmelterRules.OreAsset && source == Source.Vein) _night.ore++;
             if (w.carrier) w.held.Add((def, source));
             else _loose.Add(new Loose { time = w.time, distance = distance, def = def, source = source });
         }
 
         /// <summary>
-        /// A piece reaches the portal (or the hearth beside it) at <paramref name="arrive"/> work seconds. Past the
-        /// overtime cap it is lost, like loot left lying when the player walks down. Ore and fuel go on the hearth
-        /// while it accepts (Running, smelter built, and the carrier sets loot down there); otherwise they are paid raw.
+        /// A piece reaches the portal at <paramref name="arrive"/> work seconds. Past the overtime cap it is lost, like
+        /// loot left lying when the player walks down; after the timer it is a late landing the clock-off rule decides.
         /// </summary>
-        void Land(LootDef def, Source source, float arrive, bool toHearth, bool mine = false, float pickup = float.MinValue, float distance = 0f,
+        void Land(LootDef def, Source source, float arrive, bool mine = false, float pickup = float.MinValue, float distance = 0f,
             int count = 0, float made = float.MinValue)
         {
             // After the timer (or past the cap): paid only if the player is still up there; ClockOff decides.
             if (arrive > _timer)
             {
-                // Banked Coals (owner's playtest, 2026-11-27): the hearth still takes ore and fuel in overtime (it smelts
-                // nothing new), so a carrier's ore and fuel that reach it before the cap go in and are kept for tomorrow
-                // (Smelt). The player's own stack still holds them up there until it lands.
-                if (toHearth && OvertimeHearth && arrive <= _deadline && SmelterIntake.Classify(def, out _) != SmeltRole.None)
-                {
-                    ToHearth(def, arrive, source);
-                    if (mine && arrive > _mineHearthLate) _mineHearthLate = arrive;
-                    return;
-                }
                 _late.Add(new Late { time = arrive, def = def, source = source, mine = mine, pickup = pickup, distance = distance, count = count, made = made });
                 return;
             }
             _onTime++;
             if (arrive > _lastLanding) _lastLanding = arrive;
-            if (toHearth && SmelterOn && SmelterIntake.Classify(def, out _) != SmeltRole.None)
-                ToHearth(def, arrive, source);
-            else PayOrBench(def, source, arrive, count);
-        }
-
-        /// <summary>
-        /// Loot that reaches the yard before the timer: with the bench built, wood-only loot is offered to it (Bench
-        /// decides what goes on and pays the rest); everything else is paid (a crate ships its coffins).
-        /// </summary>
-        void PayOrBench(LootDef def, Source source, float workTime, int count = 0)
-        {
-            if (BenchOn && !_benchClosed && workTime <= _timer && CoffinIntake.Classify(def, _config, out int charges) == BenchRole.Wood)
-                _benchIn.Add(new BenchIn { time = workTime, def = def, charges = charges, source = source });
-            else Pay(def, source, count);
+            Pay(def, source, count);
         }
 
         /// <summary>
         /// Overtime: the player waits for their own stack, then walks down by the rule in <see cref="DefaultClockOffWindow"/>.
-        /// What lands by then is paid (raw: the hearth takes nothing in overtime); the rest is lost. Returns the work time
+        /// What lands by then is paid; the rest is lost. Returns the work time
         /// the player walks down (the timer if nothing lands after it).
         /// </summary>
         float ClockOff()
@@ -817,7 +691,6 @@ namespace GraveyardShift.Gameplay.Progression
             float need = Math.Max(0f, _settings.clockOffPace) * pace * window;
             float leave = _timer;
             foreach (var l in _late) if (l.mine && l.time > leave && l.time <= _deadline) leave = l.time;
-            if (_mineHearthLate > leave && _mineHearthLate <= _deadline) leave = _mineHearthLate; // their own stack set on the hearth
             int i = 0;
             for (; i < _late.Count && _late[i].time <= leave; i++) Pay(_late[i].def, _late[i].source, _late[i].count);
             while (i < _late.Count && _late[i].time <= _deadline)
@@ -866,18 +739,9 @@ namespace GraveyardShift.Gameplay.Progression
             _carried.Add(new Loose { time = 0f, distance = distance, def = def, source = source, count = count });
         }
 
-        void ToHearth(LootDef def, float workTime, Source source)
-        {
-            var role = SmelterIntake.Classify(def, out int charges);
-            // Work time is compressed by efficiency; the smelter runs on the real night clock.
-            var a = new Arrival { time = workTime / Math.Max(0.01f, _settings.efficiency), def = def, charges = charges, source = source,
-                workTime = workTime, overtime = workTime > _timer };
-            (role == SmeltRole.Ore ? _oreIn : _fuelIn).Add(a);
-        }
-
         /// <summary>
         /// Loot the specialists left lying, and what the Ledger kept from last night. Zombies bring it in (DeliveryRules:
-        /// everything to the portal; with Stoker, ore and fuel to the hearth while it accepts) from when they wake until
+        /// everything to the portal) from when they wake until
         /// the overtime cap (owner's playtest, 2026-11-26: zombies haul through all of overtime; it was the minions'
         /// grace, <see cref="_minionStop"/>, which still ends the gatherers' work). From the timer on the player joins in once their own stack is in
         /// (<c>player.time</c>), at MoveSpeed with their own capacity, until the overtime cap. Whoever is free first
@@ -889,7 +753,6 @@ namespace GraveyardShift.Gameplay.Progression
         void HaulLoose(Worker player)
         {
             int zombies = Math.Max(0, Stats.GetInt(StatId.MinionHaulers));
-            _hStoker = Stats.GetInt(StatId.SmelterStoker) >= 1;
             float zombieSpeed = Stats.Get(StatId.ZombieMoveSpeed);
             if (zombieSpeed <= 0f) zombies = 0;
             bool playerHauls = player != null && player.moveSpeed > 0f;
@@ -923,24 +786,16 @@ namespace GraveyardShift.Gameplay.Progression
             }
             if (_hStart.Length != haulers) _hStart = new float[haulers];
             Array.Copy(free, _hStart, haulers);
-            // First pass (dry): only what tonight's loose loot gives the hearth (Stoker zombies' ore and fuel) and the
-            // bench (wood a zombie brings in before the timer), which Smelt and Bench need before the crates exist.
-            Haul(_loose, true);
         }
 
         /// <summary>
-        /// The real haul (Coffin Contract fix round 1): the night's loose loot and the bench's crates together, as ordinary
-        /// loot (whatever lies free when a hauler sets out, nearest the portal first), every hauler from its nightfall start, so each crate trip costs that hauler's
-        /// time like any other load. What the dry pass already gave the hearth or the bench is carried again (the trip
-        /// counts) but not paid twice. Known gap: a load the crates delay past the timer still went to the hearth or the
-        /// bench as the dry pass found it.
+        /// The haul: the night's loose loot, every hauler from its nightfall start (whatever lies free when a hauler sets
+        /// out, nearest the portal first, each trip costing that hauler's time).
         /// </summary>
         void HaulAll()
         {
             if (_hStart.Length == _hFree.Length) Array.Copy(_hStart, _hFree, _hFree.Length);
-            _loose.AddRange(_crates);
-            _crates.Clear();
-            Haul(_loose, false);
+            Haul(_loose);
         }
 
         /// <summary>Sorts by freed time, keeping the order of equal times (so both haul passes plan the same loads).</summary>
@@ -953,12 +808,10 @@ namespace GraveyardShift.Gameplay.Progression
         }
 
         /// <summary>
-        /// The haulers set up by <see cref="HaulLoose"/> bring <paramref name="items"/> in (see there). With
-        /// <paramref name="dry"/> nothing lands and the list is kept: only the hearth's and the bench's arrivals are taken
-        /// (marked <see cref="Loose.taken"/>). Otherwise everything lands (taken pieces only cost their trip) and the list
-        /// is emptied.
+        /// The haulers set up by <see cref="HaulLoose"/> bring <paramref name="items"/> in (see there): everything lands
+        /// (or is left lying) and the list is emptied.
         /// </summary>
-        void Haul(List<Loose> items, bool dry)
+        void Haul(List<Loose> items)
         {
             int haulers = _hFree.Length, zombies = _hZombies;
             var free = _hFree;
@@ -967,7 +820,6 @@ namespace GraveyardShift.Gameplay.Progression
             var capacity = _hCap;
             if (haulers == 0 || items.Count == 0)
             {
-                if (dry) return;
                 _leftover.AddRange(items);
                 items.Clear();
                 return;
@@ -1019,7 +871,7 @@ namespace GraveyardShift.Gameplay.Progression
                             if (i != h && !done[i] && Math.Max(free[i], l.time) + 2f * l.distance / speed[i] <= _deadline) someone = true;
                         if (someone) { done[h] = true; break; }
                         lying.Pop();
-                        if (!dry && !l.taken) _leftover.Add(l);
+                        _leftover.Add(l);
                         continue;
                     }
                     int slots = new LootItem(l.def).Slots;
@@ -1036,34 +888,12 @@ namespace GraveyardShift.Gameplay.Progression
                 foreach (int k in load)
                 {
                     var l = items[k];
-                    if (dry)
-                    {
-                        // Before the timer: a Stoker zombie's ore and fuel go on the hearth; wood brought in goes to the bench.
-                        // With Banked Coals the hearth takes the zombie's ore and fuel in overtime too, up to the cap.
-                        bool smeltable = zombie && _hStoker && SmelterOn && SmelterIntake.Classify(l.def, out _) != SmeltRole.None;
-                        if (arrive > _timer && !(smeltable && OvertimeHearth && arrive <= _deadline)) continue;
-                        if (smeltable)
-                            ToHearth(l.def, arrive, l.source);
-                        else if (BenchOn && CoffinIntake.Classify(l.def, _config, out int charges) == BenchRole.Wood)
-                            _benchIn.Add(new BenchIn { time = arrive, def = l.def, charges = charges, source = l.source });
-                        else continue;
-                        l.taken = true;
-                        items[k] = l;
-                        continue;
-                    }
-                    if (l.taken)
-                    {
-                        // Already on the hearth or the bench: only its landing counts toward the night's pace.
-                        if (arrive <= _timer) { _onTime++; if (arrive > _lastLanding) _lastLanding = arrive; }
-                        continue;
-                    }
-                    Land(l.def, l.source, arrive, false, false, start + far / speed[h], l.distance, l.count, IsCrate(l.def) ? l.time : float.MinValue);
+                    Land(l.def, l.source, arrive, false, start + far / speed[h], l.distance, l.count, IsCrate(l.def) ? l.time : float.MinValue);
                 }
             }
-            if (dry) return;
             // Nobody set out for it: it still lies there.
-            while (lying.Count > 0) { int k = lying.Pop(); if (!items[k].taken) _leftover.Add(items[k]); }
-            for (; next < items.Count; next++) if (!items[next].taken) _leftover.Add(items[next]);
+            while (lying.Count > 0) _leftover.Add(items[lying.Pop()]);
+            for (; next < items.Count; next++) _leftover.Add(items[next]);
             items.Clear();
         }
 
@@ -1113,199 +943,7 @@ namespace GraveyardShift.Gameplay.Progression
             var value = LootValue.Evaluate(new LootItem(def), Stats);
             Wallet.Add(value);
             if (source == Source.Tree) _night.wood += value.wood;
-            if (def == _config.smelterIngot || SmelterIntake.Classify(def, out _) == SmeltRole.Ore) _night.metal += value.metal;
-        }
-
-        /// <summary>The night's ore and fuel through a real SmelterCore over the night timer (see the class summary).</summary>
-        void Smelt()
-        {
-            float seconds = Stats.Get(StatId.NightLength);
-            float speed = Stats.Get(StatId.SmeltSpeed);
-            if (speed <= 0f) speed = 1f;
-            int crucibles = Math.Max(1, Stats.GetInt(StatId.SmelterCrucibles));
-            bool keep = Stats.GetInt(StatId.SmelterKeep) >= 1;
-            float smeltSeconds = SmelterCore.BaseSmeltSeconds / speed;
-            float eff = Math.Max(0.01f, _settings.efficiency);
-
-            _oreIn.Sort((x, y) => x.time.CompareTo(y.time));
-            _fuelIn.Sort((x, y) => x.time.CompareTo(y.time));
-
-            // Keep only as much wood for fuel as the ore that can be smelted tonight needs (in arrival order).
-            int canSmelt = (int)(seconds / smeltSeconds) * crucibles;
-            int need = Math.Min(_oreIn.Count + _smelter.Ore, canSmelt) - _smelter.Fuel;
-            var fuel = new List<Arrival>();
-            foreach (var f in _fuelIn)
-            {
-                if (need > 0) { fuel.Add(f); need -= f.charges; }
-                else PayAway(f); // the wood the fuel budget leaves over can go on the bench
-            }
-
-            _smelter.Accepting = true;
-            _smelter.StartsSmelts = true;
-            const float step = 0.25f;
-            int oi = 0, fi = 0, oreWaiting = 0;
-            var fuelWaiting = new Queue<Arrival>();
-            int fuelWaitingCharges = 0;
-            for (float t = 0f; t < seconds; t += step)
-            {
-                while (oi < _oreIn.Count && _oreIn[oi].time <= t) { oreWaiting++; oi++; }
-                while (fi < fuel.Count && fuel[fi].time <= t) { fuelWaiting.Enqueue(fuel[fi]); fuelWaitingCharges += fuel[fi].charges; fi++; }
-
-                // Fuel the ore on (or waiting for) the hearth; a load that doesn't fit waits whole.
-                while (fuelWaiting.Count > 0 && _smelter.Fuel < _smelter.Ore + oreWaiting && _smelter.TryAddFuel(fuelWaiting.Peek().charges))
-                    fuelWaitingCharges -= fuelWaiting.Dequeue().charges;
-                // Ore goes on while there is fuel for it and (without Banked Coals) it can still finish tonight.
-                while (oreWaiting > 0 && _smelter.Ore < _smelter.Fuel + fuelWaitingCharges
-                       && (keep || (_smelter.Ore + _smelter.Smelting + 1) * smeltSeconds / crucibles <= seconds - t)
-                       && _smelter.TryAddOre())
-                    oreWaiting--;
-
-                int done = _smelter.Tick(Math.Min(step, seconds - t), speed, crucibles);
-                for (int i = 0; i < done; i++)
-                {
-                    _night.ingots++;
-                    // With the bench built the ingot is offered to it (Bench pays what it doesn't take).
-                    if (BenchOn) { _benchIn.Add(new BenchIn { time = (t + step) * eff, def = _config.smelterIngot, ingot = true, source = Source.Vein }); continue; }
-                    var value = LootValue.Evaluate(new LootItem(_config.smelterIngot), Stats);
-                    Wallet.Add(value);
-                    _night.metal += value.metal;
-                }
-            }
-
-            // Overtime with Banked Coals (owner's playtest, 2026-11-27): the hearth still takes ore (while it has room)
-            // and fuel (while it is short of its ore, the Stoker budget) but starts no smelt; what goes in is kept for
-            // tomorrow. In arrival order: what waited at the timer, then what reached it in overtime (only with Banked
-            // Coals: Land and the haul send nothing to the hearth after the timer without it).
-            if (keep)
-            {
-                _smelter.StartsSmelts = false;
-                var rest = new List<(Arrival a, bool ore)>();
-                for (int i = oi - oreWaiting; i < _oreIn.Count; i++) rest.Add((_oreIn[i], true));
-                foreach (var f in fuelWaiting) rest.Add((f, false));
-                for (; fi < fuel.Count; fi++) rest.Add((fuel[fi], false));
-                fuelWaiting.Clear();
-                oreWaiting = 0;
-                oi = _oreIn.Count;
-                rest.Sort((x, y) => x.a.time.CompareTo(y.a.time));
-                foreach (var (a, isOre) in rest)
-                {
-                    bool taken = isOre ? _smelter.TryAddOre()
-                        : _smelter.Fuel < _smelter.Ore && _smelter.TryAddFuel(a.charges);
-                    if (!taken) PayAway(a);
-                }
-            }
-
-            // Whatever never went in is hauled to the portal: raw ore, and the wood as Wood (or onto the bench: it
-            // arrived before the timer). Ore goes on in arrival order, so what is left is the last oreWaiting arrivals;
-            // each is paid at its own def's value.
-            for (int i = oi - oreWaiting; i < _oreIn.Count; i++) PayAway(_oreIn[i]);
-            foreach (var f in fuelWaiting) PayAway(f);
-            for (; fi < fuel.Count; fi++) PayAway(fuel[fi]);
-
-            _smelter.Accepting = false;
-            _smelter.EndNight(keep);
-            _smelter.StartsSmelts = true;
-        }
-
-        /// <summary>
-        /// Ore or fuel that did not go into the hearth goes to the portal: before the timer at once (wood may go on the
-        /// bench), after it (Banked Coals' overtime deliveries only) as a late landing the clock-off rule decides.
-        /// </summary>
-        void PayAway(Arrival a)
-        {
-            if (a.overtime) { Land(a.def, a.source, a.workTime, false); return; }
-            if (SmelterIntake.Classify(a.def, out _) == SmeltRole.Ore) Pay(a.def, a.source);
-            else PayOrBench(a.def, a.source, a.time * Math.Max(0.01f, _settings.efficiency));
-        }
-
-        /// <summary>Pays everything offered to the bench from index <paramref name="from"/> on (it never went on the table).</summary>
-        void PayBenchIn(int from)
-        {
-            for (int i = from; i < _benchIn.Count; i++) Pay(_benchIn[i].def, _benchIn[i].source);
-            _benchIn.Clear();
-        }
-
-        /// <summary>
-        /// The coffin bench's night (Coffin Contract, Task 7) through a real <see cref="CoffinCore"/>, on the sim's work
-        /// clock (see the class summary). What was offered tonight (the ingots and the wood the fuel budget left over,
-        /// all before the timer) goes on the table in arrival order: before Bench Supply only <see cref="BenchShare"/>
-        /// of each (every other piece), the rest paid at the portal; with Bench Supply all of it. A piece waits while
-        /// the table is full and goes on as crafts use the table up; what never went on by the timer (the table takes
-        /// nothing in overtime) is paid. Carpenters work the first <c>min(carpenters, spots)</c> spots from when they
-        /// reach the bench to the overtime cap at CarpenterWorkSpeed x CraftSpeed; the player works the next free spot
-        /// by hand at HandSpeed x CraftSpeed from the timer (once their own stack is in) to the cap. A carpenter's crate
-        /// lies by the bench for the haulers (<see cref="HaulAll"/>); the player carries their own in (an ordinary late
-        /// landing: the clock-off rule decides whether they stay for it). Crates finished after clock-off are dropped in <see cref="ClockOff"/>. At the end the table
-        /// is lost unless Lumber Stockpile keeps it (<see cref="CoffinCore.EndNight"/>).
-        /// </summary>
-        void Bench(Worker player)
-        {
-            bool supply = Stats.GetInt(StatId.BenchSupply) >= 1;
-            _benchIn.Sort((a, b) => a.time.CompareTo(b.time));
-            // What goes to the table (in arrival order) and what is paid at once.
-            var woodQ = new List<BenchIn>();
-            var ingotQ = new List<BenchIn>();
-            float woodShare = 0f, ingotShare = 0f;
-            foreach (var b in _benchIn)
-            {
-                if (!supply)
-                {
-                    ref float share = ref b.ingot ? ref ingotShare : ref woodShare;
-                    share += BenchShare;
-                    if (share < 1f - 1e-4f) { Pay(b.def, b.source); continue; }
-                    share -= 1f;
-                }
-                (b.ingot ? ingotQ : woodQ).Add(b);
-            }
-            _benchIn.Clear();
-
-            float craft = Stats.Get(StatId.CraftSpeed);
-            if (craft <= 0f) craft = 1f;
-            int carpenters = Math.Max(0, Stats.GetInt(StatId.MinionCarpenters));
-            _bench.Spots = Math.Max(1, Stats.GetInt(StatId.CoffinSpots));
-            int spots = _bench.Spots;
-            int crew = Math.Min(carpenters, spots);
-            bool hand = crew < spots && player != null && player.moveSpeed > 0f;
-            float carpSpeed = Stats.Get(StatId.CarpenterWorkSpeed) * craft;
-            float handSpeed = Stats.Get(StatId.HandSpeed) * craft;
-            float walk = Stats.Get(StatId.CarpenterMoveSpeed);
-            float carpStart = _settings.minionWakeSeconds + (walk > 0f ? BenchDistance / walk : 0f);
-            float handStart = Math.Max(_timer, _playerIn);
-            int perCraft = Math.Max(1, Stats.GetInt(StatId.CoffinsPerCraft));
-            bool keep = Stats.GetInt(StatId.CoffinKeep) >= 1;
-
-            const float step = 0.25f;
-            int wi = 0, ii = 0;
-            for (float t = 0f; t < _deadline; t += step)
-            {
-                float dt = Math.Min(step, _deadline - t);
-                _bench.Accepting = t < _timer;
-                // Set down what has arrived, while it fits (a load that doesn't fit waits whole).
-                while (wi < woodQ.Count && woodQ[wi].time <= t && _bench.TryAddWood(woodQ[wi].charges)) wi++;
-                while (ii < ingotQ.Count && ingotQ[ii].time <= t && _bench.TryAddIngot()) ii++;
-                for (int s = 0; s < spots; s++)
-                {
-                    bool carpenter = s < crew;
-                    if (carpenter ? t + dt <= carpStart : !(hand && s == crew && t >= handStart)) continue;
-                    int made = _bench.Work(s, dt, carpenter ? carpSpeed : handSpeed, perCraft);
-                    if (made <= 0) continue;
-                    _night.made += made;
-                    float at = t + dt;
-                    if (carpenter) _crates.Add(new Loose { time = at, distance = BenchDistance, def = _config.coffinCrate, source = Source.Bench, count = made });
-                    else
-                    {
-                        // The player carries it in, but it does not hold them up there: like any late landing it is paid only
-                        // while the clock-off rule keeps them (fix round 1). Left behind, it still lies by the bench.
-                        float arrive = at + BenchDistance / player.moveSpeed;
-                        Land(_config.coffinCrate, Source.Bench, arrive, false, false, arrive, BenchDistance, made, at);
-                    }
-                }
-            }
-            _bench.Accepting = false;
-            // What never went on the table went to the portal instead.
-            for (; wi < woodQ.Count; wi++) Pay(woodQ[wi].def, woodQ[wi].source);
-            for (; ii < ingotQ.Count; ii++) Pay(ingotQ[ii].def, ingotQ[ii].source);
-            _bench.EndNight(keep);
+            if (def == _config.smelterIngot || (def != null && def.name == SimSmelterRules.OreAsset)) _night.metal += value.metal;
         }
 
         // ───────────────────────────── The day ─────────────────────────────

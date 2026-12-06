@@ -49,5 +49,17 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(77, (int)StatId.ManaMax);
             Assert.AreEqual(119, (int)StatId.PickCooldown);
         }
+
+        /// <summary>The station stats (120-137) are appended after the powers' and each has a base in the config.</summary>
+        [Test]
+        public void StationStats_AreAppended_AndEachHasABase()
+        {
+            Assert.AreEqual(120, (int)StatId.KilnBuilt);
+            Assert.AreEqual(137, (int)StatId.SmithWorkSpeed);
+            var c = AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/_Game/Data/GameConfig.asset");
+            Assert.NotNull(c);
+            for (int id = (int)StatId.KilnBuilt; id <= (int)StatId.SmithWorkSpeed; id++)
+                Assert.IsTrue(BaseOf(c, (StatId)id).HasValue, (StatId)id + " has no base");
+        }
     }
 }

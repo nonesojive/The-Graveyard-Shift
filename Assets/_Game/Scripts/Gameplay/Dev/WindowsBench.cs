@@ -10,7 +10,6 @@ using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Minions;
 using GraveyardShift.Gameplay.Player;
 using GraveyardShift.Gameplay.Progression;
-using GraveyardShift.Gameplay.Smelting;
 using Unity.Profiling;
 using UnityEngine;
 
@@ -20,7 +19,7 @@ namespace GraveyardShift.Gameplay.Dev
     /// The Windows bench (Task 4, spec Part D: the 60 fps floor in the late full game, on this PC). Only in the bench
     /// build (ReleaseBuilds.BuildWindowsBench: the full game, not a Development build, plus GS_BENCH); the shipping
     /// builds never contain it. It always runs: sets up the late full game through LateGameSetup (everything bought, a
-    /// long night, half the graves dug and half the breakables broken, the smelter fed like the stress test), turns
+    /// long night, half the graves dug and half the breakables broken, every station fed like the stress test), turns
     /// vsync and the frame cap off (true frame cost), then for each of the stress test's three views measures
     /// <see cref="WarmupFrames"/> + <see cref="MeasuredFrames"/> frames: Time.unscaledDeltaTime, FrameTimingManager
     /// CPU (whole, main, render thread) and GPU times, GC allocated per frame, draw and SetPass calls. Last, it skips
@@ -42,9 +41,9 @@ namespace GraveyardShift.Gameplay.Dev
         ProfilerRecorder _draws, _setPass, _tris, _gc;
         readonly FrameTiming[] _timing = new FrameTiming[1];
         LateGameSetup.Result _setup;
-        LootDef _ore, _branch;
+        LateGameSetup.FeedLoot _feed;
         float _nextFeed;
-        int _fed, _benchFed;
+        int _fed;
         System.Action _countFrames;
         NightController _night;
         readonly StringBuilder _out = new StringBuilder(8192);
@@ -101,8 +100,7 @@ namespace GraveyardShift.Gameplay.Dev
             if (_setup != null && nc != null && nc.IsNightReady && Time.unscaledTime >= _nextFeed)
             {
                 _nextFeed = Time.unscaledTime + FeedSeconds;
-                if (LateGameSetup.FeedSmelter(_ore, _branch)) _fed++;
-                if (LateGameSetup.FeedBench(_branch, GameSession.Current != null ? GameSession.Current.Config.smelterIngot : null)) _benchFed++;
+                _fed += LateGameSetup.FeedStations(_feed);
             }
             if (Time.realtimeSinceStartup > GiveUpSeconds) { Write("gave up after " + GiveUpSeconds + " s"); Quit(); }
         }
@@ -180,8 +178,7 @@ namespace GraveyardShift.Gameplay.Dev
             _night = night;
             var player = FindFirstObjectByType<FirstPersonMotor>();
             var spawner = FindFirstObjectByType<MinionSpawner>();
-            _ore = LateGameSetup.FindLoot(SmelterIntake.OreAsset);
-            _branch = LateGameSetup.FindLoot("Loot_DeadBranch");
+            _feed = LateGameSetup.FindFeedLoot();
 
             var setup = new LateGameSetup.Result();
             LateGameSetup.BuyEverything(s, setup);
@@ -196,7 +193,7 @@ namespace GraveyardShift.Gameplay.Dev
                             $"screen {Screen.width}x{Screen.height} {Screen.fullScreenMode} @ {Screen.currentResolution.refreshRateRatio.value:0} Hz, quality {QualitySettings.names[QualitySettings.GetQualityLevel()]}, " +
                             $"vSyncCount {QualitySettings.vSyncCount}, targetFrameRate {Application.targetFrameRate}");
             _out.AppendLine($"edition {Edition.Current}, bought {setup.Bought} of {s.Config.upgrades.Length} ({setup.BuyMs} ms), BeginNight {setup.BeginNightMs} ms, dug {setup.Dug}, broke {setup.Broken}");
-            _out.AppendLine($"graves {Grave.All.Count}, loose loot {LootPickup.Loose.Count}, minions {(spawner != null ? spawner.Active.Count : -1)}, smelter built {Smelter.Active != null && Smelter.Active.Built}");
+            _out.AppendLine($"graves {Grave.All.Count}, loose loot {LootPickup.Loose.Count}, minions {(spawner != null ? spawner.Active.Count : -1)}, stations built {LateGameSetup.StationsBuilt(out int built)} ({built} of {Stations.Station.All.Count})");
             _out.AppendLine($"GC per frame from {(_gc.Valid ? "ProfilerRecorder GC Allocated In Frame" : "GC.GetTotalMemory growth over the frame (no release counter)")}; FrameTimingManager {(FrameTimingManager.IsFeatureEnabled() ? "on" : "off")}; incremental GC {UnityEngine.Scripting.GarbageCollector.isIncremental}, slice {UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds / 1e6:0.0} ms");
             _out.AppendLine($"warm-up {WarmupFrames} frames per view (skipped by the budget, its max shown), then {MeasuredFrames} measured");
             _out.AppendLine();
@@ -281,7 +278,7 @@ namespace GraveyardShift.Gameplay.Dev
             var (p50, p95, p99, max) = FrameBudget.Summary(_allFrames);
             _out.AppendLine();
             _out.AppendLine($"all three views after the warm-up: p50 {p50:0.00} p95 {p95:0.00} p99 {p99:0.00} max {max:0.00} ms -> {(FrameBudget.Check(_allFrames, 0) ?? "within 16.67 ms")}");
-            _out.AppendLine($"after the run: loose loot {LootPickup.Loose.Count}, smelter hand-fed {_fed} rounds, coffin bench hand-fed {_benchFed} rounds (built {GraveyardShift.Gameplay.Coffins.CoffinBench.Active != null && GraveyardShift.Gameplay.Coffins.CoffinBench.Active.Built}, contract {s.Contract})");
+            _out.AppendLine($"after the run: loose loot {LootPickup.Loose.Count}, stations hand-fed {_fed} items, {LateGameSetup.StationsWorking()} stations with a job under way, contract {s.Contract}");
             Write(null);
             Quit();
         }

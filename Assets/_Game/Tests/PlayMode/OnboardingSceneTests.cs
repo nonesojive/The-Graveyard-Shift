@@ -1215,7 +1215,7 @@ namespace GraveyardShift.Tests
                 $"phase {s.Clock.Phase}", $"nightIndex {s.Clock.NightIndex}", $"nextNight {save.nextNight}",
                 $"seed {save.seed}", $"edition {save.edition}", $"tutorialDone {save.tutorialDone}",
                 $"wallet {WalletLine(s)}", $"nodes {NodesLine(s)}", $"pity {PityLine(s)}",
-                $"kept {save.kept.Count}", $"smelter {save.smelter.ore}/{save.smelter.fuel}/{save.smelter.crucibles.Length}",
+                $"kept {save.kept.Count}", $"stations {string.Join(";", save.stations.Select(x => x.id + ':' + string.Join('/', x.units) + '|' + string.Join('/', x.progress)))}",
                 $"lastTip {save.lastTip}", $"minionsLastNight {save.minionsLastNight}", $"garyGreeted {save.garyGreeted}",
                 $"brokenTrees {string.Join(",", save.brokenTrees)}", $"playerName {save.playerName}",
             };

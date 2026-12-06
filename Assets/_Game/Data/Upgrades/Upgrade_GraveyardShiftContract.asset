@@ -40,7 +40,7 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: ab65132f5889d1e48b96040fecf99c34, type: 2}
   - {fileID: 11400000, guid: 25b60c288bac2004fbc1fa4ce90008f5, type: 2}
-  treePosition: {x: 1012, y: -92}
+  treePosition: {x: 1012, y: -184}
   area: 9
   family: 
   big: 1

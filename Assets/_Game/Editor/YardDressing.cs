@@ -79,6 +79,11 @@ namespace GraveyardShift.EditorTools
             // The coffin bench's crate (Coffin Contract, Task 3): the KayKit coffin on two log skids.
             var coffinCrate = CoffinCrate();
 
+            // The crafting stations' loot (piece 3): greybox toon primitives on tinted palette copies, until the art pass.
+            var charcoalSet = CharcoalSet();
+            var planksSet = PlankBundleSet();
+            var nailsSet = NailKegSet();
+
             // Wood you break out of the yard: a small dead tree lying down reads as a branch; a cross lying down.
             var branch = Pieces("PF_LootSet_DeadBranch", ("PF_Tree_Dead_Small", new Vector3(0f, 0.04f, 0.25f), new Vector3(-90f, 0f, 0f), 0.32f));
             var splinters = Pieces("PF_LootSet_SplinteredCross", ("PF_GraveMarker_A", new Vector3(0f, 0.04f, 0.2f), new Vector3(-90f, 0f, 20f), 0.5f));
@@ -114,6 +119,9 @@ namespace GraveyardShift.EditorTools
             AssignLoot("Loot_GraveSign", sign);
             if (ingot != null) AssignLoot("Loot_IronIngot", ingot);
             if (coffinCrate != null) AssignLoot("Loot_CoffinCrate", coffinCrate);
+            AssignLoot("Loot_Charcoal", charcoalSet);
+            AssignLoot("Loot_PlankBundle", planksSet);
+            AssignLoot("Loot_NailBundle", nailsSet);
             AssignLoot("Loot_DeadBranch", branch);
             AssignLoot("Loot_SplinteredCross", splinters);
             AssignLoot("Loot_StoneChips", chips);
@@ -607,6 +615,72 @@ namespace GraveyardShift.EditorTools
             box.transform.localPosition += new Vector3(-b.center.x, skidTop - b.min.y, -b.center.z);
             var all = LocalBounds(root, root);
             Debug.Log($"[YardDressing] PF_LootSet_CoffinCrate: {all.size.x:0.00} x {all.size.y:0.00} x {all.size.z:0.00} m");
+            return Save(root);
+        }
+
+        /// <summary>
+        /// Palette toon material tinted flat (no emission): the greybox loot of the stations. It is a copy of the palette, so
+        /// it keeps the Toon shader's rim the loot cue needs.
+        /// </summary>
+        static Material FlatLootMaterial(string name, Color tint)
+        {
+            string path = $"Assets/_Game/Art/Materials/{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(AssetDatabase.LoadAssetAtPath<Material>(ToonMaterial));
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.SetTexture("_BaseMap", Texture2D.whiteTexture); // the whole model is the tint, not a palette cell
+            m.SetColor("_BaseColor", tint);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>One greybox piece of a loot prefab: a primitive with no collider, in <paramref name="material"/>.</summary>
+        static void Block(GameObject root, PrimitiveType type, Vector3 pos, Vector3 euler, Vector3 scale, Material material)
+        {
+            var g = GameObject.CreatePrimitive(type);
+            Object.DestroyImmediate(g.GetComponent<Collider>());
+            g.transform.SetParent(root.transform, false);
+            g.transform.localPosition = pos;
+            g.transform.localRotation = Quaternion.Euler(euler);
+            g.transform.localScale = scale;
+            g.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
+        /// <summary>PF_LootSet_Charcoal: three dark lumps.</summary>
+        static GameObject CharcoalSet()
+        {
+            var root = new GameObject("PF_LootSet_Charcoal");
+            var coal = FlatLootMaterial("M_Toon_Loot_Charcoal", new Color(0.2f, 0.19f, 0.21f));
+            Block(root, PrimitiveType.Cube, new Vector3(-0.09f, 0.07f, 0f), new Vector3(10f, 25f, 8f), new Vector3(0.18f, 0.14f, 0.16f), coal);
+            Block(root, PrimitiveType.Cube, new Vector3(0.1f, 0.06f, 0.05f), new Vector3(0f, -20f, 12f), new Vector3(0.15f, 0.12f, 0.17f), coal);
+            Block(root, PrimitiveType.Cube, new Vector3(0f, 0.17f, -0.03f), new Vector3(15f, 50f, 0f), new Vector3(0.13f, 0.11f, 0.13f), coal);
+            return Save(root);
+        }
+
+        /// <summary>PF_LootSet_Planks: three boards lying side by side, a strap round the middle.</summary>
+        static GameObject PlankBundleSet()
+        {
+            var root = new GameObject("PF_LootSet_Planks");
+            var wood = FlatLootMaterial("M_Toon_Loot_Planks", new Color(0.66f, 0.48f, 0.3f));
+            var strap = FlatLootMaterial("M_Toon_Loot_Strap", new Color(0.3f, 0.2f, 0.12f));
+            for (int i = -1; i <= 1; i++)
+                Block(root, PrimitiveType.Cube, new Vector3(i * 0.17f, 0.04f, 0f), Vector3.zero, new Vector3(0.15f, 0.07f, 0.9f), wood);
+            Block(root, PrimitiveType.Cube, new Vector3(0f, 0.045f, 0f), Vector3.zero, new Vector3(0.52f, 0.085f, 0.07f), strap);
+            return Save(root);
+        }
+
+        /// <summary>PF_LootSet_Nails: a small keg (a barrel with a dark lid and a band).</summary>
+        static GameObject NailKegSet()
+        {
+            var root = new GameObject("PF_LootSet_Nails");
+            var keg = FlatLootMaterial("M_Toon_Loot_Keg", new Color(0.45f, 0.34f, 0.24f));
+            var iron = FlatLootMaterial("M_Toon_Loot_KegBand", new Color(0.36f, 0.38f, 0.44f));
+            Block(root, PrimitiveType.Cylinder, new Vector3(0f, 0.17f, 0f), Vector3.zero, new Vector3(0.3f, 0.17f, 0.3f), keg);
+            Block(root, PrimitiveType.Cylinder, new Vector3(0f, 0.17f, 0f), Vector3.zero, new Vector3(0.325f, 0.03f, 0.325f), iron);
+            Block(root, PrimitiveType.Cylinder, new Vector3(0f, 0.345f, 0f), Vector3.zero, new Vector3(0.26f, 0.01f, 0.26f), iron);
             return Save(root);
         }
 

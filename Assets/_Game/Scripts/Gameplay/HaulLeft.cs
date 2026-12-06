@@ -10,7 +10,7 @@ namespace GraveyardShift.Gameplay
     {
         /// <summary>Loose loot lying about, off the portal's base: someone still has to fetch it.</summary>
         public readonly int Lying;
-        /// <summary>Carried (by you or a minion), in the air, or still smelting into an ingot.</summary>
+        /// <summary>Carried (by you or a minion), in the air, or still to come out of a crafting station.</summary>
         public readonly int OnTheWay;
 
         public HaulLeft(int lying, int onTheWay) { Lying = lying; OnTheWay = onTheWay; }
@@ -33,12 +33,17 @@ namespace GraveyardShift.Gameplay
             var stacks = CarryStack.All;
             for (int i = 0; i < stacks.Count; i++)
                 if (stacks[i] != null) onTheWay += stacks[i].Count;
-            var smelter = Smelting.Smelter.Active;
-            if (smelter != null && smelter.Built) onTheWay += smelter.Core.IngotsToCome;
-            // The Coffin Bench: crafts under way and the crafts its table could still start are crates to come, while
-            // someone can still work them (leaving would lose them at dawn without Lumber Stockpile).
-            var bench = Coffins.CoffinBench.Active;
-            if (bench != null && bench.Built && bench.IsWorkable) onTheWay += bench.Core.CraftsToCome;
+            // Every crafting station's outputs to come (piece 3): a timed one's jobs under way (and the jobs its stock can
+            // still start while it starts them); a worked one's crafts under way and the ones its stock could start, while
+            // someone can still work it (leaving would lose them at dawn without its keep node).
+            var stations = Stations.Station.All;
+            for (int i = 0; i < stations.Count; i++)
+            {
+                var st = stations[i];
+                if (st == null || !st.Built || st.Core == null) continue;
+                if (st.IsWorked && !st.IsWorkable) continue;
+                onTheWay += st.Core.JobsToCome;
+            }
             return new HaulLeft(lying, onTheWay);
         }
 

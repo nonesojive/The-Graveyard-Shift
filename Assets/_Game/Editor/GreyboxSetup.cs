@@ -226,6 +226,12 @@ namespace GraveyardShift.EditorTools
                 Base(StatId.MinionMiners, 0f),
                 Base(StatId.MinerSwingSpeed, 0.5f),
                 Base(StatId.MinerMoveSpeed, 3f),
+                // Crafting stations (piece 3): nothing built or kept, x1 speed, one job or spot each; the crafters walk at 3 and work at 0.5.
+                Base(StatId.KilnBuilt, 0f), Base(StatId.KilnKeep, 0f), Base(StatId.KilnSpeed, 1f), Base(StatId.KilnSlots, 1f),
+                Base(StatId.SawmillBuilt, 0f), Base(StatId.SawmillKeep, 0f), Base(StatId.SawmillSpeed, 1f), Base(StatId.SawmillSpots, 1f),
+                Base(StatId.NailPressBuilt, 0f), Base(StatId.NailPressKeep, 0f), Base(StatId.NailPressSpeed, 1f), Base(StatId.NailPressSpots, 1f),
+                Base(StatId.RaiseSawyers, 0f), Base(StatId.SawyerMoveSpeed, 3f), Base(StatId.SawyerWorkSpeed, 0.5f),
+                Base(StatId.RaiseSmiths, 0f), Base(StatId.SmithMoveSpeed, 3f), Base(StatId.SmithWorkSpeed, 0.5f),
             };
             // Your Apprenticeship (owner, 2026-11-22): the centre of the tree, where the seal was, in both editions (no
             // prerequisites: depth 1). No effect; its price is everything held (UpgradeService.PriceOf), bought at the
@@ -260,6 +266,11 @@ namespace GraveyardShift.EditorTools
             config.demoMaxDepth = DemoMaxDepth;
             config.smelterIngot = ingot; // the same asset SmelterSetup gives the scene's Smelter (for ProgressionSim)
             config.coffinCrate = coffinCrate; // what the coffin bench packs (the portal ships its coffins, pays nothing)
+            // The crafting stations' new loot: no yields (a bundle counts as its material on an order, pays no Power). Model: PF_LootSet_*.
+            var charcoal = Loot("Charcoal", "Charcoal", LootKind.Goods, 1, 0.15f, new Color(0.16f, 0.15f, 0.17f));
+            var plankBundle = Loot("PlankBundle", "Bundle of Planks", LootKind.Goods, 2, 0.2f, new Color(0.62f, 0.45f, 0.28f));
+            var nailBundle = Loot("NailBundle", "Keg of Nails", LootKind.Goods, 1, 0.2f, new Color(0.42f, 0.44f, 0.5f));
+            StationContent.Create(config, charcoal, plankBundle, nailBundle, ingot, coffinCrate);
             // Loot_IronOre is made by DistrictKit (not here): give it its order material too, if the asset exists already.
             var ironOre = AssetDatabase.LoadAssetAtPath<LootDef>($"{DataRoot}/Loot/Loot_IronOre.asset");
             if (ironOre != null) { SetOrderMaterial(ironOre); EditorUtility.SetDirty(ironOre); }
@@ -746,6 +757,19 @@ namespace GraveyardShift.EditorTools
                 if (to == centre) continue; // the centre is always open: a link to it is in the layout already or not needed
                 links[d].Add(to); links[to].Add(d);
             }
+            // The generator ties a node a rank ring pushed away from its family to the nearest earlier node, even across
+            // cells (a line that can run over another node). Drop such a link when neither end needs it: each end keeps
+            // another link, and it is not a requirement link.
+            foreach (var d in all)
+                foreach (var l in links[d].ToArray())
+                {
+                    if (l == centre || links[d].Count < 2 || links[l].Count < 2) continue;
+                    var (ax, ay) = placed.Cells[d.name]; var (bx, by) = placed.Cells[l.name];
+                    if (System.Math.Max(System.Math.Abs(ax - bx), System.Math.Abs(ay - by)) <= 1) continue;
+                    bool requirement = System.Array.Exists(d.prerequisites, p => p.upgrade == l) || System.Array.Exists(l.prerequisites, p => p.upgrade == d);
+                    if (requirement) continue;
+                    links[d].Remove(l); links[l].Remove(d);
+                }
             foreach (var d in all)
             {
                 var (x, y) = placed.Cells[d.name];
@@ -810,6 +834,9 @@ namespace GraveyardShift.EditorTools
             }
             if (def.name == "Loot_IronIngot") { def.material = MaterialKind.Ingot; def.materialUnits = 1; }
             else if (def.name == "Loot_IronOre") { def.material = MaterialKind.Ore; def.materialUnits = 1; }
+            else if (def.name == "Loot_Charcoal") { def.material = MaterialKind.Charcoal; def.materialUnits = 1; }
+            else if (def.name == "Loot_PlankBundle") { def.material = MaterialKind.Planks; def.materialUnits = 3; }
+            else if (def.name == "Loot_NailBundle") { def.material = MaterialKind.Nails; def.materialUnits = 4; }
             else if (def.name == "Loot_CoffinCrate") { def.material = MaterialKind.Coffin; def.materialUnits = 1; } // the real count is set at swallow time
             else if (def.kind == LootKind.Remains) { def.material = MaterialKind.None; def.materialUnits = 0; }
             else if (metal > 0) { def.material = MaterialKind.Metal; def.materialUnits = metal; }
@@ -945,6 +972,7 @@ namespace GraveyardShift.EditorTools
             var surface = yard.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
             surface.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
+            GraveyardGenerator.SkipAgentAndObstacleFilters(surface); // nothing under it has an agent or obstacle (the generator sets it too)
 
             // Yard: a walled rectangle sized after Can 'Em All's factory floor (GameConfig.yardSize).
             // +Z is north. The portal is set into the tall north wall, like their can tube.
@@ -1028,6 +1056,11 @@ namespace GraveyardShift.EditorTools
             // The portal's wall as the front of a big crypt (playtest 2026-11-23).
             CryptFacade.Build(yard.transform, portalGo.transform, l);
 
+            // The charcoal kiln's pad (crafting stations, piece 3): yard dressing from night 1, west of the smelter's.
+            StationSetup.BuildKiln(yard.transform, decor);
+            // The sawmill and the nail press (Task 6): worked stations, east of the lantern avenue in the yard's south.
+            StationSetup.BuildSawmill(yard.transform, decor);
+            StationSetup.BuildNailPress(yard.transform, decor);
             // The smelter's pad (2026-11-19): yard dressing from night 1, by the portal toward the mines.
             SmelterSetup.Build(yard.transform, decor, portalGo.transform);
             // The coffin bench's pad (Coffin Contract, 2026-11-26): yard dressing from night 1, in the south-west.

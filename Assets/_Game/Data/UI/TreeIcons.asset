@@ -63,9 +63,19 @@ MonoBehaviour:
     texture: {fileID: 2800000, guid: 6f30df1c681826b42bb3d8dd33abc8e3, type: 3}
   - key: Tool_Pickaxe
     texture: {fileID: 2800000, guid: 287b8f127e45974499f0662e66f0e370, type: 3}
+  - key: Sawyer
+    texture: {fileID: 2800000, guid: 4205c11ff9e8f214898db6f83f7c8f35, type: 3}
+  - key: Smith
+    texture: {fileID: 2800000, guid: 2d6e87158880e8341a5c4c26a6759008, type: 3}
   - key: Spectral_Shovel
     texture: {fileID: 2800000, guid: 333d1761c1e4c7949a41696f35b0e893, type: 3}
   - key: Spectral_Axe
     texture: {fileID: 2800000, guid: 55e7d1b42389fb841a3da39ec866c9d2, type: 3}
   - key: Spectral_Pick
     texture: {fileID: 2800000, guid: d097980121fb56e47835f769ff9ca8ae, type: 3}
+  - key: Kiln
+    texture: {fileID: 2800000, guid: 3b77423098f753f45bfab7120d787c08, type: 3}
+  - key: Sawmill
+    texture: {fileID: 2800000, guid: ed148b3321837474a88869c7b2ce1fb7, type: 3}
+  - key: NailPress
+    texture: {fileID: 2800000, guid: 04e98fa33ec4cc8479a3bb654c7573f5, type: 3}

@@ -138,5 +138,25 @@ namespace GraveyardShift.Core.Stats
         PickMaxTargets = 117,     // base 1
         PickCost = 118,           // base 15
         PickCooldown = 119,       // base 1.5
+        // Crafting stations (piece 3). Kiln, sawmill and nail press are built, kept overnight, sped up and widened by
+        // nodes; the smelter and the bench keep their own stats above.
+        KilnBuilt = 120,          // flag 0/1
+        KilnKeep = 121,           // flag 0/1: stock and jobs survive dawn
+        KilnSpeed = 122,          // base 1
+        KilnSlots = 123,          // base 1
+        SawmillBuilt = 124,       // flag 0/1
+        SawmillKeep = 125,        // flag 0/1
+        SawmillSpeed = 126,       // base 1
+        SawmillSpots = 127,       // base 1
+        NailPressBuilt = 128,     // flag 0/1
+        NailPressKeep = 129,      // flag 0/1
+        NailPressSpeed = 130,     // base 1
+        NailPressSpots = 131,     // base 1
+        RaiseSawyers = 132,       // flag 0/1: Raise Dead can raise skeleton sawyers (work the sawmill)
+        SawyerMoveSpeed = 133,    // base 3
+        SawyerWorkSpeed = 134,    // base 0.5
+        RaiseSmiths = 135,        // flag 0/1: Raise Dead can raise skeleton smiths (work the nail press)
+        SmithMoveSpeed = 136,     // base 3
+        SmithWorkSpeed = 137,     // base 0.5
     }
 }

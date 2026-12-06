@@ -27,10 +27,10 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 9d7898e93063efb43b9c8cbea4a17275, type: 2}
-  - {fileID: 11400000, guid: 4e6ab41af6cfc084ea5f20a1f823e1c0, type: 2}
-  - {fileID: 11400000, guid: a811ed3793b63b744b488f8061c356ee, type: 2}
+  - {fileID: 11400000, guid: b7fe00c7ff72af144ae80adcda92b4b3, type: 2}
+  - {fileID: 11400000, guid: ff4e5ad857e7c3a48bb5c6d9f80bc903, type: 2}
   - {fileID: 11400000, guid: bb01b4bfe5a609f499d0f6e76c4d2b9d, type: 2}
-  treePosition: {x: -184, y: 644}
+  treePosition: {x: -644, y: 276}
   area: 6
   family: upgrade.steadybreath.name
   big: 0

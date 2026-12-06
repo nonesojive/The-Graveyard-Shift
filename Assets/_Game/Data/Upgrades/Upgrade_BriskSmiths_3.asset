@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_BriskSmiths_3
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: upgrade.brisksmiths.name
+  description: upgrade.brisksmiths.desc
+  branch: 2
+  maxLevel: 1
+  costResource: 0
+  baseCost: 72000
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 760b47ced9aeb9645a5dcc3ac315fd3e, type: 2}
+    minLevel: 1
+  rank: 5
+  isPromotion: 0
+  links:
+  - {fileID: 11400000, guid: a84618f270d8fd144b2eb006c4d2a996, type: 2}
+  treePosition: {x: 1012, y: 184}
+  area: 9
+  family: upgrade.brisksmiths.name
+  big: 0
+  icon: Smith
+  badge: 1
+  modifiersPerLevel:
+  - stat: 136
+    op: 1
+    valuePerLevel: 0.15
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

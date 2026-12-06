@@ -1,6 +1,7 @@
 using System.Collections;
 using System.IO;
-using GraveyardShift.Core.Coffins;
+using GraveyardShift.Core.Orders;
+using GraveyardShift.Core.Stations;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Core.Save;
 using GraveyardShift.Core.Stats;
@@ -18,8 +19,8 @@ using UnityEngine.TestTools;
 namespace GraveyardShift.Tests
 {
     /// <summary>
-    /// The Coffin Bench in the real scene (Coffin Contract, Task 3): its pad is fixed yard dressing from night 1, wood
-    /// and iron ingots set on its table are taken in while the night runs, working it (by hand, any tool) finishes a
+    /// The Coffin Bench in the real scene (Coffin Contract, Task 3; on the station system since piece 3, Task 5): its pad
+    /// is fixed yard dressing from night 1, plank and nail bundles set on its table are taken in while the night runs, working it (by hand, any tool) finishes a
     /// craft that drops a coffin crate beside it, a full table and overtime leave loot lying, dawn clears the table
     /// unless Lumber Stockpile, and the save keeps what Lumber Stockpile keeps.
     /// </summary>
@@ -67,6 +68,8 @@ namespace GraveyardShift.Tests
         }
 
         static LootDef Crate => GameSession.Current.Config.coffinCrate;
+        static LootDef Planks => Loot("Loot_PlankBundle"); // 3 Planks units
+        static LootDef Nails => Loot("Loot_NailBundle");   // 4 Nails units
         static LootDef Ingot => GameSession.Current.Config.smelterIngot;
 
         static void Add(StatId id, float v)
@@ -102,17 +105,27 @@ namespace GraveyardShift.Tests
             return LootPickup.Spawn(new LootItem(def), at + Vector3.up * 0.5f, at);
         }
 
+        /// <summary>Sets plank bundles (3 planks each) and nail bundles (4 nails each) on the table, spaced so none is nudged.</summary>
+        static void Stock(int plankBundles, int nailBundles)
+        {
+            for (int i = 0; i < plankBundles; i++) SetOnTable(Planks, new Vector3(-0.3f, 0f, (i - 1f) * 0.35f));
+            for (int i = 0; i < nailBundles; i++) SetOnTable(Nails, new Vector3(0.3f, 0f, (i - 1f) * 0.35f));
+        }
+
+        /// <summary>The inputs of one craft and a little more: 2 plank bundles (6 planks, 2 left over) and 1 nail bundle (4 nails).</summary>
+        static void FeedCraft() => Stock(2, 1);
+
         static IEnumerator Wait(float seconds)
         {
             for (float t = 0f; t < seconds; t += Time.deltaTime) yield return null;
         }
 
-        static IEnumerator UntilTable(int wood, int ingots, float giveUp = 3f)
+        static IEnumerator UntilTable(int planks, int nails, float giveUp = 3f)
         {
             var c = CoffinBench.Active.Core;
-            for (float t = 0f; t < giveUp && !(c.Wood == wood && c.Ingots == ingots); t += Time.deltaTime) yield return null;
-            Assert.AreEqual(wood, c.Wood, "wood on the table");
-            Assert.AreEqual(ingots, c.Ingots, "ingots on the table");
+            for (float t = 0f; t < giveUp && !(c.Units(0) == planks && c.Units(1) == nails); t += Time.deltaTime) yield return null;
+            Assert.AreEqual(planks, c.Units(0), "planks on the table");
+            Assert.AreEqual(nails, c.Units(1), "nails on the table");
         }
 
         static int LooseOf(LootDef def)
@@ -166,7 +179,7 @@ namespace GraveyardShift.Tests
         static float SecondsForACraft()
         {
             var st = GameSession.Current.Stats;
-            return CoffinCore.CraftWork / (st.Get(StatId.HandSpeed) * Mathf.Max(0.0001f, st.Get(StatId.CraftSpeed)));
+            return StationRecipes.Bench.jobSeconds / (st.Get(StatId.HandSpeed) * Mathf.Max(0.0001f, st.Get(StatId.CraftSpeed)));
         }
 
         static IEnumerator UntilCrate(float giveUp = 3f)
@@ -260,15 +273,14 @@ namespace GraveyardShift.Tests
         // ───────────────────────────── crafting ─────────────────────────────
 
         [UnityTest]
-        public IEnumerator WoodAndIngotOnTheTable_PlayerWorks_CrateDrops()
+        public IEnumerator PlanksAndNailsOnTheTable_PlayerWorks_CrateDrops()
         {
             yield return BuiltNight();
             var bench = CoffinBench.Active;
-            Assert.IsFalse(bench.OnTable(bench.OutputPoint), "crates land off the table");
+            Assert.IsFalse(bench.OnIntake(bench.OutputPoint), "crates land off the table");
             Assert.IsFalse(Portal.Active.IsOnBase(bench.OutputPoint), "crates land off the portal base");
-            SetOnTable(Loot("Loot_DeadBranch"), new Vector3(-0.3f, 0f, 0f)); // a branch is two wood
-            SetOnTable(Ingot, new Vector3(0.3f, 0f, 0f));
-            yield return UntilTable(2, 1);
+            FeedCraft();
+            yield return UntilTable(6, 4);
             Assert.AreEqual(WorkKind.Craft, bench.Kind);
             Assert.IsTrue(bench.IsWorkable, "inputs for a craft: workable");
 
@@ -276,8 +288,8 @@ namespace GraveyardShift.Tests
             var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
             Assert.IsTrue(verbs.Work(SecondsForACraft() * 0.5f), "the first half");
             Assert.AreEqual(0.5f, bench.Progress, 0.01f, "half a craft at HandSpeed x CraftSpeed");
-            Assert.AreEqual(0, bench.Core.Wood, "the craft took its wood");
-            Assert.AreEqual(0, bench.Core.Ingots, "and its ingot");
+            Assert.AreEqual(2, bench.Core.Units(0), "the craft took its 4 planks");
+            Assert.AreEqual(0, bench.Core.Units(1), "and its 4 nails");
             Assert.IsNull(FirstLoose(Crate), "no crate yet");
             Assert.IsTrue(verbs.Work(SecondsForACraft() * 0.5f + 0.01f), "the second half");
             yield return UntilCrate();
@@ -289,7 +301,7 @@ namespace GraveyardShift.Tests
             d.y = 0f;
             Assert.LessOrEqual(d.magnitude, CoffinBench.MaxCrateSpread + 0.05f, $"it landed at the output ({crate.transform.position} vs {bench.OutputPoint})");
             Assert.IsFalse(Portal.Active.IsOnBase(crate.transform.position), "off the portal's base");
-            Assert.IsFalse(bench.OnTable(crate.transform.position), "off the table");
+            Assert.IsFalse(bench.OnIntake(crate.transform.position), "off the table");
             Assert.IsFalse(bench.IsWorkable, "nothing left to work");
             Assert.AreEqual(0f, bench.Progress);
         }
@@ -300,9 +312,8 @@ namespace GraveyardShift.Tests
             yield return BuiltNight();
             Add(StatId.CoffinsPerCraft, 7); // base 1 -> 8
             var bench = CoffinBench.Active;
-            SetOnTable(Loot("Loot_DeadBranch"), new Vector3(-0.3f, 0f, 0f));
-            SetOnTable(Ingot, new Vector3(0.3f, 0f, 0f));
-            yield return UntilTable(2, 1);
+            FeedCraft();
+            yield return UntilTable(6, 4);
             yield return AimAtBench();
             var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
             Assert.IsTrue(verbs.Work(SecondsForACraft() + 0.01f));
@@ -317,21 +328,18 @@ namespace GraveyardShift.Tests
         {
             yield return BuiltNight(haulers: 1);
             var bench = CoffinBench.Active;
-            Assert.IsTrue(bench.WantsIngot);
-            Assert.AreEqual(CoffinCore.MaxIngots, bench.IngotRoom);
-            for (int i = 0; i < CoffinCore.MaxIngots; i++) SetOnTable(Ingot, new Vector3((i - 1.5f) * 0.3f, 0f, 0f));
-            yield return UntilTable(0, CoffinCore.MaxIngots);
-            Assert.IsFalse(bench.WantsIngot, "a full table wants no more ingots");
-            Assert.AreEqual(0, bench.IngotRoom);
-            Assert.IsTrue(bench.WantsWood);
-            Assert.AreEqual(CoffinCore.MaxWood, bench.WoodRoom);
+            Assert.AreEqual(12, bench.NailRoom);
+            Stock(0, 3);
+            yield return UntilTable(0, 12);
+            Assert.AreEqual(0, bench.NailRoom, "a full table wants no more nails");
+            Assert.AreEqual(12, bench.PlankRoom);
 
-            var fifth = SetOnTable(Ingot, new Vector3(0f, 0f, 0.25f));
+            var fifth = SetOnTable(Nails, new Vector3(0f, 0f, 0.7f));
             yield return Wait(0.6f);
-            Assert.IsTrue(IsLoose(fifth), "the fifth ingot is refused and lies where it was set");
-            Assert.IsTrue(bench.OnTable(fifth.transform.position), "on the table");
+            Assert.IsTrue(IsLoose(fifth), "the fourth nail bundle is refused and lies where it was set");
+            Assert.IsTrue(bench.OnIntake(fifth.transform.position), "on the table");
             Assert.IsTrue(bench.Holds(fifth), "the table holds it (nobody carries it off)");
-            Assert.AreEqual(CoffinCore.MaxIngots, bench.Core.Ingots);
+            Assert.AreEqual(12, bench.Core.Units(1));
 
             // A zombie hauler with free slots held on the table leaves it alone (search and walk-past auto-collect).
             CarryStack carrier = null;
@@ -349,15 +357,15 @@ namespace GraveyardShift.Tests
                 else carrier.transform.position = at;
                 yield return null;
                 Assert.IsFalse(carrier.IsFull, "the carrier has free slots");
-                foreach (var p in carrier.Carried) Assert.AreNotEqual(fifth, p, $"the carrier took the refused ingot after {t:0.00} s");
+                foreach (var p in carrier.Carried) Assert.AreNotEqual(fifth, p, $"the carrier took the refused nails after {t:0.00} s");
             }
             var flat = carrier.transform.position - at;
             flat.y = 0f;
-            Assert.Less(flat.magnitude, 1.4f, "the carrier stood within its collect radius of the ingot");
-            Assert.IsTrue(IsLoose(fifth), "the fifth ingot still lies on the table");
+            Assert.Less(flat.magnitude, 1.4f, "the carrier stood within its collect radius of the nails");
+            Assert.IsTrue(IsLoose(fifth), "the refused nail bundle still lies on the table");
         }
 
-        /// <summary>Review Focus 2: a crate yields nothing, so neither the table nor the hearth may take it as wood.</summary>
+        /// <summary>Review Focus 2: a crate yields nothing, so neither the table nor the hearth may take it.</summary>
         [UnityTest]
         public IEnumerator CrateIsNotTakenByTheTableOrTheHearth()
         {
@@ -366,29 +374,28 @@ namespace GraveyardShift.Tests
             var smelter = Smelter.Active;
             Assert.IsTrue(smelter.Built);
             var onTable = SetOnTable(Crate, Vector3.zero);
-            var hearthAt = smelter.HearthCentre;
+            var hearthAt = smelter.IntakeCentre;
             var onHearth = LootPickup.Spawn(new LootItem(Crate), hearthAt + Vector3.up * 0.5f, hearthAt);
             yield return Wait(1.2f);
             Assert.IsTrue(IsLoose(onTable), "the crate lies on the table, not taken");
             Assert.IsTrue(IsLoose(onHearth), "the crate lies on the hearth, not taken");
-            Assert.AreEqual(0, bench.Core.Wood);
-            Assert.AreEqual(0, bench.Core.Ingots);
-            Assert.AreEqual(0, smelter.Core.Fuel, "not fuel");
-            Assert.AreEqual(0, smelter.Core.Ore);
+            Assert.AreEqual(0, bench.Core.Units(0));
+            Assert.AreEqual(0, bench.Core.Units(1));
+            Assert.AreEqual(0, smelter.Core.Units(1), "not fuel");
+            Assert.AreEqual(0, smelter.Core.Units(0));
             Assert.IsFalse(bench.Holds(onTable), "the table does not hold a crate (carriers take it to the portal)");
             Assert.IsFalse(smelter.Holds(onHearth), "nor does the hearth");
         }
 
-        /// <summary>Review Focus 4: half a craft survives into overtime and can be finished; the table takes nothing new.</summary>
+        /// <summary>Review Focus 4: half a craft survives into overtime and can be finished; without Lumber Stockpile the table takes nothing new.</summary>
         [UnityTest]
-        public IEnumerator Overtime_AcceptsNothing_ButFinishesTheCraft()
+        public IEnumerator Overtime_AcceptsNothingWithoutLumberStockpile_ButFinishesTheCraft()
         {
             yield return BuiltNight();
             var s = GameSession.Current;
             var bench = CoffinBench.Active;
-            SetOnTable(Loot("Loot_DeadBranch"), new Vector3(-0.3f, 0f, 0f));
-            SetOnTable(Ingot, new Vector3(0.3f, 0f, 0f));
-            yield return UntilTable(2, 1);
+            FeedCraft();
+            yield return UntilTable(6, 4);
             yield return AimAtBench();
             var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
             Assert.IsTrue(verbs.Work(SecondsForACraft() * 0.5f));
@@ -398,15 +405,13 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase);
             yield return null;
             Assert.IsFalse(bench.Core.Accepting, "overtime: the table accepts nothing");
-            Assert.IsFalse(bench.WantsWood);
-            Assert.IsFalse(bench.WantsIngot);
-            Assert.AreEqual(0, bench.WoodRoom);
-            Assert.AreEqual(0, bench.IngotRoom);
-            var late = SetOnTable(Ingot, new Vector3(0f, 0f, 0.3f));
+            Assert.AreEqual(0, bench.PlankRoom);
+            Assert.AreEqual(0, bench.NailRoom);
+            var late = SetOnTable(Nails, new Vector3(0f, 0f, 0.5f));
             yield return Wait(0.8f);
-            Assert.IsTrue(IsLoose(late), "an ingot set down in overtime stays on the ground");
-            Assert.IsFalse(bench.Holds(late), "and is ordinary loot again");
-            Assert.AreEqual(0, bench.Core.Ingots);
+            Assert.IsTrue(IsLoose(late), "nails set down in overtime stay on the ground");
+            Assert.IsFalse(bench.Holds(late), "and are ordinary loot again");
+            Assert.AreEqual(0, bench.Core.Units(1));
 
             Assert.AreEqual(0.5f, bench.Progress, 0.01f, "the half-made craft is still there");
             Assert.IsTrue(bench.IsWorkable, "and can be worked in overtime");
@@ -414,6 +419,99 @@ namespace GraveyardShift.Tests
             Assert.IsTrue(verbs.Work(SecondsForACraft() * 0.5f + 0.01f));
             yield return UntilCrate();
             Assert.IsNotNull(FirstLoose(Crate), "the craft finished in overtime and its crate came out");
+        }
+
+        /// <summary>
+        /// The one rule that unifies the stations (spec): in overtime the table takes input only with Lumber Stockpile.
+        /// Without it a bundle set down stays lying (and is the portal's loot again); owning it, the same bundle goes in.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Bench_AcceptsInOvertime_OnlyWithLumberStockpile()
+        {
+            yield return BuiltNight();
+            var s = GameSession.Current;
+            var bench = CoffinBench.Active;
+            s.Clock.Tick(s.Clock.Remaining + 1f);
+            Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase);
+            yield return null;
+            Assert.IsFalse(bench.Core.Accepting, "overtime without Lumber Stockpile: closed");
+            var without = SetOnTable(Planks, new Vector3(-0.3f, 0f, 0f));
+            yield return Wait(0.8f);
+            Assert.IsTrue(IsLoose(without), "a plank bundle stays lying");
+            Assert.IsFalse(bench.Holds(without), "and is ordinary loot");
+            Assert.AreEqual(0, bench.Core.Units(0));
+
+            Add(StatId.CoffinKeep, 1);
+            yield return null;
+            Assert.IsTrue(bench.Core.Accepting, "with Lumber Stockpile the table takes input in overtime");
+            yield return UntilTable(3, 0);
+            Assert.IsFalse(IsLoose(without), "the bundle that lay there was drawn in");
+            var more = SetOnTable(Nails, new Vector3(0.3f, 0f, 0f));
+            yield return UntilTable(3, 4);
+            Assert.IsFalse(IsLoose(more));
+        }
+
+        /// <summary>The bench is not the kiln: wood and ingots are not its inputs, so they stay lying and nobody holds them.</summary>
+        [UnityTest]
+        public IEnumerator Bench_RefusesWoodAndIngots()
+        {
+            yield return BuiltNight();
+            var bench = CoffinBench.Active;
+            var branch = SetOnTable(Loot("Loot_DeadBranch"), new Vector3(-0.3f, 0f, 0f));
+            var ingot = SetOnTable(Ingot, new Vector3(0.3f, 0f, 0f));
+            yield return Wait(1.0f);
+            Assert.IsTrue(IsLoose(branch), "wood stays lying");
+            Assert.IsTrue(IsLoose(ingot), "an ingot stays lying");
+            Assert.AreEqual(0, bench.Core.Units(0));
+            Assert.AreEqual(0, bench.Core.Units(1));
+            Assert.IsFalse(bench.Holds(branch), "and the table does not hold them (carriers take them to the portal)");
+            Assert.IsFalse(bench.Holds(ingot));
+        }
+
+        /// <summary>Leftovers stay (spec): a craft takes 4 of the bundles' 6 planks, so 2 planks wait for the next bundle.</summary>
+        [UnityTest]
+        public IEnumerator Bench_ThreePlankBundleLeavesTwoPlanksAfterACraft()
+        {
+            yield return BuiltNight();
+            var bench = CoffinBench.Active;
+            Stock(2, 1); // two 3-plank bundles and a 4-nail bundle
+            yield return UntilTable(6, 4);
+            yield return AimAtBench();
+            var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
+            Assert.IsTrue(verbs.Work(SecondsForACraft() + 0.01f));
+            yield return UntilCrate();
+            Assert.IsNotNull(FirstLoose(Crate), "the craft finished");
+            Assert.AreEqual(2, bench.Core.Units(0), "two planks left over");
+            Assert.AreEqual(0, bench.Core.Units(1));
+            Assert.IsFalse(bench.IsWorkable, "two planks and no nails: nothing to work");
+            SetOnTable(Planks, new Vector3(-0.3f, 0f, 0f));
+            yield return UntilTable(5, 0);
+            Assert.AreEqual("Needs 4 Nails", bench.NeedsLine(), "the leftovers count: only the nails are missing now");
+        }
+
+        /// <summary>
+        /// Task 3 review: in overtime with Lumber Stockpile a full table refuses a bundle and keeps holding it, as the kiln
+        /// does, so carriers do not ferry it to the portal and back (worked stations keep being worked, so room opens).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Bench_RefusedBundle_StaysHeld_InOvertimeWithLumberStockpile()
+        {
+            yield return BuiltNight(haulers: 1);
+            var s = GameSession.Current;
+            var bench = CoffinBench.Active;
+            Add(StatId.CoffinKeep, 1);
+            s.Clock.Tick(s.Clock.Remaining + 1f);
+            Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase);
+            yield return null;
+            Assert.IsTrue(bench.Core.Accepting);
+            Stock(0, 3);
+            yield return UntilTable(0, 12);
+            var fourth = SetOnTable(Nails, new Vector3(0f, 0f, 0.7f));
+            yield return Wait(0.8f);
+            Assert.IsTrue(IsLoose(fourth), "refused: it lies where it was set");
+            Assert.IsTrue(bench.OnIntake(fourth.transform.position));
+            Assert.IsTrue(bench.Holds(fourth), "and the worked station still holds it: nobody carries it off");
+            Assert.IsTrue(GraveyardShift.Gameplay.Stations.Station.AnyHolds(fourth));
         }
 
         /// <summary>
@@ -427,9 +525,8 @@ namespace GraveyardShift.Tests
             var s = GameSession.Current;
             var bench = CoffinBench.Active;
             LootPickup.ReleaseAllLoose();
-            SetOnTable(Loot("Loot_DeadBranch"), new Vector3(-0.3f, 0f, 0f));
-            SetOnTable(Ingot, new Vector3(0.3f, 0f, 0f));
-            yield return UntilTable(2, 1);
+            FeedCraft();
+            yield return UntilTable(6, 4);
             s.Clock.Tick(s.Clock.Remaining + 1f);
             Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase);
             yield return null;
@@ -464,17 +561,16 @@ namespace GraveyardShift.Tests
         {
             yield return BuiltNight();
             var bench = CoffinBench.Active;
-            SetOnTable(Loot("Loot_DeadBranch"), new Vector3(-0.3f, 0f, 0f));
-            SetOnTable(Ingot, new Vector3(0.3f, 0f, 0f));
-            yield return UntilTable(2, 1);
-            Assert.AreEqual(1, bench.Core.Spots, "one work spot");
+            FeedCraft();
+            yield return UntilTable(6, 4);
+            Assert.AreEqual(1, bench.Core.Slots, "one work spot");
             var carpenter = new object();
             Assert.AreEqual(0, bench.ClaimSpot(carpenter), "the carpenter holds the only spot");
             Assert.IsFalse(bench.ApplyWork(carpenter, 2f, 1f));
-            float alone = bench.Core.SpotProgress(0);
+            float alone = bench.Core.SlotProgress(0);
             Assert.Greater(alone, 0f, "the carpenter's work counts");
             Assert.IsFalse(bench.ApplyWork(2f, 1f), "the player's blows");
-            Assert.AreEqual(alone * 2f, bench.Core.SpotProgress(0), 0.001f, "the player helps at the same spot: twice the progress");
+            Assert.AreEqual(alone * 2f, bench.Core.SlotProgress(0), 0.001f, "the player helps at the same spot: twice the progress");
         }
 
         /// <summary>Review Focus 4: dawn loses the table and the half-made craft, unless Lumber Stockpile (CoffinKeep).</summary>
@@ -488,19 +584,16 @@ namespace GraveyardShift.Tests
             var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
 
             // Without it: everything goes.
-            SetOnTable(Loot("Loot_DeadBranch"), new Vector3(-0.3f, 0f, 0f));
-            SetOnTable(Loot("Loot_DeadBranch"), new Vector3(-0.3f, 0f, 0.3f));
-            SetOnTable(Ingot, new Vector3(0.3f, 0f, 0f));
-            SetOnTable(Ingot, new Vector3(0.3f, 0f, 0.3f));
-            yield return UntilTable(4, 2);
+            Stock(3, 2); // 9 planks, 8 nails
+            yield return UntilTable(9, 8);
             yield return AimAtBench();
             Assert.IsTrue(verbs.Work(SecondsForACraft() * 0.4f));
-            Assert.AreEqual(0.4f, bench.Core.SpotProgress(0), 0.01f);
+            Assert.AreEqual(0.4f, bench.Core.SlotProgress(0), 0.01f);
             night.EndNight();
             Assert.AreEqual(NightPhase.Report, s.Clock.Phase);
-            Assert.AreEqual(0, bench.Core.Wood, "dawn: the wood is lost");
-            Assert.AreEqual(0, bench.Core.Ingots, "and the ingots");
-            Assert.AreEqual(0f, bench.Core.SpotProgress(0), "and the half-made craft");
+            Assert.AreEqual(0, bench.Core.Units(0), "dawn: the planks are lost");
+            Assert.AreEqual(0, bench.Core.Units(1), "and the nails");
+            Assert.AreEqual(0f, bench.Core.SlotProgress(0), "and the half-made craft");
 
             // With Lumber Stockpile: all of it stays.
             night.ContinueToDay();
@@ -508,17 +601,14 @@ namespace GraveyardShift.Tests
             night.BeginNight();
             yield return night.UntilNightReady();
             yield return null;
-            SetOnTable(Loot("Loot_DeadBranch"), new Vector3(-0.3f, 0f, 0f));
-            SetOnTable(Loot("Loot_DeadBranch"), new Vector3(-0.3f, 0f, 0.3f));
-            SetOnTable(Ingot, new Vector3(0.3f, 0f, 0f));
-            SetOnTable(Ingot, new Vector3(0.3f, 0f, 0.3f));
-            yield return UntilTable(4, 2);
+            Stock(3, 2);
+            yield return UntilTable(9, 8);
             yield return AimAtBench();
             Assert.IsTrue(verbs.Work(SecondsForACraft() * 0.4f));
             night.EndNight();
-            Assert.AreEqual(2, bench.Core.Wood, "Lumber Stockpile keeps the wood");
-            Assert.AreEqual(1, bench.Core.Ingots, "and the ingots");
-            Assert.AreEqual(0.4f, bench.Core.SpotProgress(0), 0.01f, "and the half-made craft");
+            Assert.AreEqual(5, bench.Core.Units(0), "Lumber Stockpile keeps the planks (9 less the craft's 4)");
+            Assert.AreEqual(4, bench.Core.Units(1), "and the nails");
+            Assert.AreEqual(0.4f, bench.Core.SlotProgress(0), 0.01f, "and the half-made craft");
             Assert.IsFalse(bench.IsWorkable, "nobody crafts by day");
         }
 
@@ -529,7 +619,7 @@ namespace GraveyardShift.Tests
             yield return BuiltNight();
             var bench = CoffinBench.Active;
             Assert.IsFalse(bench.IsWorkable, "an empty bench is not workable");
-            Assert.AreEqual("Needs 2 wood and an iron ingot", bench.NeedsLine());
+            Assert.AreEqual("Needs 4 Planks, 4 Nails", bench.NeedsLine());
             Assert.AreSame(bench.NeedsLine(), bench.NeedsLine(), "cached: the same string each call");
 
             yield return AimAtBench();
@@ -538,26 +628,22 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(0f, bench.Progress);
             Assert.IsNull(FirstLoose(Crate));
             var hud = Object.FindFirstObjectByType<GraveyardShift.UI.GreyboxHud>();
-            Assert.AreEqual("Needs 2 wood and an iron ingot", hud.BenchNeedsHint(), "the HUD says what the aimed bench needs");
+            Assert.AreEqual("Needs 4 Planks, 4 Nails", hud.StationNeedsHint(), "the HUD says what the aimed bench needs");
 
-            SetOnTable(Loot("Loot_SplinteredCross"), Vector3.zero); // one wood
-            yield return UntilTable(1, 0);
-            Assert.AreEqual("Needs 1 more wood and an iron ingot", bench.NeedsLine());
-            SetOnTable(Ingot, new Vector3(0.3f, 0f, 0f));
-            yield return UntilTable(1, 1);
-            Assert.AreEqual("Needs 1 more wood", bench.NeedsLine());
-            Assert.IsFalse(verbs.Work(30f), "one wood short: still nothing");
-            Assert.AreEqual(1, bench.Core.Wood, "nothing was used up");
-            Assert.AreEqual(1, bench.Core.Ingots);
-            SetOnTable(Loot("Loot_SplinteredCross"), new Vector3(-0.3f, 0f, 0f));
-            yield return UntilTable(2, 1);
+            SetOnTable(Planks, new Vector3(-0.3f, 0f, 0f)); // 3 planks
+            yield return UntilTable(3, 0);
+            Assert.AreEqual("Needs 1 Plank, 4 Nails", bench.NeedsLine());
+            SetOnTable(Nails, new Vector3(0.3f, 0f, 0f));
+            yield return UntilTable(3, 4);
+            Assert.AreEqual("Needs 1 Plank", bench.NeedsLine());
+            Assert.IsFalse(verbs.Work(30f), "one plank short: still nothing");
+            Assert.AreEqual(3, bench.Core.Units(0), "nothing was used up");
+            Assert.AreEqual(4, bench.Core.Units(1));
+            SetOnTable(Planks, new Vector3(-0.3f, 0f, 0.4f));
+            yield return UntilTable(6, 4);
             Assert.IsNull(bench.NeedsLine(), "nothing missing");
             Assert.IsTrue(bench.IsWorkable);
-
-            // The other wordings (wood held, ingots held).
-            Assert.AreEqual("Needs an iron ingot", CoffinBench.NeedsFor(2, 0));
-            Assert.AreEqual("Needs 2 wood", CoffinBench.NeedsFor(0, 1));
-            Assert.AreEqual("Bench: 2/8 wood · 1/4 ingots · 0%", bench.Status());
+            Assert.AreEqual("Coffin Bench: 6/12 Planks · 4/12 Nails", bench.Status());
         }
 
         /// <summary>
@@ -571,12 +657,12 @@ namespace GraveyardShift.Tests
             var s = GameSession.Current;
             var hud = Object.FindFirstObjectByType<GraveyardShift.UI.GreyboxHud>();
             yield return AimAtBench();
-            Assert.AreEqual("Needs 2 wood and an iron ingot", hud.BenchNeedsHint(), "the running night names what is missing");
+            Assert.AreEqual("Needs 4 Planks, 4 Nails", hud.StationNeedsHint(), "the running night names what is missing");
             s.Clock.Tick(s.Clock.Remaining + 1f);
             Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase);
             yield return null;
-            Assert.AreEqual("Takes nothing after dark", hud.BenchNeedsHint());
-            Assert.AreSame(hud.BenchNeedsHint(), hud.BenchNeedsHint(), "cached: the same string each call");
+            Assert.AreEqual("Takes nothing after dark", hud.StationNeedsHint());
+            Assert.AreSame(hud.StationNeedsHint(), hud.StationNeedsHint(), "cached: the same string each call");
         }
 
         /// <summary>
@@ -590,10 +676,8 @@ namespace GraveyardShift.Tests
             var s = GameSession.Current;
             var bench = CoffinBench.Active;
             var hud = Object.FindFirstObjectByType<GraveyardShift.UI.GreyboxHud>();
-            SetOnTable(Loot("Loot_SplinteredCross"), new Vector3(-0.3f, 0f, 0f));
-            SetOnTable(Loot("Loot_SplinteredCross"), new Vector3(-0.3f, 0f, 0.3f));
-            SetOnTable(Ingot, new Vector3(0.3f, 0f, 0f));
-            yield return UntilTable(2, 1);
+            FeedCraft();
+            yield return UntilTable(6, 4);
             yield return AimAtBench();
             var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
             Assert.IsTrue(verbs.Work(SecondsForACraft() * 0.4f), "a craft is under way");
@@ -603,15 +687,7 @@ namespace GraveyardShift.Tests
             Assert.IsTrue(bench.IsWorkable, "a loaded bench can still be worked in overtime");
             Assert.AreSame(bench, verbs.Target, "it is still the aimed work target (the work bar shows)");
             Assert.Greater(bench.Progress, 0f, "with a half-made craft");
-            Assert.IsNull(hud.BenchNeedsHint(), "no needs line, and no misleading closed line either");
-        }
-
-        /// <summary>Task 3 review: the status cache key must hold the core's largest wood and ingot counts without aliasing.</summary>
-        [Test]
-        public void StatusKey_HoldsTheCoresMaximums()
-        {
-            Assert.Less(CoffinCore.MaxWood + 1, 1 << GraveyardShift.UI.GreyboxHud.BenchWoodBits, "wood (plus the key's 1) fits its bits");
-            Assert.Less(CoffinCore.MaxIngots, 1 << GraveyardShift.UI.GreyboxHud.BenchIngotBits, "ingots fit theirs");
+            Assert.IsNull(hud.StationNeedsHint(), "no needs line, and no misleading closed line either");
         }
 
         /// <summary>Review Focus 1: a crate of eight carried and tossed onto the portal's base ships eight.</summary>
@@ -722,38 +798,40 @@ namespace GraveyardShift.Tests
             Add(StatId.CoffinKeep, 1);
             yield return null;
             var bench = CoffinBench.Active;
-            bench.RestoreCore(3, 2, new[] { 0.4f, -1f, -1f, -1f });
+            bench.RestoreCore(new[] { 3, 2 }, new[] { 0.4f, -1f, -1f, -1f });
             RunSaver.Save();
             Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var d));
-            Assert.IsNotNull(d.bench);
-            Assert.AreEqual(3, d.bench.wood);
-            Assert.AreEqual(2, d.bench.ingots);
-            Assert.AreEqual(0.4f, d.bench.progress[0], 1e-4f);
+            var saved = System.Array.Find(d.stations, x => x != null && x.id == "bench");
+            Assert.IsNotNull(saved);
+            Assert.AreEqual(3, saved.units[0], "planks");
+            Assert.AreEqual(2, saved.units[1], "nails");
+            Assert.AreEqual(0.4f, saved.progress[0], 1e-4f);
 
             // Continue: the bench's table and craft come back as they were. (Its nodes are not content yet, so this run
             // owns neither Build the Coffin Bench nor Lumber Stockpile after the load: the next save is the "without".)
             RunRequest.Continue(d);
             yield return ClockOffTests.LoadScene();
-            Assert.AreEqual(3, CoffinBench.Active.Core.Wood, "the stockpiled wood is back");
-            Assert.AreEqual(2, CoffinBench.Active.Core.Ingots);
-            Assert.AreEqual(0.4f, CoffinBench.Active.Core.SpotProgress(0), 1e-4f, "the half-made craft is back");
+            Assert.AreEqual(3, CoffinBench.Active.Core.Units(0), "the stockpiled wood is back");
+            Assert.AreEqual(2, CoffinBench.Active.Core.Units(1));
+            Assert.AreEqual(0.4f, CoffinBench.Active.Core.SlotProgress(0), 1e-4f, "the half-made craft is back");
 
             // Without Lumber Stockpile nothing of the bench is saved.
             var s2 = GameSession.Current;
-            CoffinBench.Active.RestoreCore(3, 2, new[] { 0.4f });
+            CoffinBench.Active.RestoreCore(new[] { 3, 2 }, new[] { 0.4f });
             RunSaver.Save();
             Assert.AreEqual(LoadResult.Ok, SaveStore.TryRead(out var d2));
-            Assert.AreEqual(0, d2.bench.wood, "no Lumber Stockpile: no wood saved");
-            Assert.AreEqual(0, d2.bench.ingots);
-            foreach (var p in d2.bench.progress) Assert.Less(p, 0.0001f, "and no craft");
+            var saved2 = System.Array.Find(d2.stations, x => x != null && x.id == "bench");
+            Assert.IsNotNull(saved2);
+            Assert.IsTrue(System.Array.TrueForAll(saved2.units, u => u == 0), "no Lumber Stockpile: no planks or nails saved");
+            foreach (var p in saved2.progress) Assert.Less(p, 0.0001f, "and no craft");
 
             // An old save without the field.
-            d2.bench = null;
+            d2.stations = null;
             RunRequest.Continue(d2);
             yield return ClockOffTests.LoadScene();
-            Assert.AreEqual(0, CoffinBench.Active.Core.Wood, "an old save loads an empty bench");
-            Assert.AreEqual(0, CoffinBench.Active.Core.Ingots);
-            Assert.AreEqual(0f, CoffinBench.Active.Core.SpotProgress(0));
+            Assert.AreEqual(0, CoffinBench.Active.Core.Units(0), "an old save loads an empty bench");
+            Assert.AreEqual(0, CoffinBench.Active.Core.Units(1));
+            Assert.AreEqual(0f, CoffinBench.Active.Core.SlotProgress(0));
             Assert.IsNotNull(s2);
         }
     }

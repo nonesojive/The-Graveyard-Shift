@@ -28,8 +28,8 @@ MonoBehaviour:
   rank: 2
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: a5f5d37861cae6848b81f10ea7ca7c39, type: 2}
-  treePosition: {x: 552, y: 460}
+  - {fileID: 11400000, guid: cae272aa87f936a44ab38598652a4769, type: 2}
+  treePosition: {x: 552, y: -368}
   area: 9
   family: upgrade.restlessdead.name
   big: 0

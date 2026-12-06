@@ -268,14 +268,11 @@ namespace GraveyardShift.Gameplay
             return true;
         }
 
-        // On the portal's base, an open hearth or a built coffin bench's table: those are delivered, never moved on or off.
+        // On the portal's base, an open hearth, a built station's intake or a built coffin bench's table: those are delivered, never moved on or off.
         static bool Claimed(Vector3 at)
         {
             if (Portal.Active != null && Portal.Active.IsOnBase(at)) return true;
-            var sm = Smelting.Smelter.Active;
-            if (sm != null && sm.Built && sm.OnHearth(at)) return true;
-            var bench = GraveyardShift.Gameplay.Coffins.CoffinBench.Active;
-            return bench != null && bench.Built && bench.OnTable(at);
+            return Stations.Station.AnyIntakeAt(at);
         }
 
         static bool OverPit(Vector3 at)

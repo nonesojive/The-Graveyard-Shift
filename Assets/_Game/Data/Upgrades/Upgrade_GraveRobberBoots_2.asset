@@ -27,9 +27,11 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 771255f5ac543504990830bcaf234e9d, type: 2}
-  - {fileID: 11400000, guid: 9a8acf277e65a4a44bf259cf5d33cffb, type: 2}
-  - {fileID: 11400000, guid: 58353d2dd4a0c914d92f625147275bd2, type: 2}
-  treePosition: {x: -276, y: 552}
+  - {fileID: 11400000, guid: fbdbcdd334624d84dad6bf1d621330bb, type: 2}
+  - {fileID: 11400000, guid: 9d7898e93063efb43b9c8cbea4a17275, type: 2}
+  - {fileID: 11400000, guid: d543d40eb5908ec45b79f08ad26c1055, type: 2}
+  - {fileID: 11400000, guid: 26a6f951ba699bf408ff1d49c7ef664c, type: 2}
+  treePosition: {x: -460, y: 368}
   area: 6
   family: upgrade.graverobberboots.name
   big: 0

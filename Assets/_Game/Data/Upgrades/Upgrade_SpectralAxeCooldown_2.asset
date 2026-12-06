@@ -29,10 +29,9 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 7efb5c74658bec64d8bbf2c8ca0311ec, type: 2}
-  - {fileID: 11400000, guid: a411909d3317d0a46a10366b2f000819, type: 2}
-  - {fileID: 11400000, guid: a39fb960d3904204c8641e0cab95193f, type: 2}
-  - {fileID: 11400000, guid: 85d75f0d50ad60d4f86661aa9c0d1d08, type: 2}
-  treePosition: {x: -1012, y: 0}
+  - {fileID: 11400000, guid: c107f64469ede5649bc5c9a49af9dfb5, type: 2}
+  - {fileID: 11400000, guid: 9d3d5395833439e4e89899d9a9b7da4d, type: 2}
+  treePosition: {x: -1012, y: -368}
   area: 10
   family: upgrade.spectralaxecooldown.name
   big: 0

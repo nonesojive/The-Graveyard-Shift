@@ -70,6 +70,22 @@ namespace GraveyardShift.Gameplay
         void Awake()
         {
             if (districts == null) districts = GetComponent<DistrictMap>();
+            SkipAgentAndObstacleFilters(navSurface);
+        }
+
+        /// <summary>
+        /// Nothing under the yard's surface carries a NavMeshAgent or a NavMeshObstacle (minions live under Systems, the
+        /// project has no obstacles), so the surface's two source filters only cost time: each runs GetComponent on every
+        /// collected collider, and in the editor every miss builds an error message. That was half of the late game's
+        /// second-nightfall frame-13 spike (piece 3 fix wave, I2: the bake frame's collection went from ~7.8 ms, 2.4 ms of
+        /// it GetComponentNullErrorMessage, to ~3.4 ms; the other half was a streamed loop's teardown, see GameAudio's
+        /// Loop). The sources are the same either way.
+        /// </summary>
+        public static void SkipAgentAndObstacleFilters(NavMeshSurface surface)
+        {
+            if (surface == null) return;
+            surface.ignoreNavMeshAgent = false;
+            surface.ignoreNavMeshObstacle = false;
         }
 
         void Update() => _nodes.Tick(Time.time);

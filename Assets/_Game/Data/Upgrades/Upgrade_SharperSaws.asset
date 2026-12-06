@@ -28,10 +28,12 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: aad8a5a8a76b249499c1950f969b5fd0, type: 2}
+  - {fileID: 11400000, guid: 97edc9f83b358754b89d72bc5fce5e8a, type: 2}
   - {fileID: 11400000, guid: df5a7260904fa244caa5ece45ced5d71, type: 2}
-  - {fileID: 11400000, guid: 51167e5e6a2e05043a1a6c6b2730242e, type: 2}
-  treePosition: {x: 92, y: 736}
+  - {fileID: 11400000, guid: 9e96bd5d18932b24a8f1f54576057f72, type: 2}
+  - {fileID: 11400000, guid: dc61eff980223bb4da7b3b157494c79a, type: 2}
+  - {fileID: 11400000, guid: e25856d789587104fb3ddd4f57b74635, type: 2}
+  treePosition: {x: -92, y: 736}
   area: 11
   family: upgrade.sharpersaws.name
   big: 0

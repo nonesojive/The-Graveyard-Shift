@@ -10,6 +10,8 @@ namespace GraveyardShift.Data
         public StatBaseValue[] baseStats = Array.Empty<StatBaseValue>();
         public UpgradeDef[] upgrades = Array.Empty<UpgradeDef>();
         public GraveTypeDef[] graveTypes = Array.Empty<GraveTypeDef>();
+        [Tooltip("The five crafting stations (kiln, smelter, sawmill, nail press, bench). Written by StationContent.")]
+        public StationDef[] stations = Array.Empty<StationDef>();
 
         [Header("Layout")]
         [Tooltip("Walled yard, metres: x = width, y = length (world Z). Sized after Can 'Em All's factory floor.")]

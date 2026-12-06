@@ -102,7 +102,7 @@ namespace GraveyardShift.Tests
         /// <summary>Flat unit vector from the furnace out over its hearth (the side you stand on to feed it).</summary>
         static Vector3 OutOverTheHearth(Vector3 furnaceCentre)
         {
-            var away = Smelter.Active.HearthCentre - furnaceCentre;
+            var away = Smelter.Active.IntakeCentre - furnaceCentre;
             away.y = 0f;
             return away.normalized;
         }
@@ -124,7 +124,7 @@ namespace GraveyardShift.Tests
             yield return BuiltNight(0);
             var body = FurnaceBody();
             var b = body.bounds;
-            var centre = new Vector3(b.center.x, Smelter.Active.HearthCentre.y, b.center.z);
+            var centre = new Vector3(b.center.x, Smelter.Active.IntakeCentre.y, b.center.z);
             var away = OutOverTheHearth(centre);
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
             var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
@@ -180,7 +180,7 @@ namespace GraveyardShift.Tests
             // Up on the furnace, in the middle of its top (as a toss used to leave it), and one on the lawn.
             var stuck = Lie(bones, new Vector3(b.center.x, b.max.y + 0.05f, b.center.z));
             var lawn = Lie(bones, Portal.Active.BaseCentre + new Vector3(0f, 0f, -10f));
-            agent.Warp(Smelter.Active.HearthCentre); // on the hearth rune: the bone on the furnace is the nearest
+            agent.Warp(Smelter.Active.IntakeCentre); // on the hearth rune: the bone on the furnace is the nearest
             yield return null;
 
             int deposited = 0;

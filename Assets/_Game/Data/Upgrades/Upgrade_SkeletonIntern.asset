@@ -33,6 +33,10 @@ MonoBehaviour:
     minLevel: 1
   - upgrade: {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
     minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 73e4f669a6a479f4fb4da231933a628c, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 760b47ced9aeb9645a5dcc3ac315fd3e, type: 2}
+    minLevel: 1
   - upgrade: {fileID: 11400000, guid: 9c8dbc6fd1f741a45a41f0cb2d2496f1, type: 2}
     minLevel: 1
   - upgrade: {fileID: 11400000, guid: 6ef0abffd877c9b479d82cf30e1dddfa, type: 2}
@@ -73,11 +77,27 @@ MonoBehaviour:
     minLevel: 1
   - upgrade: {fileID: 11400000, guid: 32112ec8bf9ae844fabbf9816d7acb48, type: 2}
     minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 87540a40ccba8f34b8db27b74776153c, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: fe90dffc1f8ffe14bbbee6c0fe84b052, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 903067e6445beed468b329ba7c750661, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 46325cbdbc2cad645bebcbade509a2d9, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: fcb724fc82c655b46a763dd4046154d9, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: a84618f270d8fd144b2eb006c4d2a996, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 3dffccc7332d3a2429c1bc70f8bb65e4, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: ec1108a79e3e36f439635746ab8a035d, type: 2}
+    minLevel: 1
   rank: 5
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 32112ec8bf9ae844fabbf9816d7acb48, type: 2}
-  - {fileID: 11400000, guid: 90e0ab9e8d2309242a086d36c0c2a443, type: 2}
+  - {fileID: 11400000, guid: 0c2b68d1b4bbab245869961bd8fc06ec, type: 2}
+  - {fileID: 11400000, guid: ec1108a79e3e36f439635746ab8a035d, type: 2}
   treePosition: {x: 1012, y: 92}
   area: 9
   family: 

@@ -28,7 +28,7 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: d523383eea619bc45bd73c153c0ece53, type: 2}
   - {fileID: 11400000, guid: 22619e145f46025469bc28cd2afd379a, type: 2}
-  treePosition: {x: 92, y: -184}
+  treePosition: {x: 92, y: -276}
   area: 7
   family: upgrade.deepwell.name
   big: 0

@@ -26,10 +26,11 @@ MonoBehaviour:
   rank: 0
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: 957f7fec03a5adc48a6c0d9b4157eb46, type: 2}
+  - {fileID: 11400000, guid: 264cd376d4ce5eb42b3e91edec480dc8, type: 2}
   - {fileID: 11400000, guid: 3a0cdd616888d034b9eee9bdbd1f17cf, type: 2}
-  - {fileID: 11400000, guid: e2f05047c3080d94f994d74961c97bd1, type: 2}
-  - {fileID: 11400000, guid: 58353d2dd4a0c914d92f625147275bd2, type: 2}
-  treePosition: {x: -276, y: 368}
+  - {fileID: 11400000, guid: e6e5027009525a441ae62baf3e7c13a7, type: 2}
+  treePosition: {x: -184, y: 276}
   area: 6
   family: upgrade.secondwind.name
   big: 0

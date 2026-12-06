@@ -29,7 +29,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4c427ab58ca7f9647bd9e13faf7e39c7, type: 2}
   - {fileID: 11400000, guid: d27a38ee65e4cb64da5c32177b0a75ba, type: 2}
   - {fileID: 11400000, guid: 31f382790c2214c4cb55f90f0926b2c3, type: 2}
-  treePosition: {x: -184, y: -1012}
+  treePosition: {x: -92, y: -1012}
   area: 3
   family: upgrade.portalhunger.name
   big: 0

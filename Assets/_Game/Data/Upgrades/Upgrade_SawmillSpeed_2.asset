@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_SawmillSpeed_2
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: upgrade.sawmillspeed.name
+  description: upgrade.sawmillspeed.desc
+  branch: 1
+  maxLevel: 1
+  costResource: 0
+  baseCost: 1700
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: a66688cd63fa13a48b15eba2d8adaf34, type: 2}
+    minLevel: 1
+  rank: 3
+  isPromotion: 0
+  links:
+  - {fileID: 11400000, guid: aad8a5a8a76b249499c1950f969b5fd0, type: 2}
+  - {fileID: 11400000, guid: 51167e5e6a2e05043a1a6c6b2730242e, type: 2}
+  treePosition: {x: 184, y: 736}
+  area: 11
+  family: upgrade.sawmillspeed.name
+  big: 0
+  icon: Sawmill
+  badge: 1
+  modifiersPerLevel:
+  - stat: 126
+    op: 1
+    valuePerLevel: 0.3
+  district: {fileID: 0}
+  districtEffect: 0
+  districtAmount: 0

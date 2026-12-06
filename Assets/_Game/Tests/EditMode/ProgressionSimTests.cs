@@ -234,9 +234,7 @@ namespace GraveyardShift.Tests
             var without = Run(false);
             var with = Run(true);
             Assert.Greater(without.Results[0].OreMined, 0, "the miner mines");
-            Assert.AreEqual(0, without.Hearth.Ore + without.Hearth.Fuel, "without Banked Coals the hearth is empty at dawn");
-            Assert.Greater(with.Hearth.Ore, 0, "with Banked Coals the overtime ore is in the hearth for tomorrow");
-            Assert.AreEqual(0, with.Hearth.Smelting, "nothing smelts in overtime");
+            // The sim's hearth model is switched off (piece 3, Task 10): the hearth checks are gone with it.
             Assert.AreEqual(with.Results[0].OreMined, without.Results[0].OreMined, "the mining is the same");
             Assert.Less(with.Results[0].MetalFromOre, without.Results[0].MetalFromOre + 1e-9,
                 "ore kept in the hearth is not paid raw at the portal tonight");
@@ -265,7 +263,7 @@ namespace GraveyardShift.Tests
             var config = Config();
             var smelter = new List<UpgradeDef>();
             foreach (var u in config.upgrades)
-                if (u != null && SmelterIntake.IsSmelterNode(u)) smelter.Add(u);
+                if (u != null && SimSmelterRules.IsSmelterNode(u)) smelter.Add(u);
             Assert.AreEqual(7, smelter.Count, "build, coals, three bellows, crucible, stoker");
             var build = Node(config, "Upgrade_BuildSmelter");
             var everBought = new HashSet<UpgradeDef>();

@@ -782,6 +782,39 @@ namespace GraveyardShift.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
+        /// <summary>
+        /// The nail press's sparks (crafting stations, Task 6): a short burst of hot orange sparks off the anvil as each
+        /// keg of nails comes out (the Station emits it; it never loops). The smelter's ember look, smaller and flatter,
+        /// under 40 particles alive.
+        /// </summary>
+        public static ParticleSystem Sparks(Transform parent, Vector3 anvilTopWorld)
+        {
+            var sparks = NewSystem("PressSparks", parent, Vector3.zero, EmberMaterial(), world: true);
+            sparks.transform.position = anvilTopWorld;
+            var main = sparks.main;
+            main.loop = false;
+            main.playOnAwake = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.3f, 0.7f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 3f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.09f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.6f, 0.25f), new Color(1f, 0.9f, 0.55f));
+            main.gravityModifier = 0.9f;
+            main.maxParticles = 40;
+            var em = sparks.emission;
+            em.rateOverTime = 0f;
+            var shape = sparks.shape;
+            shape.shapeType = ParticleSystemShapeType.Hemisphere;
+            shape.radius = 0.12f;
+            var col = sparks.colorOverLifetime;
+            col.enabled = true;
+            col.color = Fade(new Color(1f, 0.9f, 0.6f), new Color(1f, 0.35f, 0.1f));
+            var r = sparks.GetComponent<ParticleSystemRenderer>();
+            r.renderMode = ParticleSystemRenderMode.Stretch;
+            r.velocityScale = 0.05f;
+            r.lengthScale = 1.3f;
+            return sparks;
+        }
+
         public struct BenchVfx
         {
             public ParticleSystem Dust, Puff;

@@ -219,6 +219,8 @@ namespace GraveyardShift.Gameplay.Minions
                 MinionRole.Logger => new Color(0.8f, 0.65f, 0.5f),
                 MinionRole.Miner => new Color(0.7f, 0.72f, 0.8f),
                 MinionRole.Carpenter => new Color(0.85f, 0.7f, 0.45f),
+                MinionRole.Sawyer => new Color(0.75f, 0.6f, 0.4f),
+                MinionRole.Smith => new Color(0.6f, 0.6f, 0.65f),
                 _ => new Color(0.93f, 0.9f, 0.8f),
             };
             Greybox.Primitive(PrimitiveType.Capsule, go.transform, new Vector3(0f, 0.6f, 0f), new Vector3(0.5f, 0.6f, 0.5f), color, false, "Body");

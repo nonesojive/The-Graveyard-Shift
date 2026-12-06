@@ -28,6 +28,7 @@ namespace GraveyardShift.EditorTools
     {
         const string MaterialDir = "Assets/_Game/Art/Materials/Smelter";
         const string IngotPath = "Assets/_Game/Data/Loot/Loot_IronIngot.asset";
+        const string DefPath = "Assets/_Game/Data/Stations/Station_Smelter.asset";
 
         /// <summary>
         /// Yard-local spot of the pad's centre: east of the portal, outside its 5 m clear radius, by the north wall.
@@ -41,10 +42,12 @@ namespace GraveyardShift.EditorTools
         const float PadTop = 0.12f;
         // Where the hearth sits (its ring overlaps the porch by 0.35 m at this radius; unchanged since critic pass 16).
         const float HearthRadius = 1.1f;
-        // What counts as on the hearth (Smelter.hearthRadius): wider than the ring it was laid out with, so loot set
+        // What counts as on the hearth (Station.intakeRadius): wider than the ring it was laid out with, so loot set
         // down near it is taken in (owner's playtest, 2026-11-27: "keeping missing"; it was 1.1). Its lawn-side edge
         // stays 0.6 m clear of the grave south of the pad's pit, and the whole circle outside Portal Pull's widest reach.
         public const float CaptureRadius = 1.4f;
+        // How far an ingot lands from the output point (it sits 0.49 m off the furnace, the grave east of it close by).
+        const float IngotSpread = 0.18f;
 
         // The owner's furnace (AssetForge's PF_Smelter, replaced wholesale on every import: instantiated, never edited).
         // 2.62 x 2.62 m, 2.2 m to the chimney cap, origin at the base centre, mouth facing +z; the ingot chute on -x,
@@ -110,7 +113,7 @@ namespace GraveyardShift.EditorTools
             var mouth = Anchor(pad.transform, "Mouth", f + ModelMouth * ModelScale);
             // On the ground past the chute (the far side from the portal), 0.49 m out from the furnace's side and level
             // with its centre (fix round 1: was 0.6 m out and 0.15 m south, and a 0.48 m bar at the edge of the 0.28 m
-            // spread reached ~9.0, over the rim of the grave east of it at x 8.85). With Smelter.MaxIngotSpread 0.18 and
+            // spread reached ~9.0, over the rim of the grave east of it at x 8.85). With Station.MaxOutputSpread 0.18 and
             // the bar's 0.26 m half-diagonal (it spins while resting) an ingot stays within x ~7.93..8.81: off the
             // furnace (7.88), the grave and the hearth (SmelterSceneTests.IngotsLandOffTheGraves).
             var output = Anchor(pad.transform, "Output", f + new Vector3(-(Footprint * 0.5f + OutputGap), -PadTop, 0f));
@@ -155,12 +158,15 @@ namespace GraveyardShift.EditorTools
 
             var smelter = pad.AddComponent<Smelter>();
             var so = new SerializedObject(smelter);
-            so.FindProperty("furnace").objectReferenceValue = furnace;
-            so.FindProperty("hearth").objectReferenceValue = hearth;
+            so.FindProperty("def").objectReferenceValue = AssetDatabase.LoadAssetAtPath<StationDef>(DefPath);
+            so.FindProperty("body").objectReferenceValue = furnace;
+            so.FindProperty("intake").objectReferenceValue = hearth;
             so.FindProperty("mouth").objectReferenceValue = mouth;
             so.FindProperty("output").objectReferenceValue = output;
-            so.FindProperty("hearthRadius").floatValue = CaptureRadius;
-            so.FindProperty("ingot").objectReferenceValue = AssetDatabase.LoadAssetAtPath<LootDef>(IngotPath);
+            so.FindProperty("intakeRadius").floatValue = CaptureRadius;
+            so.FindProperty("outputSpread").floatValue = IngotSpread;
+            so.FindProperty("intakeSound").intValue = (int)Core.Audio.SoundId.OreIn;
+            so.FindProperty("outputSound").intValue = (int)Core.Audio.SoundId.IngotHiss;
             var glow = so.FindProperty("mouthGlow");
             glow.arraySize = mouthGlow.Count;
             for (int i = 0; i < mouthGlow.Count; i++) glow.GetArrayElementAtIndex(i).objectReferenceValue = mouthGlow[i];
@@ -170,11 +176,11 @@ namespace GraveyardShift.EditorTools
             hotGlow.arraySize = 1;
             hotGlow.GetArrayElementAtIndex(0).objectReferenceValue = pr;
             so.FindProperty("smoke").objectReferenceValue = vfx.Smoke;
-            so.FindProperty("embers").objectReferenceValue = vfx.Embers;
+            so.FindProperty("burst").objectReferenceValue = vfx.Embers;
             so.FindProperty("summonMaterial").objectReferenceValue = GreyboxSetup.SummonMaterial();
             so.ApplyModifiedPropertiesWithoutUndo();
-            if (so.FindProperty("ingot").objectReferenceValue == null)
-                Debug.LogWarning("[SmelterSetup] Loot_IronIngot is missing: run Create Default Content.");
+            if (so.FindProperty("def").objectReferenceValue == null)
+                Debug.LogWarning("[SmelterSetup] Station_Smelter is missing: run Create Default Content.");
 
             furnace.SetActive(false); // until Build the Smelter (Smelter summons it)
             return smelter;
@@ -339,7 +345,7 @@ namespace GraveyardShift.EditorTools
         /// (<c>T_Palette_SmelterHot</c>, <see cref="Atmosphere.PaletteVariantAt"/>), so <c>_EmissionColor</c> is a
         /// plain HDR strength and the hue is the swatch's #FF9A2E.
         /// </summary>
-        static Material HotMouth()
+        internal static Material HotMouth()
         {
             ColorUtility.TryParseHtmlString(HotCore, out var core);
             var m = Atmosphere.PaletteVariantAt($"{MaterialDir}/M_Toon_Palette_Smelter_Hot.mat", "SmelterHot", (Glow, core, core));
@@ -407,7 +413,7 @@ namespace GraveyardShift.EditorTools
             cam.transform.SetParent(null);
             cam.farClipPlane = 400f;
 
-            var hearth = smelter.HearthCentre;
+            var hearth = smelter.IntakeCentre;
             var near = hearth + new Vector3(-2.6f, 1.6f, -4.2f);
             var at = hearth + new Vector3(0.4f, 0.8f, 1.2f);
             var wide = hearth + new Vector3(-7.5f, 3.2f, -9f);
@@ -419,7 +425,7 @@ namespace GraveyardShift.EditorTools
 
             // Built but cold, what players see all Day: the furnace shown, the mouth dark, no glow pool, no smoke.
             var so = new SerializedObject(smelter);
-            var furnace = (GameObject)so.FindProperty("furnace").objectReferenceValue;
+            var furnace = (GameObject)so.FindProperty("body").objectReferenceValue;
             furnace.SetActive(true);
             Shot(cam, Path.Combine(dir, "smelter_built_cold.png"), near, at);
             Shot(cam, Path.Combine(dir, "smelter_built_cold_front.png"), front, hearth + Vector3.up * 0.7f);
@@ -437,10 +443,10 @@ namespace GraveyardShift.EditorTools
             }
             var smoke = (ParticleSystem)so.FindProperty("smoke").objectReferenceValue;
             smoke.Simulate(4f, true, true);
-            var embers = (ParticleSystem)so.FindProperty("embers").objectReferenceValue;
+            var embers = (ParticleSystem)so.FindProperty("burst").objectReferenceValue;
             embers.Emit(16);
             embers.Simulate(0.15f, true, false);
-            var ingot = (LootDef)so.FindProperty("ingot").objectReferenceValue;
+            var ingot = AssetDatabase.LoadAssetAtPath<LootDef>(IngotPath);
             var piece = ingot != null ? LootPickup.Spawn(new Gameplay.Progression.LootItem(ingot), smelter.OutputPoint, smelter.OutputPoint) : null;
             Shot(cam, Path.Combine(dir, "smelter_burning.png"), near, at);
             Shot(cam, Path.Combine(dir, "smelter_burning_front.png"), front, hearth + Vector3.up * 0.7f);

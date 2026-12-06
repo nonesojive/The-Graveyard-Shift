@@ -57,7 +57,7 @@ namespace GraveyardShift.Tests
 
         /// <summary>
         /// Fix wave (2026-11-27): the smelter's status line fits its rect on one line at its longest (eight ore and fuel
-        /// for eight, smelting, "Hearth full", in overtime with Banked Coals). Measured with the HUD label's font and size
+        /// for eight, working, full, in overtime with Banked Coals). Measured with the HUD label's font and size
         /// (IMGUI draws nothing in batch mode, so the style is built here: the built-in runtime font, the label's 3 px
         /// padding each side).
         /// </summary>
@@ -77,11 +77,12 @@ namespace GraveyardShift.Tests
             yield return null;
             var smelter = Gameplay.Smelting.Smelter.Active;
             Assert.IsTrue(smelter.Built && smelter.Core.Accepting, "built, and accepting in overtime with Banked Coals");
-            const int full = Core.Smelting.SmelterCore.MaxOre;
-            smelter.Core.Restore(full, Core.Smelting.SmelterCore.MaxFuel, new[] { 1f });
+            var inputs = smelter.Core.Recipe.inputs; // ore, then charcoal in fuel units
+            smelter.Core.Restore(new[] { inputs[0].capacity, inputs[1].capacity }, new[] { 0.5f });
             var line = smelter.Status();
-            StringAssert.Contains("Hearth full", line);
-            StringAssert.EndsWith(Gameplay.Smelting.Smelter.OvertimeKeptSuffix, line);
+            StringAssert.Contains(Loc.Get("station.status.suffix.full"), line);
+            StringAssert.EndsWith(Loc.Get("station.status.suffix.storing"), line);
+            StringAssert.Contains("4/4", line, "full charcoal shows as items, not fuel units");
 
             var style = new GUIStyle
             {
@@ -260,6 +261,59 @@ namespace GraveyardShift.Tests
                 moved = Mathf.Max(moved, Vector3.Distance(headAt, head.position), Vector3.Distance(handAt, hand.position));
             }
             Assert.Greater(moved, 1e-3f, "his idle moves him");
+        }
+
+        /// <summary>
+        /// Task 6: every station's status line fits the HUD's 600 x 24 rect on one line at its longest (every input full,
+        /// a job under way, in overtime with its keep node, so the "full" and "storing for tomorrow" endings are on it).
+        /// Measured like the smelter's line above.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EveryStationStatusLine_FitsOneLine_AtItsLongest()
+        {
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            foreach (var st in Gameplay.Stations.Station.All)
+            {
+                s.Stats.AddModifier(new Core.Stats.StatModifier(st.Def.builtStat, Core.Stats.StatOp.Add, 1, s));
+                s.Stats.AddModifier(new Core.Stats.StatModifier(st.Def.keepStat, Core.Stats.StatOp.Add, 1, s));
+            }
+            s.Stats.AddModifier(new Core.Stats.StatModifier(Core.Stats.StatId.NightLength, Core.Stats.StatOp.Add, 1000, s));
+            var night = Object.FindFirstObjectByType<NightController>();
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            s.Clock.Tick(s.Clock.Remaining + 1f);
+            Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase);
+            yield return null;
+
+            var style = new GUIStyle
+            {
+                font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"),
+                fontSize = (int)GreyboxHud.LabelFontSize,
+                richText = true,
+                wordWrap = false,
+                padding = new RectOffset(3, 3, 3, 3),
+            };
+            int checkedStations = 0;
+            foreach (var st in Gameplay.Stations.Station.All)
+            {
+                Assert.IsTrue(st.Built && st.Core.Accepting, $"{st.Def.id} is built and accepting in overtime with its keep node");
+                var inputs = st.Core.Recipe.inputs;
+                var full = new int[inputs.Length];
+                for (int i = 0; i < full.Length; i++) full[i] = inputs[i].capacity;
+                st.Core.Restore(full, new[] { 0.5f });
+                var line = st.Status();
+                StringAssert.DoesNotStartWith("[", line, $"{st.Def.id}: the line comes from the tables");
+                var content = new GUIContent(line);
+                style.wordWrap = false;
+                var size = style.CalcSize(content);
+                Assert.LessOrEqual(size.x, GreyboxHud.SmelterLineWidth, $"\"{line}\" is {size.x:0} px wide, the rect {GreyboxHud.SmelterLineWidth}");
+                style.wordWrap = true;
+                float h = style.CalcHeight(content, GreyboxHud.SmelterLineWidth);
+                Assert.LessOrEqual(h, GreyboxHud.SmelterLineHeight, $"\"{line}\" is one line ({h:0} px tall in the {GreyboxHud.SmelterLineHeight} px rect)");
+                checkedStations++;
+            }
+            Assert.AreEqual(5, checkedStations, "all five stations");
         }
     }
 }

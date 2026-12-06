@@ -26,10 +26,11 @@ MonoBehaviour:
   rank: 4
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: e8f3d26f10689e64cbcf3d7e29ee58c8, type: 2}
   - {fileID: 11400000, guid: d27a38ee65e4cb64da5c32177b0a75ba, type: 2}
   - {fileID: 11400000, guid: d4985a0400ddf5c4e9a59f75bc248b65, type: 2}
   - {fileID: 11400000, guid: 4a161ce46ac686643b439f5cb39f0ad3, type: 2}
-  treePosition: {x: -276, y: -920}
+  treePosition: {x: -184, y: -920}
   area: 3
   family: upgrade.boneappetit.name
   big: 0
