@@ -9,6 +9,7 @@ using GraveyardShift.Core.Orders;
 using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
 using GraveyardShift.Core.Powers;
+using GraveyardShift.Gameplay.Districts;
 using GraveyardShift.Gameplay.Minions;
 using GraveyardShift.Gameplay.Player;
 using GraveyardShift.Gameplay.Powers;
@@ -131,6 +132,8 @@ namespace GraveyardShift.Gameplay.Progression
         {
             public int ToolCasts;       // spectral tool casts released at full charge
             public int ToolTargets;     // targets those casts queued
+            public string PerCast = ""; // each spectral cast and the targets it took ("SpectralShovel 5, ...")
+            public int Regrown;         // broken trees regrown for the axe before the window (fix round 1)
             public int RaiseCasts;      // Raise Dead casts released at full charge
             public int Raised;          // minions raised through Raise (the climb-out, the pit glow)
             public int GraspFrames;     // frames the Grasp was held
@@ -138,7 +141,7 @@ namespace GraveyardShift.Gameplay.Progression
             public int ExtraLoot;       // pieces set round the player so the Grasp has work
             public string Refused = ""; // why a cast did not begin, if one did not
             public override string ToString() =>
-                $"spectral tool casts {ToolCasts} ({ToolTargets} targets), raise casts {RaiseCasts} ({Raised} raised through Raise), " +
+                $"spectral tool casts {ToolCasts} ({ToolTargets} targets: {PerCast}; {Regrown} trees regrown for the axe), raise casts {RaiseCasts} ({Raised} raised through Raise), " +
                 $"Grasp held {GraspFrames} frames ({GraspCatches} caught, {ExtraLoot} pieces set round the player)" +
                 (Refused.Length > 0 ? $", refused: {Refused}" : "");
         }
@@ -176,6 +179,11 @@ namespace GraveyardShift.Gameplay.Progression
             s.Mana.Refill();
             int f = 0;
             var refused = new System.Text.StringBuilder();
+            var perCast = new System.Text.StringBuilder();
+            // Fix round 1 (Task 13): on the piece 4 map the halving and the crew's loggers have felled every tree before the
+            // window, so the axe had nothing. A small reserve of the broken trees nearest the player is regrown here, held
+            // (gated) so the loggers leave it, and released just before the axe is cast.
+            rep.Regrown = RegrowReserve(verbs.transform.position, AxeReserve);
 
             // 1. Each spectral tool, fully charged, on the fresh targets nearest the player.
             foreach (var spell in SpectralTools)
@@ -184,15 +192,24 @@ namespace GraveyardShift.Gameplay.Progression
                 if (!PowerLevers.Owned(s.Stats, spell)) { refused.Append(spell).Append(" not owned; "); continue; }
                 verbs.Select(SpectralToolRules.ToolOf(spell));
                 book.Cooldowns.Reset();
-                if (!BestCentre(book, spell, PowerLevers.Range(s.Stats, spell), verbs.transform.position, out var at)) { refused.Append(spell).Append(" no target; "); continue; }
+                // The axe's reserve is ungated to aim, held again from the crew while the ring charges (run A: the loggers
+                // claimed it during the charge and the cast took 0), and ungated for the last frame before the release.
+                bool reserve = SpectralToolRules.ToolOf(spell) == Equip.Axe && s_reserve.Count > 0;
+                if (reserve) GateReserve(false);
+                bool aimed = BestCentre(book, spell, PowerLevers.Range(s.Stats, spell), verbs.transform.position, out var at);
+                if (reserve) GateReserve(true);
+                if (!aimed) { refused.Append(spell).Append(" no target (").Append(TargetCensus(spell)).Append("); "); continue; }
                 book.AimOverride = at;
                 if (!book.BeginCharge(spell)) { refused.Append(spell).Append(' ').Append(book.WhyNot).Append("; "); continue; }
                 while (book.IsCharging && book.ChargeFraction < 1f && f < frames) { f++; yield return null; }
+                if (reserve) { GateReserve(false); s_reserve.Clear(); f++; yield return null; } // one frame for the ring to take it in
                 if (!book.IsCharging) continue;
                 int taking = book.PreviewTargets.Count; // what this release takes (MaxTargets, mana and cap included)
                 book.Release();
                 rep.ToolCasts++;
                 rep.ToolTargets += taking;
+                if (perCast.Length > 0) perCast.Append(", ");
+                perCast.Append(spell).Append(' ').Append(taking);
                 f++; yield return null;
             }
 
@@ -251,11 +268,71 @@ namespace GraveyardShift.Gameplay.Progression
             verbs.Pull(Time.deltaTime, false);
             rep.GraspCatches = verbs.GraspCatches - caught0;
             rep.Refused = refused.ToString();
+            rep.PerCast = perCast.ToString();
+            GateReserve(false);
+            s_reserve.Clear();
             s.Stats.RemoveModifiersFromSource(PowersSource);
             if (adapter != null) adapter.enabled = adapterWas;
         }
 
         static readonly List<Vector3> s_free = new List<Vector3>();
+
+        /// <summary>How many broken trees the powers window regrows for the axe (about one full cast's worth).</summary>
+        public const int AxeReserve = 6;
+        static readonly List<Breakable> s_reserve = new List<Breakable>();
+
+        /// <summary>
+        /// Regrows the <paramref name="count"/> broken wood breakables (trees and forest nodes; not grave markers) nearest
+        /// <paramref name="from"/> whose district is in the scene, through <see cref="Breakable.Regrow"/>, and gates them so
+        /// no minion claims them before the axe's cast (<see cref="GateReserve"/>). Once per window (it searches inactive objects).
+        /// </summary>
+        static int RegrowReserve(Vector3 from, int count)
+        {
+            s_reserve.Clear();
+            var broken = new List<Breakable>();
+            foreach (var b in Object.FindObjectsByType<Breakable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (b == null || !b.Broken || b.OnGrave || ToolRules.ToolFor(b.Kind) != Equip.Axe || b.Drops == null || b.Drops.Count == 0) continue;
+                var parent = b.transform.parent;
+                if (parent != null && !parent.gameObject.activeInHierarchy) continue;
+                broken.Add(b);
+            }
+            broken.Sort((a, b) => (a.transform.position - from).sqrMagnitude.CompareTo((b.transform.position - from).sqrMagnitude));
+            for (int i = 0; i < broken.Count && s_reserve.Count < count; i++)
+            {
+                var b = broken[i];
+                b.Regrow();
+                b.Gated = true;
+                s_reserve.Add(b);
+            }
+            return s_reserve.Count;
+        }
+
+        /// <summary>Gates (holds from the crew and the spells) or ungates the regrown reserve.</summary>
+        static void GateReserve(bool gated)
+        {
+            for (int i = 0; i < s_reserve.Count; i++) if (s_reserve[i] != null) s_reserve[i].Gated = gated;
+        }
+
+        /// <summary>For a refusal: the breakables of the tool's kind, by state (why none was free).</summary>
+        static string TargetCensus(Spell spell)
+        {
+            var tool = SpectralToolRules.ToolOf(spell);
+            int total = 0, broken = 0, gated = 0, claimed = 0, inactive = 0, other = 0;
+            var breakables = WorkRegistry.Breakables;
+            for (int i = 0; i < breakables.Count; i++)
+            {
+                var b = breakables[i];
+                if (b == null || ToolRules.ToolFor(b.Kind) != tool) continue;
+                total++;
+                if (b.Broken) broken++;
+                else if (!b.isActiveAndEnabled) inactive++;
+                else if (b.Gated) gated++;
+                else if (b.ClaimedBy != null) claimed++;
+                else other++;
+            }
+            return $"{total} of its kind registered: {broken} broken, {inactive} inactive, {gated} gated, {claimed} claimed, {other} other"; // loc-ok
+        }
 
         /// <summary>
         /// Where to aim <paramref name="spell"/> so its full ring takes the most fresh targets: the free target with the
@@ -481,17 +558,65 @@ namespace GraveyardShift.Gameplay.Progression
 #endif
         }
 
-        /// <summary>The three views the stress test measures: stair top north, the yard west into the districts, the portal south over the map.</summary>
+        /// <summary>
+        /// The three views the stress test measures on the piece 4 map (Task 13), all taken from the built scene and its
+        /// <see cref="MapLayout"/> (fix round 1: hard-coded spots had put the road view inside the breakroom crypt;
+        /// <c>SightLineTests.StressViews_StandClearOfColliders</c> checks none stands in a collider):
+        /// <list type="bullet">
+        /// <item><c>stairtop_west</c>: the yard from the crypt stairs' top (<c>StairTop</c>), looking west at the portal,
+        /// the forecourt and the row beyond;</item>
+        /// <item><c>north_terrace_at_the_row</c>: on the Waiting List's terrace, <see cref="TerraceInset"/> m in from its
+        /// outline corner nearest the row lane (toward the outline's centre), at the terrace's floor, looking at the
+        /// Mausoleums' landmark (the row: crypts near, the mausoleums' domes past the fog);</item>
+        /// <item><c>production_road_east</c>: on the forest cart track's road, <see cref="RoadAhead"/> m east of the corner
+        /// where it turns out of the depot and <see cref="RoadAside"/> m to its right (off the rails), looking along it
+        /// toward the forest stop: the stations and their chimneys, the forests and mines, the mountain ridge.</item>
+        /// </list>
+        /// </summary>
         public static IReadOnlyList<(string name, Vector3 pos, Vector3 look)> Views()
         {
             var stairTop = GameObject.Find("StairTop").transform.position;
-            var portal = Object.FindFirstObjectByType<Portal>().transform.position;
+            var layout = Object.FindFirstObjectByType<DistrictMap>().Layout;
             return new (string, Vector3, Vector3)[]
             {
-                ("stairtop_north", stairTop + Vector3.up * 0.1f, Vector3.forward),
-                ("yard_west_into_districts", new Vector3(-6f, 0.1f, 0f), Vector3.left),
-                ("portal_south_over_map", portal + new Vector3(0f, 0.6f, -2f), new Vector3(0.3f, 0f, -1f)),
+                ("stairtop_west", stairTop + Vector3.up * 0.1f, Vector3.left),
+                TerraceView(layout),
+                RoadView(layout),
             };
+        }
+
+        /// <summary>How far the terrace and road views stand from the layout points they are taken from (m).</summary>
+        public const float TerraceInset = 4f, RoadAhead = 2f, RoadAside = 1f;
+
+        static (string, Vector3, Vector3) TerraceView(MapLayout layout)
+        {
+            var terrace = layout.District("WaitingList");
+            var row = layout.District("Mausoleums");
+            var lane = layout.Site("RowLane");
+            Vector2 centre = Vector2.zero;
+            foreach (var v in terrace.outline) centre += v;
+            centre /= terrace.outline.Count;
+            var toward = new Vector2(lane.position.x, lane.position.z);
+            Vector2 corner = terrace.outline[0];
+            foreach (var v in terrace.outline) if ((v - toward).sqrMagnitude < (corner - toward).sqrMagnitude) corner = v;
+            var at = corner + (centre - corner).normalized * TerraceInset;
+            var pos = new Vector3(at.x, terrace.floorY + 0.1f, at.y);
+            var look = row.landmark - pos;
+            look.y = 0f;
+            return ("north_terrace_at_the_row", pos, look.normalized);
+        }
+
+        static (string, Vector3, Vector3) RoadView(MapLayout layout)
+        {
+            // The forest stop's track runs from the stop west along the road (track[0] to track[1]), then turns up to the
+            // depot at track[1].
+            var track = layout.Stop("Forest").track;
+            var along = track[1] - track[0];
+            along.y = 0f;
+            var east = -along.normalized; // from the corner back toward the stop
+            var right = Vector3.Cross(Vector3.up, east);
+            var pos = track[1] + east * RoadAhead + right * RoadAside + Vector3.up * 0.1f;
+            return ("production_road_east", pos, east);
         }
     }
 }

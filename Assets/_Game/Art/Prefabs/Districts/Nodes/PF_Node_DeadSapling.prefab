@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 2982220850051889040}
   - component: {fileID: 2020039699286462390}
   - component: {fileID: 6495540145860886586}
+  - component: {fileID: 8456108577248114105}
   m_Layer: 0
   m_Name: PF_Node_DeadSapling
   m_TagString: Untagged
@@ -76,6 +77,26 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
   - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
   brokenVisual: {fileID: 0}
+--- !u!114 &8456108577248114105
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9132586991031161755}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
+  m_SerializedVersion: 0
+  m_OverrideArea: 1
+  m_Area: 1
+  m_OverrideGenerateLinks: 0
+  m_GenerateLinks: 0
+  m_IgnoreFromBuild: 0
+  m_ApplyToChildren: 1
+  m_AffectedAgents: ffffffff
 --- !u!1001 &4079139629457012844
 PrefabInstance:
   m_ObjectHideFlags: 0

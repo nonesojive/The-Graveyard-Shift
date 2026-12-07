@@ -28,8 +28,11 @@ MonoBehaviour:
   rank: 0
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: 9c8dbc6fd1f741a45a41f0cb2d2496f1, type: 2}
   - {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
-  treePosition: {x: 92, y: 184}
+  - {fileID: 11400000, guid: b05d5f2d986b51345a23269715cba933, type: 2}
+  - {fileID: 11400000, guid: 960045910d0178c45b54690b7d7cd3e5, type: 2}
+  treePosition: {x: 276, y: 184}
   area: 9
   family: upgrade.strongbacks.name
   big: 0

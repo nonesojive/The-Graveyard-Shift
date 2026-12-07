@@ -1,0 +1,1129 @@
+using System.Collections.Generic;
+using GraveyardShift.Core.Map;
+using GraveyardShift.Data;
+using GraveyardShift.Gameplay.Districts;
+using GraveyardShift.Gameplay.Rendering;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace GraveyardShift.EditorTools
+{
+    /// <summary>
+    /// Builds the piece 4 map round the yard core from the <see cref="MapLayout"/> (Task 9), under <c>Graveyard/Map</c>
+    /// (baked into the NavMesh, since the surface collects the Graveyard's children):
+    /// <list type="bullet">
+    /// <item><c>Ground</c>: a slab per district (its outline, ear-clipped, at its floor height; forest and mine floors in
+    /// their own materials) and the walkways (the forecourt behind the portal, the east road and its spur), every renderer
+    /// through <see cref="GroundCutout"/>;</item>
+    /// <item><c>Terraces</c>: the stone sides of the raised districts and a ramp down from each raised gate;</item>
+    /// <item><c>Districts/District_&lt;id&gt;</c>: the <see cref="District"/> (plots in layout order, node spots nearest the gate
+    /// first) and its landmark under <c>Dressing</c>;</item>
+    /// <item>the depot and east drop pads (the <see cref="Gameplay.Carts.Depot"/> on the depot's), the cart rails (no
+    /// colliders; one merged mesh per set of stops sharing it, so a stop's rails can be greyed while it is locked), a
+    /// <see cref="Gameplay.Carts.CartStop"/> and its <see cref="Gameplay.Carts.GhostCart"/> per layout stop under
+    /// <c>Carts</c> (no colliders, no lights), the mountain east of the mine and the map's edge blockers.</item>
+    /// </list>
+    /// Outside <c>Graveyard</c> (never baked): <c>OuterGround</c>, bare earth round everything, and the instanced forest
+    /// backdrop (<see cref="InstancedBackdrop"/>). The yard core is posed by <see cref="CoreRotation"/> and
+    /// <see cref="CorePosition"/>: turned -90 degrees about Y, so its local +Z (toward the portal) points west.
+    /// </summary>
+    public static class MapBuilder
+    {
+        /// <summary>The yard core's turn: local +Z (the portal) to world -X (west), local +X to world +Z.</summary>
+        public static readonly Quaternion CoreRotation = Quaternion.Euler(0f, -90f, 0f);
+
+        /// <summary>Where the core goes so its deposit point (local z <paramref name="portalLocalZ"/>) lands on the layout's Portal site.</summary>
+        public static Vector3 CorePosition(MapLayout layout, float portalLocalZ)
+        {
+            var site = layout != null ? layout.Site("Portal") : null;
+            var portal = site != null ? site.position : new Vector3(-15f, 0f, 0f);
+            return portal - CoreRotation * new Vector3(0f, 0f, portalLocalZ);
+        }
+
+        /// <summary>The crypt's half-length argument for <see cref="CryptWorkshop"/> that puts its door on the layout's Crypt site.</summary>
+        public static float CryptHalfLength(MapLayout layout, Vector3 corePosition)
+        {
+            var site = layout != null ? layout.Site("Crypt") : null;
+            var crypt = site != null ? site.position : new Vector3(17f, 0f, 0f);
+            float frontLocal = (Quaternion.Inverse(CoreRotation) * (crypt - corePosition)).z;
+            return CryptWorkshop.CryptFrontZ(0f) - frontLocal;
+        }
+
+        // ───────────────────────────── geometry ─────────────────────────────
+
+        public static Rect BoundsOf(IReadOnlyList<Vector2> o)
+        {
+            if (o == null || o.Count == 0) return default;
+            float x0 = o[0].x, x1 = o[0].x, z0 = o[0].y, z1 = o[0].y;
+            foreach (var p in o) { x0 = Mathf.Min(x0, p.x); x1 = Mathf.Max(x1, p.x); z0 = Mathf.Min(z0, p.y); z1 = Mathf.Max(z1, p.y); }
+            return Rect.MinMaxRect(x0, z0, x1, z1);
+        }
+
+        /// <summary>The axis-aligned bounds of a box <paramref name="size"/> (x across, y along +Z) turned by <paramref name="yaw"/>.</summary>
+        public static Rect BoxBounds(Vector3 centre, Vector2 size, float yaw)
+        {
+            float r = yaw * Mathf.Deg2Rad, c = Mathf.Abs(Mathf.Cos(r)), s = Mathf.Abs(Mathf.Sin(r));
+            float hx = (size.x * c + size.y * s) * 0.5f, hz = (size.x * s + size.y * c) * 0.5f;
+            return Rect.MinMaxRect(centre.x - hx, centre.z - hz, centre.x + hx, centre.z + hz);
+        }
+
+        public static float Area(IReadOnlyList<Vector2> o) => Mathf.Abs(SignedArea(o));
+
+        static float SignedArea(IReadOnlyList<Vector2> o)
+        {
+            float a = 0f;
+            for (int i = 0; i < o.Count; i++)
+            {
+                Vector2 p = o[i], q = o[(i + 1) % o.Count];
+                a += p.x * q.y - q.x * p.y;
+            }
+            return a * 0.5f;
+        }
+
+        public static float Perimeter(IReadOnlyList<Vector2> o)
+        {
+            float l = 0f;
+            for (int i = 0; i < o.Count; i++) l += Vector2.Distance(o[i], o[(i + 1) % o.Count]);
+            return l;
+        }
+
+        /// <summary>The world-space bounds of a rect in a transform's local XZ.</summary>
+        public static Rect WorldRect(Matrix4x4 m, Rect local)
+        {
+            float x0 = float.MaxValue, x1 = float.MinValue, z0 = float.MaxValue, z1 = float.MinValue;
+            foreach (var c in new[] { new Vector3(local.xMin, 0f, local.yMin), new Vector3(local.xMax, 0f, local.yMin),
+                         new Vector3(local.xMin, 0f, local.yMax), new Vector3(local.xMax, 0f, local.yMax) })
+            {
+                var w = m.MultiplyPoint3x4(c);
+                x0 = Mathf.Min(x0, w.x); x1 = Mathf.Max(x1, w.x); z0 = Mathf.Min(z0, w.z); z1 = Mathf.Max(z1, w.z);
+            }
+            return Rect.MinMaxRect(x0, z0, x1, z1);
+        }
+
+        /// <summary>Everything the layout covers: every outline, site and track.</summary>
+        public static Rect LayoutBounds(MapLayout layout)
+        {
+            if (layout == null) return Rect.MinMaxRect(-170f, -100f, 180f, 100f);
+            var r = Rect.MinMaxRect(-20f, -16f, 20f, 16f);
+            void Add(float x, float z) => r = Rect.MinMaxRect(Mathf.Min(r.xMin, x), Mathf.Min(r.yMin, z), Mathf.Max(r.xMax, x), Mathf.Max(r.yMax, z));
+            foreach (var e in layout.districts) foreach (var p in e.outline) Add(p.x, p.y);
+            foreach (var s in layout.stops) foreach (var p in s.track) Add(p.x, p.z);
+            foreach (var s in layout.sites) Add(s.position.x, s.position.z);
+            return r;
+        }
+
+        /// <summary>
+        /// The walkways at y 0 outside every district: the forecourt behind the portal (to the yard's west edge, through the
+        /// wall's openings), the east road from the yard to the quarry, its spur north to the production yard's gate, and
+        /// the row's lane (painted as path only: the row's own slabs are its ground).
+        /// </summary>
+        public static List<(string name, Rect rect, bool path, bool slab)> Walkways(MapLayout layout)
+        {
+            var list = new List<(string, Rect, bool, bool)>();
+            var fore = layout != null ? layout.Site("Forecourt") : null;
+            var foreRect = fore != null ? BoxBounds(fore.position, fore.size, fore.yaw) : Rect.MinMaxRect(-24f, -13f, -19.5f, 13f);
+            // On to the yard core's ground (its west end is at x -18.5): the wall's openings stand over this strip.
+            list.Add(("Forecourt", Rect.MinMaxRect(foreRect.xMin, foreRect.yMin, YardEastWestEdge.x, foreRect.yMax), true, true));
+            var quarry = layout != null ? layout.District("OpenQuarry") : null;
+            float roadEnd = quarry != null ? BoundsOf(quarry.outline).xMin : 128f;
+            list.Add(("Road", Rect.MinMaxRect(YardEastWestEdge.y, -4f, roadEnd, 4f), true, true));
+            var prod = layout != null ? layout.District("ProductionYard") : null;
+            float spurEnd = prod != null ? BoundsOf(prod.outline).xMin : 30f;
+            list.Add(("Spur", Rect.MinMaxRect(YardEastWestEdge.y, 4f, spurEnd, 20f), false, true));
+            var lane = layout != null ? layout.Site("RowLane") : null;
+            if (lane != null) list.Add(("Lane", BoxBounds(lane.position, lane.size, lane.yaw), true, false));
+            return list;
+        }
+
+        /// <summary>The yard core's ground in world x: its west end (behind the portal) and its east end (the crypt side).</summary>
+        static Vector2 YardEastWestEdge = new(-18.5f, 17.5f);
+
+        // ───────────────────────────── the build ─────────────────────────────
+
+        public sealed class Result
+        {
+            public Transform Map;
+            public Transform Districts;
+            public readonly Dictionary<string, District> ById = new();
+        }
+
+        /// <summary>Builds the map under <paramref name="graveyard"/> (identity transform). <paramref name="yardWorld"/> is the yard core's ground in world XZ.</summary>
+        public static Result Build(Transform graveyard, MapLayout layout, Rect yardWorld)
+        {
+            YardEastWestEdge = new Vector2(yardWorld.xMin, yardWorld.xMax);
+            var result = new Result();
+            var map = new GameObject("Map").transform;
+            map.SetParent(graveyard, false);
+            result.Map = map;
+            var ground = Child(map, "Ground");
+            var terraces = Child(map, "Terraces");
+            var districts = Child(map, "Districts");
+            result.Districts = districts;
+
+            var mats = DistrictKit.Materials();
+            var toonGround = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/M_Toon_Ground.mat");
+            GroundCutout.MarkGround(toonGround);
+            GroundCutout.MarkGround(mats.forest);
+            GroundCutout.MarkGround(mats.mine);
+            var terraceStone = Atmosphere.StoneMaterial("M_Toon_TerraceStone", "#3D3B55");
+
+            for (int i = 0; i < layout.districts.Count; i++)
+            {
+                var e = layout.districts[i];
+                if (e.id == "StartYard" || e.outline == null || e.outline.Count < 3) continue;
+                var mat = e.kind == DistrictKind.Forest ? mats.forest : e.kind == DistrictKind.Mine ? mats.mine : toonGround;
+                Slab(ground, "Slab_" + e.id, e.outline, e.floorY, mat);
+                if (e.floorY > 0.01f) TerraceSides(terraces, e, terraceStone);
+                if (e.floorY > 0.01f) Ramp(terraces, layout, e, terraceStone);
+                result.ById[e.id] = DistrictRoot(districts, e);
+            }
+            foreach (var (name, rect, _, slab) in Walkways(layout))
+                if (slab) Slab(ground, "Walk_" + name, new List<Vector2> { new(rect.xMin, rect.yMin), new(rect.xMax, rect.yMin), new(rect.xMax, rect.yMax), new(rect.xMin, rect.yMax) }, 0f, toonGround);
+
+            var props = Child(map, "Props");
+            Pads(props, layout, mats);
+            var rails = Rails(map, layout, mats, out var lockedRail);
+            Carts(map, layout, rails, mats.metal, lockedRail);
+            AddDepot(props, layout);
+            Mountain(map, layout, mats);
+            Edges(map, layout);
+            OuterGround(layout, yardWorld, toonGround);
+            Backdrop(layout, yardWorld);
+            return result;
+        }
+
+        static Transform Child(Transform parent, string name)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+            return t;
+        }
+
+        // ── Ground
+
+        /// <summary>A flat, upward-facing slab over a simple polygon (ear clipping), with a mesh collider; UVs in world XZ.</summary>
+        static GameObject Slab(Transform parent, string name, IReadOnlyList<Vector2> outline, float y, Material mat)
+        {
+            var mesh = new Mesh { name = "SM_" + name };
+            var verts = new Vector3[outline.Count];
+            var uvs = new Vector2[outline.Count];
+            for (int i = 0; i < outline.Count; i++) { verts[i] = new Vector3(outline[i].x, y, outline[i].y); uvs[i] = outline[i]; }
+            var tris = Triangulate(outline);
+            // Face up: Unity's front face has cross(b - a, c - a) pointing at the viewer.
+            for (int t = 0; t < tris.Count; t += 3)
+            {
+                var n = Vector3.Cross(verts[tris[t + 1]] - verts[tris[t]], verts[tris[t + 2]] - verts[tris[t]]);
+                if (n.y < 0f) (tris[t + 1], tris[t + 2]) = (tris[t + 2], tris[t + 1]);
+            }
+            mesh.vertices = verts;
+            mesh.uv = uvs;
+            mesh.triangles = tris.ToArray();
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            mesh = SaveMesh(mesh);
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            GroundCutout.MarkGround(go);
+            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
+            return go;
+        }
+
+        const string MeshDir = "Assets/_Game/Art/Map";
+
+        static Mesh SaveMesh(Mesh mesh)
+        {
+            GreyboxSetup.EnsureFolder(MeshDir);
+            string path = $"{MeshDir}/{mesh.name}.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing != null)
+            {
+                EditorUtility.CopySerialized(mesh, existing);
+                Object.DestroyImmediate(mesh);
+                EditorUtility.SetDirty(existing);
+                return existing;
+            }
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
+        }
+
+        /// <summary>Ear clipping of a simple polygon (either winding); returns vertex index triples.</summary>
+        public static List<int> Triangulate(IReadOnlyList<Vector2> poly)
+        {
+            var result = new List<int>();
+            var idx = new List<int>();
+            for (int i = 0; i < poly.Count; i++) idx.Add(i);
+            float sign = SignedArea(poly) >= 0f ? 1f : -1f;
+            int guard = 0;
+            while (idx.Count > 3 && guard++ < 10000)
+            {
+                bool clipped = false;
+                for (int k = 0; k < idx.Count; k++)
+                {
+                    int ia = idx[(k + idx.Count - 1) % idx.Count], ib = idx[k], ic = idx[(k + 1) % idx.Count];
+                    Vector2 a = poly[ia], b = poly[ib], c = poly[ic];
+                    float cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+                    if (cross * sign <= 1e-6f) continue; // reflex or flat
+                    bool inside = false;
+                    foreach (int j in idx)
+                    {
+                        if (j == ia || j == ib || j == ic) continue;
+                        if (InTriangle(poly[j], a, b, c)) { inside = true; break; }
+                    }
+                    if (inside) continue;
+                    result.Add(ia); result.Add(ib); result.Add(ic);
+                    idx.RemoveAt(k);
+                    clipped = true;
+                    break;
+                }
+                if (!clipped) break;
+            }
+            if (idx.Count == 3) { result.Add(idx[0]); result.Add(idx[1]); result.Add(idx[2]); }
+            return result;
+        }
+
+        static bool InTriangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+        {
+            float d1 = (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y);
+            float d2 = (p.x - c.x) * (b.y - c.y) - (b.x - c.x) * (p.y - c.y);
+            float d3 = (p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y);
+            bool neg = d1 < 0 || d2 < 0 || d3 < 0, pos = d1 > 0 || d2 > 0 || d3 > 0;
+            return !(neg && pos);
+        }
+
+        /// <summary>The stone sides of a raised district, from its floor down below the land round it (one mesh, no collider: the fence's blockers stand on the edge).</summary>
+        static void TerraceSides(Transform parent, MapLayout.DistrictEntry e, Material stone)
+        {
+            var o = e.outline;
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            var centre = Vector2.zero;
+            foreach (var p in o) centre += p;
+            centre /= o.Count;
+            for (int i = 0; i < o.Count; i++)
+            {
+                Vector2 a = o[i], b = o[(i + 1) % o.Count];
+                int v = verts.Count;
+                verts.Add(new Vector3(a.x, e.floorY, a.y));
+                verts.Add(new Vector3(b.x, e.floorY, b.y));
+                verts.Add(new Vector3(b.x, -0.3f, b.y));
+                verts.Add(new Vector3(a.x, -0.3f, a.y));
+                // Face away from the district's inside.
+                var mid = (a + b) * 0.5f;
+                var n = new Vector2(b.y - a.y, -(b.x - a.x));
+                bool outward = !Outline.Contains(o, mid + n.normalized * 0.2f) ? true : false;
+                var faceN = Vector3.Cross(verts[v + 1] - verts[v], verts[v + 2] - verts[v]);
+                var want = new Vector3(n.x, 0f, n.y) * (outward ? 1f : -1f);
+                if (Vector3.Dot(faceN, want) >= 0f) { tris.AddRange(new[] { v, v + 1, v + 2, v, v + 2, v + 3 }); }
+                else { tris.AddRange(new[] { v, v + 2, v + 1, v, v + 3, v + 2 }); }
+            }
+            var mesh = new Mesh { name = "SM_Terrace_" + e.id };
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            mesh = SaveMesh(mesh);
+            var go = new GameObject("Terrace_" + e.id);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = stone;
+            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
+        }
+
+        /// <summary>The floor height just outside a raised district's gate: the district it opens into, else the land (0).</summary>
+        static float OutsideFloor(MapLayout layout, MapLayout.DistrictEntry e, Vector3 at)
+        {
+            float best = 0f;
+            foreach (var d in layout.districts)
+                if (d != e && d.outline != null && d.outline.Count >= 3 && Outline.Contains(d.outline, new Vector2(at.x, at.z))) best = d.floorY;
+            return best;
+        }
+
+        /// <summary>A stone ramp (20 degrees) from a raised gate down to the floor outside it, as wide as the gate.</summary>
+        static void Ramp(Transform parent, MapLayout layout, MapLayout.DistrictEntry e, Material stone)
+        {
+            var outward = Quaternion.Euler(0f, e.gateYaw, 0f) * Vector3.forward;
+            var top = new Vector3(e.gate.x, e.floorY, e.gate.z) + outward * 0.45f;
+            float below = OutsideFloor(layout, e, top + outward * 1.5f);
+            float dy = e.floorY - below;
+            if (dy < 0.05f) return;
+            float run = dy / Mathf.Tan(20f * Mathf.Deg2Rad);
+            var bottom = new Vector3(top.x, below, top.z) + outward * run;
+            var along = bottom - top;
+            const float thick = 0.3f;
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = "Ramp_" + e.id;
+            go.transform.SetParent(parent, false);
+            var rot = Quaternion.LookRotation(along.normalized, Vector3.up);
+            go.transform.SetPositionAndRotation((top + bottom) * 0.5f - rot * Vector3.up * (thick * 0.5f), rot);
+            go.transform.localScale = new Vector3(DistrictGate.Width + 0.4f, thick, along.magnitude + 0.6f);
+            go.GetComponent<MeshRenderer>().sharedMaterial = stone;
+            // A landing at the top, across the gate (the slab's edge and the ramp meet under the leaves).
+            var landing = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            landing.name = "RampLanding_" + e.id;
+            landing.transform.SetParent(parent, false);
+            landing.transform.SetPositionAndRotation(new Vector3(e.gate.x, e.floorY - thick * 0.5f, e.gate.z), Quaternion.Euler(0f, e.gateYaw, 0f));
+            landing.transform.localScale = new Vector3(DistrictGate.Width + 0.4f, thick, 1.2f);
+            landing.GetComponent<MeshRenderer>().sharedMaterial = stone;
+        }
+
+        // ── Districts
+
+        static readonly Dictionary<string, (string prefab, float scale)> Landmarks = new()
+        {
+            { "OverflowRows", ("PF_Tree_Dead_Large_Decorated", 1.3f) },
+            { "PottersField", ("PF_Shrine_Candles", 1.4f) },
+            { "WaitingList", ("PF_Gravestone", 2.6f) },      // stands in for the mourning angel
+            { "ChapelRuin", ("PF_Dungeon_Pillar", 1.4f) },   // the ruin's last pillar
+            { "OssuaryGarden", ("PF_Shrine_Candles", 1.6f) },
+            { "FamilyTerraces", ("PF_Gravestone", 2.8f) },   // stands in for the family vault
+        };
+
+        static District DistrictRoot(Transform parent, MapLayout.DistrictEntry e)
+        {
+            var go = new GameObject("District_" + e.id);
+            go.transform.SetParent(parent, false);
+            var d = go.AddComponent<District>();
+            d.def = AssetDatabase.LoadAssetAtPath<DistrictDef>($"Assets/_Game/Data/Districts/District_{e.id}.asset");
+            d.plots = new List<MapLayout.PlotSpot>(e.plots);
+            var nodes = new List<Vector3>(e.nodeSpots);
+            var gate = e.gate;
+            nodes.Sort((a, b) => (a - gate).sqrMagnitude.CompareTo((b - gate).sqrMagnitude));
+            d.nodeSpots = nodes;
+            var dressing = new GameObject("Dressing").transform;
+            dressing.SetParent(go.transform, false);
+            d.dressing = dressing;
+            if (e.kind == DistrictKind.Graves && Landmarks.TryGetValue(e.id, out var lm))
+            {
+                var mark = YardDressing.Nest(lm.prefab, dressing, e.landmark, Hash(e.id) * 360f, Vector3.one * lm.scale, "Landmark");
+                YardDressing.AddBox(mark);
+            }
+            return d;
+        }
+
+        static float Hash(string s)
+        {
+            unchecked
+            {
+                uint h = 2166136261u;
+                foreach (char c in s) { h ^= c; h *= 16777619u; }
+                return (h & 0xFFFF) / 65536f;
+            }
+        }
+
+        // ── Props
+
+        /// <summary>The depot pad (the forests' and mines' carts unload there) and the east drop pad beside the yard's east gate.</summary>
+        static void Pads(Transform parent, MapLayout layout, (Material ground, Material mud, Material forest, Material mine, Material pathDirt,
+            Material pathStone, Material plaza, Material stone, Material stoneLight, Material rock, Material rockDark, Material wood, Material metal,
+            Material lanternGlow) mats)
+        {
+            foreach (var id in new[] { "Depot", "EastDrop" })
+            {
+                var s = layout.Site(id);
+                if (s == null) continue;
+                var pad = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                pad.name = id + "Pad";
+                pad.transform.SetParent(parent, false);
+                pad.transform.SetPositionAndRotation(s.position + Vector3.up * 0.06f, Quaternion.Euler(0f, s.yaw, 0f));
+                pad.transform.localScale = new Vector3(s.size.x, 0.12f, s.size.y);
+                pad.GetComponent<MeshRenderer>().sharedMaterial = mats.plaza != null ? mats.plaza : mats.stone;
+                GroundCutout.MarkGround(pad);
+            }
+        }
+
+        /// <summary>
+        /// Two thin rails along every cart track (early and full), no colliders and no shadows. Segments are grouped by the
+        /// set of stops whose tracks use them (the forest and mine stops share the road) and each group is one merged mesh
+        /// under <c>Rails/Rails_&lt;stops&gt;</c>, so <see cref="Gameplay.Carts.CartStop"/> can swap its rails between the
+        /// metal and the dark locked material. Returns each stop's rail renderers; every rail starts locked.
+        /// </summary>
+        static Dictionary<string, List<Renderer>> Rails(Transform map, MapLayout layout, (Material ground, Material mud, Material forest, Material mine, Material pathDirt,
+            Material pathStone, Material plaza, Material stone, Material stoneLight, Material rock, Material rockDark, Material wood, Material metal,
+            Material lanternGlow) mats, out Material lockedRail)
+        {
+            lockedRail = Atmosphere.StoneMaterial("M_Toon_RailLocked", "#24222C");
+            var root = Child(map, "Rails");
+            // Each segment (rounded ends, either direction) and the stops that run it, in first-seen order.
+            var segments = new List<(Vector3 a, Vector3 b)>();
+            var users = new List<SortedSet<string>>();
+            var index = new Dictionary<(int, int, int, int), int>();
+            foreach (var stop in layout.stops)
+                foreach (var track in new[] { stop.track, stop.earlyTrack })
+                    for (int i = 0; i + 1 < track.Count; i++)
+                    {
+                        Vector3 a = track[i], b = track[i + 1];
+                        if ((b - a).sqrMagnitude < 0.01f) continue;
+                        var key = (Mathf.RoundToInt(a.x), Mathf.RoundToInt(a.z), Mathf.RoundToInt(b.x), Mathf.RoundToInt(b.z));
+                        var back = (key.Item3, key.Item4, key.Item1, key.Item2);
+                        if (!index.TryGetValue(key, out int k) && !index.TryGetValue(back, out k))
+                        {
+                            k = segments.Count;
+                            index[key] = k;
+                            segments.Add((a, b));
+                            users.Add(new SortedSet<string>());
+                        }
+                        users[k].Add(stop.id);
+                    }
+
+            var byStop = new Dictionary<string, List<Renderer>>();
+            var groups = new Dictionary<string, List<int>>();
+            var order = new List<string>();
+            for (int k = 0; k < segments.Count; k++)
+            {
+                string g = string.Join("+", users[k]);
+                if (!groups.TryGetValue(g, out var list)) { groups[g] = list = new List<int>(); order.Add(g); }
+                list.Add(k);
+            }
+            var cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            foreach (var g in order)
+            {
+                var combine = new List<CombineInstance>();
+                foreach (int k in groups[g])
+                {
+                    var (a, b) = segments[k];
+                    var d = b - a;
+                    var rot = Quaternion.LookRotation(new Vector3(d.x, 0f, d.z).normalized, Vector3.up);
+                    foreach (float side in new[] { -0.55f, 0.55f })
+                        combine.Add(new CombineInstance
+                        {
+                            mesh = cube,
+                            transform = Matrix4x4.TRS((a + b) * 0.5f + rot * new Vector3(side, 0.05f, 0f), rot, new Vector3(0.07f, 0.08f, d.magnitude + 0.1f)),
+                        });
+                }
+                var mesh = new Mesh { name = "SM_Rails_" + g.Replace("+", "_") };
+                mesh.CombineMeshes(combine.ToArray(), true, true);
+                mesh.RecalculateBounds();
+                mesh = SaveMesh(mesh);
+                var go = new GameObject("Rails_" + g);
+                go.transform.SetParent(root, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var r = go.AddComponent<MeshRenderer>();
+                r.sharedMaterial = lockedRail;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                foreach (var id in g.Split('+'))
+                {
+                    if (!byStop.TryGetValue(id, out var mine)) byStop[id] = mine = new List<Renderer>();
+                    mine.Add(r);
+                }
+            }
+            return byStop;
+        }
+
+        /// <summary>
+        /// The ghost minecarts (piece 4, Task 10): under <c>Carts</c>, a <see cref="Gameplay.Carts.CartStop"/> per layout stop
+        /// (<c>CartStop_&lt;id&gt;</c> at its bin) and its <see cref="Gameplay.Carts.GhostCart"/>: a see-through green box on four
+        /// wheels in the additive ghost material (no colliders, so the NavMesh bake never sees it; no light).
+        /// </summary>
+        static void Carts(Transform map, MapLayout layout, Dictionary<string, List<Renderer>> rails, Material openRail, Material lockedRail)
+        {
+            var root = Child(map, "Carts");
+            var ghost = GhostCartMaterial();
+            foreach (var e in layout.stops)
+            {
+                if (e.track == null || e.track.Count < 2) continue;
+                var stopGo = new GameObject("CartStop_" + e.id);
+                stopGo.transform.SetParent(root, false);
+                stopGo.transform.position = e.track[0];
+                var stop = stopGo.AddComponent<Gameplay.Carts.CartStop>();
+
+                var cartGo = new GameObject("GhostCart");
+                cartGo.transform.SetParent(stopGo.transform, false);
+                var glow = new List<Renderer>();
+                Part(cartGo.transform, PrimitiveType.Cube, new Vector3(0f, 0.75f, 0f), new Vector3(1.2f, 0.8f, 1.8f), Quaternion.identity, ghost, glow);
+                foreach (var (x, z) in new[] { (-0.62f, -0.6f), (0.62f, -0.6f), (-0.62f, 0.6f), (0.62f, 0.6f) })
+                    Part(cartGo.transform, PrimitiveType.Cylinder, new Vector3(x, 0.25f, z), new Vector3(0.45f, 0.05f, 0.45f), Quaternion.Euler(0f, 0f, 90f), ghost, glow);
+                var cart = cartGo.AddComponent<Gameplay.Carts.GhostCart>();
+                cart.Configure(stop, glow.ToArray());
+                // Posed at its stop, facing along the track.
+                var d = e.track[1] - e.track[0];
+                d.y = 0f;
+                cartGo.transform.SetPositionAndRotation(e.track[0], d.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(d) : Quaternion.identity);
+
+                rails.TryGetValue(e.id, out var mine);
+                stop.Configure(e.id, e.destination, e.serves, e.track, e.earlyTrack, cart, mine ?? new List<Renderer>(), openRail, lockedRail);
+            }
+        }
+
+        static void Part(Transform parent, PrimitiveType type, Vector3 at, Vector3 scale, Quaternion rot, Material mat, List<Renderer> into)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = type == PrimitiveType.Cube ? "Body" : "Wheel";
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = at;
+            go.transform.localRotation = rot;
+            go.transform.localScale = scale;
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            into.Add(r);
+        }
+
+        /// <summary>The ghost cart's see-through green (the summon magic's recipe: URP Particles/Unlit, additive); its fill tints it per cart.</summary>
+        static Material GhostCartMaterial()
+        {
+            const string path = "Assets/_Game/Art/Materials/M_GhostCart.mat";
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(shader);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.shader = shader;
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_Blend", 2f);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)BlendMode.One);
+            m.SetFloat("_ZWrite", 0f);
+            m.SetFloat("_Cull", 2f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)RenderQueue.Transparent;
+            m.SetColor("_BaseColor", new Color(0.35f, 1f, 0.55f, 0.22f));
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>
+        /// The production depot (piece 4, Task 10) on the depot pad: its frame is the Depot site's, its quarter (the stations
+        /// it serves) the Production Yard's and the Workshop Row's bounds.
+        /// </summary>
+        static void AddDepot(Transform props, MapLayout layout)
+        {
+            var site = layout.Site("Depot");
+            if (site == null) return;
+            var go = new GameObject("Depot");
+            go.transform.SetParent(props, false);
+            go.transform.SetPositionAndRotation(site.position, Quaternion.Euler(0f, site.yaw, 0f));
+            Rect quarter = default;
+            bool any = false;
+            foreach (var id in new[] { "ProductionYard", "WorkshopRow" })
+            {
+                var e = layout.District(id);
+                if (e == null || e.outline == null || e.outline.Count < 3) continue;
+                var b = BoundsOf(e.outline);
+                quarter = any ? Rect.MinMaxRect(Mathf.Min(quarter.xMin, b.xMin), Mathf.Min(quarter.yMin, b.yMin), Mathf.Max(quarter.xMax, b.xMax), Mathf.Max(quarter.yMax, b.yMax)) : b;
+                any = true;
+            }
+            go.AddComponent<Gameplay.Carts.Depot>().Configure(site.size, quarter);
+        }
+
+        /// <summary>A rocky rise east of the mines (no colliders; the map's edge blockers stop the player first).</summary>
+        static void Mountain(Transform map, MapLayout layout, (Material ground, Material mud, Material forest, Material mine, Material pathDirt,
+            Material pathStone, Material plaza, Material stone, Material stoneLight, Material rock, Material rockDark, Material wood, Material metal,
+            Material lanternGlow) mats)
+        {
+            var root = Child(map, "Mountain");
+            var b = LayoutBounds(layout);
+            var rng = new System.Random(4401);
+            float R(float lo, float hi) => lo + (float)rng.NextDouble() * (hi - lo);
+            for (int i = 0; i < 26; i++)
+            {
+                var rock = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                rock.name = "MountainRock";
+                Object.DestroyImmediate(rock.GetComponent<Collider>());
+                rock.transform.SetParent(root, false);
+                float x = b.xMax + R(6f, 40f), z = R(b.yMin, b.yMax);
+                float h = R(8f, 26f) * Mathf.InverseLerp(b.xMax, b.xMax + 46f, x + 6f) + 4f;
+                rock.transform.SetPositionAndRotation(new Vector3(x, h * 0.4f, z), Quaternion.Euler(R(-12f, 12f), R(0f, 360f), R(-12f, 12f)));
+                rock.transform.localScale = new Vector3(R(10f, 22f), h, R(10f, 22f));
+                rock.GetComponent<MeshRenderer>().sharedMaterial = i % 3 == 0 ? mats.rockDark : mats.rock;
+            }
+        }
+
+        /// <summary>Invisible walls round the whole map, a little outside the layout.</summary>
+        static void Edges(Transform map, MapLayout layout)
+        {
+            var root = Child(map, "MapEdge");
+            var b = LayoutBounds(layout);
+            const float pad = 6f, h = 12f, t = 1f;
+            float x0 = b.xMin - pad, x1 = b.xMax + pad, z0 = b.yMin - pad, z1 = b.yMax + pad;
+            void Wall(string name, Vector3 c, Vector3 size)
+            {
+                var go = new GameObject(name);
+                go.transform.SetParent(root, false);
+                go.transform.localPosition = c;
+                go.AddComponent<BoxCollider>().size = size;
+                // Not walkable on top: leave it out of the NavMesh.
+                var mod = go.AddComponent<Unity.AI.Navigation.NavMeshModifier>();
+                mod.ignoreFromBuild = true;
+            }
+            Wall("EdgeNorth", new Vector3((x0 + x1) * 0.5f, h * 0.5f, z1), new Vector3(x1 - x0, h, t));
+            Wall("EdgeSouth", new Vector3((x0 + x1) * 0.5f, h * 0.5f, z0), new Vector3(x1 - x0, h, t));
+            Wall("EdgeWest", new Vector3(x0, h * 0.5f, (z0 + z1) * 0.5f), new Vector3(t, h, z1 - z0));
+            Wall("EdgeEast", new Vector3(x1, h * 0.5f, (z0 + z1) * 0.5f), new Vector3(t, h, z1 - z0));
+        }
+
+        /// <summary>Bare earth under the whole map plus a margin, outside the Graveyard (never baked), framing the yard core's ground.</summary>
+        static void OuterGround(MapLayout layout, Rect yard, Material toonGround)
+        {
+            var old = GameObject.Find("OuterGround");
+            if (old != null) Object.DestroyImmediate(old);
+            var outer = new GameObject("OuterGround").transform;
+            var b = LayoutBounds(layout);
+            const float margin = 40f;
+            float mx0 = b.xMin - margin, mx1 = b.xMax + margin, mz0 = b.yMin - margin, mz1 = b.yMax + margin;
+            void Outer(string name, float ax, float bx, float az, float bz)
+            {
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                g.name = name;
+                g.transform.SetParent(outer, false);
+                g.transform.localPosition = new Vector3((ax + bx) * 0.5f, -0.13f, (az + bz) * 0.5f);
+                g.transform.localScale = new Vector3(bx - ax, 0.2f, bz - az);
+                g.GetComponent<Renderer>().sharedMaterial = toonGround;
+                GroundCutout.MarkGround(g);
+            }
+            // Four slabs framing the yard core, never one under it (it would roof the crypt stair).
+            Outer("OuterNorth", mx0, mx1, yard.yMax, mz1);
+            Outer("OuterSouth", mx0, mx1, mz0, yard.yMin);
+            Outer("OuterWest", mx0, yard.xMin, yard.yMin, yard.yMax);
+            Outer("OuterEast", yard.xMax, mx1, yard.yMin, yard.yMax);
+        }
+
+        // ── The forest backdrop
+
+        /// <summary>
+        /// Dead trees on a jittered 7 m grid round the map, out to 30 m past the layout, off every outline, walkway, track
+        /// and the yard, drawn by one <see cref="InstancedBackdrop"/> (GPU instancing; no GameObjects, colliders or shadows).
+        /// </summary>
+        static void Backdrop(MapLayout layout, Rect yard)
+        {
+            var old = GameObject.Find("ForestBackdrop");
+            if (old != null) Object.DestroyImmediate(old);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Prefabs/PF_Dressing_ForestTree.prefab");
+            if (prefab == null) { Debug.LogWarning("[MapBuilder] no PF_Dressing_ForestTree: no forest backdrop."); return; } // loc-ok
+            var parts = new List<InstancedBackdrop.Part>();
+            var rootInv = prefab.transform.worldToLocalMatrix;
+            var extent = Vector3.one;
+            foreach (var mf in prefab.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null || !mf.TryGetComponent<MeshRenderer>(out var mr)) continue;
+                var mats = mr.sharedMaterials;
+                foreach (var m in mats)
+                    if (m != null && !m.enableInstancing) { m.enableInstancing = true; EditorUtility.SetDirty(m); }
+                parts.Add(new InstancedBackdrop.Part { mesh = mf.sharedMesh, materials = mats, local = rootInv * mf.transform.localToWorldMatrix });
+                extent = Vector3.Max(extent, mf.sharedMesh.bounds.extents * 2f);
+            }
+            if (parts.Count == 0) return;
+
+            var b = LayoutBounds(layout);
+            const float pad = 30f, step = 7f;
+            var walk = Walkways(layout);
+            var rng = new System.Random(7177);
+            float R(float lo, float hi) => lo + (float)rng.NextDouble() * (hi - lo);
+            bool Clear(Vector2 p)
+            {
+                var yardPad = new Rect(yard.xMin - 4f, yard.yMin - 4f, yard.width + 8f, yard.height + 8f);
+                if (yardPad.Contains(p)) return false;
+                foreach (var e in layout.districts)
+                {
+                    if (e.outline == null || e.outline.Count < 3) continue;
+                    var bb = BoundsOf(e.outline);
+                    if (!new Rect(bb.xMin - 4f, bb.yMin - 4f, bb.width + 8f, bb.height + 8f).Contains(p)) continue;
+                    if (Outline.Contains(e.outline, p) || DistanceToOutline(e.outline, p) < 3.5f) return false;
+                }
+                foreach (var w in walk)
+                    if (new Rect(w.rect.xMin - 3f, w.rect.yMin - 3f, w.rect.width + 6f, w.rect.height + 6f).Contains(p)) return false;
+                foreach (var s in layout.stops)
+                    for (int i = 0; i + 1 < s.track.Count; i++)
+                        if (DistanceToSegment(p, new Vector2(s.track[i].x, s.track[i].z), new Vector2(s.track[i + 1].x, s.track[i + 1].z)) < 3f) return false;
+                return true;
+            }
+            var instances = new List<Matrix4x4>();
+            for (float x = b.xMin - pad; x <= b.xMax + pad; x += step)
+                for (float z = b.yMin - pad; z <= b.yMax + pad; z += step)
+                {
+                    var p = new Vector2(x + R(-2.5f, 2.5f), z + R(-2.5f, 2.5f));
+                    float s = R(1.1f, 1.7f), yaw = R(0f, 360f);
+                    if (!Clear(p)) continue;
+                    instances.Add(Matrix4x4.TRS(new Vector3(p.x, 0f, p.y), Quaternion.Euler(0f, yaw, 0f), Vector3.one * s));
+                }
+            var go = new GameObject("ForestBackdrop");
+            var backdrop = go.AddComponent<InstancedBackdrop>();
+            backdrop.Fill(parts, instances, 40f, extent * 1.7f);
+            Debug.Log($"[MapBuilder] forest backdrop: {instances.Count} trees, {parts.Count} part(s)"); // loc-ok
+        }
+
+        // ── Silhouettes (piece 4, Task 13: "silhouettes far, fog near")
+
+        /// <summary>The skyline's stand-ins by name (SightLineTests.TheSkylineHasItsSilhouettes looks each one up).</summary>
+        public const string Headframe = "Silhouette_Headframe", KilnChimney = "Silhouette_KilnChimney",
+            SmelterChimney = "Silhouette_SmelterChimney", BellTower = "Silhouette_BellTower", HollowTree = "Silhouette_HollowTree",
+            MausoleumDomes = "Silhouette_MausoleumDomes", MountainRidge = "Silhouette_MountainRidge", ForestCrowns = "Silhouette_ForestCrowns";
+
+        /// <summary>
+        /// The skyline (Task 13), under <c>Map/Silhouettes</c>: low-detail stand-ins of the map's tall landmarks, each one
+        /// combined mesh of toon boxes and cones (well under 2,000 triangles) on the <c>Silhouette</c> layer, the only layer
+        /// the player camera draws past the fog's end (<see cref="LayerCullDistances"/>), in a <c>_SILHOUETTE</c> copy of the
+        /// toon material (fog capped, so the shape reads against the sky), casting no shadow. None of these landmarks has a
+        /// full model yet, so each stand-in is the landmark, near and far:
+        /// <list type="bullet">
+        /// <item>the mine headframe in the Old Mine Entrance, the bell tower in the Chapel Ruin and the hollow tree in the
+        /// Hollow Grove, each on the clear spot nearest the layout's landmark in its district or on the open land beside it
+        /// (<see cref="ClearSpot"/>), with box colliders at its foot;</item>
+        /// <item>the kiln's and the smelter's chimneys, tall stacks rising from each station's own chimney (inside its body
+        /// collider); the chimney smoke moves up to the stack's top;</item>
+        /// <item>a dome over every Mausoleums plot, on the roof of the mausoleum the generator spawns there each night,
+        /// drawn only while the Mausoleums district is open (<paramref name="districts"/>' <c>shownWhenOpen</c>; the
+        /// generator spawns a mausoleum on every open plot);</item>
+        /// <item>a mountain ridge behind the mountain's rocks east of the mines, and one ring of pine crowns round the whole
+        /// map just past the forest backdrop.</item>
+        /// </list>
+        /// Run after the stations are built and the sky is set (the material's horizon colour is the sky's).
+        /// </summary>
+        public static Transform Silhouettes(Transform map, MapLayout layout, DistrictMap districts = null)
+        {
+            var old = map.Find("Silhouettes");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var root = Child(map, "Silhouettes");
+            var stations = map.Find("Stations");
+
+            var wood = SilhouetteMaterial("M_Toon_Silhouette_Wood", "#3A302C");
+            var brick = SilhouetteMaterial("M_Toon_Silhouette_Brick", "#4A3634");
+            var stone = SilhouetteMaterial("M_Toon_Silhouette_Stone", "#3D3B55");
+            var bark = SilhouetteMaterial("M_Toon_Silhouette_Bark", "#2E2A2A");
+            var slate = SilhouetteMaterial("M_Toon_Silhouette_Slate", "#3A3C4E");
+            var rock = SilhouetteMaterial("M_Toon_Silhouette_Rock", "#2A2842");
+            var pine = SilhouetteMaterial("M_Toon_Silhouette_Pine", "#1C2626");
+
+            // The mine headframe: two raking legs, cross beams, a sheave at the top, a back strut. 13 m.
+            var mine = layout.District("OldMineEntrance");
+            if (mine != null)
+            {
+                var at = ClearSpot(layout, mine, 3.5f, mine.landmark, true);
+                var p = new Parts();
+                for (int s = -1; s <= 1; s += 2)
+                    p.Box(new Vector3(s * 1.5f, 6.25f, 0f), new Vector3(0.45f, 12.6f, 0.45f), Quaternion.Euler(0f, 0f, s * 4f));
+                for (float y = 3f; y < 12f; y += 3.5f) p.Box(new Vector3(0f, y, 0f), new Vector3(3.6f - y * 0.08f, 0.3f, 0.3f), Quaternion.identity);
+                p.Box(new Vector3(0f, 12.6f, 0f), new Vector3(3.2f, 0.35f, 1.6f), Quaternion.identity);
+                p.Lathe(new[] { (1.3f, -0.15f), (1.3f, 0.15f) }, 8, Matrix4x4.TRS(new Vector3(0f, 13.6f, 0f), Quaternion.Euler(90f, 0f, 0f), Vector3.one));
+                // The back strut, from the ground 5 m behind up to the sheave platform.
+                p.Box(new Vector3(0f, 6.3f, -2.5f), new Vector3(0.4f, 13.6f, 0.4f), Quaternion.Euler(21.6f, 0f, 0f));
+                var go = p.Build(root, Headframe, at, Quaternion.Euler(0f, Hash("Headframe") * 360f, 0f), wood);
+                Foot(go, new Vector3(-1.5f, 1.5f, 0f), new Vector3(0.8f, 3f, 0.8f));
+                Foot(go, new Vector3(1.5f, 1.5f, 0f), new Vector3(0.8f, 3f, 0.8f));
+                Foot(go, new Vector3(0f, 1.5f, -4.5f), new Vector3(0.9f, 3f, 1.4f));
+            }
+
+            // The chimneys: tall brick stacks rising from the kiln's and the smelter's own chimney.
+            Chimney(root, layout, stations, "kiln", KilnChimney, 9f, 0.42f, brick);
+            Chimney(root, layout, stations, "smelter", SmelterChimney, 11f, 0.55f, brick);
+
+            // The bell tower: a square stone tower with an open belfry and a spire. 17 m.
+            var chapel = layout.District("ChapelRuin");
+            if (chapel != null)
+            {
+                var at = ClearSpot(layout, chapel, 2.6f, chapel.landmark + new Vector3(-6f, 0f, 0f), false);
+                var p = new Parts();
+                p.Box(new Vector3(0f, 0.4f, 0f), new Vector3(3.6f, 0.8f, 3.6f), Quaternion.identity);
+                p.Box(new Vector3(0f, 5.5f, 0f), new Vector3(3f, 10f, 3f), Quaternion.identity);
+                p.Box(new Vector3(0f, 10.6f, 0f), new Vector3(3.4f, 0.3f, 3.4f), Quaternion.identity);
+                for (int x = -1; x <= 1; x += 2)
+                    for (int z = -1; z <= 1; z += 2)
+                        p.Box(new Vector3(x * 1.3f, 12f, z * 1.3f), new Vector3(0.45f, 2.6f, 0.45f), Quaternion.identity);
+                p.Box(new Vector3(0f, 11.8f, 0f), new Vector3(1.1f, 1.2f, 1.1f), Quaternion.identity); // the bell
+                p.Box(new Vector3(0f, 13.45f, 0f), new Vector3(3.4f, 0.3f, 3.4f), Quaternion.identity);
+                p.Lathe(new[] { (2.3f, 0f), (0f, 4.2f) }, 4, Matrix4x4.TRS(new Vector3(0f, 13.6f, 0f), Quaternion.Euler(0f, 45f, 0f), Vector3.one));
+                var go = p.Build(root, BellTower, at, Quaternion.Euler(0f, chapel.gateYaw, 0f), stone);
+                Foot(go, new Vector3(0f, 2f, 0f), new Vector3(3.6f, 4f, 3.6f));
+            }
+
+            // The hollow tree: a thick, split dead trunk with a few raking limbs. 12 m.
+            var grove = layout.District("HollowGrove");
+            if (grove != null)
+            {
+                var at = ClearSpot(layout, grove, 2.4f, grove.landmark, true);
+                var p = new Parts();
+                p.Lathe(new[] { (1.9f, 0f), (1.4f, 1.2f), (1.1f, 5f), (0.8f, 8.5f), (0.45f, 9.5f) }, 7, Matrix4x4.identity);
+                p.Box(new Vector3(0f, 1.4f, -1.05f), new Vector3(1.1f, 2.4f, 0.4f), Quaternion.identity); // the hollow's lip
+                p.Box(new Vector3(1.6f, 9.2f, 0f), new Vector3(0.45f, 5f, 0.45f), Quaternion.Euler(0f, 0f, -38f));
+                p.Box(new Vector3(-1.4f, 8.4f, 0.4f), new Vector3(0.4f, 4.4f, 0.4f), Quaternion.Euler(8f, 0f, 42f));
+                p.Box(new Vector3(0.2f, 10.6f, -1.1f), new Vector3(0.35f, 3.6f, 0.35f), Quaternion.Euler(-30f, 0f, 6f));
+                p.Box(new Vector3(-0.3f, 11.2f, 0.9f), new Vector3(0.3f, 3.2f, 0.3f), Quaternion.Euler(25f, 0f, -10f));
+                var go = p.Build(root, HollowTree, at, Quaternion.Euler(0f, Hash("HollowTree") * 360f, 0f), bark);
+                Foot(go, new Vector3(0f, 2f, 0f), new Vector3(2.8f, 4f, 2.8f));
+            }
+
+            // The mausoleum domes: a drum, a dome and a finial on the roof of each Mausoleums plot's mausoleum.
+            var row = layout.District("Mausoleums");
+            if (row != null && row.plots.Count > 0)
+            {
+                // The mausoleum's body (YardDressing.CryptSet): centred (apron - lane) / 2 along the grave's +Z, roof's
+                // pediment top at 3.4 + 0.75 m.
+                float bodyZ = (Gameplay.Grave.StructureApron - Gameplay.Grave.StructureLane) * 0.5f;
+                const float roofTop = 4.15f;
+                var p = new Parts();
+                var centre = row.plots[0].position;
+                var dome = new[] { (1.25f, 0f), (1.25f, 0.7f), (1.15f, 1.2f), (0.9f, 1.75f), (0.5f, 2.15f), (0f, 2.3f) };
+                foreach (var plot in row.plots)
+                {
+                    var c = plot.position + GraveyardShift.Gameplay.GraveyardGenerator.GraveRotation(plot.yaw) * new Vector3(0f, 0f, bodyZ) - centre;
+                    p.Lathe(dome, 8, Matrix4x4.Translate(c + Vector3.up * roofTop));
+                    p.Box(c + Vector3.up * (roofTop + 2.65f), new Vector3(0.18f, 0.8f, 0.18f), Quaternion.identity);
+                }
+                var domes = p.Build(root, MausoleumDomes, centre, Quaternion.identity, slate);
+                ShowWhenOpen(districts, layout, "Mausoleums", domes.GetComponent<Renderer>());
+            }
+
+            var b = LayoutBounds(layout);
+            // The mountain ridge: broad low-poly peaks behind the mountain's rocks, east of the mines.
+            {
+                var rng = new System.Random(4407);
+                float R(float lo, float hi) => lo + (float)rng.NextDouble() * (hi - lo);
+                var p = new Parts();
+                var origin = new Vector3(b.xMax + 50f, 0f, b.center.y);
+                for (float z = b.yMin - 40f; z <= b.yMax + 40f; z += R(18f, 28f))
+                {
+                    float h = R(24f, 48f), r = R(18f, 30f);
+                    var peak = new Vector3(b.xMax + R(32f, 70f), -2f, z) - origin;
+                    p.Lathe(new[] { (r, 0f), (r * 0.45f, h * 0.7f), (0f, h) }, 5, Matrix4x4.TRS(peak, Quaternion.Euler(0f, R(0f, 72f), 0f), new Vector3(1f, 1f, R(0.8f, 1.3f))));
+                }
+                p.Build(root, MountainRidge, origin, Quaternion.identity, rock);
+            }
+
+            // The forest's crown line: one ring of pine crowns round the whole map, just past the forest backdrop (30 m).
+            {
+                var rng = new System.Random(7181);
+                float R(float lo, float hi) => lo + (float)rng.NextDouble() * (hi - lo);
+                const float pad = 36f, step = 6.5f;
+                float x0 = b.xMin - pad, x1 = b.xMax + pad, z0 = b.yMin - pad, z1 = b.yMax + pad;
+                var ring = new List<Vector2>();
+                for (float x = x0; x < x1; x += step) ring.Add(new Vector2(x, z0));
+                for (float z = z0; z < z1; z += step) ring.Add(new Vector2(x1, z));
+                for (float x = x1; x > x0; x -= step) ring.Add(new Vector2(x, z1));
+                for (float z = z1; z > z0; z -= step) ring.Add(new Vector2(x0, z));
+                var origin = new Vector3(b.center.x, 0f, b.center.y);
+                var p = new Parts();
+                int n = 0;
+                foreach (var q in ring)
+                {
+                    var at = new Vector3(q.x + R(-2f, 2f), R(0.2f, 1.2f), q.y + R(-2f, 2f)) - origin;
+                    float h = R(9f, 15f), r = R(2.6f, 3.8f);
+                    var spin = Quaternion.Euler(0f, R(0f, 72f), 0f);
+                    p.Lathe(new[] { (r, 0f), (0f, h) }, 5, Matrix4x4.TRS(at, spin, Vector3.one));
+                    if (n++ % 2 == 0) p.Lathe(new[] { (r * 0.8f, 0f), (0f, h * 0.55f) }, 5, Matrix4x4.TRS(at + Vector3.up * h * 0.45f, spin, Vector3.one));
+                }
+                p.Build(root, ForestCrowns, origin, Quaternion.identity, pine);
+            }
+            return root;
+        }
+
+        /// <summary>A toon material copy in silhouette mode, its horizon colour the night sky's.</summary>
+        static Material SilhouetteMaterial(string name, string hex)
+        {
+            var m = Atmosphere.StoneMaterial(name, hex);
+            var sky = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Atmosphere/M_NightSky.mat");
+            var horizon = sky != null && sky.HasProperty("_Horizon") ? sky.GetColor("_Horizon") : Atmosphere.FogColor;
+            m.SetFloat("_Silhouette", 1f);
+            m.EnableKeyword("_SILHOUETTE");
+            m.SetColor("_SkyHorizon", horizon);
+            m.SetFloat("_SilhouetteBase", 8f);
+            m.SetFloat("_SilhouetteFade", 16f);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>A tall stack from the station's own chimney top (its ChimneyTop anchor); the chimney smoke moves to its top.</summary>
+        static void Chimney(Transform root, MapLayout layout, Transform stations, string stationId, string name, float height, float width, Material mat)
+        {
+            var district = layout.District("ProductionYard");
+            if (district == null || stations == null) return;
+            Vector3? spot = null;
+            foreach (var st in district.stations) if (st.stationId == stationId) spot = st.position;
+            if (spot == null) return;
+            Transform top = null;
+            foreach (var t in stations.GetComponentsInChildren<Transform>(true))
+                if (t.name == "ChimneyTop" && Flat(t.position - spot.Value) < 4f && (top == null || Flat(t.position - spot.Value) < Flat(top.position - spot.Value))) top = t;
+            if (top == null) { Debug.LogWarning($"[MapBuilder] no ChimneyTop near the {stationId}: no chimney silhouette."); return; } // loc-ok
+            var foot = top.position - Vector3.up * 0.3f;
+            float h = height - foot.y;
+            var p = new Parts();
+            p.Lathe(new[] { (width * 0.75f, 0f), (width * 0.62f, h), (width * 0.8f, h), (width * 0.8f, h + 0.35f), (width * 0.55f, h + 0.35f) }, 4,
+                Matrix4x4.Rotate(Quaternion.Euler(0f, 45f, 0f)));
+            p.Build(root, name, foot, Quaternion.identity, mat);
+            foreach (var ps in stations.GetComponentsInChildren<ParticleSystem>(true))
+                if (ps.name == "ChimneySmoke" && Flat(ps.transform.position - top.position) < 0.5f)
+                    ps.transform.position = foot + Vector3.up * (h + 0.4f);
+        }
+
+        static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
+
+        /// <summary>
+        /// Draws <paramref name="r"/> only while the layout district <paramref name="districtId"/> is open: added to its
+        /// placement's <c>shownWhenOpen</c> (stale entries from an earlier build dropped), then applied at once.
+        /// </summary>
+        static void ShowWhenOpen(DistrictMap districts, MapLayout layout, string districtId, Renderer r)
+        {
+            if (districts == null || r == null) return;
+            foreach (var pl in districts.Placements)
+            {
+                if (pl == null || pl.layoutIndex < 0 || pl.layoutIndex >= layout.districts.Count) continue;
+                if (layout.districts[pl.layoutIndex].id != districtId) continue;
+                pl.shownWhenOpen.RemoveAll(x => x == null);
+                if (!pl.shownWhenOpen.Contains(r)) pl.shownWhenOpen.Add(r);
+                districts.ApplyActive();
+                EditorUtility.SetDirty(districts);
+                return;
+            }
+            Debug.LogWarning($"MapBuilder: no placement for district {districtId}; its skyline piece is always drawn"); // loc-ok
+        }
+
+        /// <summary>A box collider at a stand-in's foot (a child, so the renderer's object stays one mesh).</summary>
+        static void Foot(GameObject go, Vector3 centre, Vector3 size)
+        {
+            var c = new GameObject("Foot").AddComponent<BoxCollider>();
+            c.transform.SetParent(go.transform, false);
+            c.center = centre;
+            c.size = size;
+        }
+
+        /// <summary>
+        /// The clear spot nearest <paramref name="prefer"/> for a stand-in of footprint radius <paramref name="radius"/> in or
+        /// beside district <paramref name="e"/>: either inside its outline (a metre in from the edge) or out on the open land
+        /// within 12 m of it (clear of every district outline, walkway and cart track, inside the map's edge); in both cases
+        /// clear of the district's plots (by footprint), node spots, stations and gate, and of the landmark prop unless
+        /// <paramref name="onLandmark"/>. The mine's node spots fill its floor, so its headframe stands just outside.
+        /// </summary>
+        static Vector3 ClearSpot(MapLayout layout, MapLayout.DistrictEntry e, float radius, Vector3 prefer, bool onLandmark)
+        {
+            var avoid = new List<(Vector2 at, float r)>();
+            float plotR = Footprints.Of(e.footprint).magnitude * 0.5f;
+            foreach (var p in e.plots) avoid.Add((new Vector2(p.position.x, p.position.z), plotR));
+            foreach (var n in e.nodeSpots) avoid.Add((new Vector2(n.x, n.z), 1.8f));
+            foreach (var s in e.stations) avoid.Add((new Vector2(s.position.x, s.position.z), 3f));
+            avoid.Add((new Vector2(e.gate.x, e.gate.z), 6f));
+            if (!onLandmark) avoid.Add((new Vector2(e.landmark.x, e.landmark.z), 2.5f));
+            var walk = Walkways(layout);
+            var mapRect = LayoutBounds(layout);
+            bool OpenLand(Vector2 q)
+            {
+                if (!mapRect.Contains(q)) return false;
+                if (DistanceToOutline(e.outline, q) > 12f) return false;
+                foreach (var d in layout.districts)
+                {
+                    if (d.outline == null || d.outline.Count < 3) continue;
+                    if (Outline.Contains(d.outline, q) || DistanceToOutline(d.outline, q) < radius + 1.5f) return false;
+                }
+                foreach (var w in walk)
+                    if (new Rect(w.rect.xMin - radius - 1f, w.rect.yMin - radius - 1f, w.rect.width + radius * 2f + 2f, w.rect.height + radius * 2f + 2f).Contains(q)) return false;
+                foreach (var st in layout.stops)
+                {
+                    if (Vector2.Distance(q, new Vector2(st.position.x, st.position.z)) < radius + 4f) return false;
+                    foreach (var track in new[] { st.track, st.earlyTrack })
+                        for (int i = 0; i + 1 < track.Count; i++)
+                            if (DistanceToSegment(q, new Vector2(track[i].x, track[i].z), new Vector2(track[i + 1].x, track[i + 1].z)) < radius + 2f) return false;
+                }
+                return true;
+            }
+            var bb = BoundsOf(e.outline);
+            var want = new Vector2(prefer.x, prefer.z);
+            Vector2 best = want;
+            bool bestInside = true;
+            float bestScore = float.MaxValue;
+            for (float x = Mathf.Floor(bb.xMin) - 12f; x <= bb.xMax + 12f; x += 0.5f)
+                for (float z = Mathf.Floor(bb.yMin) - 12f; z <= bb.yMax + 12f; z += 0.5f)
+                {
+                    var q = new Vector2(x, z);
+                    bool inside = Outline.Contains(e.outline, q);
+                    if (inside ? DistanceToOutline(e.outline, q) < radius + 1f : !OpenLand(q)) continue;
+                    float clear = float.MaxValue;
+                    foreach (var a in avoid) clear = Mathf.Min(clear, Vector2.Distance(q, a.at) - a.r - radius);
+                    if (clear < 1f) continue;
+                    float score = Vector2.Distance(q, want);
+                    if (score < bestScore) { bestScore = score; best = q; bestInside = inside; }
+                }
+            if (bestScore == float.MaxValue) Debug.LogWarning($"[MapBuilder] no clear spot in or beside {e.id} for a silhouette; using {want}."); // loc-ok
+            return new Vector3(best.x, bestInside ? e.floorY : 0f, best.y);
+        }
+
+        /// <summary>Low-poly parts (toon boxes and lathed cones) gathered into one flat-shaded mesh.</summary>
+        sealed class Parts
+        {
+            readonly List<Vector3> _v = new();
+            readonly List<int> _t = new();
+            static readonly Vector3[] CubeCorners =
+            {
+                new(-0.5f, -0.5f, -0.5f), new(0.5f, -0.5f, -0.5f), new(0.5f, 0.5f, -0.5f), new(-0.5f, 0.5f, -0.5f),
+                new(-0.5f, -0.5f, 0.5f), new(0.5f, -0.5f, 0.5f), new(0.5f, 0.5f, 0.5f), new(-0.5f, 0.5f, 0.5f),
+            };
+            static readonly int[] CubeQuads = { 0, 3, 2, 1, 4, 5, 6, 7, 0, 4, 7, 3, 1, 2, 6, 5, 3, 7, 6, 2, 0, 1, 5, 4 };
+
+            /// <summary>A box of <paramref name="size"/> at <paramref name="centre"/>, turned by <paramref name="rot"/>.</summary>
+            public void Box(Vector3 centre, Vector3 size, Quaternion rot)
+            {
+                var m = Matrix4x4.TRS(centre, rot, size);
+                for (int f = 0; f < 6; f++)
+                    Quad(m.MultiplyPoint3x4(CubeCorners[CubeQuads[f * 4]]), m.MultiplyPoint3x4(CubeCorners[CubeQuads[f * 4 + 1]]),
+                        m.MultiplyPoint3x4(CubeCorners[CubeQuads[f * 4 + 2]]), m.MultiplyPoint3x4(CubeCorners[CubeQuads[f * 4 + 3]]));
+            }
+
+            /// <summary>A solid of revolution round local +Y: <paramref name="profile"/> is (radius, height) bottom to top, open at the bottom.</summary>
+            public void Lathe((float r, float y)[] profile, int sides, Matrix4x4 m)
+            {
+                for (int k = 0; k + 1 < profile.Length; k++)
+                    for (int s = 0; s < sides; s++)
+                    {
+                        float a0 = s * Mathf.PI * 2f / sides, a1 = (s + 1) * Mathf.PI * 2f / sides;
+                        Vector3 P(float r, float y, float a) => m.MultiplyPoint3x4(new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r));
+                        var (r0, y0) = profile[k];
+                        var (r1, y1) = profile[k + 1];
+                        if (r1 < 1e-4f) Tri(P(r0, y0, a0), P(0f, y1, 0f), P(r0, y0, a1));
+                        else if (r0 < 1e-4f) Tri(P(0f, y0, 0f), P(r1, y1, a0), P(r1, y1, a1));
+                        else Quad(P(r0, y0, a0), P(r1, y1, a0), P(r1, y1, a1), P(r0, y0, a1));
+                    }
+            }
+
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d) { Tri(a, b, c); Tri(a, c, d); }
+
+            void Tri(Vector3 a, Vector3 b, Vector3 c)
+            {
+                int i = _v.Count;
+                _v.Add(a); _v.Add(b); _v.Add(c);
+                _t.Add(i); _t.Add(i + 1); _t.Add(i + 2);
+            }
+
+            /// <summary>The mesh (saved under Art/Map) on a new object <paramref name="name"/> at <paramref name="at"/>, layer Silhouette, no shadows.</summary>
+            public GameObject Build(Transform parent, string name, Vector3 at, Quaternion rot, Material mat)
+            {
+                var mesh = new Mesh { name = "SM_" + name };
+                mesh.SetVertices(_v);
+                mesh.SetTriangles(_t, 0);
+                mesh.SetUVs(0, new Vector2[_v.Count]);
+                mesh.RecalculateNormals();
+                mesh.RecalculateBounds();
+                mesh = SaveMesh(mesh);
+                var go = new GameObject(name);
+                go.transform.SetParent(parent, false);
+                go.transform.SetPositionAndRotation(at, rot);
+                go.layer = LayerCullDistances.SilhouetteLayer;
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var r = go.AddComponent<MeshRenderer>();
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                return go;
+            }
+        }
+
+        static float DistanceToOutline(IReadOnlyList<Vector2> o, Vector2 p)
+        {
+            float best = float.MaxValue;
+            for (int i = 0; i < o.Count; i++) best = Mathf.Min(best, DistanceToSegment(p, o[i], o[(i + 1) % o.Count]));
+            return best;
+        }
+
+        static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(ab.sqrMagnitude, 1e-6f));
+            return Vector2.Distance(p, a + ab * t);
+        }
+    }
+}

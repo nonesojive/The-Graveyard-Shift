@@ -23,6 +23,7 @@ namespace GraveyardShift.Tests
         [SetUp, TearDown]
         public void ForgetLoot()
         {
+            StoneYard.Restore();
             var reset = typeof(LootPickup).GetMethod("ResetStatics", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
             reset.Invoke(null, null);
         }
@@ -39,8 +40,8 @@ namespace GraveyardShift.Tests
         {
             yield return ClockOffTests.LoadScene();
             var s = GameSession.Current;
-            // Grave tier 2 (Deeper Records I-II in the jam; the yard's land nodes are off the core-loop web, 2026-12-04).
-            s.Stats.AddModifier(new StatModifier(StatId.GraveTier, StatOp.Add, 2, s));
+            // Stone graves in the yard: the StartYard digs Plain for this test (GraveTier is retired, map piece Task 4).
+            StoneYard.Set(s.Config);
             LateGameSetup.LongNight(s);
             var night = Object.FindFirstObjectByType<NightController>();
             night.BeginNight();

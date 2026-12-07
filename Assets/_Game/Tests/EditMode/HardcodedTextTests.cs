@@ -49,7 +49,7 @@ namespace GraveyardShift.Tests
             return LocOk.IsMatch(lineText);
         }
 
-        static bool IsNameLiteral(Literal lit)
+        public static bool IsNameLiteral(Literal lit)
         {
             foreach (Match m in NameAssign.Matches(lit.LineText))
                 if (m.Groups[1].Value == lit.Text) return true;

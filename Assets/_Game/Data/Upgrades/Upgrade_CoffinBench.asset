@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 1
   maxLevel: 1
   costResource: 0
-  baseCost: 1400
+  baseCost: 9200
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -27,14 +27,17 @@ MonoBehaviour:
     minLevel: 1
   - upgrade: {fileID: 11400000, guid: 1dd59eae3792d654a8c221d545357c40, type: 2}
     minLevel: 1
-  rank: 3
+  - upgrade: {fileID: 11400000, guid: ffa61f9060ad3c247bc18a8143e81c88, type: 2}
+    minLevel: 1
+  rank: 4
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 1dd59eae3792d654a8c221d545357c40, type: 2}
-  - {fileID: 11400000, guid: d843c13f9f9f7e640bcdfdfeb029c2e9, type: 2}
-  - {fileID: 11400000, guid: cbaca29346d72df4cb80ccd467f95377, type: 2}
+  - {fileID: 11400000, guid: 08da18cc0fafd1443b967343cf24006f, type: 2}
+  - {fileID: 11400000, guid: 60aafed54af502043ac793299bed1c35, type: 2}
+  - {fileID: 11400000, guid: 6cc443488bb257b429d73dc3877175b7, type: 2}
   - {fileID: 11400000, guid: b89893de676ab6949808533fcd7fbc88, type: 2}
-  treePosition: {x: -184, y: 736}
+  treePosition: {x: 184, y: 1012}
   area: 11
   family: 
   big: 1

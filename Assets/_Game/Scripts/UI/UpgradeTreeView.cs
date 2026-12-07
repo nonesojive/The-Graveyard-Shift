@@ -573,6 +573,7 @@ namespace GraveyardShift.UI
             TreeArea.Spectral => new Color32(0x5C, 0xD6, 0xC8, 0xFF),
             TreeArea.Production => new Color32(0x78, 0xAF, 0x3C, 0xFF),
             TreeArea.Promotion => Gold,
+            TreeArea.Land => new Color32(0x8F, 0x7A, 0x42, 0xFF), // earthy moss-brown, apart from Production moss and the Graveyard orange
             TreeArea.Minions => new Color32(0xA0, 0x6E, 0xE1, 0xFF),
             TreeArea.Night => new Color32(0x50, 0x7D, 0xE1, 0xFF),
             TreeArea.Portal => new Color32(0x3C, 0xC3, 0x73, 0xFF),

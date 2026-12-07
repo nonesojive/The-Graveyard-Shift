@@ -98,6 +98,9 @@ MonoBehaviour:
   - {fileID: 3364614462671298832}
   - {fileID: 2378910582699438511}
   marker: {fileID: 2991163558859028671}
+  threshold: {fileID: 0}
+  breakGlow: {fileID: 0}
+  breakRubble: {fileID: 0}
   lootAnchor: {fileID: 1956987105832657287}
   dirtFill: {fileID: 727373110285370109}
   pitDepth: 1

@@ -53,6 +53,13 @@ namespace GraveyardShift.Gameplay
         public bool IsCollectable => _state == PickupState.Resting;
         /// <summary>On the portal base, being drawn into the swirl (Portal owns it now).</summary>
         public bool IsOffered => _state == PickupState.Offered;
+        /// <summary>In the air (popped, tossed or tipped from a cart), not yet resting.</summary>
+        public bool IsFlying => _state == PickupState.Flying;
+        /// <summary>
+        /// Shown on the depot's pad (piece 4, Task 10): the depot's stock, put out for haulers. Cleared when it is picked
+        /// up, tossed, offered, kept or goes back to the pool.
+        /// </summary>
+        public bool OnDepot { get; set; }
         /// <summary>Who last carried it (a toss or a minion's drop): the portal credits them when it takes it.</summary>
         public CarryStack LastCarrier { get; private set; }
         /// <summary>
@@ -144,6 +151,7 @@ namespace GraveyardShift.Gameplay
             s_kept.Remove(p);
             p._state = PickupState.Pooled;
             p.ClaimedBy = null;
+            p.OnDepot = false;
             p._coffins = 1;
             p._guided = false;
             p.SetCue(LootCue.Level.Off); // a reused pickup starts without it
@@ -180,6 +188,7 @@ namespace GraveyardShift.Gameplay
             s_loose.Remove(this);
             _state = PickupState.Kept;
             ClaimedBy = null;
+            OnDepot = false;
             SetCue(LootCue.Level.Off);
             if (_trail != null) { _trail.emitting = false; _trail.Clear(); }
             _keptStill = _still; // lying still (no bob) comes back the same
@@ -296,6 +305,7 @@ namespace GraveyardShift.Gameplay
             _flightTime = Mathf.Max(0.05f, time);
             _still = false;
             ClaimedBy = null;
+            OnDepot = false;
             _state = PickupState.Flying;
             SetCue(LootCue.Level.Off);
             s_loose.Remove(this); // it may be launched from the ground (popped out of a closing grave)
@@ -309,6 +319,7 @@ namespace GraveyardShift.Gameplay
             s_flying.Remove(this);
             _state = PickupState.Offered;
             ClaimedBy = null;
+            OnDepot = false;
             SetCue(LootCue.Level.Off);
             if (_trail == null)
             {
@@ -335,6 +346,7 @@ namespace GraveyardShift.Gameplay
         {
             Item = item;
             ClaimedBy = null;
+            OnDepot = false;
             LastCarrier = null;
             _coffins = 1;
             _arc = ArcHeight;
@@ -450,6 +462,7 @@ namespace GraveyardShift.Gameplay
             _state = PickupState.Carried;
             _still = false;
             ClaimedBy = null;
+            OnDepot = false;
             SetCue(LootCue.Level.Off);
             transform.SetParent(anchor, false);
             transform.localPosition = localPosition;

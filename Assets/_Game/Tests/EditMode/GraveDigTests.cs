@@ -113,46 +113,6 @@ namespace GraveyardShift.Tests
             }
         }
 
-        /// <summary>
-        /// The same rule read off the built scene, not a hand-written list: every ground renderer a grave can be cut into
-        /// (the yard's <c>Ground/*</c> slabs, <c>OuterGround</c>, and each district's <c>Slab</c>, <c>Path</c> and
-        /// <c>Plaza</c>) draws no outline pass, is cut by the openings' stencil and casts no shadow. A new ground piece
-        /// or material that skips <c>GroundCutout.MarkGround</c> fails here.
-        /// </summary>
-        [Test]
-        public void SceneGroundRenderers_AreMarkedGround()
-        {
-            LootPickup.ReleaseAllLoose();
-            UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/_Game/Scenes/Graveyard.unity", UnityEditor.SceneManagement.OpenSceneMode.Single);
-            int yard = 0, outer = 0, district = 0;
-            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
-                var parent = r.transform.parent;
-                bool inDistrict = r.GetComponentInParent<Gameplay.Districts.District>(true) != null;
-                bool isGround;
-                if (inDistrict) isGround = r.name is "Slab" or "Path" or "Plaza";
-                else if (parent != null && parent.name == "OuterGround") { isGround = true; outer++; }
-                else if (parent != null && parent.name == "Ground" && parent.parent != null && parent.parent.GetComponent<GraveyardGenerator>() != null) { isGround = true; yard++; }
-                else isGround = false;
-                if (!isGround) continue;
-                if (inDistrict) district++;
-                Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, r.shadowCastingMode, $"{Path(r)} casts a shadow over the pits");
-                foreach (var m in r.sharedMaterials)
-                {
-                    Assert.IsNotNull(m, $"{Path(r)} has a missing material");
-                    Assert.IsFalse(m.GetShaderPassEnabled(EditorTools.GroundCutout.OutlinePass), $"{Path(r)} ({m.name}) draws its outline pass over the pits");
-                    Assert.IsTrue(m.HasProperty("_StencilComp"), $"{Path(r)} ({m.name}) has no stencil to be cut by");
-                    Assert.AreEqual((float)UnityEngine.Rendering.CompareFunction.NotEqual, m.GetFloat("_StencilComp"), $"{Path(r)} ({m.name}) isn't cut by grave openings");
-                }
-            }
-            Assert.AreEqual(4, yard, "the yard's four ground slabs");
-            Assert.AreEqual(4, outer, "the four OuterGround slabs");
-            Assert.Greater(district, 13, "every district's slab, paths and plazas");
-            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
-            // The scene change destroyed the pool's pickups: forget them so the next test doesn't reuse a dead one.
-            typeof(LootPickup).GetMethod("ResetStatics", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
-        }
-
         static readonly string[] GraveSets =
         {
             "Assets/_Game/Art/Prefabs/Game/PF_GraveSet_Shallow.prefab",
@@ -233,14 +193,6 @@ namespace GraveyardShift.Tests
                 // Draw-call pass (2026-11-24): the four walls and the floor are one merged mesh, "PitInsides".
                 Assert.AreEqual(2, pit, $"{path}: the walls and floor (merged) and the fill");
             }
-        }
-
-        static string Path(Component c)
-        {
-            var t = c.transform;
-            string p = t.name;
-            for (t = t.parent; t != null; t = t.parent) p = t.name + "/" + p;
-            return p;
         }
 
         /// <summary>

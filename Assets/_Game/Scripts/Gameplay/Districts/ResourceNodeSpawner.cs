@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using GraveyardShift.Core.Map;
 using GraveyardShift.Core.Rng;
 using GraveyardShift.Data;
 using UnityEngine;
@@ -18,108 +17,37 @@ namespace GraveyardShift.Gameplay.Districts
     /// </summary>
     public sealed class ResourceNodeSpawner
     {
-        /// <summary>Clear ground kept between a node and a grave's pivot, on top of the node's own radius.</summary>
-        public float GraveClearance = 1.2f;
-
         readonly List<Breakable> _spawned = new();
         readonly List<(Breakable node, float at)> _held = new();
+        readonly List<float> _weights = new();
 
         public IReadOnlyList<Breakable> Spawned => _spawned;
 
         /// <summary>
-        /// Places <c>def.nodeCount</c> nodes in the district's node areas, weighted by <c>def.nodes</c>, clear of
-        /// <paramref name="blockers"/> (world-space boxes, already grown by the decor clearance) and of the graves
-        /// at <paramref name="graves"/> (world positions). Returns the new nodes (also in <see cref="Spawned"/>).
+        /// Places the first <paramref name="count"/> of the district's node spots (world space, nearest its gate first, from the
+        /// MapLayout), each a node kind drawn from <c>def.nodes</c> by weight on <paramref name="rng"/>, turned a random yaw.
+        /// Returns the new nodes (also in <see cref="Spawned"/>).
         /// </summary>
-        public List<Breakable> Spawn(District district, Transform parent, RngStream rng,
-            IReadOnlyList<Bounds> blockers, IReadOnlyList<Vector3> graves)
+        public List<Breakable> Spawn(District district, int count, Transform parent, RngStream rng)
         {
             var made = new List<Breakable>();
             var def = district != null ? district.def : null;
-            if (def == null || def.nodeCount <= 0 || def.nodes == null || def.nodes.Length == 0) return made;
-
-            var points = Plan(district, def.nodeCount, rng, blockers, graves, GraveClearance);
-            if (points.Count < def.nodeCount)
-                Debug.LogWarning($"[ResourceNodeSpawner] {def.name}: {def.nodeCount} nodes wanted, {points.Count} fit.", district);
-            var dt = district.transform;
-            foreach (var p in points)
+            if (def == null || count <= 0 || def.nodes == null || def.nodes.Length == 0) return made;
+            if (count > district.nodeSpots.Count)
+                Debug.LogWarning($"[ResourceNodeSpawner] {def.name}: {count} nodes wanted, {district.nodeSpots.Count} spots.", district); // loc-ok
+            _weights.Clear();
+            foreach (var e in def.nodes) _weights.Add(e.node != null ? e.weight : 0f);
+            for (int i = 0; i < count && i < district.nodeSpots.Count; i++)
             {
-                var node = def.nodes[p.Kind].node;
-                var pos = dt.TransformPoint(new Vector3(p.X, 0f, p.Z));
-                var rot = dt.rotation * Quaternion.Euler(0f, rng.Range(0f, 360f), 0f);
-                var made1 = Create(node, pos, rot, parent);
-                _spawned.Add(made1);
-                made.Add(made1);
+                int kind = WeightedPicker.PickIndex(_weights, w => w, rng);
+                if (kind < 0) break;
+                var pos = district.nodeSpots[i];
+                var rot = Quaternion.Euler(0f, rng.Range(0f, 360f), 0f);
+                var node = Create(def.nodes[kind].node, pos, rot, parent);
+                _spawned.Add(node);
+                made.Add(node);
             }
             return made;
-        }
-
-        /// <summary>Darts thrown after misses, per node wanted.</summary>
-        public const int SpareDartsPerNode = 4;
-        /// <summary>At least this many darts after misses, however few nodes are wanted.</summary>
-        public const int MinSpareDarts = 64;
-
-        /// <summary>
-        /// Where <paramref name="count"/> nodes of <paramref name="district"/> would go (district-local XZ, kind = index
-        /// into <c>def.nodes</c>), without making anything: the same darts <see cref="Spawn"/> throws. Shared with
-        /// <c>DistrictKit.FitNodeCounts</c> (post-playtest fix, 2026-11-21), which sets each forest's and mine's
-        /// <c>nodeCount</c> to what lands on every seed, so the data (and the sim that reads it) is honest.
-        /// </summary>
-        public static List<SpawnPoint> Plan(District district, int count, RngStream rng,
-            IReadOnlyList<Bounds> blockers, IReadOnlyList<Vector3> graves, float graveClearance = 1.2f)
-        {
-            var def = district != null ? district.def : null;
-            if (def == null || count <= 0 || def.nodes == null || def.nodes.Length == 0) return new List<SpawnPoint>();
-            var areas = new List<AreaXZ>(district.nodeAreas.Count);
-            foreach (var r in district.nodeAreas) areas.Add(new AreaXZ(r.xMin, r.yMin, r.xMax, r.yMax));
-            var weights = new List<float>(def.nodes.Length);
-            var radii = new List<float>(def.nodes.Length);
-            foreach (var e in def.nodes)
-            {
-                weights.Add(e.node != null ? e.weight : 0f);
-                radii.Add(e.node != null ? e.node.radius : 0f);
-            }
-
-            var dt = district.transform;
-            bool Blocked(float x, float z, float r)
-            {
-                var p = dt.TransformPoint(new Vector3(x, 0f, z));
-                p.y = 0f;
-                if (blockers != null)
-                    foreach (var box in blockers)
-                        if (box.SqrDistance(p) < r * r || box.Contains(p)) return true;
-                if (graves != null)
-                {
-                    float min = r + graveClearance;
-                    foreach (var g in graves)
-                    {
-                        float dx = g.x - p.x, dz = g.z - p.z;
-                        if (dx * dx + dz * dz < min * min) return true;
-                    }
-                }
-                return false;
-            }
-
-            // Spare darts: a node whose kind finds no room doesn't cost a slot (post-playtest fix, 2026-11-21).
-            return SpawnLayout.Scatter(areas, count, weights, radii, rng, Blocked, spareDarts: Mathf.Max(count * SpareDartsPerNode, MinSpareDarts));
-        }
-
-        /// <summary>
-        /// A district's dressing colliders as world-space boxes on the ground, grown by <paramref name="clearance"/>
-        /// (y flattened, so the district's own transform doesn't matter). What nodes and graves keep clear of.
-        /// </summary>
-        public static void DressingBlockers(Transform root, float clearance, List<Bounds> into)
-        {
-            into.Clear();
-            if (root == null) return;
-            Physics.SyncTransforms(); // collider bounds are stale until the physics scene catches up
-            foreach (var col in root.GetComponentsInChildren<Collider>())
-            {
-                if (!col.enabled) continue;
-                var b = col.bounds;
-                into.Add(new Bounds(new Vector3(b.center.x, 0f, b.center.z),
-                    new Vector3(b.size.x + clearance * 2f, 1f, b.size.z + clearance * 2f)));
-            }
         }
 
         static Breakable Create(ResourceNodeDef def, Vector3 pos, Quaternion rot, Transform parent)

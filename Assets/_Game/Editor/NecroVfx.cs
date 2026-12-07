@@ -522,6 +522,38 @@ namespace GraveyardShift.EditorTools
             return m;
         }
 
+        /// <summary>A locked district gate's seal (piece 4, concept a1-gate): the portal's rune circle with the Necromancer's eye.</summary>
+        public static Material GateSeal() => RuneMaterial();
+
+        /// <summary>
+        /// The green burst when a district gate breaks open (piece 4): necro motes and a few rune sparks flung out of the
+        /// gap, played once by <c>DistrictGate</c> (Play: one burst, no loop). World space, under 60 particles, no light.
+        /// </summary>
+        public static ParticleSystem GateBurst(Transform gate)
+        {
+            var burst = NewSystem("OpenBurst", gate, new Vector3(0f, 1.2f, 0.3f), Glow(), world: true);
+            var main = burst.main;
+            main.loop = false;
+            main.playOnAwake = false;
+            main.duration = 0.4f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.3f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 4f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.25f, 0.6f);
+            main.startColor = new ParticleSystem.MinMaxGradient(NecroGreen, new Color(0.7f, 1f, 0.5f, 1f));
+            main.gravityModifier = -0.15f;
+            main.maxParticles = 60;
+            var em = burst.emission;
+            em.rateOverTime = 0f;
+            em.SetBursts(new[] { new ParticleSystem.Burst(0f, 45) });
+            var shape = burst.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(4.5f, 2f, 0.3f);
+            var col = burst.colorOverLifetime;
+            col.enabled = true;
+            col.color = Fade(NecroGreen, new Color(0.2f, 0.8f, 0.4f, 1f));
+            return burst;
+        }
+
         static float Band(float r, float at, float half) => Mathf.Clamp01(1f - Mathf.Abs(r - at) / half);
 
         // ───────────────────────────── strikes ─────────────────────────────

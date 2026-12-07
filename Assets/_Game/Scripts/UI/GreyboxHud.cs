@@ -759,11 +759,10 @@ namespace GraveyardShift.UI
                 bool on = s.Stats.RemoveModifiersFromSource(DebugStressSource) == 0;
                 if (on)
                 {
-                    s.Stats.AddModifier(new Core.Stats.StatModifier(Core.Stats.StatId.PlotCount, Core.Stats.StatOp.Add, 20, DebugStressSource));
                     // The nightly crew is retired (piece 2): the stress crew is raised at once, while a night runs.
                     if (s.Clock.Phase == NightPhase.Running) RaiseStressCrew();
                 }
-                ShowToast(on ? "[debug] stress ON (+20 plots next night; 5 diggers and 5 haulers raised now if a night is running)" : "[debug] stress OFF", 2f);
+                ShowToast(on ? "[debug] stress ON (5 diggers and 5 haulers raised now if a night is running)" : "[debug] stress OFF", 2f);
             }
             // F4 unlock the next district, F5 unlock them all. The fence moves at once; graves and nodes
             // in the new ground come with the next night's generation.
@@ -1299,7 +1298,7 @@ namespace GraveyardShift.UI
                 GUI.Label(new Rect(w * 0.5f - 6, h * 0.5f - 14, 20, 30), "+", _big);
                 if (Paused) return;
                 if (night.CanTakeReport) DrawInteractPrompt(w * 0.5f, h * 0.5f + 30f, TakeReportText);
-                else GUI.Label(new Rect(w * 0.5f - 260, h * 0.5f + 30, 520, 30), "The postman is waiting in the workshop with your shift report", _centreLabel);
+                else GUI.Label(new Rect(w * 0.5f - 260, h * 0.5f + 30, 520, 30), Loc.Get("hud.report.postmanWaiting"), _centreLabel);
                 DrawToast(w, h);
                 return;
             }

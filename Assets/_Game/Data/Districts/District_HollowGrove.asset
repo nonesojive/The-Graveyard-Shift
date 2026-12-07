@@ -12,15 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5719eb50106fffd4d87ca07d40280921, type: 3}
   m_Name: District_HollowGrove
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.DistrictDef
-  displayName: The Hollow Grove
+  displayName: Hollow Grove
   kind: 2
   description: Something lived in the hollow. It moved out. Probably. Don't knock.
-  footprint: {x: 1, y: 1}
-  ring: 1
-  prefab: {fileID: 5318546495335288071, guid: dbf365a6b0146134fbc32b5388148002, type: 3}
+  nameKey: district.HollowGrove.name
+  openRank: 2
   plotCount: 0
-  graveTypes: []
-  nodeCount: 7
+  baseGrave: {fileID: 0}
+  liftedGrave: {fileID: 0}
+  nodeCount: 9
   nodes:
   - node: {fileID: 11400000, guid: 60a4f7ce6f744fe45a6b37fe9aee40cd, type: 2}
     weight: 1

@@ -18,7 +18,7 @@ MonoBehaviour:
   branch: 1
   maxLevel: 1
   costResource: 0
-  baseCost: 13000
+  baseCost: 19000
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
@@ -28,10 +28,10 @@ MonoBehaviour:
   rank: 4
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: cbaca29346d72df4cb80ccd467f95377, type: 2}
   - {fileID: 11400000, guid: ae8552265dff2404cb4b7aaf017bddde, type: 2}
-  - {fileID: 11400000, guid: dfca59d30f3f81c47bfce079e35e0a55, type: 2}
-  - {fileID: 11400000, guid: 6cc443488bb257b429d73dc3877175b7, type: 2}
-  treePosition: {x: -184, y: 1012}
+  - {fileID: 11400000, guid: 94bb0f89ec569b24388619bd5b43b3d5, type: 2}
+  treePosition: {x: 460, y: 1104}
   area: 11
   family: upgrade.massproduction.name
   big: 0

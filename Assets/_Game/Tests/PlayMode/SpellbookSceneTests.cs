@@ -74,10 +74,11 @@ namespace GraveyardShift.Tests
             _s.Stats.AddModifier(new StatModifier(StatId.ShovelOwned, StatOp.Add, 1, _s));
             _s.Stats.AddModifier(new StatModifier(StatId.ShovelMaxTargets, StatOp.Add, 4, _s));
             _s.Stats.AddModifier(new StatModifier(StatId.ToolTier, StatOp.Add, 1, _s));
+            StationDistricts.Open("Upgrade_OpenOverflowRows", "Upgrade_OverflowRowsPlots", "Upgrade_OverflowRowsPlots_2"); // the yard has six plots (piece 4): a cluster needs a district
             var night = Object.FindFirstObjectByType<NightController>();
             night.BeginNight();
             yield return night.UntilNightReady();
-            yield return Until(() => DiggableCount() >= 4, 6f, "the graves to finish summoning in");
+            yield return Until(() => DiggableCount() >= 4 && RaisedCrew.AllGravesSummoned(), 8f, "the graves to finish summoning in");
             _verbs.Select(Equip.Digger);
             Assert.AreEqual(Equip.Digger, _verbs.Equipped);
             // Aim at the grave with the most diggable neighbours inside the full ring.

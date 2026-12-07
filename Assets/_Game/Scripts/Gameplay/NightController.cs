@@ -256,10 +256,10 @@ namespace GraveyardShift.Gameplay
         Breakable FindOnboardingTree(GameSession s)
         {
             if (generator == null) return null;
-            var plots = generator.YardPlotPositions(s.Config);
+            var plots = generator.YardPlots;
             if (GraveyardGenerator.OnboardingPlot >= plots.Count) return null;
             var plot = plots[GraveyardGenerator.OnboardingPlot];
-            var decor = GameObject.Find("Graveyard/Decor");
+            var decor = GameObject.Find("Graveyard/YardCore/Decor");
             if (decor == null) return null;
             Breakable best = null;
             float bestD = float.PositiveInfinity;
@@ -561,6 +561,7 @@ namespace GraveyardShift.Gameplay
         void EndOnboardingNight(GameSession s)
         {
             if (Portal.Active != null) Portal.Active.FlushOffered();
+            Carts.CartStop.SettleAll();
             EndStationsNight();
             var carriers = CarryStack.All;
             for (int i = carriers.Count - 1; i >= 0; i--) carriers[i].DropAll();
@@ -608,6 +609,9 @@ namespace GraveyardShift.Gameplay
             if (IsOnboardingNight) { EndOnboardingNight(s); return; }
             // Whatever is already on the portal's base counts (owner, 2026-11-18); then the rest is lost.
             if (Portal.Active != null) Portal.Active.FlushOffered();
+            // The ghost carts (piece 4, Task 10): each load (and its bin) is paid now or stocked at the depot, every cart
+            // goes back to its stop, and the depot takes back what it was showing.
+            Carts.CartStop.SettleAll();
             // Tonight's haul, before the order's bonus joins the wallet (the paper lists the bonus on its own row).
             var haul = s.Wallet.EarnedThisNight;
             // The shift order (Night 2 on): met, it pays its bonus in Power and earns a promotion mark; missed, nothing.
@@ -752,10 +756,14 @@ namespace GraveyardShift.Gameplay
         static ShiftOrder OrderForNextNight(GameSession s)
         {
             int nextNight = s.Clock.NightIndex + 1;
-            return nextNight >= FirstOrderNight
-                ? OrderRoller.Roll(s.Promotions.Rank, s.Run.ForNight(nextNight).Stream("order"), Materials.BuildableToday)
-                : null;
+            if (nextNight < FirstOrderNight) return null;
+            // Only ask for what the stations opened so far could make (raw goods before the Production Yard).
+            Materials.Buildable(s.Districts.IsUnlocked("ProductionYard"), s.Districts.IsUnlocked("WorkshopRow"), BuildableBuffer); // loc-ok: telemetry label or code identifier, not player text
+            return OrderRoller.Roll(s.Promotions.Rank, s.Run.ForNight(nextNight).Stream("order"), BuildableBuffer);
         }
+
+        /// <summary>Reused by <see cref="OrderForNextNight"/> so rolling an order allocates no list.</summary>
+        static readonly List<MaterialKind> BuildableBuffer = new List<MaterialKind>(8);
 
         void OnPhaseChanged(NightPhase from, NightPhase to)
         {

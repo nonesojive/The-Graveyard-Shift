@@ -11,13 +11,8 @@ namespace GraveyardShift.Data
         Graves = 1,  // more graves, better graves further out
         Forest = 2,  // trees that grow back every night (Wood)
         Mine = 3,    // ore nodes that come back every night (Metal, via ore)
-    }
-
-    [Serializable]
-    public struct GraveTypeEntry
-    {
-        public GraveTypeDef type;
-        [Min(0)] public float weight;
+        Stations = 4, // production stations (kiln, sawmill, smelter, depot, workshop)
+        Row = 5,      // crypts and mausoleums
     }
 
     [Serializable]
@@ -28,10 +23,9 @@ namespace GraveyardShift.Data
     }
 
     /// <summary>
-    /// One modular district (owner, 2026-11-17): a 30 x 20 m cell (or a few) of the map, built as a prefab and
-    /// placed on the DistrictGrid. The order districts are placed and unlocked in is decided later; a district
-    /// only says what it is and what it spawns each night. Graves and resource nodes are generated every night
-    /// inside its District spawn areas, like the starting yard's graves, and banished at overtime.
+    /// One district of the map (owner, 2026-11-17; piece 4 map, 2026-12-06): where it is comes from its entry in the
+    /// MapLayout (outline, plots, node spots), what it is and what it spawns each night from here. Graves and resource
+    /// nodes are generated every night on its layout spots, like the starting yard's graves, and banished at overtime.
     /// </summary>
     [CreateAssetMenu(menuName = "Graveyard Shift/District", fileName = "District_")]
     public sealed class DistrictDef : ScriptableObject
@@ -39,22 +33,23 @@ namespace GraveyardShift.Data
         public string displayName;
         public DistrictKind kind;
         [TextArea] public string description;
-        [Tooltip("Cells it covers on the DistrictGrid (x = east, y = north). Most are 1 x 1 (30 x 20 m).")]
-        public Vector2Int footprint = Vector2Int.one;
-        [Tooltip("Ring it is meant for (1-3). Outer rings hold better graves and richer nodes.")]
-        [Range(1, 3)] public int ring = 1;
-        [Tooltip("The dressed district: ground, set dressing, a District component with spawn areas. Pivot = centre of its footprint, ground at y = 0.")]
-        public GameObject prefab;
+        [Tooltip("Localization key of the district's display name (district.<id>.name). Written by DistrictContent.")]
+        public string nameKey;
+        [Tooltip("The rank the district's Open node needs (map spec, 'Open rank'). Written by DistrictContent.")]
+        [Min(0)] public int openRank;
 
         [Header("Graves (every night)")]
         [Min(0)] public int plotCount;
-        public GraveTypeEntry[] graveTypes = Array.Empty<GraveTypeEntry>();
+        [Tooltip("The grave this district digs until Older Dead. Null for forests, mines and stations.")]
+        public GraveTypeDef baseGrave;
+        [Tooltip("The grave once a Tier node of this district is owned. Null when the district has no lift.")]
+        public GraveTypeDef liftedGrave;
 
         [Header("Resource nodes (every night)")]
         [Min(0)] public int nodeCount;
         public ResourceNodeEntry[] nodes = Array.Empty<ResourceNodeEntry>();
 
-        [Header("Progression sim (written by GreyboxSetup's district branch from its map placement)")]
+        [Header("Progression sim (jam era: no longer written since piece 4; the sim is ignored)")]
         [Tooltip("Metres from the portal's deposit point to the middle of its footprint.")]
         [Min(0)] public float portalDistance;
     }

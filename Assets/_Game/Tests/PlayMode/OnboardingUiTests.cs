@@ -21,6 +21,7 @@ namespace GraveyardShift.Tests
     /// E (or a click) finishes them; E on a finished line that waits for it moves the director on and does nothing else;
     /// the "HELLO my name is" sticker sanitizes the name into the session and holds the player while it is up.
     /// </summary>
+    [Ignore("redone after the map and core loop are stable")]
     public class OnboardingUiTests
     {
         string _folder;

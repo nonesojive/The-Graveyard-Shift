@@ -12,19 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5719eb50106fffd4d87ca07d40280921, type: 3}
   m_Name: District_OpenQuarry
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.DistrictDef
-  displayName: The Open Quarry
+  displayName: Open Quarry
   kind: 3
   description: Dig down. Not for bodies this time. The iron grows back overnight;
     geology is not our department.
-  footprint: {x: 1, y: 1}
-  ring: 1
-  prefab: {fileID: 3737878592389523776, guid: 33082e38274a959438b32fedbac5cc9f, type: 3}
+  nameKey: district.OpenQuarry.name
+  openRank: 1
   plotCount: 0
-  graveTypes: []
-  nodeCount: 8
+  baseGrave: {fileID: 0}
+  liftedGrave: {fileID: 0}
+  nodeCount: 9
   nodes:
   - node: {fileID: 11400000, guid: d18d8a443c376e945a821cc9742ac445, type: 2}
-    weight: 3
-  - node: {fileID: 11400000, guid: 56b22b2513bad97468f2fe8287660271, type: 2}
     weight: 1
   portalDistance: 40.028114

@@ -26,8 +26,8 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 17c6932039d967648bf28356f5ffcd88, type: 2}
-  - {fileID: 11400000, guid: e63c66b0f3214504091dd3b11f4eedcf, type: 2}
+  - {fileID: 11400000, guid: cb1cbf9099e41a44bb982cc8c3d5b4e4, type: 2}
+  - {fileID: 11400000, guid: cad301a036d8c0848a21a3d75a52924e, type: 2}
   treePosition: {x: 368, y: -736}
   area: 8
   family: upgrade.longgrasp.name

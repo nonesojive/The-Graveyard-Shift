@@ -26,8 +26,9 @@ MonoBehaviour:
   rank: 1
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: a8594c6c4924c33468f087c6c1e43c1e, type: 2}
-  treePosition: {x: -460, y: 184}
+  - {fileID: 11400000, guid: 73558ff3aa275ee41ab877dce3f70915, type: 2}
+  - {fileID: 11400000, guid: 4e6ab41af6cfc084ea5f20a1f823e1c0, type: 2}
+  treePosition: {x: -552, y: 276}
   area: 6
   family: upgrade.secondwind.name
   big: 0

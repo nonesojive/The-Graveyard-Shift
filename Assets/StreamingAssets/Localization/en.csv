@@ -120,7 +120,7 @@ feedback.status.sent,Thank you! Sent to the night shift's management.,"Shown on 
 feedback.status.saved,Thank you! Saved: it'll be sent next time you're online.,"Shown on the feedback form when there was no connection: the feedback is kept and sent later."
 feedback.status.tooSoon,Thanks! Give it a few seconds before the next one.,"Shown on the feedback form when the player sends a second one too quickly."
 feedback.status.empty,Pick a rating or write a few words first.,"Shown on the feedback form when the player presses Send with nothing filled in."
-hud.prompt.day,Climb the stairs to start your next Shift,"Top-centre prompt in the workshop between nights, telling the player to climb the crypt stairs to begin the next night."
+hud.prompt.day,Climb the stairs to start your next Shift,"Top-centre prompt in the breakroom between nights, telling the player to climb the crypt stairs to begin the next night."
 hud.prompt.overtime,Return to the crypt to end your shift,"Top-centre prompt once the night's timer has run out: go back down the crypt stairs to end the shift."
 hud.prompt.talkToGary,Talk to Gary,"Prompt beside the interact key when standing at the counter of Gary, the Necromancer who runs the shop. Gary is a name."
 hud.prompt.takeReport,Take your shift report,"Prompt beside the interact key when standing by the mailman, who hands over the night's newsletter (the shift report)."
@@ -131,7 +131,9 @@ prompt.cast.pick,Hold {key} with the pick out to cast the Spectral Pick,"The Spe
 prompt.next_minion,{key} changes the minion type,"Shown once the player can raise a second kind of minion. Top-centre first-use prompt while the night runs, shown from the first night after the player buys this power until they use it once. {key} is the name of the key or mouse button bound to the action (such as R, Q or Right Button)."
 hud.night.timer,Night {night}   {time},"Top-left title during a night. {night} is the night number, {time} is the time left, like 3:45. Keep the three spaces."
 hud.night.overtime,Night {night}   OVERTIME,"Top-left title during overtime, after the timer has run out. {night} is the night number. Keep the three spaces."
-hud.day.title,Day {day} — the workshop,"Top-left title in the workshop between nights. {day} is the number of the day."
+hud.day.title,Day {day} — the breakroom,"Top-left title in the breakroom between nights. {day} is the number of the day."
+hud.report.postmanWaiting,The postman is waiting in the breakroom with your shift report,"Centre HUD line at clock-off while the postman waits in the breakroom with the shift report and the player is not yet at him. One short line."
+newsletter.tip.upgradeCounter,"The Necromancer's counter (E, in the breakroom) opens the upgrade tree. A thick border means you can afford the node, and the nodes just past it show as question marks.","Tip of the Night in the shift newsletter (nights 1-3 basics): where to open the upgrade tree and how to read its borders. Two short sentences."
 hud.target.needsHands,needs bare hands (1),"Shown under the crosshair when the tool in hand cannot work what is aimed at. (1) is the key that selects bare hands."
 hud.target.needsHandsOr,needs bare hands (1) or your {tool},"Shown under the crosshair when the tool in hand cannot work what is aimed at. (1) is the key for bare hands, {tool} is the name of the tool that does work it (such as Hatchet)."
 hud.loot.tooFull,Too full — set your stack on the portal base,"Shown under the crosshair when the player's arms are full and they press pick up. The portal base is the rune slab in front of the portal."
@@ -393,7 +395,7 @@ power.why.nothing,Nothing in range,"HUD line when a cast found nothing it could 
 power.why.overtime,No graves to raise in overtime,"HUD line when the player tries Raise Dead after the night timer ran out; the graves are gone by then. Short."
 power.why.not_owned,You have not learned that spell,"HUD line when the player tries to cast a spell they have not bought on the upgrade tree yet. Short."
 power.why.tool,Take out the matching tool,"HUD line when Cast is pressed with bare hands or the wrong tool in hand; the spectral shovel, axe and pick follow the tool the player is holding. Short."
-power.why.not_now,Not now,"HUD line when the player tries to cast in the workshop, during the short countdown after nightfall, or on the first tutorial night. Very short."
+power.why.not_now,Not now,"HUD line when the player tries to cast in the breakroom, during the short countdown after nightfall, or on the first tutorial night. Very short."
 power.why.max_targets,Target limit reached,"Reason given after Cast on {n} of {m}: the spell has a limit on how many targets one cast takes and the ring held more. Short."
 power.short,Cast on {n} of {m}: {why},"HUD line when a cast took fewer targets than the ring held. {n} is how many it took, {m} how many were eligible in the ring, {why} the reason (such as Not enough mana)."
 minion.type.hauler,Zombie Hauler,"HUD label beside the mana bar at night: the kind of minion the Raise Dead spell will pull out of a grave next; the Next minion type key switches it. Short, a name only."
@@ -428,3 +430,84 @@ station.hint.closed,Takes nothing after dark,"Hint when the player aims at a bui
 loot.charcoal.name,Charcoal,"Name of the charcoal item a kiln makes, in carry and order text. Short, a name only."
 loot.planks.name,Bundle of Planks,"Name of the plank bundle a sawmill makes (3 planks), in carry and order text. Short, a name only."
 loot.nails.name,Keg of Nails,"Name of the keg of nails a nail press makes (4 nails), in carry and order text. Short, a name only."
+district.StartYard.name,The Start Yard,"Name of the map district: the yard where the night shift starts. Shown on the upgrade tree and map. Short, a name only."
+district.OverflowRows.name,Overflow Rows,"Name of the map district: a graveyard district of cheap rows. Shown on the upgrade tree and map. Short, a name only."
+district.PottersField.name,Potter's Field,"Name of the map district: a graveyard district of unmarked pauper graves. Shown on the upgrade tree and map. Short, a name only."
+district.DeadwoodThicket.name,Deadwood Thicket,"Name of the map district: a forest district of dead trees. Shown on the upgrade tree and map. Short, a name only."
+district.OpenQuarry.name,Open Quarry,"Name of the map district: a quarry district where iron ore is mined. Shown on the upgrade tree and map. Short, a name only."
+district.WaitingList.name,Waiting List,"Name of the map district: a graveyard district of reserved plots. Shown on the upgrade tree and map. Short, a name only."
+district.ProductionYard.name,Production Yard,"Name of the map district: a district holding the kiln, sawmill and smelter. Shown on the upgrade tree and map. Short, a name only."
+district.HollowGrove.name,Hollow Grove,"Name of the map district: a forest district around a hollow tree. Shown on the upgrade tree and map. Short, a name only."
+district.OldMineEntrance.name,Old Mine Entrance,"Name of the map district: a mine district at an abandoned mine. Shown on the upgrade tree and map. Short, a name only."
+district.ChapelRuin.name,Chapel Ruin,"Name of the map district: a graveyard district around a ruined chapel. Shown on the upgrade tree and map. Short, a name only."
+district.OssuaryGarden.name,Ossuary Garden,"Name of the map district: a graveyard district of bone-decorated plots. Shown on the upgrade tree and map. Short, a name only."
+district.FamilyTerraces.name,Family Terraces,"Name of the map district: a graveyard district of family plots on terraces. Shown on the upgrade tree and map. Short, a name only."
+district.WorkshopRow.name,Workshop Row,"Name of the map district: a district holding the nail press and coffin bench. Shown on the upgrade tree and map. Short, a name only."
+district.Crypts.name,Crypts,"Name of the map district: a row of crypts. Shown on the upgrade tree and map. Short, a name only."
+district.Mausoleums.name,Mausoleums,"Name of the map district: a row of mausoleums. Shown on the upgrade tree and map. Short, a name only."
+upgrade.openoverflowrows.name,Open Overflow Rows,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
+upgrade.openoverflowrows.desc,"Opens Overflow Rows, a graveyard with 3 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.overflowrowsplots.name,Overflow Rows: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
+upgrade.overflowrowsplots.desc,Overflow Rows gets 3 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.overflowrowsolderdead.name,Overflow Rows: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
+upgrade.overflowrowsolderdead.desc,"The graves of Overflow Rows are plain ones, not shallow.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.openpottersfield.name,Open Potter's Field,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
+upgrade.openpottersfield.desc,"Opens Potter's Field, a graveyard with 3 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.pottersfieldplots.name,Potter's Field: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
+upgrade.pottersfieldplots.desc,Potter's Field gets 3 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.pottersfieldolderdead.name,Potter's Field: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
+upgrade.pottersfieldolderdead.desc,"The graves of Potter's Field are plain ones, not shallow.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.opendeadwoodthicket.name,Open Deadwood Thicket,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
+upgrade.opendeadwoodthicket.desc,"Opens Deadwood Thicket, a forest with 6 trees to chop.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openopenquarry.name,Open the Quarry,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
+upgrade.openopenquarry.desc,"Opens the Open Quarry, a quarry with 6 iron veins to mine.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openwaitinglist.name,Open Waiting List,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
+upgrade.openwaitinglist.desc,"Opens Waiting List, a graveyard with 3 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.waitinglistplots.name,Waiting List: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
+upgrade.waitinglistplots.desc,Waiting List gets 3 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.waitinglistolderdead.name,Waiting List: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
+upgrade.waitinglistolderdead.desc,"The graves of Waiting List are family ones, not plain.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.openproductionyard.name,Open Production Yard,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
+upgrade.openproductionyard.desc,"Opens the Production Yard, home of the kiln, sawmill and smelter.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openhollowgrove.name,Open Hollow Grove,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
+upgrade.openhollowgrove.desc,"Opens Hollow Grove, a forest with 6 trees to chop.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openoldmineentrance.name,Open Old Mine Entrance,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
+upgrade.openoldmineentrance.desc,"Opens Old Mine Entrance, a quarry with 6 iron veins to mine.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openchapelruin.name,Open Chapel Ruin,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
+upgrade.openchapelruin.desc,"Opens Chapel Ruin, a graveyard with 3 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.chapelruinplots.name,Chapel Ruin: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
+upgrade.chapelruinplots.desc,Chapel Ruin gets 3 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.chapelruinolderdead.name,Chapel Ruin: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
+upgrade.chapelruinolderdead.desc,"The graves of Chapel Ruin are family ones, not plain.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.openossuarygarden.name,Open Ossuary Garden,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
+upgrade.openossuarygarden.desc,"Opens Ossuary Garden, a graveyard with 3 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.ossuarygardenplots.name,Ossuary Garden: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
+upgrade.ossuarygardenplots.desc,Ossuary Garden gets 3 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.ossuarygardenolderdead.name,Ossuary Garden: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
+upgrade.ossuarygardenolderdead.desc,"The graves of Ossuary Garden are family ones, not plain.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.openfamilyterraces.name,Open Family Terraces,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
+upgrade.openfamilyterraces.desc,"Opens Family Terraces, a graveyard with 3 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.familyterracesplots.name,Family Terraces: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
+upgrade.familyterracesplots.desc,Family Terraces gets 3 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.openworkshoprow.name,Open Workshop Row,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
+upgrade.openworkshoprow.desc,"Opens Workshop Row, home of the nail press and coffin bench.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.opencrypts.name,Open Crypts,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
+upgrade.opencrypts.desc,"Opens Crypts, with 3 to break into.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.cryptsplots.name,Crypts: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
+upgrade.cryptsplots.desc,Crypts gets 3 more to break into each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.openmausoleums.name,Open Mausoleums,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
+upgrade.openmausoleums.desc,"Opens Mausoleums, with 2 to break into.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.mausoleumsplots.name,Mausoleums: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
+upgrade.mausoleumsplots.desc,Mausoleums gets 2 more to break into each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.deadwoodthicketmoretrees.name,Deadwood Thicket: More Trees,Upgrade name in the upgrade tree's popup (Land area). One node.
+upgrade.deadwoodthicketmoretrees.desc,Deadwood Thicket grows 3 more trees each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.hollowgrovemoretrees.name,Hollow Grove: More Trees,Upgrade name in the upgrade tree's popup (Land area). One node.
+upgrade.hollowgrovemoretrees.desc,Hollow Grove grows 3 more trees each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.openquarryricherveins.name,Open Quarry: Richer Veins,Upgrade name in the upgrade tree's popup (Land area). One node.
+upgrade.openquarryricherveins.desc,Open Quarry shows 3 more iron veins each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.oldmineentrancericherveins.name,Old Mine Entrance: Richer Veins,Upgrade name in the upgrade tree's popup (Land area). One node.
+upgrade.oldmineentrancericherveins.desc,Old Mine Entrance shows 3 more iron veins each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.biggercarts.name,Bigger Carts,Upgrade name in the upgrade tree's popup (Portal area). Every node of the family shares it.
+upgrade.biggercarts.desc,Each cart carries 6 more slots of loot.,"Upgrade description in the upgrade tree's popup (Portal area), under the name. One short sentence."
+upgrade.fastercarts.name,Faster Carts,Upgrade name in the upgrade tree's popup (Portal area). Every node of the family shares it.
+upgrade.fastercarts.desc,Carts roll 2 metres a second faster.,"Upgrade description in the upgrade tree's popup (Portal area), under the name. One short sentence."

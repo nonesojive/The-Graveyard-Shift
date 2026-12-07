@@ -16,17 +16,11 @@ MonoBehaviour:
   kind: 1
   description: When the yard ran out of room, somebody just kept digging. Neat rows,
     cheap plots, no refunds.
-  footprint: {x: 1, y: 2}
-  ring: 1
-  prefab: {fileID: 1546565706851895827, guid: e24fd1e314a125c4fad1435d25d52abc, type: 3}
-  plotCount: 15
-  graveTypes:
-  - type: {fileID: 11400000, guid: 04676ccba92375e40a40a40afc4e7896, type: 2}
-    weight: 6
-  - type: {fileID: 11400000, guid: 55d6ea461c7f27b4ca75171092974c14, type: 2}
-    weight: 3
-  - type: {fileID: 11400000, guid: 3bdaddb021ecf4040ba85e4a39657677, type: 2}
-    weight: 0.5
+  nameKey: district.OverflowRows.name
+  openRank: 0
+  plotCount: 9
+  baseGrave: {fileID: 11400000, guid: 04676ccba92375e40a40a40afc4e7896, type: 2}
+  liftedGrave: {fileID: 11400000, guid: 55d6ea461c7f27b4ca75171092974c14, type: 2}
   nodeCount: 0
   nodes: []
   portalDistance: 34.238136

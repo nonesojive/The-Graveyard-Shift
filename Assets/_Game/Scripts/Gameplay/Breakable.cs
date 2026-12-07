@@ -133,6 +133,22 @@ namespace GraveyardShift.Gameplay
             gameObject.SetActive(false);
         }
 
+        /// <summary>
+        /// Brings a broken breakable back whole: <see cref="Configure"/> with its own data (what nightfall does to a fresh
+        /// node), its colliders and size back, shown again. The late-game stress test's powers window uses it (fix round 1,
+        /// Task 13: on the piece 4 map the crew has felled every tree by then); the game itself respawns nodes at nightfall.
+        /// </summary>
+        public void Regrow()
+        {
+            if (!Broken) return;
+            Configure(label, kind, work, drops);
+            _breakT = -1f;
+            _wobble = 0f;
+            transform.localScale = _scale;
+            foreach (var c in GetComponentsInChildren<Collider>(true)) c.enabled = true;
+            gameObject.SetActive(true);
+        }
+
         void Update()
         {
             if (_breakT >= 0f)

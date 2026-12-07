@@ -16,11 +16,11 @@ MonoBehaviour:
   kind: 2
   description: The trees died years ago. Nobody has had the heart to tell them. They
     grow back every night out of spite.
-  footprint: {x: 1, y: 1}
-  ring: 1
-  prefab: {fileID: 1728897057242445526, guid: abcd7e779f35cad4185b09dec2eb98c5, type: 3}
+  nameKey: district.DeadwoodThicket.name
+  openRank: 1
   plotCount: 0
-  graveTypes: []
+  baseGrave: {fileID: 0}
+  liftedGrave: {fileID: 0}
   nodeCount: 9
   nodes:
   - node: {fileID: 11400000, guid: 60a4f7ce6f744fe45a6b37fe9aee40cd, type: 2}
@@ -28,5 +28,7 @@ MonoBehaviour:
   - node: {fileID: 11400000, guid: fa113b4a6a3b75d42bff89d5f27384ee, type: 2}
     weight: 2
   - node: {fileID: 11400000, guid: db6adb9824bbb77499c0a8d76ec83953, type: 2}
+    weight: 1
+  - node: {fileID: 11400000, guid: 5ffcc179ad3d25445824e93c27accdaf, type: 2}
     weight: 1
   portalDistance: 30.69609

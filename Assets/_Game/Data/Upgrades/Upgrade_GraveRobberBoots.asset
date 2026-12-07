@@ -26,12 +26,10 @@ MonoBehaviour:
   rank: 0
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 0ae2e6b2433a09e499044cd25ffd53c9, type: 2}
-  - {fileID: 11400000, guid: fbdbcdd334624d84dad6bf1d621330bb, type: 2}
-  - {fileID: 11400000, guid: 226257181765f4b4998c1eb80f94f2d1, type: 2}
-  - {fileID: 11400000, guid: 3a0cdd616888d034b9eee9bdbd1f17cf, type: 2}
-  - {fileID: 11400000, guid: 26a6f951ba699bf408ff1d49c7ef664c, type: 2}
-  treePosition: {x: -368, y: 276}
+  - {fileID: 11400000, guid: a8594c6c4924c33468f087c6c1e43c1e, type: 2}
+  - {fileID: 11400000, guid: 264cd376d4ce5eb42b3e91edec480dc8, type: 2}
+  - {fileID: 11400000, guid: 73558ff3aa275ee41ab877dce3f70915, type: 2}
+  treePosition: {x: -460, y: 184}
   area: 6
   family: upgrade.graverobberboots.name
   big: 0

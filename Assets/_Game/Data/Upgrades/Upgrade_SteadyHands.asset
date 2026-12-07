@@ -18,21 +18,21 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 2000
+  baseCost: 13000
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
   - upgrade: {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
     minLevel: 1
-  rank: 3
+  rank: 4
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: f6a4532921affdd4190490c8d792a625, type: 2}
-  - {fileID: 11400000, guid: 25b60c288bac2004fbc1fa4ce90008f5, type: 2}
-  - {fileID: 11400000, guid: 32112ec8bf9ae844fabbf9816d7acb48, type: 2}
+  - {fileID: 11400000, guid: f9f7170ff97f5824ab568ac620c28e7a, type: 2}
   - {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
-  treePosition: {x: 828, y: -92}
+  - {fileID: 11400000, guid: 760b47ced9aeb9645a5dcc3ac315fd3e, type: 2}
+  - {fileID: 11400000, guid: 32112ec8bf9ae844fabbf9816d7acb48, type: 2}
+  treePosition: {x: 1012, y: 828}
   area: 9
   family: upgrade.steadyhands.name
   big: 0

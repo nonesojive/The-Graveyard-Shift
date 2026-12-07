@@ -39,6 +39,11 @@ namespace GraveyardShift.Gameplay
         [SerializeField] GameObject[] hideWhenDug = Array.Empty<GameObject>();
         [Tooltip("A breakable marker (the wooden grave marker on shallow graves), set up from the type's marker data.")]
         [SerializeField] Breakable marker;
+        [Tooltip("Structures only: where the loot is thrown when the door breaks (the doorstep).")]
+        [SerializeField] Transform threshold;
+        [Tooltip("Structures only: the green burst and the rubble that fly when the door breaks.")]
+        [SerializeField] ParticleSystem breakGlow;
+        [SerializeField] ParticleSystem breakRubble;
 
         /// <summary>The HUD's name for the shallow grave's breakable marker (owner, 2026-11-27: "wooden grave marker", not "cross").</summary>
         public const string MarkerLabel = "Wooden Grave Marker";
@@ -73,10 +78,15 @@ namespace GraveyardShift.Gameplay
         public bool IsDiggable => State != GraveState.Empty && isActiveAndEnabled; // disabled while summoned in / banished
 
         // IWorkTarget: the player digs graves through the same seam as breaking things.
-        public WorkKind Kind => WorkKind.Grave;
+        // A structure (crypt, mausoleum) is Metal work: the pick or bare hands break its door, a shovel does nothing.
+        public bool IsStructure => Type != null && Type.structure;
+        public WorkKind Kind => IsStructure ? WorkKind.Metal : WorkKind.Grave;
         public string Label => Type != null ? Type.displayName : "Grave";
         public bool IsWorkable => IsDiggable;
         public bool ApplyWork(float seconds, float speed) => ApplyDig(seconds, speed);
+
+        /// <summary>Seconds of work at speed 1 to finish this grave: the dig, or a structure's door.</summary>
+        float WorkNeeded => IsStructure ? Mathf.Max(0.1f, Type.breakWork) : Type.digTime;
 
         RngStream _lootRng;
         IReadOnlyList<LootDef> _fixedLoot; // Night 0's grave: laid as is, nothing rolled
@@ -134,13 +144,13 @@ namespace GraveyardShift.Gameplay
                 if (go != null) go.SetActive(!dug);
         }
 
-        /// <returns>True on the call that finishes the grave.</returns>
+        /// <returns>True on the call that finishes the grave (or, for a structure, breaks its door).</returns>
         public bool ApplyDig(float seconds, float digSpeed)
         {
             if (!IsDiggable || Type == null || seconds <= 0f || digSpeed <= 0f) return false;
             if (State == GraveState.Untouched) Bury();
             State = GraveState.Digging;
-            Progress = Mathf.Min(1f, Progress + seconds * digSpeed / Type.digTime);
+            Progress = Mathf.Min(1f, Progress + seconds * digSpeed / WorkNeeded);
             _wobble = 1f;
             UpdateFill();
             UpdateMound();
@@ -207,6 +217,13 @@ namespace GraveyardShift.Gameplay
             }
             // Remains lengthwise, goods on the floor around them, one on top if the floor is full (GraveLayout).
             var anchor = lootAnchor != null ? lootAnchor : transform;
+            if (IsStructure)
+            {
+                // Inside the building, out of sight, a little apart (no pit to pack): thrown out when the door breaks.
+                for (int i = 0; i < s_rolled.Count; i++)
+                    _buried.Add(LootPickup.SpawnBuried(new LootItem(s_rolled[i]), anchor.position + LootLanding.Offset(i), anchor.rotation));
+                return;
+            }
             s_shapes.Clear();
             foreach (var def in s_rolled) s_shapes.Add(GraveLayout.Measure(def));
             // Night 0's fixed grave keeps its coin off the bone (the first E is "pick up the bone"); rolled graves unchanged.
@@ -242,9 +259,27 @@ namespace GraveyardShift.Gameplay
             State = GraveState.Empty;
             ClaimedBy = null;
             SetDugLook(true);
-            foreach (var p in _buried) p.Unbury();
+            if (IsStructure) BreakDoor();
+            else foreach (var p in _buried) p.Unbury();
             _buried.Clear();
             Opened?.Invoke(this);
+        }
+
+        /// <summary>
+        /// A structure's door goes: a green burst and rubble at the doorway, and everything inside is thrown out to the
+        /// threshold (LootLanding keeps each landing clear of the others).
+        /// </summary>
+        void BreakDoor()
+        {
+            var at = threshold != null ? threshold.position : transform.position;
+            if (breakGlow != null) { breakGlow.transform.position = at + Vector3.up; breakGlow.Emit(28); }
+            if (breakRubble != null) { breakRubble.transform.position = at + Vector3.up * 0.8f; breakRubble.Emit(16); }
+            for (int i = 0; i < _buried.Count; i++)
+            {
+                var p = _buried[i];
+                p.Unbury();
+                p.Launch(null, at + LootLanding.Offset(i), 1.3f, 0.6f);
+            }
         }
 
         /// <summary>
@@ -255,6 +290,7 @@ namespace GraveyardShift.Gameplay
         /// <summary>True if <paramref name="world"/> (flat) is over this grave's pit, grown by <paramref name="margin"/>.</summary>
         public bool PitContains(Vector3 world, float margin)
         {
+            if (IsStructure) return false; // a building has no pit: the doorstep where its loot spills is open ground
             var anchor = lootAnchor != null ? lootAnchor : transform;
             var local = Quaternion.Inverse(transform.rotation) * (world - anchor.position);
             return Mathf.Abs(local.x) <= pitSize.x * 0.5f + margin && Mathf.Abs(local.z) <= pitSize.y * 0.5f + margin;
@@ -267,6 +303,13 @@ namespace GraveyardShift.Gameplay
         /// </summary>
         public bool FootprintContains(Vector3 world, float margin = 0f)
         {
+            if (IsStructure)
+            {
+                // The building itself (the footprint less the apron at the door and the lanes), not the doorstep.
+                var l = Quaternion.Inverse(transform.rotation) * (world - transform.position);
+                float bx = pitSize.x * 0.5f - StructureLane + margin;
+                return Mathf.Abs(l.x) <= bx && l.z >= -pitSize.y * 0.5f + StructureApron - margin && l.z <= pitSize.y * 0.5f + margin;
+            }
             var centre = transform.position;
             if (lootAnchor != null)
                 centre = lootAnchor.parent == transform
@@ -282,6 +325,14 @@ namespace GraveyardShift.Gameplay
         // 0.5 m at the ends (the headstone); the dug-out pile adds about 1.15 m on +X.
         const float FootprintRim = 0.45f, FootprintEnds = 0.55f, FootprintPile = 1.15f;
         public const float FootprintPileSide = FootprintPile;
+        /// <summary>A structure's footprint (pitSize) is the building plus a 1.2 m apron on its door side (-Z) and a 0.2 m lane at each side.</summary>
+        public const float StructureApron = 1.2f, StructureLane = 0.2f;
+
+        /// <summary>
+        /// Where a worker stands to work this grave: the doorstep (Threshold) of a structure, whose door is too far from its
+        /// pivot to reach; the pivot otherwise.
+        /// </summary>
+        public Vector3 WorkPoint => IsStructure && threshold != null ? threshold.position : transform.position;
 
         /// <summary>
         /// <see cref="FootprintContains"/>'s frame, for a caller that tests many points (LootLanding's nightfall batch):
@@ -290,6 +341,15 @@ namespace GraveyardShift.Gameplay
         /// </summary>
         public void FootprintFrame(out Vector3 centre, out Quaternion inverse, out float halfX, out float halfZ)
         {
+            if (IsStructure)
+            {
+                // The building only (see FootprintContains): the footprint less the apron at the door and the lanes.
+                centre = transform.position + transform.rotation * new Vector3(0f, 0f, StructureApron * 0.5f);
+                inverse = Quaternion.Inverse(transform.rotation);
+                halfX = pitSize.x * 0.5f - StructureLane;
+                halfZ = (pitSize.y - StructureApron) * 0.5f;
+                return;
+            }
             centre = transform.position;
             if (lootAnchor != null)
                 centre = lootAnchor.parent == transform

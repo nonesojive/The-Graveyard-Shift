@@ -16,6 +16,8 @@ MonoBehaviour:
   tier: 2
   spawnWeight: 4
   digTime: 5
+  structure: 0
+  breakWork: 0
   remainsTable:
   - loot: {fileID: 11400000, guid: 52f3362270033d0429b4d646503be2ed, type: 2}
     weight: 45
@@ -23,6 +25,7 @@ MonoBehaviour:
     weight: 40
   - loot: {fileID: 11400000, guid: 1a2b5b033d23b184fbd67eeb946bbcbe, type: 2}
     weight: 15
+  remainsRolls: 1
   goodsRolls: 2
   goodsChance: 0.7
   goodsPityStep: 0.05

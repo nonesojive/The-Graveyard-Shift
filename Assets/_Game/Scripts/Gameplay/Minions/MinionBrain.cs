@@ -32,11 +32,15 @@ namespace GraveyardShift.Gameplay.Minions
     /// <see cref="StationView"/> of every station (open = built, taking deliveries, its feeder node owned), walks to the
     /// nearest stop the plan names (<c>MoveToStation</c>), plans again there and sets that station's share down, and so on
     /// until only the portal is left. Each station is a stop once per load.</para>
+    /// <para><b>Ghost carts</b> (piece 4, Task 10): heading for the portal (or a station in the Production quarter), a
+    /// carrier measures the walk there and to each open, accepting cart stop that leads there (NavMesh path lengths, once
+    /// per decision; <see cref="Core.Carts.CartRouting.ChooseStop"/>). If a stop is the shorter walk it sets the pieces
+    /// routed there down in the cart's bin (<c>MoveToCartStop</c>) and carries the rest on. Each stop once per load.</para>
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent), typeof(CarryStack))]
     public sealed class MinionBrain : MonoBehaviour
     {
-        enum State { FindWork, MoveToTarget, Work, MoveToLoot, MoveToPortal, MoveToStation, Idle, OffDuty, MoveToSpot }
+        enum State { FindWork, MoveToTarget, Work, MoveToLoot, MoveToPortal, MoveToStation, Idle, OffDuty, MoveToSpot, MoveToCartStop }
 
         [SerializeField] MinionRole role;
         [Tooltip("How close (flat) to a grave's pivot, or to the edge of a tree or rock, to work it.")]
@@ -165,6 +169,7 @@ namespace GraveyardShift.Gameplay.Minions
                 case State.MoveToLoot: TickMoveToLoot(); break;
                 case State.MoveToPortal: TickMoveToPortal(); break;
                 case State.MoveToStation: TickMoveToStation(); break;
+                case State.MoveToCartStop: TickMoveToCartStop(); break;
                 case State.Idle:
                     _idleTimer -= Time.deltaTime;
                     if (_idleTimer <= 0f) _state = State.FindWork;
@@ -191,7 +196,7 @@ namespace GraveyardShift.Gameplay.Minions
         {
             _clockedOut = true;
             _carry.AutoCollect = false; // walking past loot on the way in must not load it again
-            bool delivering = _carry.Count > 0 && (_state == State.MoveToPortal || _state == State.MoveToStation);
+            bool delivering = _carry.Count > 0 && (_state == State.MoveToPortal || _state == State.MoveToStation || _state == State.MoveToCartStop);
             if (delivering) return; // already on its way to set the stack down: let it finish
             ReleaseClaims();
             if (_agent.isOnNavMesh) _agent.ResetPath();
@@ -238,7 +243,7 @@ namespace GraveyardShift.Gameplay.Minions
                 else GoOffDuty();
                 return;
             }
-            if (_carry.Count == 0) { _visited.Clear(); _stop = null; }
+            if (_carry.Count == 0) { _visited.Clear(); _stop = null; _cartStopsUsed.Clear(); _cartStop = null; }
 
             if (Carries && _carry.IsFull) { GoToPortal(); return; }
 
@@ -251,7 +256,7 @@ namespace GraveyardShift.Gameplay.Minions
                 {
                     Claim(_target, this);
                     Job = _target.Kind;
-                    _agent.SetDestination(_target.transform.position);
+                    _agent.SetDestination(WorkPointOf(_target));
                     _stuckTimer = 0f;
                     _state = State.MoveToTarget;
                     return;
@@ -284,7 +289,7 @@ namespace GraveyardShift.Gameplay.Minions
             // Auto-collect can fill a carrier up en route; deposit first rather than free loot it can't carry.
             if (!Alive(_target) || !_target.IsWorkable || (Carries && _carry.IsFull)) { _state = State.FindWork; return; }
             float reach = ReachOf(_target);
-            if (FlatDistance(_target.transform.position) <= reach)
+            if (FlatDistance(WorkPointOf(_target)) <= reach)
             {
                 _agent.ResetPath();
                 _state = State.Work;
@@ -604,6 +609,7 @@ namespace GraveyardShift.Gameplay.Minions
                 if (k <= 0 || k >= s_lyingFree.Length) continue;
                 if (Portal.Active != null && Portal.Active.IsOnBase(p.transform.position)) continue;
                 if (Stations.Station.AnyHolds(p)) continue;
+                if (Carts.CartStop.InAnyBin(p.transform.position)) continue; // in a ghost cart's bin: on its way
                 s_lyingFree[k] += def.materialUnits;
             }
         }
@@ -691,6 +697,7 @@ namespace GraveyardShift.Gameplay.Minions
         void GoToPortal()
         {
             var next = NextStop();
+            if (TryCartStop(next)) return;
             if (next != null)
             {
                 _stop = next;
@@ -702,6 +709,137 @@ namespace GraveyardShift.Gameplay.Minions
             if (_portal == null) { _state = State.Idle; return; }
             _agent.SetDestination(_portal.position);
             _state = State.MoveToPortal;
+        }
+
+        // ───────────────────────────── ghost cart stops (piece 4, Task 10) ─────────────────────────────
+
+        /// <summary>How close (flat) to a cart stop's bin centre a carrier sets its share down.</summary>
+        const float CartStopReach = 1.3f;
+        /// <summary>The ring its share is set down in, around the bin's centre (inside the bin's 1.2 m).</summary>
+        const float CartSetDownRadius = 0.8f;
+
+        Carts.CartStop _cartStop;      // the stop it is walking to
+        bool _cartStopForPortal;       // its share is what the plan sends to the portal (else to Production stations)
+        readonly List<Carts.CartStop> _cartStopsUsed = new(); // stops this load has made
+        readonly List<Carts.CartStop> _cartCandidates = new();
+        readonly List<float> _cartWalks = new();
+        readonly List<bool> _cartUsable = new();
+        NavMeshPath _path;
+        static readonly Vector3[] s_corners = new Vector3[64];
+        System.Predicate<LootPickup> _boundForCart;
+
+        /// <summary>
+        /// Heading for the portal (<paramref name="next"/> null) or a station: a cart stop that leads there and is the
+        /// shorter walk takes the pieces routed there (the order-first plan is unchanged: only where each piece is set
+        /// down moves). Portal stops lead to the portal, and so does a depot stop still running to the east drop (it pays
+        /// at once); a depot stop to the depot leads to the stations in the Production quarter. True if it is on its way.
+        /// </summary>
+        bool TryCartStop(Stations.Station next)
+        {
+            var stops = Carts.CartStop.All;
+            if (stops.Count == 0 || _carry.Count == 0 || !_agent.isOnNavMesh) return false;
+            bool toPortal = next == null;
+            var depot = Carts.Depot.Active;
+            if (!toPortal && (depot == null || !Carts.CartStop.ProductionYardOpen || !depot.Serves(next.IntakeCentre))) return false;
+            if (!AnyBound(toPortal)) return false;
+
+            _cartCandidates.Clear();
+            _cartWalks.Clear();
+            _cartUsable.Clear();
+            for (int i = 0; i < stops.Count; i++)
+            {
+                var st = stops[i];
+                if (st == null || !st.Accepting || _cartStopsUsed.Contains(st)) continue;
+                bool leadsToPortal = st.Destination == Data.CartDestination.Portal ||
+                                     (st.Destination == Data.CartDestination.Depot && !Carts.CartStop.ProductionYardOpen);
+                bool leadsToDepot = st.Destination == Data.CartDestination.Depot && Carts.CartStop.ProductionYardOpen;
+                if (toPortal ? !leadsToPortal : !leadsToDepot) continue;
+                float walk = WalkTo(st.BinCentre);
+                _cartCandidates.Add(st);
+                _cartWalks.Add(walk);
+                _cartUsable.Add(!float.IsPositiveInfinity(walk));
+            }
+            if (_cartCandidates.Count == 0) return false;
+
+            Vector3 dest;
+            if (toPortal) dest = Portal.Active != null ? Portal.Active.BaseCentre : (_portal != null ? _portal.position : transform.position);
+            else dest = next.IntakeCentre;
+            float toDest = WalkTo(dest);
+            if (float.IsPositiveInfinity(toDest)) toDest = FlatDistance(dest) * 1.5f; // no full path: a generous straight line
+
+            int pick = Core.Carts.CartRouting.ChooseStop(toDest, _cartWalks, _cartUsable);
+            if (pick < 0) return false;
+            _cartStop = _cartCandidates[pick];
+            _cartStopForPortal = toPortal;
+            SetDestinationNear(_cartStop.BinCentre);
+            _stuckTimer = 0f;
+            _state = State.MoveToCartStop;
+            return true;
+        }
+
+        /// <summary>The NavMesh walk from here to <paramref name="to"/> (a reused path, no allocation); infinity if no full path.</summary>
+        float WalkTo(Vector3 to)
+        {
+            _path ??= new NavMeshPath();
+            if (NavMesh.SamplePosition(to, out var hit, 1.5f, NavMesh.AllAreas)) to = hit.position;
+            if (!NavMesh.CalculatePath(transform.position, to, NavMesh.AllAreas, _path) || _path.status != NavMeshPathStatus.PathComplete)
+                return float.PositiveInfinity;
+            int n = _path.GetCornersNonAlloc(s_corners);
+            float d = 0f;
+            for (int i = 1; i < n; i++) d += Vector3.Distance(s_corners[i - 1], s_corners[i]);
+            return d;
+        }
+
+        /// <summary>Whether the planned load (<c>_stops</c>) sends anything the way a cart could take it.</summary>
+        bool AnyBound(bool toPortal)
+        {
+            for (int i = 0; i < _stops.Count; i++)
+                if (RoutedForCart(i, toPortal)) return true;
+            return false;
+        }
+
+        /// <summary>The planned piece i goes the cart's way: to the portal, or to a station in the Production quarter.</summary>
+        bool RoutedForCart(int i, bool toPortal)
+        {
+            if (i < 0 || i >= _stops.Count) return false;
+            int v = _stops[i];
+            if (toPortal) return v == DeliveryRules.Portal;
+            var depot = Carts.Depot.Active;
+            return v >= 0 && v < _viewStations.Count && depot != null && _viewStations[v] != null && depot.Serves(_viewStations[v].IntakeCentre);
+        }
+
+        bool BoundForCart(LootPickup p) => RoutedForCart(_loadItems.IndexOf(p), _cartStopForPortal);
+
+        /// <summary>Walks to a cart stop's bin, sets the pieces routed the cart's way down in it (planned again there), carries the rest on.</summary>
+        void TickMoveToCartStop()
+        {
+            if (_carry.Count == 0) { _state = State.FindWork; return; }
+            var st = _cartStop;
+            if (st == null || !st.Accepting) { LeaveCartStop(st); return; } // the cart left, or the stop closed: walk it in
+            if (FlatDistance(st.BinCentre) <= CartStopReach)
+            {
+                _agent.ResetPath();
+                PlanLoad(); // the order may have moved on since
+                if (_boundForCart == null) _boundForCart = BoundForCart;
+                _carry.SetDownAround(st.BinCentre, CartSetDownRadius, _boundForCart);
+                LeaveCartStop(st);
+                return;
+            }
+            if (!_agent.pathPending && _agent.velocity.sqrMagnitude < 0.01f)
+            {
+                _stuckTimer += Time.deltaTime;
+                if (_stuckTimer >= stuckSeconds) LeaveCartStop(st);
+            }
+            else _stuckTimer = 0f;
+        }
+
+        /// <summary>Done with this stop for the load: on to the next stop, station or the portal.</summary>
+        void LeaveCartStop(Carts.CartStop st)
+        {
+            if (st != null && !_cartStopsUsed.Contains(st)) _cartStopsUsed.Add(st);
+            _cartStop = null;
+            if (_carry.Count == 0) { _state = State.FindWork; return; }
+            GoToPortal();
         }
 
         void GiveUp(object thing)
@@ -720,6 +858,9 @@ namespace GraveyardShift.Gameplay.Minions
 
         float ReachOf(IWorkTarget t) => ReachOf(t, digReach);
 
+        /// <summary>Where a minion walks to and measures its reach from: a structure's doorstep, else the target's pivot.</summary>
+        public static Vector3 WorkPointOf(IWorkTarget t) => t is Grave g ? g.WorkPoint : t.transform.position;
+
         /// <summary>How close (flat, from the target's pivot) a minion must stand to work it.</summary>
         public static float ReachOf(IWorkTarget t, float digReach) => t is Breakable b ? digReach * 0.6f + b.Radius : digReach;
 
@@ -730,21 +871,23 @@ namespace GraveyardShift.Gameplay.Minions
         {
             IWorkTarget best = null;
             float bestD = float.MaxValue;
-            if (MinionJobs.Works(role, WorkKind.Grave))
+            // Miners and interns take a grave marker, or a crypt or mausoleum (a Metal-work grave), only when nothing else
+            // they work is free (MinionJobs.MarkersLast).
+            bool markersLast = MinionJobs.MarkersLast(role);
+            IWorkTarget lastResort = null;
+            float lastD = float.MaxValue;
+            if (MinionJobs.Works(role, WorkKind.Grave) || MinionJobs.Works(role, WorkKind.Metal))
             {
                 var all = Grave.All;
                 for (int i = 0; i < all.Count; i++)
                 {
                     var g = all[i];
-                    if (!g.IsDiggable || !Free(g.ClaimedBy) || _ignore.ContainsKey(g)) continue;
-                    float d = FlatDistance(g.transform.position);
+                    if (!g.IsDiggable || !MinionJobs.Works(role, g.Kind) || !Free(g.ClaimedBy) || _ignore.ContainsKey(g)) continue;
+                    float d = FlatDistance(g.WorkPoint);
+                    if (markersLast && g.IsStructure) { if (d < lastD) { lastD = d; lastResort = g; } continue; }
                     if (d < bestD) { bestD = d; best = g; }
                 }
             }
-            // Miners and interns take a grave marker only when nothing else they work is free (MinionJobs.MarkersLast).
-            bool markersLast = MinionJobs.MarkersLast(role);
-            IWorkTarget lastResort = null;
-            float lastD = float.MaxValue;
             var nodes = WorkRegistry.Breakables;
             for (int i = 0; i < nodes.Count; i++)
             {
@@ -786,7 +929,7 @@ namespace GraveyardShift.Gameplay.Minions
                 for (int i = 0; i < all.Count && !anyRemainsFree; i++)
                 {
                     var p = all[i];
-                    if (p.Item.Def != null && p.Item.Def.kind == LootKind.Remains && Takeable(p)) anyRemainsFree = true;
+                    if (p.Item.Def != null && p.Item.Def.kind == LootKind.Remains && !p.OnDepot && Takeable(p)) anyRemainsFree = true;
                 }
                 Tally(s_carriedByKind, null);
                 BuildViews(false); // stations open to carriers: a material feeding one on the way to a short line ranks first
@@ -804,6 +947,10 @@ namespace GraveyardShift.Gameplay.Minions
                 int prio = HaulPriority.Of(def != null ? def.kind : LootKind.Goods, m, order, anyRemainsFree, order != null ? HaulPriority.CarriedFor(s_carriedByKind, m) : 0,
                     _views, order != null ? _viewCount : 0);
                 if (prio == HaulPriority.Leave || prio > bestPriority) continue;
+                // The depot's stock (final review I3) is kept overnight for the stations: a hauler takes a piece off the
+                // pad only when the order still needs it, directly or through an open station on a short line (priority
+                // 0), never as spare loot for the portal once the order is met.
+                if (p.OnDepot && prio != 0) continue;
                 float d = FlatDistance(p.transform.position);
                 if (prio < bestPriority || d < bestD) { bestPriority = prio; bestD = d; best = p; }
             }
@@ -818,6 +965,7 @@ namespace GraveyardShift.Gameplay.Minions
             // Input on any crafting station's accepting intake (ore and charcoal on the smelter's hearth too:
             // about to be eaten, or refused and left there until the station closes).
             if (Stations.Station.AnyHolds(p)) return false;
+            if (Carts.CartStop.InAnyBin(p.transform.position)) return false; // set in a ghost cart's bin: the cart's
             return true;
         }
 

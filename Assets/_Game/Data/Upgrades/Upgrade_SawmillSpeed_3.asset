@@ -28,8 +28,10 @@ MonoBehaviour:
   rank: 4
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: aad8a5a8a76b249499c1950f969b5fd0, type: 2}
-  treePosition: {x: 184, y: 920}
+  - {fileID: 11400000, guid: 9e96bd5d18932b24a8f1f54576057f72, type: 2}
+  - {fileID: 11400000, guid: 315520cc0b9820c4483a7a99544862ed, type: 2}
+  - {fileID: 11400000, guid: 49e04014ee9e75741b9ef98f62a52460, type: 2}
+  treePosition: {x: 460, y: 920}
   area: 11
   family: upgrade.sawmillspeed.name
   big: 0

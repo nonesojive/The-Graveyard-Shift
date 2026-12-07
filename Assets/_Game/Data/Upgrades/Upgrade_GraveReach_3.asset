@@ -28,7 +28,9 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 4e6ef263468deb641822ba65db3801c5, type: 2}
+  - {fileID: 11400000, guid: b0506e5c2f4774f4a90577d3f673e065, type: 2}
+  - {fileID: 11400000, guid: f237dac7d41ce8d45aca5399aad8f070, type: 2}
+  - {fileID: 11400000, guid: 494c35919f7917c44944a44141ff00b8, type: 2}
   - {fileID: 11400000, guid: c20ea1db6c6c49344af31d08d554e0a8, type: 2}
   treePosition: {x: 736, y: -368}
   area: 9

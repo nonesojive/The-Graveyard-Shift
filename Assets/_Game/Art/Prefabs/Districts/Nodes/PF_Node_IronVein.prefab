@@ -47,6 +47,7 @@ GameObject:
   - component: {fileID: 8232591032705140111}
   - component: {fileID: 8382291435242199995}
   - component: {fileID: 6599022612729269850}
+  - component: {fileID: 4778191435693733882}
   m_Layer: 0
   m_Name: PF_Node_IronVein
   m_TagString: Untagged
@@ -110,6 +111,26 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d0dd119ed95c900458dafb66d4ffe6d8, type: 2}
   - {fileID: 11400000, guid: d0dd119ed95c900458dafb66d4ffe6d8, type: 2}
   brokenVisual: {fileID: 0}
+--- !u!114 &4778191435693733882
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7746570585915765508}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
+  m_SerializedVersion: 0
+  m_OverrideArea: 1
+  m_Area: 1
+  m_OverrideGenerateLinks: 0
+  m_GenerateLinks: 0
+  m_IgnoreFromBuild: 0
+  m_ApplyToChildren: 1
+  m_AffectedAgents: ffffffff
 --- !u!1001 &2607638766569428068
 PrefabInstance:
   m_ObjectHideFlags: 0

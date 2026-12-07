@@ -89,7 +89,7 @@ namespace GraveyardShift.Tests
         }
 
         static IEnumerable<Breakable> YardTrees() =>
-            GameObject.Find("Graveyard/Decor").GetComponentsInChildren<Breakable>(true);
+            GameObject.Find("Graveyard/YardCore/Decor").GetComponentsInChildren<Breakable>(true);
 
         static LootDef Bones() => LateGameSetup.FindLoot("Loot_Bones");
 
@@ -191,7 +191,7 @@ namespace GraveyardShift.Tests
 
             var b2 = new List<string>();
             yield return Fingerprint(night, b2);
-            int plots = Mathf.Min(s.Stats.GetInt(GraveyardShift.Core.Stats.StatId.PlotCount), s.Config.startYardPlotCap);
+            int plots = Object.FindFirstObjectByType<GraveyardShift.Gameplay.Districts.DistrictMap>().Layout.District("StartYard").plots.Count; // the yard digs its layout plots (six, piece 4)
             Assert.Greater(plots, 0);
             Assert.AreEqual(plots, a.Count(l => l.StartsWith("grave ")), "every yard plot holds a grave");
             Assert.Greater(a.Count(l => l.StartsWith("kept ")), 0, "kept loot");
@@ -434,7 +434,7 @@ namespace GraveyardShift.Tests
             RunRequest.StartNew();
             yield return ClockOffTests.LoadScene();
             var trees = YardTrees().ToList();
-            Assert.Greater(trees.Count, 1);
+            Assert.Greater(trees.Count, 0); // piece 4: one dead tree stands in the yard
             var ids = trees.Select(RunSaver.TreeId).ToList();
             Assert.IsTrue(ids.All(id => !string.IsNullOrEmpty(id)));
             Assert.AreEqual(ids.Count, ids.Distinct().Count(), "every yard tree has its own id: " + string.Join(", ", ids));

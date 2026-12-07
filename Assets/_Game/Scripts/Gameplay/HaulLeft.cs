@@ -27,6 +27,8 @@ namespace GraveyardShift.Gameplay
                 var p = loose[i];
                 if (p == null) continue;
                 if (portal != null && portal.IsOnBase(p.transform.position)) continue; // the portal's already
+                if (Carts.CartStop.InAnyBin(p.transform.position)) continue; // a ghost cart's (settled at clock-off)
+                if (p.OnDepot) continue; // the depot's stock, put out for haulers (back in stock at clock-off)
                 lying++;
             }
             onTheWay += LootPickup.FlyingCount;

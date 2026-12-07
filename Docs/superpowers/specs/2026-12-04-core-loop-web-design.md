@@ -52,7 +52,7 @@ nothing would be a broken build to play.
 - Pacing targets and the progression sim. The old ~5 h target is gone; the owner's guide is **20-30 hours, not
   outliving its welcome**, found by playing. `ProgressionSim` and `BalanceTests` are rebuilt later (owner: "work for
   later").
-- The browser demo's cap (still undecided).
+- The browser demo's cap (still undecided) (dropped 2026-12-06: the jam is over; full Windows game on Steam and itch, no browser demo).
 - The hand-placement tool itself (a follow-up once the node list settles).
 
 ## Anti-goals
@@ -275,5 +275,5 @@ version: start a new shift" on the title (Continue hidden). My call.
 - The hand-placement tool.
 - Night 0's wood steps against the new loop.
 - The progression sim and pacing tests for the new loop.
-- The demo's cap.
+- The demo's cap (dropped 2026-12-06: the jam is over; full Windows game on Steam and itch, no browser demo).
 - Districts on the web (with the map).

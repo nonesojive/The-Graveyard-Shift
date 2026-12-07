@@ -57,12 +57,14 @@ namespace GraveyardShift.Tests
         }
 
         [Test]
-        public void BuildableToday_IsEveryKindButNone()
+        public void Buildable_WithBothDistricts_IsEveryKindButNone()
         {
+            var all = new System.Collections.Generic.List<MaterialKind>();
+            Materials.Buildable(true, true, all);
             foreach (MaterialKind k in Enum.GetValues(typeof(MaterialKind)))
             {
-                if (k == MaterialKind.None) CollectionAssert.DoesNotContain(Materials.BuildableToday, k);
-                else CollectionAssert.Contains(Materials.BuildableToday, k, k.ToString());
+                if (k == MaterialKind.None) CollectionAssert.DoesNotContain(all, k);
+                else CollectionAssert.Contains(all, k, k.ToString());
             }
         }
     }

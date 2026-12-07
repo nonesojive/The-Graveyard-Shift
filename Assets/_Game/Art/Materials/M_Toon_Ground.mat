@@ -49,6 +49,9 @@ Material:
     - _RimPower: 3
     - _RimStrength: 0.12
     - _ShadowFloor: 0.62
+    - _Silhouette: 0
+    - _SilhouetteBase: 8
+    - _SilhouetteFade: 16
     - _StencilComp: 6
     - _StencilRef: 1
     m_Colors:
@@ -59,11 +62,12 @@ Material:
     - _GrassDark: {r: 0.26666668, g: 0.4117647, b: 0.3529412, a: 1}
     - _GrassLight: {r: 0.4, g: 0.5019608, b: 0.39215687, a: 1}
     - _GrassMid: {r: 0.3137255, g: 0.47058824, b: 0.4, a: 1}
-    - _GroundMapRect: {r: -145, g: -120, b: 290, a: 240}
+    - _GroundMapRect: {r: -204, g: -126, b: 414, a: 250}
     - _OuterColor: {r: 0.101960786, g: 0.13333334, b: 0.14901961, a: 1}
     - _OutlineColor: {r: 0.079999976, g: 0.049999982, b: 0.11999995, a: 1}
     - _PathColor: {r: 0.43137255, g: 0.41568628, b: 0.39215687, a: 1}
     - _RimColor: {r: 0.54999995, g: 0.6, b: 1, a: 1}
     - _ShadowTint: {r: 0.37, g: 0.49, b: 0.54, a: 1}
+    - _SkyHorizon: {r: 0.16899997, g: 0.16499996, b: 0.28999996, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

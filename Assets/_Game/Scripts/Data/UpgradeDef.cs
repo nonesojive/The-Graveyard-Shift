@@ -19,7 +19,8 @@ namespace GraveyardShift.Data
         None = 0,
         Unlock = 1, // opens the district, with districtAmount of its plots
         Plots = 2,  // opens districtAmount more of its plots
-        Tier = 3,   // its graves are districtAmount grave tiers better
+        Tier = 3,   // its graves are lifted to the district's liftedGrave
+        Nodes = 4,  // opens districtAmount more of a forest's or mine's nodes
     }
 
     /// <summary>The upgrade tree's areas round the centre (tree revamp, 2026-11-23; the powers web from 2026-12-04). Append only.</summary>
@@ -39,6 +40,8 @@ namespace GraveyardShift.Data
         Spectral = 10,
         Production = 11,
         Promotion = 12,
+        // The map rebuild (piece 4, 2026-12-06): the Land area opens districts and grows their plots. Append only.
+        Land = 13,
     }
 
     /// <summary>The small corner badge on a tree node: what kind of upgrade it is.</summary>

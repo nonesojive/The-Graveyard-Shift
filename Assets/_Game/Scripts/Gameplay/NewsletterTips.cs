@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GraveyardShift.Core.Localization;
 using GraveyardShift.Core.Rng;
 
 namespace GraveyardShift.Gameplay
@@ -47,7 +48,9 @@ namespace GraveyardShift.Gameplay
 
     public sealed class NewsletterTip
     {
-        public readonly string Text;
+        string _text, _key;
+        /// <summary>The tip's words: its <c>en.csv</c> line when it has a key, else the literal it was made with.</summary>
+        public string Text => _key != null ? Loc.Get(_key) : _text;
         /// <summary>The feature it is about; None for the general and basic tips.</summary>
         public readonly TipFeature Feature;
         /// <summary>In the pool for the early nights (1-3).</summary>
@@ -56,8 +59,11 @@ namespace GraveyardShift.Gameplay
         public readonly bool FullOnly;
         public NewsletterTip(string text, TipFeature feature = TipFeature.None, bool basic = false, bool fullOnly = false)
         {
-            Text = text; Feature = feature; Basic = basic; FullOnly = fullOnly;
+            _text = text; Feature = feature; Basic = basic; FullOnly = fullOnly;
         }
+        /// <summary>A tip whose words live in <c>en.csv</c> under <paramref name="locKey"/>.</summary>
+        public static NewsletterTip Keyed(string locKey, TipFeature feature = TipFeature.None, bool basic = false, bool fullOnly = false) =>
+            new NewsletterTip(null, feature, basic, fullOnly) { _key = locKey };
     }
 
     /// <summary>
@@ -85,7 +91,7 @@ namespace GraveyardShift.Gameplay
             new("If E answers \"Too full\", that item will not fit in your arms. Set your stack on the portal base first, then come back for it.", basic: true),
             new("Your shift ends when you walk back down the crypt stairs, not when the timer does. Anything still in your arms at that point is lost, so set it on the base first.", basic: true),
             new("Every shallow grave has a wooden grave marker. Aim at the marker, not the grave, and punch it out for a Splintered Grave Marker (1 Wood); the grave can still be dug.", basic: true),
-            new("The Necromancer's counter (E, in the workshop) opens the upgrade tree. A thick border means you can afford the node, and the nodes just past it show as question marks.", basic: true),
+            NewsletterTip.Keyed("newsletter.tip.upgradeCounter", basic: true),
             new("Digging a grave out leaves its loot lying in the pit. Aim at it and press E to pick it up.", basic: true),
             new("Dead trees in the yard can be felled bare-handed for Dead Branches (2 Wood each). They stay down for the rest of the run.", basic: true),
             new("Slow Dawn nodes add seconds to the night, and the first one is cheap. A longer night is more Power.", basic: true),

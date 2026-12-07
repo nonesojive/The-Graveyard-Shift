@@ -25,8 +25,8 @@ namespace GraveyardShift.EditorTools
         const float RoofRise = 4.0f;
         /// <summary>
         /// How far the crypt's body runs back behind the wall (playtest 2026-11-23, second look: "it's still just a wall,
-        /// you didn't build anything behind it"). It stands in the Waiting List district's east cell, which reserves it
-        /// (<c>DistrictKit.WaitingList</c>) so no plot lands inside.
+        /// you didn't build anything behind it"). Not built on the piece 4 map (Task 9): the forecourt
+        /// lies right behind the wall; kept for the art pass.
         /// </summary>
         public const float BodyDepth = 7f;
         /// <summary>The wall's thickness (GreyboxSetup.BuildWalls): the body starts behind it.</summary>
@@ -140,7 +140,8 @@ namespace GraveyardShift.EditorTools
                 Moss(root, rng, s * (HalfWidth + 0.8f), 1.9f, 1.0f, face - TowerDepth - 0.31f, Vector3.back);
             }
 
-            Body(root, face, gableBase, body, cap, trim, recess);
+            // No body behind the wall on the piece 4 map (Task 9): the forecourt and the row's gate lie right behind it,
+            // and the wall's two openings beside the frame lead there. Body() is kept for the art pass.
 
             // A tower at each end, its cap, a banner down its front and a skull candle on top.
             for (int s = -1; s <= 1; s += 2)
@@ -521,10 +522,6 @@ namespace GraveyardShift.EditorTools
                 r.sharedMaterials = mats;
             }
         }
-        /// <summary>The ground the crypt's body covers behind the wall, in world-space x/z (for the district that holds it).</summary>
-        public static Rect Footprint(float yardL) =>
-            Rect.MinMaxRect(-(HalfWidth + 3.6f), yardL * 0.5f, HalfWidth + 3.6f, yardL * 0.5f + WallThickness + BodyDepth + 1.6f);
-
         /// <summary>The portal frame's bounds in the yard's space (its renderers, not the spinning swirl or the floor dais).</summary>
         static Bounds FrameBounds(Transform portal, Transform yard)
         {

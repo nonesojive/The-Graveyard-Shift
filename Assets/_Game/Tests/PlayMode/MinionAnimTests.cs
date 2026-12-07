@@ -100,7 +100,7 @@ namespace GraveyardShift.Tests
             for (int i = 0; i < Roles.Length; i++)
                 minions.Add(Spawn(Roles[i].role, Roles[i].prefab, start + new Vector3(i * 1.5f, 0f, 0f)));
 
-            // Let each climb out of the ground (Awaken), then send it 10 m south. Locomotion is the default state,
+            // Let each climb out of the ground (Awaken), then send it 14 m east across the yard (the yard is turned in piece 4: 10 m south met its wall). Locomotion is the default state,
             // so first let the Awaken trigger take effect.
             yield return Wait(0.2f);
             foreach (var m in minions)
@@ -118,7 +118,7 @@ namespace GraveyardShift.Tests
             {
                 var agent = m.GetComponent<NavMeshAgent>();
                 agent.isStopped = false;
-                Assert.IsTrue(NavMesh.SamplePosition(m.transform.position + new Vector3(0f, 0f, -10f), out var to, 3f, NavMesh.AllAreas));
+                Assert.IsTrue(NavMesh.SamplePosition(m.transform.position + new Vector3(14f, 0f, 0f), out var to, 3f, NavMesh.AllAreas));
                 Assert.IsTrue(agent.SetDestination(to.position));
             }
 

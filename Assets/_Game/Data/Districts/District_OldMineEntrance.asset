@@ -12,16 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5719eb50106fffd4d87ca07d40280921, type: 3}
   m_Name: District_OldMineEntrance
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.DistrictDef
-  displayName: The Old Mine
+  displayName: Old Mine Entrance
   kind: 3
   description: Closed after the miners dug into a cemetery from below. They work
     for us now.
-  footprint: {x: 1, y: 1}
-  ring: 1
-  prefab: {fileID: 4900289738448647092, guid: 7bf6a87b5125761448a6732e6738e03a, type: 3}
+  nameKey: district.OldMineEntrance.name
+  openRank: 2
   plotCount: 0
-  graveTypes: []
-  nodeCount: 8
+  baseGrave: {fileID: 0}
+  liftedGrave: {fileID: 0}
+  nodeCount: 9
   nodes:
   - node: {fileID: 11400000, guid: d18d8a443c376e945a821cc9742ac445, type: 2}
     weight: 2

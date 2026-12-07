@@ -1,0 +1,439 @@
+using System.Collections;
+using System.Collections.Generic;
+using GraveyardShift.Core.Map;
+using GraveyardShift.Core.Night;
+using GraveyardShift.Core.Stats;
+using GraveyardShift.Data;
+using GraveyardShift.Gameplay;
+using GraveyardShift.Gameplay.Coffins;
+using GraveyardShift.Gameplay.Districts;
+using GraveyardShift.Gameplay.Minions;
+using GraveyardShift.Gameplay.Player;
+using GraveyardShift.Gameplay.Progression;
+using GraveyardShift.Gameplay.Stations;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace GraveyardShift.Tests
+{
+    /// <summary>
+    /// The piece 4 map in the real scene (Task 9): night one digs the yard's six shallow plots and nothing else; opening a
+    /// district breaks its gate at once and its plots come up at the next nightfall, on their layout spots; an Older Dead
+    /// node lifts every grave in its district; a crypt in the row breaks with the pick and spills its loot; with
+    /// everything open, every plot, node, station intake, cart stop, gate and structure doorstep is on NavMesh joined to
+    /// the portal. Also the stone headstones (moved here from the retired DistrictPassageSceneTests).
+    /// </summary>
+    public class MapSceneTests
+    {
+        const string Scene = "Assets/_Game/Scenes/Graveyard.unity";
+        const string LayoutPath = "Assets/_Game/Data/Map/MapLayout.asset";
+
+        [SetUp, TearDown]
+        public void ForgetLoot()
+        {
+            var reset = typeof(LootPickup).GetMethod("ResetStatics", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            Assert.IsNotNull(reset, "LootPickup.ResetStatics was renamed or removed: update this reset");
+            reset.Invoke(null, null);
+        }
+
+        static IEnumerator LoadScene()
+        {
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(Scene, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+            yield return SceneManager.LoadSceneAsync("Graveyard");
+#endif
+            yield return null; // Start(): the day begins in the breakroom
+        }
+
+        static MapLayout Layout()
+        {
+#if UNITY_EDITOR
+            var layout = UnityEditor.AssetDatabase.LoadAssetAtPath<MapLayout>(LayoutPath);
+            Assert.IsNotNull(layout, LayoutPath);
+            return layout;
+#else
+            Assert.Ignore("needs the editor's AssetDatabase");
+            return null;
+#endif
+        }
+
+        static UpgradeDef Node(GameSession s, string name)
+        {
+            foreach (var u in s.Config.upgrades) if (u != null && u.name == name) return u;
+            Assert.Fail($"{name} is not in the config");
+            return null;
+        }
+
+        static float Flat(Vector3 a, Vector3 b)
+        {
+            var d = a - b;
+            d.y = 0f;
+            return d.magnitude;
+        }
+
+        static LootDef Loot(string name)
+        {
+#if UNITY_EDITOR
+            var def = UnityEditor.AssetDatabase.LoadAssetAtPath<LootDef>($"Assets/_Game/Data/Loot/{name}.asset");
+            Assert.IsNotNull(def, name);
+            return def;
+#else
+            Assert.Ignore("needs the editor's AssetDatabase");
+            return null;
+#endif
+        }
+
+        static void Grant(GameSession s, params string[] nodes)
+        {
+            foreach (var n in nodes) s.Upgrades.SetLevel(Node(s, n), 1);
+        }
+
+        static DistrictPlacement Placement(DistrictMap map, string id)
+        {
+            foreach (var p in map.Placements)
+                if (p != null && p.def != null && p.def.name == "District_" + id) return p;
+            Assert.Fail($"{id} is not on the map");
+            return null;
+        }
+
+        static IEnumerator Nightfall()
+        {
+            var night = Object.FindFirstObjectByType<NightController>();
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            GameSession.Current.Clock.EndOrientation();
+            // The summons (a wave of at most 1.5 s, then 0.6 s each): every grave and node workable again.
+            for (float giveUp = Time.realtimeSinceStartup + 3f; Time.realtimeSinceStartup < giveUp;) yield return null;
+        }
+
+        /// <summary>The graves standing inside a layout outline.</summary>
+        static List<Grave> GravesIn(MapLayout.DistrictEntry e)
+        {
+            var list = new List<Grave>();
+            // The generator's list: Grave.All leaves out graves whose summon is still playing (they are disabled).
+            foreach (var g in Object.FindFirstObjectByType<GraveyardGenerator>().Spawned)
+            {
+                var p = g.transform.position;
+                if (Outline.Contains(e.outline, new Vector2(p.x, p.z))) list.Add(g);
+            }
+            return list;
+        }
+
+        [UnityTest]
+        public IEnumerator NightOne_SpawnsSixShallowYardGraves_AndNothingElse()
+        {
+            yield return LoadScene();
+            var s = GameSession.Current;
+            LateGameSetup.LongNight(s);
+            yield return Nightfall();
+            var layout = Layout();
+            var yard = layout.District("StartYard");
+            var generator = Object.FindFirstObjectByType<GraveyardGenerator>();
+            Assert.AreEqual(6, generator.Spawned.Count, "six graves on night one");
+            Assert.AreEqual(6, Grave.All.Count, "all six summoned in");
+            var spots = new List<Vector3>();
+            foreach (var p in yard.plots) spots.Add(p.position);
+            foreach (var g in generator.Spawned)
+            {
+                Assert.IsNotNull(g.Type);
+                Assert.AreEqual("Grave_Shallow", g.Type.name, $"{g.name} is a shallow grave");
+                var at = g.transform.position;
+                float best = float.MaxValue;
+                foreach (var sp in spots) best = Mathf.Min(best, new Vector2(sp.x - at.x, sp.z - at.z).magnitude);
+                Assert.Less(best, 0.05f, $"{g.name} at {at} stands on a yard plot spot");
+            }
+            Assert.AreEqual(0, generator.SpawnedNodes.Count, "no trees or veins with every district locked");
+            Assert.AreEqual(6, generator.YardPlots.Count, "the yard's six plots");
+        }
+
+        /// <summary>
+        /// Task 12: the intro and onboarding tests are set aside, so this is the run-start guard. A new run's first night
+        /// (the orientation hold is off for PlayMode, see <see cref="OrientationOff"/>) comes up running on the new map with
+        /// the yard's six graves and nothing logged as an error or exception.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ANewRun_ReachesARunningNightOne_OnTheNewMap()
+        {
+            // LogAssert.NoUnexpectedReceived() fails on every unexpected message, and the scene logs ordinary Log lines
+            // ("[GameSession] seed ..."), so the errors are collected here: an Error, Assert or Exception fails the test.
+            var bad = new List<string>();
+            void Collect(string condition, string stack, LogType type)
+            {
+                if (type == LogType.Error || type == LogType.Assert || type == LogType.Exception) bad.Add($"{type}: {condition}");
+            }
+            Application.logMessageReceived += Collect;
+            try
+            {
+                yield return LoadScene();
+                var s = GameSession.Current;
+                Assert.IsNotNull(s, "a new run has a session");
+                var night = Object.FindFirstObjectByType<NightController>();
+                night.BeginNight();
+                yield return night.UntilNightReady();
+                Assert.AreEqual(NightPhase.Running, s.Clock.Phase, "night one is running");
+                Assert.AreEqual(6, Object.FindFirstObjectByType<GraveyardGenerator>().Spawned.Count, "six yard graves");
+                yield return null;
+            }
+            finally { Application.logMessageReceived -= Collect; }
+            Assert.IsEmpty(bad, "no error or exception while the run started:\n" + string.Join("\n", bad));
+        }
+
+        [UnityTest]
+        public IEnumerator OpenDistrict_BreaksItsGate_PlotsAppearNextNightfall()
+        {
+            yield return LoadScene();
+            var s = GameSession.Current;
+            LateGameSetup.LongNight(s);
+            var map = Object.FindFirstObjectByType<DistrictMap>();
+            var rows = Placement(map, "OverflowRows");
+            Assert.IsNotNull(rows.gate, "Overflow Rows has a gate");
+            Assert.IsFalse(rows.gate.IsOpen, "locked: its gate is shut");
+
+            // Buying the Open node opens the district on the map at once (GameSession's Purchased hook calls SyncWith).
+            Grant(s, "Upgrade_OpenOverflowRows");
+            map.SyncWith(s.Districts);
+            Assert.IsTrue(rows.gate.IsOpen, "the gate breaks open as soon as the node is bought");
+            var e = Layout().District("OverflowRows");
+            Assert.AreEqual(0, GravesIn(e).Count, "no graves by day");
+
+            yield return Nightfall();
+            var graves = GravesIn(e);
+            int open = s.Districts.OpenPlots(rows.def);
+            Assert.Greater(open, 0, "the Open node opens plots");
+            Assert.AreEqual(open, graves.Count, "the open plots come up at nightfall");
+            var grave = s.Districts.GraveFor(rows.def);
+            // Nearest the gate first: the open plots are the layout's first ones.
+            for (int i = 0; i < graves.Count; i++)
+            {
+                Assert.AreSame(grave, graves[i].Type, $"{graves[i].name} digs the district's grave");
+                bool onSpot = false;
+                for (int k = 0; k < open; k++)
+                {
+                    var sp = e.plots[k].position;
+                    if (new Vector2(sp.x - graves[i].transform.position.x, sp.z - graves[i].transform.position.z).magnitude < 0.05f) onSpot = true;
+                }
+                Assert.IsTrue(onSpot, $"{graves[i].name} at {graves[i].transform.position} stands on one of the first {open} plot spots");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator OlderDead_LiftsEveryGraveInTheDistrict()
+        {
+            yield return LoadScene();
+            var s = GameSession.Current;
+            LateGameSetup.LongNight(s);
+            var map = Object.FindFirstObjectByType<DistrictMap>();
+            var rows = Placement(map, "OverflowRows");
+            Grant(s, "Upgrade_OpenOverflowRows", "Upgrade_OverflowRowsPlots", "Upgrade_OverflowRowsOlderDead");
+            map.SyncWith(s.Districts);
+            Assert.IsNotNull(rows.def.liftedGrave, "Overflow Rows has a lift");
+            yield return Nightfall();
+            var graves = GravesIn(Layout().District("OverflowRows"));
+            Assert.AreEqual(s.Districts.OpenPlots(rows.def), graves.Count);
+            foreach (var g in graves) Assert.AreSame(rows.def.liftedGrave, g.Type, $"{g.name} is lifted");
+        }
+
+        [UnityTest]
+        public IEnumerator ACryptBreaksWithThePick_AndSpillsLoot()
+        {
+            yield return LoadScene();
+            var s = GameSession.Current;
+            LateGameSetup.LongNight(s);
+            var map = Object.FindFirstObjectByType<DistrictMap>();
+            Grant(s, "Upgrade_Pickaxe", "Upgrade_OpenCrypts");
+            map.SyncWith(s.Districts);
+            Assert.Greater(s.Stats.GetInt(StatId.PickTier), 0, "the Old Pick is owned");
+            yield return Nightfall();
+
+            Grave crypt = null;
+            foreach (var g in Object.FindFirstObjectByType<GraveyardGenerator>().Spawned)
+                if (g.IsStructure && (crypt == null || g.transform.position.x > crypt.transform.position.x)) crypt = g;
+            Assert.IsNotNull(crypt, "a crypt stands in the row");
+            Assert.AreEqual(GraveState.Untouched, crypt.State);
+
+            var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
+            verbs.Select(Equip.Pick);
+            Assert.AreEqual(Equip.Pick, verbs.Equipped, "the Old Pick in hand");
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var door = crypt.transform.Find("Door");
+            Assert.IsNotNull(door, "the crypt's door");
+            var outward = crypt.WorkPoint - crypt.transform.position;
+            outward.y = 0f;
+            outward.Normalize();
+            var stand = door.position + outward * 2.2f;
+            player.Teleport(new Vector3(stand.x, crypt.transform.position.y + 0.1f, stand.z), Quaternion.LookRotation(-outward));
+            yield return null;
+            var cam = verbs.GetComponentInChildren<Camera>();
+            var flat = door.position - cam.transform.position;
+            float drop = -flat.y;
+            flat.y = 0f;
+            var pitch = typeof(FirstPersonMotor).GetField("_pitch", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Assert.IsNotNull(pitch, "FirstPersonMotor._pitch was renamed: update this test");
+            pitch.SetValue(player, Mathf.Atan2(drop, flat.magnitude) * Mathf.Rad2Deg);
+            yield return null;
+            yield return null;
+            Assert.AreSame(crypt, verbs.Target as Grave, "the crosshair is on the crypt door");
+
+            int before = LootPickup.Loose.Count;
+            for (int i = 0; i < 200 && crypt.State != GraveState.Empty; i++)
+            {
+                verbs.Work(1f);
+                yield return null;
+            }
+            Assert.AreEqual(GraveState.Empty, crypt.State, "the door broke");
+            // Thrown loot is out of Loose while it flies; wait (game time, bounded) for it to land at the doorstep.
+            for (float t = 0f; t < 4f && LootPickup.Loose.Count <= before; t += Time.deltaTime) yield return null;
+            Assert.Greater(LootPickup.Loose.Count, before, "the crypt spilled its loot out of the doorway");
+        }
+
+        [UnityTest]
+        public IEnumerator EverythingOpen_EverySpotIsReachableFromThePortal()
+        {
+            var edition = Edition.Current;
+            Edition.Current = EditionKind.Full;
+            try
+            {
+                yield return LoadScene();
+                var s = GameSession.Current;
+                LateGameSetup.BuyEverything(s);
+                LateGameSetup.LongNight(s);
+                yield return Nightfall();
+
+                Assert.IsTrue(NavMesh.SamplePosition(Portal.Active.BaseCentre, out var from, 3f, NavMesh.AllAreas), "NavMesh at the portal");
+                var path = new NavMeshPath();
+                var failures = new List<string>();
+                int checkedSpots = 0;
+                void Check(string what, Vector3 at, float within = 2f)
+                {
+                    checkedSpots++;
+                    if (!NavMesh.SamplePosition(at, out var hit, within, NavMesh.AllAreas)) { failures.Add($"{what} at {at}: no NavMesh within {within} m"); return; }
+                    NavMesh.CalculatePath(from.position, hit.position, NavMesh.AllAreas, path);
+                    if (path.status != NavMeshPathStatus.PathComplete) failures.Add($"{what} at {at}: no path from the portal ({path.status})");
+                }
+
+                var generator = Object.FindFirstObjectByType<GraveyardGenerator>();
+                foreach (var g in generator.Spawned) Check(g.IsStructure ? $"{g.name} doorstep" : g.name, g.WorkPoint);
+                foreach (var n in generator.SpawnedNodes) if (n != null) Check(n.name, n.transform.position, 2.5f);
+                foreach (var st in Object.FindObjectsByType<Station>(FindObjectsSortMode.None)) Check($"{st.Def.id} intake", st.IntakeCentre);
+                var layout = Layout();
+                foreach (var stop in layout.stops) Check($"stop {stop.id}", stop.position);
+                foreach (var e in layout.districts)
+                {
+                    if (e.id == "StartYard") continue;
+                    var outward = Quaternion.Euler(0f, e.gateYaw, 0f) * Vector3.forward;
+                    Check($"gate {e.id} (outside)", e.gate + outward * 1.5f);
+                    Check($"gate {e.id} (inside)", e.gate - outward * 1.5f);
+                }
+                Assert.Greater(generator.Spawned.Count, 100, "every district's plots are up");
+                Assert.IsEmpty(failures, $"{failures.Count} of {checkedSpots} spots unreachable:\n" + string.Join("\n", failures));
+            }
+            finally { Edition.Current = edition; }
+        }
+
+        /// <summary>In the built scene a plain grave's headstone is a Metal breakable called Headstone (moved from DistrictPassageSceneTests).</summary>
+        [UnityTest]
+        public IEnumerator YardHeadstones_AreMetalBreakables()
+        {
+            yield return LoadScene();
+            var s = GameSession.Current;
+            StoneYard.Set(s.Config);
+            LateGameSetup.LongNight(s);
+            var night = Object.FindFirstObjectByType<NightController>();
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            StoneYard.Restore();
+            for (float giveUp = Time.realtimeSinceStartup + 5f; Time.realtimeSinceStartup < giveUp;) yield return null;
+            int stones = 0;
+            foreach (var g in Grave.All)
+            {
+                if (g.Type == null || g.Type.markerKind != WorkKind.Metal) continue;
+                stones++;
+                var b = g.Marker;
+                Assert.IsNotNull(b, $"{g.name} has its headstone");
+                Assert.AreEqual(WorkKind.Metal, b.Kind);
+                Assert.AreEqual("Headstone", b.Label);
+                Assert.IsTrue(b.IsWorkable, $"{g.name}: the headstone is workable");
+                Assert.IsTrue(WorkRegistry.Breakables.Contains(b), "minions can find it");
+            }
+            Assert.Greater(stones, 0, "the stone yard brings plain graves");
+        }
+            /// <summary>
+        /// Fix round 1 (the review's walking-distance finding; coordinator's ruling): in play a raised crafter rises at the
+        /// grave the player picks, and the stations stand 30-100 m east of the yard. This makes the walk visible and guards
+        /// it: with the coffin bench, a carpenter, the nail press and the station districts bought, a carpenter raised with
+        /// the real <see cref="MinionSpawner.Raise"/> from the open yard grave nearest the bench, and a smith raised from the
+        /// yard grave nearest the nail press (the farthest station after the bench), must each be working within 60 s. Both
+        /// times are measured in full (up to 180 s) and logged before either is asserted.
+        /// </summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator RaisedFromTheYard_ACarpenterAndASmith_StartWorkingWithinAMinute()
+        {
+            yield return LoadScene();
+            var s = GameSession.Current;
+            LateGameSetup.LongNight(s);
+            Grant(s, "Upgrade_OpenProductionYard", "Upgrade_OpenWorkshopRow", "Upgrade_BuildNailPress", "Upgrade_CoffinBench",
+                "Upgrade_Carpenter", "Upgrade_SkeletonSmith");
+            Object.FindFirstObjectByType<DistrictMap>().SyncWith(s.Districts);
+            RaisedCrew.LastTheNight(s); // the raised minions last the night: no duration end mid-walk
+            yield return Nightfall();
+
+            var bench = Station.Find("bench");
+            var press = Station.Find("nailpress");
+            Assert.IsNotNull(bench, "the coffin bench");
+            Assert.IsNotNull(press, "the nail press");
+            Assert.IsTrue(bench.Built && press.Built, "both built");
+            // The farthest station from the yard (its centre, the origin) other than the bench is the nail press.
+            foreach (var st in Station.All)
+                if (st != null && st != bench)
+                    Assert.LessOrEqual(Flat(st.IntakeCentre, Vector3.zero), Flat(press.IntakeCentre, Vector3.zero) + 0.01f, $"{st.Def.id} is nearer the yard than the press");
+
+            // Work for both: two plank bundles and a nail bundle on the table, an ingot on the press.
+            var table = CoffinBench.Active.TableCentre;
+            LootPickup.Spawn(new LootItem(Loot("Loot_PlankBundle")), table + new Vector3(-0.35f, 0.5f, -0.35f), table + new Vector3(-0.35f, 0f, -0.35f));
+            LootPickup.Spawn(new LootItem(Loot("Loot_PlankBundle")), table + new Vector3(-0.35f, 0.5f, 0.1f), table + new Vector3(-0.35f, 0f, 0.1f));
+            LootPickup.Spawn(new LootItem(Loot("Loot_NailBundle")), table + new Vector3(0.35f, 0.5f, 0f), table + new Vector3(0.35f, 0f, 0f));
+            var intake = press.IntakeCentre;
+            LootPickup.Spawn(new LootItem(Loot("Loot_IronIngot")), intake + Vector3.up * 0.5f, intake);
+            for (float t = 0f; t < 4f && !(bench.IsWorkable && press.IsWorkable); t += Time.deltaTime) yield return null;
+            Assert.IsTrue(bench.IsWorkable, "the bench has a craft's inputs");
+            Assert.IsTrue(press.IsWorkable, "the press has an ingot");
+
+            var generator = Object.FindFirstObjectByType<GraveyardGenerator>();
+            var spawner = Object.FindFirstObjectByType<MinionSpawner>();
+            Grave NearestYardGrave(Vector3 to)
+            {
+                Grave best = null;
+                foreach (var g in generator.Spawned)
+                    if (g != null && g.isActiveAndEnabled && g.State == GraveState.Untouched && Flat(g.transform.position, Vector3.zero) < 20f
+                        && (best == null || Flat(g.transform.position, to) < Flat(best.transform.position, to))) best = g;
+                return best;
+            }
+
+            var fromBench = NearestYardGrave(bench.IntakeCentre);
+            Assert.IsNotNull(fromBench, "an open yard grave");
+            var benchGraveAt = fromBench.transform.position;
+            var carpenter = spawner.Raise(MinionRole.Carpenter, fromBench);
+            Assert.IsNotNull(carpenter, "a carpenter rose from the yard grave");
+            var fromPress = NearestYardGrave(press.IntakeCentre);
+            Assert.IsNotNull(fromPress, "a second open yard grave");
+            var pressGraveAt = fromPress.transform.position;
+            var smith = spawner.Raise(MinionRole.Smith, fromPress);
+            Assert.IsNotNull(smith, "a smith rose from the yard grave");
+
+            float carpenterAt = -1f, smithAt = -1f;
+            for (float t = 0f; t < 180f && (carpenterAt < 0f || smithAt < 0f); t += Time.deltaTime)
+            {
+                if (carpenterAt < 0f && carpenter.IsWorking && ReferenceEquals(carpenter.WorkTarget, bench)) carpenterAt = t;
+                if (smithAt < 0f && smith.IsWorking && ReferenceEquals(smith.WorkTarget, press)) smithAt = t;
+                yield return null;
+            }
+            Debug.Log($"[MapSceneTests] walk to work: carpenter from the yard grave at {benchGraveAt} to the bench {(carpenterAt < 0f ? "not working after 180" : carpenterAt.ToString("0.0"))} s (straight line {Flat(benchGraveAt, bench.IntakeCentre):0} m); smith from {pressGraveAt} to the nail press {(smithAt < 0f ? "not working after 180" : smithAt.ToString("0.0"))} s (straight line {Flat(pressGraveAt, press.IntakeCentre):0} m)"); // loc-ok
+            Assert.IsTrue(carpenterAt >= 0f && carpenterAt < 60f, $"the carpenter was working the bench within 60 s (took {(carpenterAt < 0f ? "over 180" : carpenterAt.ToString("0.0"))} s)");
+            Assert.IsTrue(smithAt >= 0f && smithAt < 60f, $"the smith was working the nail press within 60 s (took {(smithAt < 0f ? "over 180" : smithAt.ToString("0.0"))} s)");
+        }
+    }
+}

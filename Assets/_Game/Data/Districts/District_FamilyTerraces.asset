@@ -12,19 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5719eb50106fffd4d87ca07d40280921, type: 3}
   m_Name: District_FamilyTerraces
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.DistrictDef
-  displayName: Family Crypt Terraces
+  displayName: Family Terraces
   kind: 1
   description: Three generations, one mortgage. The family beds are kerbed so nobody
     gets mixed up.
-  footprint: {x: 1, y: 2}
-  ring: 3
-  prefab: {fileID: 5431679605240258253, guid: e33d0deb852a1da4192a9ff25b6c91a9, type: 3}
+  nameKey: district.FamilyTerraces.name
+  openRank: 3
   plotCount: 15
-  graveTypes:
-  - type: {fileID: 11400000, guid: 55d6ea461c7f27b4ca75171092974c14, type: 2}
-    weight: 2
-  - type: {fileID: 11400000, guid: 3bdaddb021ecf4040ba85e4a39657677, type: 2}
-    weight: 6
+  baseGrave: {fileID: 11400000, guid: 3bdaddb021ecf4040ba85e4a39657677, type: 2}
+  liftedGrave: {fileID: 0}
   nodeCount: 0
   nodes: []
   portalDistance: 74.10972

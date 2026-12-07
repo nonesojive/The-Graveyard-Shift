@@ -28,9 +28,8 @@ MonoBehaviour:
   rank: 0
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 9c8dbc6fd1f741a45a41f0cb2d2496f1, type: 2}
   - {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
-  treePosition: {x: 184, y: 276}
+  treePosition: {x: 276, y: 276}
   area: 9
   family: upgrade.legion.name
   big: 0

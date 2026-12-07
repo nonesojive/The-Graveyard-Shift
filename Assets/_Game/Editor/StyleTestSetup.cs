@@ -44,7 +44,7 @@ namespace GraveyardShift.EditorTools
             }
 
             // Ground in the open game scene (the greybox builder doesn't know about this yet).
-            var g = GameObject.Find("Graveyard/Ground");
+            var g = GameObject.Find("Graveyard/YardCore/Ground");
             if (g != null && g.TryGetComponent(out MeshRenderer mr))
             {
                 mr.sharedMaterial = ground;

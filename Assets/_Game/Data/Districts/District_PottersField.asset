@@ -12,19 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5719eb50106fffd4d87ca07d40280921, type: 3}
   m_Name: District_PottersField
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.DistrictDef
-  displayName: The Potter's Field
+  displayName: Potter's Field
   kind: 1
   description: Unmarked, unloved and extremely diggable. Mind the puddles and the
     pots.
-  footprint: {x: 2, y: 1}
-  ring: 1
-  prefab: {fileID: 8211800487440693093, guid: b6a69c4bae1a6d248b16491f9045fe33, type: 3}
-  plotCount: 15
-  graveTypes:
-  - type: {fileID: 11400000, guid: 04676ccba92375e40a40a40afc4e7896, type: 2}
-    weight: 8
-  - type: {fileID: 11400000, guid: 55d6ea461c7f27b4ca75171092974c14, type: 2}
-    weight: 2
+  nameKey: district.PottersField.name
+  openRank: 1
+  plotCount: 12
+  baseGrave: {fileID: 11400000, guid: 04676ccba92375e40a40a40afc4e7896, type: 2}
+  liftedGrave: {fileID: 11400000, guid: 55d6ea461c7f27b4ca75171092974c14, type: 2}
   nodeCount: 0
   nodes: []
   portalDistance: 48.859493

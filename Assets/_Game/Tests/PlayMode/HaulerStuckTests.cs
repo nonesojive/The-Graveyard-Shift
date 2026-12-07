@@ -74,6 +74,7 @@ namespace GraveyardShift.Tests
         static IEnumerator BuiltNight(int haulers)
         {
             yield return LoadScene();
+            StationDistricts.Open(); // piece 4: the smelter stands in the Production Yard, behind its gate until it is open
             var s = GameSession.Current;
             s.Stats.AddModifier(new StatModifier(StatId.SmelterBuilt, StatOp.Add, 1, s));
             s.Stats.AddModifier(new StatModifier(StatId.NightLength, StatOp.Add, 1000, s));
@@ -159,7 +160,7 @@ namespace GraveyardShift.Tests
         /// alone for a while and hauls the bone on the lawn instead. Before the fix it stood under the furnace and
         /// re-picked the same bone every frame: nothing more was ever delivered (the playtest's stuck haulers).
         /// </summary>
-        [UnityTest]
+        [UnityTest, Timeout(300000)] // past NUnit's 180 s default: up to 120 s of walking (piece 4 map)
         public IEnumerator HaulerGivesUpOnLootItCannotReach_AndHaulsTheRest()
         {
             yield return BuiltNight(1);
@@ -179,7 +180,11 @@ namespace GraveyardShift.Tests
             var bones = Loot("Loot_Bones");
             // Up on the furnace, in the middle of its top (as a toss used to leave it), and one on the lawn.
             var stuck = Lie(bones, new Vector3(b.center.x, b.max.y + 0.05f, b.center.z));
-            var lawn = Lie(bones, Portal.Active.BaseCentre + new Vector3(0f, 0f, -10f));
+            // Piece 4: the lawn bone lies in the Production Yard, 6 m out past the hearth (the portal's lawn is ~80 m away now,
+            // so far the hauler's 20 s ignore would run out before it got there and it would try the furnace bone again).
+            var fromHearth = Smelter.Active.IntakeCentre + OutOverTheHearth(b.center) * 6f;
+            Assert.IsTrue(NavMesh.SamplePosition(fromHearth, out var lawnHit, 3f, NavMesh.AllAreas), $"walkable ground near {fromHearth}");
+            var lawn = Lie(bones, lawnHit.position);
             agent.Warp(Smelter.Active.IntakeCentre); // on the hearth rune: the bone on the furnace is the nearest
             yield return null;
 
@@ -189,11 +194,14 @@ namespace GraveyardShift.Tests
             float t = 0f;
             try
             {
-                while (deposited < 1 && t < 40f) { t += Time.deltaTime; yield return null; }
+                // 120 s (40 before piece 4): the portal is now ~80 m west of the smelter.
+                while (deposited < 1 && t < 120f) { t += Time.deltaTime; yield return null; }
             }
             finally { Portal.Deposited -= Paid; }
             Assert.AreEqual(1, deposited, $"the zombie hauled the lawn bone in (after {t:0.0} s; {Report(zombie, stuck)})");
-            Assert.IsTrue(stuck.IsCollectable && !ReferenceEquals(stuck.ClaimedBy, head), "the bone on the furnace was left alone");
+            // Piece 4: the walk to the portal (~80 m) outlasts the 20 s ignore, so by the deposit the hauler may already be
+            // heading back for the furnace bone (claimed again): only that it still lies there, never collected, is checked.
+            Assert.IsTrue(stuck.IsCollectable, $"the bone on the furnace was left alone (collectable {stuck.IsCollectable}, offered {stuck.IsOffered}, kept {stuck.IsKept}, at {stuck.transform.position}, claimed by {stuck.ClaimedBy}; {Report(zombie, stuck)})");
             foreach (var c in head.Carried) Assert.AreNotSame(stuck, c, "the furnace bone is not on its head");
             Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase);
         }

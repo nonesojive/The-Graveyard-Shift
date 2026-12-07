@@ -28,10 +28,8 @@ MonoBehaviour:
   rank: 4
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 8ba0ba76ecf50c7489c955ab196dac74, type: 2}
-  - {fileID: 11400000, guid: 2909b8bc9f4692e469dccc891d6faedb, type: 2}
-  - {fileID: 11400000, guid: ba9d3faaf5ed1a9459520f9337a180fb, type: 2}
-  - {fileID: 11400000, guid: 1096e98016196014fa867f72bac6417b, type: 2}
+  - {fileID: 11400000, guid: 9bdda9f3daacd8740bcc7f5395d71035, type: 2}
+  - {fileID: 11400000, guid: c49f34700d378844bb87e0e3dffb7570, type: 2}
   treePosition: {x: -1012, y: 0}
   area: 10
   family: upgrade.spectralaxetargets.name

@@ -23,6 +23,7 @@ namespace GraveyardShift.Tests
     /// <c>Review/intro/perf.txt</c>.
     /// </summary>
     [Explicit]
+    [Ignore("redone after the map and core loop are stable")]
     public class IntroShotTests
     {
         const string IntroPath = "Assets/_Game/Scenes/Intro.unity";

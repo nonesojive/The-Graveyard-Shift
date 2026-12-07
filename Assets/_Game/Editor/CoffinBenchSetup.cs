@@ -33,8 +33,6 @@ namespace GraveyardShift.EditorTools
     /// </summary>
     public static class CoffinBenchSetup
     {
-        /// <summary>Yard-local centre of the pad.</summary>
-        public static readonly Vector3 PadPosition = new(-5.9f, 0f, -6.1f);
         public static readonly Vector3 PadSize = new(3.6f, 0.16f, 2.7f);
         const float PadTop = 0.12f;
         const float TableRadius = 0.95f;
@@ -55,12 +53,12 @@ namespace GraveyardShift.EditorTools
         const string LogModel = "PF_Res_WoodLog";
         const string IngotModel = "PF_IronIngot";
 
-        public static CoffinBench Build(Transform yard, Transform decor)
+        /// <summary>The bench's pad on its layout spot (piece 4 map, Task 9: the workshop row, facing the road), world <paramref name="position"/>, its front facing <paramref name="yaw"/>.</summary>
+        public static CoffinBench Build(Vector3 position, float yaw, Transform parent)
         {
             var pad = new GameObject("CoffinBenchPad");
-            pad.transform.SetParent(decor, false);
-            pad.transform.localPosition = PadPosition;
-            pad.transform.localRotation = Quaternion.identity;
+            pad.transform.SetParent(parent, false);
+            pad.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             var col = pad.AddComponent<BoxCollider>();
             col.center = new Vector3(0f, PadTop - PadSize.y * 0.5f, 0f);
             col.size = PadSize;

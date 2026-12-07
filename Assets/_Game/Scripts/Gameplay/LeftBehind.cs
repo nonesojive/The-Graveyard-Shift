@@ -45,6 +45,7 @@ namespace GraveyardShift.Gameplay
             if (p == null || !p.IsCollectable) return false;
             var portal = Portal.Active;
             if (portal != null && portal.IsOnBase(p.transform.position)) return false;
+            if (p.OnDepot || Carts.CartStop.InAnyBin(p.transform.position)) return false; // the depot's or a cart's
             var graves = Grave.All;
             for (int i = 0; i < graves.Count; i++)
                 if (graves[i] != null && graves[i].PitContains(p.transform.position, 0.15f)) return false;
@@ -79,6 +80,7 @@ namespace GraveyardShift.Gameplay
                 var p = loose[i];
                 if (p == null) continue;
                 if (portal != null && portal.IsOnBase(p.transform.position)) continue; // the portal's (paid by FlushOffered)
+                if (p.OnDepot || Carts.CartStop.InAnyBin(p.transform.position)) continue; // stocked again / paid by the carts' clock-off
                 if (ledger && Keeps(p))
                 {
                     kept++;

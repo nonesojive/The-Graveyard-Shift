@@ -26,8 +26,10 @@ MonoBehaviour:
   rank: 2
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: cde98bc1045de4948a93d81e970a5cb2, type: 2}
   - {fileID: 11400000, guid: d9c06bf5109af74408b3ea6b2744d299, type: 2}
-  treePosition: {x: -276, y: -644}
+  - {fileID: 11400000, guid: 17db16ce13479544b88eb10eb25e89eb, type: 2}
+  treePosition: {x: -92, y: -736}
   area: 2
   family: upgrade.slowdawn.name
   big: 0

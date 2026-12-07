@@ -349,17 +349,20 @@ namespace GraveyardShift.Gameplay.Progression
 
             // The night's graves, typed like GraveyardGenerator does: the yard's (nearest the portal first, at most
             // startYardPlotCap), then every open district's open plots (further out).
-            int plots = Math.Min(Math.Max(0, Stats.GetInt(StatId.PlotCount)), _config.startYardPlotCap);
-            int tier = Stats.GetInt(StatId.GraveTier);
-            var eligible = new List<GraveTypeDef>();
-            foreach (var t in _config.graveTypes)
-                if (t != null && t.tier <= tier && t.spawnWeight > 0f) eligible.Add(t);
+            int plots = _config.startYardPlotCap;
+            GraveTypeDef yardGrave = null;
+            if (_config.districts != null)
+                foreach (var d in _config.districts)
+                    if (d != null && d.kind == DistrictKind.Start && d.baseGrave != null) { yardGrave = d.baseGrave; break; }
+            if (yardGrave == null)
+                foreach (var t in _config.graveTypes)
+                    if (t != null && t.spawnWeight > 0f && (yardGrave == null || t.tier < yardGrave.tier)) yardGrave = t;
             var graveTypes = new List<GraveTypeDef>();
             var graveDistances = new List<float>();
-            if (eligible.Count > 0)
+            if (yardGrave != null)
                 for (int g = 0; g < plots; g++)
                 {
-                    graveTypes.Add(WeightedPicker.Pick(eligible, t => t.spawnWeight, rng.Map));
+                    graveTypes.Add(yardGrave);
                     graveDistances.Add(_settings.firstGraveDistance + g * _settings.distancePerPlot);
                 }
 
@@ -377,17 +380,16 @@ namespace GraveyardShift.Gameplay.Progression
             var nodeRng = rng.Stream("sim-nodes");
             var districts = new DistrictProgress(Upgrades, _config.upgrades);
             var seen = new HashSet<DistrictDef>();
-            var types = new List<GraveTypeEntry>();
             foreach (var node in _config.upgrades)
             {
                 var d = node != null ? node.district : null;
                 if (d == null || !seen.Add(d) || !districts.IsUnlocked(d)) continue;
-                DistrictProgress.Eligible(d, tier + districts.TierBonus(d), types);
-                if (types.Count > 0)
+                var districtGrave = districts.GraveFor(d);
+                if (districtGrave != null)
                     for (int g = 0, open = districts.OpenPlots(d); g < open; g++)
                     {
-                        graveTypes.Add(WeightedPicker.Pick(types, e => e.weight, rng.Map).type);
-                        // A district's plots sit round its middle (DistrictPlots: nearest the centre first).
+                        graveTypes.Add(districtGrave);
+                        // A district's plots sit round its middle (jam model; piece 4's plots are layout PlotSpots).
                         graveDistances.Add(d.portalDistance + g * _settings.distancePerPlot);
                     }
                 if (d.nodes == null || d.nodes.Length == 0) continue;

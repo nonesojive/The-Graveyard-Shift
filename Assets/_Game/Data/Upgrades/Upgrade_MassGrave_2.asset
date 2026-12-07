@@ -28,8 +28,9 @@ MonoBehaviour:
   rank: 2
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 290125a31e2646642aa2637c6f8944aa, type: 2}
-  treePosition: {x: 552, y: 460}
+  - {fileID: 11400000, guid: 1efc3733cdede2342b5313028a7144b0, type: 2}
+  - {fileID: 11400000, guid: f237dac7d41ce8d45aca5399aad8f070, type: 2}
+  treePosition: {x: 644, y: -276}
   area: 9
   family: upgrade.massgrave.name
   big: 0

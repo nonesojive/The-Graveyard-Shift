@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_WaitingListPlots
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: upgrade.waitinglistplots.name
+  description: upgrade.waitinglistplots.desc
+  branch: 0
+  maxLevel: 1
+  costResource: 0
+  baseCost: 210
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: fecdac8cf2773334391c494ca80892c9, type: 2}
+    minLevel: 1
+  rank: 2
+  isPromotion: 0
+  links:
+  - {fileID: 11400000, guid: d0eb8194bd334f446b57f623f7136e53, type: 2}
+  - {fileID: 11400000, guid: a2babec9b1f715f4781cfc8de7115e91, type: 2}
+  - {fileID: 11400000, guid: b0ee996e42c71024491b9c2e6197c984, type: 2}
+  - {fileID: 11400000, guid: 55c43e21aacb266449fe5d1c2582a10e, type: 2}
+  - {fileID: 11400000, guid: fecdac8cf2773334391c494ca80892c9, type: 2}
+  treePosition: {x: 0, y: 644}
+  area: 13
+  family: upgrade.waitinglistplots.name
+  big: 0
+  icon: Gravestone
+  badge: 3
+  modifiersPerLevel: []
+  district: {fileID: 11400000, guid: 04553074a1da12c41ad9c7dd16d96de1, type: 2}
+  districtEffect: 2
+  districtAmount: 3

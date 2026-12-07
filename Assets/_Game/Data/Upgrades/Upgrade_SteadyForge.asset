@@ -18,20 +18,19 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 2000
+  baseCost: 13000
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
   - upgrade: {fileID: 11400000, guid: 760b47ced9aeb9645a5dcc3ac315fd3e, type: 2}
     minLevel: 1
-  rank: 3
+  rank: 4
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: f9f7170ff97f5824ab568ac620c28e7a, type: 2}
+  - {fileID: 11400000, guid: bfc855505e03e8a4898a18daaec5f6aa, type: 2}
   - {fileID: 11400000, guid: 760b47ced9aeb9645a5dcc3ac315fd3e, type: 2}
-  - {fileID: 11400000, guid: ec1108a79e3e36f439635746ab8a035d, type: 2}
-  treePosition: {x: 828, y: 92}
+  treePosition: {x: 1012, y: 736}
   area: 9
   family: upgrade.steadyforge.name
   big: 0

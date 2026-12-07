@@ -28,9 +28,7 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: 17db16ce13479544b88eb10eb25e89eb, type: 2}
   - {fileID: 11400000, guid: 4c427ab58ca7f9647bd9e13faf7e39c7, type: 2}
-  - {fileID: 11400000, guid: d4985a0400ddf5c4e9a59f75bc248b65, type: 2}
-  - {fileID: 11400000, guid: 28e7dd620904f7d43857e245f868251b, type: 2}
-  treePosition: {x: -184, y: -828}
+  treePosition: {x: -92, y: -920}
   area: 3
   family: upgrade.boneappetit.name
   big: 0

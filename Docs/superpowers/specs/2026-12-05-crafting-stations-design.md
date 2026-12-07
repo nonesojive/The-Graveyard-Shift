@@ -164,7 +164,7 @@ station states keyed by the station's id (my call). `benchAnnounced` stays.
 
 - Pacing and the progression sim (still `[Ignore]`d since piece 1). `ProgressionSim`'s smelter and bench model is
   left as it is or switched off, not rebuilt.
-- The demo cap.
+- The demo cap (dropped 2026-12-06: the jam is over; full Windows game on Steam and itch, no browser demo).
 - Final art.
 - The map and the stations' final positions (piece 4).
 - Night 0's wood steps (still a piece-1 follow-up).

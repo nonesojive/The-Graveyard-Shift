@@ -26,8 +26,6 @@ namespace GraveyardShift.EditorTools
         const string ToonMaterial = "Assets/_Game/Art/Materials/M_Toon_Palette.mat";
         const string DataRoot = "Assets/_Game/Data";
 
-        // KayKit fence span after AssetForge scaling (metres along its local X).
-        const float FenceSpan = 2.22f;
 
         // ───────────────────────────── Game prefabs ─────────────────────────────
 
@@ -135,6 +133,9 @@ namespace GraveyardShift.EditorTools
             // no longer its dug look (the stone stands, breakable, beside the open pit) but what is left when it breaks.
             AssignGrave("Grave_Plain", GraveSet("PF_GraveSet_Plain", "PF_Grave_A", null, 1f, "Grave_Plain", breakableMarker: true, brokenHeadstone: "PF_Grave_A_Dug"));
             AssignGrave("Grave_FamilyPlot", GraveSet("PF_GraveSet_FamilyPlot", "PF_Grave_B", null, 1.2f, "Grave_FamilyPlot", breakableMarker: true));
+            // Structures (map rebuild): greybox slate buildings whose door the pick breaks (Grave.IsStructure).
+            AssignGrave("Grave_Crypt", CryptSet("PF_GraveSet_Crypt", Footprint.Crypt));
+            AssignGrave("Grave_Mausoleum", CryptSet("PF_GraveSet_Mausoleum", Footprint.Mausoleum));
             AssetDatabase.SaveAssets();
             Debug.Log("[YardDressing] Game prefabs built and assigned.");
         }
@@ -330,6 +331,129 @@ namespace GraveyardShift.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
 
             return Save(root);
+        }
+
+        /// <summary>
+        /// A crypt or mausoleum (greybox, toon primitives on the crypt palette): Root (Grave, NavMesh blocker) with Body
+        /// (slate box, collider), Roof, Door (a slab on the -Z face, collider: the pick's target), DoorBroken (inactive: a
+        /// dark doorway and rubble), Threshold (where the loot is thrown) and LootAnchor (inside, out of sight). The size
+        /// is the footprint (x across, y along +Z at yaw 0): the building fills it but for a 1.2 m apron in front of the
+        /// door and a lane at each side. The generator turns graves 180 degrees like the others, so the door faces the portal.
+        /// </summary>
+        static GameObject CryptSet(string name, Footprint footprint)
+        {
+            var size = Footprints.Of(footprint);
+            bool big = footprint == Footprint.Mausoleum;
+            const float apron = Grave.StructureApron, lane = Grave.StructureLane;
+            float bw = size.x - lane * 2f, bl = size.y - apron - lane, bh = big ? 3.4f : 2.1f;
+            float z0 = -size.y * 0.5f + apron, zc = z0 + bl * 0.5f; // the door face is at z0
+            var slate = Atmosphere.StoneMaterial("M_Toon_Crypt_Slate", "#4E5062");
+            var roofM = Atmosphere.StoneMaterial("M_Toon_Crypt_Roof", "#3A3C4E");
+            var doorM = Atmosphere.StoneMaterial("M_Toon_Crypt_Door", "#6C6A78");
+            var darkM = Atmosphere.StoneMaterial("M_Toon_Crypt_Dark", "#141420");
+
+            var root = new GameObject(name);
+            GameObject Box(string n, Transform parent, Vector3 pos, Vector3 scale, Material m, bool collider)
+            {
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                g.name = n;
+                Object.DestroyImmediate(g.GetComponent<Collider>());
+                g.transform.SetParent(parent, false);
+                g.transform.localPosition = pos;
+                g.transform.localScale = scale;
+                g.GetComponent<Renderer>().sharedMaterial = m;
+                if (collider) g.AddComponent<BoxCollider>();
+                return g;
+            }
+
+            if (big) Box("Plinth", root.transform, new Vector3(0f, 0.15f, zc), new Vector3(bw, 0.3f, bl), slate, false);
+            float plinth = big ? 0.3f : 0f, wallH = bh - plinth;
+            float bodyW = big ? bw - 0.4f : bw, bodyL = big ? bl - 0.4f : bl;
+            Box("Body", root.transform, new Vector3(0f, plinth + wallH * 0.5f, zc), new Vector3(bodyW, wallH, bodyL), slate, true);
+            Box("Roof", root.transform, new Vector3(0f, bh + 0.12f, zc), new Vector3(bodyW + 0.3f, 0.24f, bodyL + 0.3f), roofM, false);
+            if (big) Box("Pediment", root.transform, new Vector3(0f, bh + 0.5f, zc), new Vector3(bodyW * 0.6f, 0.5f, bodyL * 0.6f), roofM, false);
+
+            float faceZ = zc - bodyL * 0.5f; // the body's door face
+            float dw = big ? 1.8f : 1.1f, dh = big ? 2.6f : 1.7f;
+            var door = Box("Door", root.transform, new Vector3(0f, plinth + dh * 0.5f, faceZ - 0.06f), new Vector3(dw, dh, 0.14f), doorM, true);
+            Box("Lintel", root.transform, new Vector3(0f, plinth + dh + 0.12f, faceZ - 0.05f), new Vector3(dw + 0.5f, 0.24f, 0.18f), roofM, false);
+
+            var broken = new GameObject("DoorBroken");
+            broken.transform.SetParent(root.transform, false);
+            Box("Doorway", broken.transform, new Vector3(0f, plinth + dh * 0.5f, faceZ - 0.03f), new Vector3(dw, dh, 0.08f), darkM, false);
+            Box("Rubble1", broken.transform, new Vector3(-dw * 0.3f, 0.12f, faceZ - 0.5f), new Vector3(0.5f, 0.24f, 0.4f), doorM, false)
+                .transform.localRotation = Quaternion.Euler(0f, 25f, 6f);
+            Box("Rubble2", broken.transform, new Vector3(dw * 0.25f, 0.09f, faceZ - 0.75f), new Vector3(0.35f, 0.18f, 0.3f), doorM, false)
+                .transform.localRotation = Quaternion.Euler(8f, -30f, 0f);
+            Box("Rubble3", broken.transform, new Vector3(0f, 0.07f, faceZ - 0.3f), new Vector3(0.7f, 0.14f, 0.25f), slate, false)
+                .transform.localRotation = Quaternion.Euler(0f, 5f, -4f);
+            broken.SetActive(false);
+
+            var threshold = new GameObject("Threshold").transform;
+            threshold.SetParent(root.transform, false);
+            threshold.localPosition = new Vector3(0f, 0f, faceZ - 0.9f);
+            var anchor = new GameObject("LootAnchor").transform;
+            anchor.SetParent(root.transform, false);
+            anchor.localPosition = new Vector3(0f, 0.6f, zc);
+
+            // The door's burst: green motes and flying rubble (emitted by Grave.BreakDoor; simulated in world space).
+            var glow = BurstSystem("BreakGlow", root.transform, NecroVfx.Glow(), new Color(0.4f, 1f, 0.55f, 0.9f), new Color(0.2f, 0.8f, 0.4f, 0f),
+                0.35f, 0.7f, 1.4f, 4f, 0f, null);
+            var rubble = BurstSystem("BreakRubble", root.transform, NecroVfx.Solid(), new Color(0.5f, 0.5f, 0.56f, 1f), new Color(0.35f, 0.35f, 0.4f, 1f),
+                0.1f, 0.2f, 1.2f, 5f, 1f, Resources.GetBuiltinResource<Mesh>("Cube.fbx"));
+
+            // Not walkable (minions stand at the doorstep and route round the building), like the other graves.
+            var noWalk = root.AddComponent<Unity.AI.Navigation.NavMeshModifier>();
+            noWalk.overrideArea = true;
+            noWalk.area = NotWalkableArea;
+            noWalk.applyToChildren = true;
+
+            var grave = root.AddComponent<Grave>();
+            var so = new SerializedObject(grave);
+            so.FindProperty("dugVisual").objectReferenceValue = broken;
+            so.FindProperty("lootAnchor").objectReferenceValue = anchor;
+            so.FindProperty("threshold").objectReferenceValue = threshold;
+            so.FindProperty("breakGlow").objectReferenceValue = glow;
+            so.FindProperty("breakRubble").objectReferenceValue = rubble;
+            so.FindProperty("pitDepth").floatValue = 0f;
+            so.FindProperty("pitSize").vector2Value = size;
+            var hide = so.FindProperty("hideWhenDug");
+            hide.arraySize = 1;
+            hide.GetArrayElementAtIndex(0).objectReferenceValue = door;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return Save(root);
+        }
+
+        /// <summary>An emit-on-demand particle burst (no rate, no play on awake): a few lifetimes of fading motes or mesh chunks.</summary>
+        static ParticleSystem BurstSystem(string name, Transform parent, Material mat, Color from, Color to, float sizeMin, float sizeMax,
+            float life, float speed, float gravity, Mesh mesh)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = life;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.5f, speed);
+            main.startSize = new ParticleSystem.MinMaxCurve(sizeMin, sizeMax);
+            main.startColor = new ParticleSystem.MinMaxGradient(from, to);
+            main.gravityModifier = gravity;
+            main.maxParticles = 64;
+            var emission = ps.emission;
+            emission.enabled = false;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Hemisphere;
+            shape.radius = 0.5f;
+            shape.rotation = new Vector3(0f, 180f, 0f); // out of the doorway (toward -Z)
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            if (mesh != null) { r.renderMode = ParticleSystemRenderMode.Mesh; r.mesh = mesh; }
+            return ps;
         }
 
         /// <summary>
@@ -735,60 +859,39 @@ namespace GraveyardShift.EditorTools
         // ───────────────────────────── Yard dressing ─────────────────────────────
 
         /// <summary>
-        /// KayKit fence along the three low walls, then the set dressing under <paramref name="decor"/>:
-        /// a coffin by the big crypt, dead trees around the edges, and a lantern avenue from the crypt
-        /// stairs toward the portal.
-        /// Layout is hand-placed and fixed (not per night); graves are generated around it.
+        /// The yard core's set dressing under <paramref name="decor"/> (piece 4 map, Task 9), in the yard core's frame (its
+        /// +Z runs from the breakroom crypt to the portal: west in the world): a coffin by the crypt, the one dead tree at
+        /// the layout's YardTree site (<paramref name="treeLocal"/>, core-local; its world spot <paramref name="treeWorld"/>
+        /// and the portal's <paramref name="portalWorld"/> give the progression sim its distance), and the lantern avenue
+        /// from the stair top toward the portal. Hand-placed and fixed (not per night); graves are on the layout's plots.
         /// </summary>
-        public static void DressYard(Transform yard, Transform decor, float w, float l, float northZ)
+        public static void DressYard(Transform decor, float hl, Vector3 treeLocal, Vector3 treeWorld, Vector3 portalWorld)
         {
             var rng = new System.Random(20261111); // editor-only layout seed, so rebuilds are identical
-            float hw = w * 0.5f, hl = l * 0.5f;
 
-            // The yard's own fence went with the map (2026-11-17): DistrictMap fences every open/locked edge.
-            // Its runs still draw from the layout seed (then get thrown away) so the rest of the yard is laid
-            // out exactly as before.
-            var fences = new GameObject("Fences").transform;
-            FenceRun(fences, new Vector3(-hw, 0f, -hl), new Vector3(hw, 0f, -hl), rng);
-            FenceRun(fences, new Vector3(-hw, 0f, -hl), new Vector3(-hw, 0f, northZ), rng);
-            FenceRun(fences, new Vector3(hw, 0f, -hl), new Vector3(hw, 0f, northZ), rng);
-            Object.DestroyImmediate(fences.gameObject);
-
-            // The big crypt (south end, facing the portal) and its stairwell are built by CryptWorkshop.
+            // The big crypt (the yard's east end, facing the portal) and its stairwell are built by CryptWorkshop.
             // A coffin left out beside it.
             AddBox(Nest("PF_Coffin", decor, new Vector3(-5.6f, 0f, CryptWorkshop.CryptFrontZ(hl) + 1.4f), 75f, Vector3.one, "Coffin"));
 
-            // Dead trees around the edges, inside the fence.
-            var trees = new (float x, float z, bool large)[]
-            {
-                (-hw + 2f, -hl + 2f, true), (hw - 2.4f, -hl + 2.4f, true), (-hw + 1.8f, -5f, false),
-                (hw - 2f, -6f, true), (-hw + 1.8f, 6f, true), (hw - 1.8f, 4.5f, false), // clear of the passages at z ±10
-                (7f, -hl + 1.7f, false), (-6.5f, -hl + 1.6f, false), (hw - 1.8f, -14f, false),
-            };
+            // One dead sapling at the YardTree site: punched down for two branches (an axe later); it stays broken for the run.
             var yardTrees = new List<YardTree>();
-            foreach (var t in trees)
+            float s = Range(rng, 1.6f, 2.0f);
+            var tree = Nest("PF_Tree_Dead_Small", decor, treeLocal, Range(rng, 0f, 360f), Vector3.one * s, "Tree");
+            AddTrunk(tree, 0.18f);
+            var branchLoot = AssetDatabase.LoadAssetAtPath<LootDef>($"{DataRoot}/Loot/Loot_DeadBranch.asset");
+            if (branchLoot != null)
             {
-                float s = t.large ? Range(rng, 1.5f, 1.9f) : Range(rng, 1.6f, 2.0f);
-                var tree = Nest(t.large ? "PF_Tree_Dead_Large" : "PF_Tree_Dead_Small", decor,
-                    new Vector3(t.x, 0f, t.z), Range(rng, 0f, 360f), Vector3.one * s, "Tree");
-                AddTrunk(tree, 0.18f);
-                // Punch it down for branches (an axe later). Trees stay broken for the run; land expansions
-                // will bring new ones.
-                var branchLoot = AssetDatabase.LoadAssetAtPath<LootDef>($"{DataRoot}/Loot/Loot_DeadBranch.asset");
-                if (branchLoot != null)
+                var tree1 = new YardTree
                 {
-                    var tree1 = new YardTree
-                    {
-                        label = t.large ? "Dead Tree" : "Dead Sapling",
-                        work = t.large ? 6f : 4f,
-                        drops = t.large ? new[] { branchLoot, branchLoot, branchLoot } : new[] { branchLoot, branchLoot },
-                        portalDistance = Vector2.Distance(new Vector2(t.x, t.z), new Vector2(0f, northZ - GreyboxSetup.PortalApronDepth)),
-                    };
-                    tree.AddComponent<Breakable>().Configure(tree1.label, WorkKind.Wood, tree1.work, tree1.drops);
-                    yardTrees.Add(tree1);
-                }
+                    label = "Dead Sapling",
+                    work = 4f,
+                    drops = new[] { branchLoot, branchLoot },
+                    portalDistance = Vector2.Distance(new Vector2(treeWorld.x, treeWorld.z), new Vector2(portalWorld.x, portalWorld.z)),
+                };
+                tree.AddComponent<Breakable>().Configure(tree1.label, WorkKind.Wood, tree1.work, tree1.drops);
+                yardTrees.Add(tree1);
             }
-            // The progression sim can't open the scene: it reads the same trees from GameConfig.
+            // The progression sim can't open the scene: it reads the same tree from GameConfig.
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>($"{DataRoot}/GameConfig.asset");
             if (config != null)
             {
@@ -797,33 +900,14 @@ namespace GraveyardShift.EditorTools
             }
 
             // Lantern avenue: posts either side of the stairs-to-portal line, lanterns hanging inward.
-            // They glow through the palette emission only (no Light: the WebGL budget is two realtime lights).
+            // They glow through the palette emission only (no Light).
             float stairTop = CryptWorkshop.StairTopZ(hl);
             foreach (float z in new[] { stairTop + 0.6f, stairTop + 8.6f, stairTop + 16.6f })
             {
                 AddTrunk(Nest("PF_Post_Lantern", decor, new Vector3(-2.6f, 0f, z), 90f, Vector3.one, "LanternPost"), 0.12f);
                 AddTrunk(Nest("PF_Post_Lantern", decor, new Vector3(2.6f, 0f, z), -90f, Vector3.one, "LanternPost"), 0.12f);
             }
-            // The Necromancer now keeps shop in the workshop under the crypt (CryptWorkshop).
-        }
-
-        static void FenceRun(Transform parent, Vector3 from, Vector3 to, System.Random rng)
-        {
-            var d = to - from;
-            float len = d.magnitude;
-            if (len < 0.5f) return;
-            int n = Mathf.Max(1, Mathf.RoundToInt(len / FenceSpan));
-            float stretch = len / (n * FenceSpan);
-            var rot = Quaternion.FromToRotation(Vector3.right, d / len);
-            float yaw = rot.eulerAngles.y;
-            for (int i = 0; i < n; i++)
-            {
-                bool broken = rng.NextDouble() < 0.2;
-                Nest(broken ? "PF_Fence_Broken" : "PF_Fence", parent, from + d * ((i + 0.5f) / n), yaw,
-                    new Vector3(stretch, 1f, 1f), "Fence");
-            }
-            for (int i = 0; i <= n; i++)
-                Nest("PF_Fence_Pillar", parent, from + d * ((float)i / n), yaw, Vector3.one, "FencePillar");
+            // The Necromancer keeps shop in the breakroom under the crypt (CryptWorkshop).
         }
 
         // ───────────────────────────── Review (batch mode) ─────────────────────────────
@@ -850,8 +934,6 @@ namespace GraveyardShift.EditorTools
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>($"{DataRoot}/GameConfig.asset");
             var stats = new StatSheet();
             foreach (var b in config.baseStats) stats.SetBase(b.stat, b.value);
-            stats.SetBase(StatId.PlotCount, plots);
-            stats.SetBase(StatId.GraveTier, 2);
             var generator = Object.FindFirstObjectByType<GraveyardGenerator>();
             generator.Generate(config, stats, new RunRng(12345).ForNight(1));
 
@@ -902,7 +984,6 @@ namespace GraveyardShift.EditorTools
             var eye = Vector3.up * 1.6f;
             // Day: the workshop as you arrive, facing the Necromancer's counter, and a wide view of it.
             Shot("spawn", spawn.position + eye, spawn.position + eye + spawn.forward * 10f + Vector3.down * 0.6f);
-            Shot("workshop", new Vector3(5.6f, -3.1f, -14.4f), new Vector3(-2f, -5.4f, -22.5f));
             // The postman waiting at the foot of the stairs, as you'd see him coming down after a shift.
             var spot = GameObject.Find("MailmanSpot");
             var mailPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MailmanSetup.PrefabPath);
@@ -914,58 +995,47 @@ namespace GraveyardShift.EditorTools
                 Shot("mailman", at + new Vector3(-0.9f, 1.5f, 2.1f), at + new Vector3(0f, 0.75f, 0f));
                 Object.DestroyImmediate(m);
             }
-            // Night: coming up the stairs toward the portal, the crypt from the yard, down the stairwell.
+            // Night: coming up the stairs toward the portal (west), down the stairwell.
             var stairTop = GameObject.Find("StairTop").transform;
-            Shot("portalview", stairTop.position + eye, stairTop.position + eye + new Vector3(0f, 0.6f, 20f));
-            Shot("crypt", new Vector3(6f, 3f, 5f), new Vector3(0f, 3.5f, -13f));
-            Shot("stairs", stairTop.position + new Vector3(0f, 2.2f, 1.2f), stairTop.position + new Vector3(0f, -3f, -6.5f));
+            var portalAt0 = Object.FindFirstObjectByType<Portal>().transform.position;
+            Shot("portalview", stairTop.position + eye, portalAt0 + Vector3.up * 2.4f);
+            var toCrypt = (stairTop.position - portalAt0).normalized;
+            Shot("stairs", stairTop.position - toCrypt * 1.2f + Vector3.up * 2.2f, stairTop.position + toCrypt * 6.5f + Vector3.down * 3f);
 
-            // First person through the real player camera (held shovel and lantern), carrying two bones.
-            var player = Object.FindFirstObjectByType<GraveyardShift.Gameplay.Player.FirstPersonMotor>().transform;
-            player.SetPositionAndRotation(stairTop.position, Quaternion.identity); // out of the stairs, facing the portal
-            playerCam.transform.localRotation = Quaternion.Euler(12f, 0f, 0f);
-            var stackAnchor = playerCam.transform.Find("StackAnchor");
-            string[] stackSets = { "PF_LootSet_Bones", "PF_LootSet_PartialSkeleton", "PF_LootSet_GoldTooth" };
-            if (stackAnchor != null)
-                for (int b = 0; b < stackSets.Length; b++)
-                {
-                    var set = AssetDatabase.LoadAssetAtPath<GameObject>($"{GameDir}/{stackSets[b]}.prefab");
-                    if (set == null) continue;
-                    var item = (GameObject)PrefabUtility.InstantiatePrefab(set, stackAnchor);
-                    item.transform.localPosition = new Vector3(0f, b * 0.14f, 0f);
-                    item.transform.localScale = Vector3.one * 0.55f;
-                }
-            Render(playerCam, "firstperson");
-            // Each digging tool in hand (edit mode never runs PlayerViewModel, so switch them here).
-            var vm = playerCam.GetComponentInParent<GraveyardShift.Gameplay.Player.PlayerViewModel>();
-            if (vm != null)
-            {
-                var toolsProp = new SerializedObject(vm).FindProperty("tools");
-                for (int tier = 0; tier < toolsProp.arraySize; tier++)
-                {
-                    for (int i = 0; i < toolsProp.arraySize; i++)
-                        if (toolsProp.GetArrayElementAtIndex(i).objectReferenceValue is GameObject g) g.SetActive(i == tier);
-                    Render(playerCam, $"tool_{tier}");
-                }
-            }
-            Shot("overview", new Vector3(-24f, 26f, -34f), new Vector3(0f, 0f, -1f));
-            // The whole map with every district open and a night generated in it (2026-11-17). Thin fog so
-            // the far rings read from the air; the scene isn't saved, so nothing here sticks.
+            // The piece 4 map (Task 9): Review/map/ shots. A locked gate first (nothing open yet), then everything open.
             var districtMap = generator.GetComponent<GraveyardShift.Gameplay.Districts.DistrictMap>();
             if (districtMap != null && districtMap.Count > 0)
             {
+                var first = districtMap.Placements[0];
+                if (first?.gate != null)
+                {
+                    var g = first.gate.transform;
+                    Shot("map_locked_gate", g.position + g.forward * 7f + g.right * 1.5f + eye, g.position + Vector3.up * 1.2f);
+                }
                 districtMap.UnlockAll();
                 districtMap.ApplyActive();
                 districtMap.RebuildBoundary();
                 generator.Generate(config, stats, new RunRng(12345).ForNight(1));
-                float fog = RenderSettings.fogDensity;
-                RenderSettings.fogDensity = fog * 0.25f;
-                Shot("map", new Vector3(-70f, 95f, -110f), new Vector3(0f, 0f, -5f));
-                Shot("map_north", new Vector3(30f, 45f, -25f), new Vector3(10f, 0f, 35f));
-                // Eye level in the yard, looking west into the first ring where the fence used to be.
-                Shot("map_ring1", new Vector3(-6f, 1.7f, 6f), new Vector3(-30f, 0.8f, 2f));
-                Shot("map_east", new Vector3(6f, 1.7f, -2f), new Vector3(30f, 0.8f, 2f));
-                RenderSettings.fogDensity = fog;
+                // Eye height in the yard, looking west to the portal; along the row's lane; down the east road.
+                // On the lantern avenue's centreline (z 0; its posts stand at z +/-2.6), between the stair top and the portal.
+                Shot("map_yard_west_portal", new Vector3(8f, 1.6f, portalAt0.z), portalAt0 + Vector3.up * 2.5f);
+                Shot("map_row_lane", new Vector3(-27f, 1.6f, 1f), new Vector3(-90f, 1.2f, 0f));
+                Shot("map_east_road", new Vector3(29f, 1.6f, -1f), new Vector3(110f, 1.2f, 0f));
+                // Linear fog (9-62 m) hides everything from the high views: off for the overview and the top-down.
+                bool fogOn = RenderSettings.fog;
+                RenderSettings.fog = false;
+                Shot("map_north", new Vector3(-10f, 45f, -30f), new Vector3(-40f, 0f, 35f));
+                // Top-down, orthographic, the whole map (west left, north up).
+                var top = new GameObject("TopCam").AddComponent<Camera>();
+                top.CopyFrom(cam);
+                top.orthographic = true;
+                top.orthographicSize = 115f;
+                top.nearClipPlane = 1f;
+                top.farClipPlane = 600f;
+                top.transform.SetPositionAndRotation(new Vector3(0f, 300f, -1f), Quaternion.Euler(90f, 0f, 0f));
+                Render(top, "map_topdown");
+                Object.DestroyImmediate(top.gameObject);
+                RenderSettings.fog = fogOn;
             }
             if (plain != null)
             {

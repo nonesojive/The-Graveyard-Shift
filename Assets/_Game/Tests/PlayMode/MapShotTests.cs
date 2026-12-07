@@ -1,0 +1,242 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using GraveyardShift.Core.Night;
+using GraveyardShift.Data;
+using GraveyardShift.Gameplay;
+using GraveyardShift.Gameplay.Districts;
+using GraveyardShift.Gameplay.Player;
+using GraveyardShift.Gameplay.Progression;
+using GraveyardShift.Gameplay.Rendering;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace GraveyardShift.Tests
+{
+    /// <summary>
+    /// Review shots of the piece 4 map beside the owner's concept images (Task 14; Explicit; run with
+    /// <c>-testFilter MapShotTests</c>, never in the suites). Each test loads the built scene, opens the districts its shot
+    /// needs by owning their Open nodes (as <see cref="MapSceneTests"/> does), starts a night so the carts run, puts the
+    /// camera where the <see cref="MapLayout"/> and the scene's named objects say, and writes to <c>Review/map/</c>:
+    /// <c>{overview_south,yard_eye,cart_stop,depot,row}.png</c> at 1920x1080 and <c>*_vs_concept.png</c> at 3840x1080
+    /// (the concept image letterboxed into the left half, the shot on the right; both blitted into one texture in code).
+    /// No world coordinates are written here. Concepts: <c>Docs/concepts/map-piece4/</c> 01, 03, 04, 05, 06.
+    /// </summary>
+    [Explicit]
+    public class MapShotTests
+    {
+        const string Scene = "Assets/_Game/Scenes/Graveyard.unity";
+        const string LayoutPath = "Assets/_Game/Data/Map/MapLayout.asset";
+        const int W = 1920, H = 1080;
+
+        [SetUp, TearDown]
+        public void ForgetLoot()
+        {
+            var reset = typeof(LootPickup).GetMethod("ResetStatics", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            Assert.IsNotNull(reset, "LootPickup.ResetStatics was renamed or removed: update this reset");
+            reset.Invoke(null, null);
+        }
+
+        static string ProjectRoot() => Path.GetDirectoryName(Application.dataPath);
+
+        static string Folder()
+        {
+            string folder = Path.Combine(ProjectRoot(), "Review", "map");
+            Directory.CreateDirectory(folder);
+            return folder;
+        }
+
+        static MapLayout Layout()
+        {
+#if UNITY_EDITOR
+            var layout = UnityEditor.AssetDatabase.LoadAssetAtPath<MapLayout>(LayoutPath);
+            Assert.IsNotNull(layout, LayoutPath);
+            return layout;
+#else
+            Assert.Ignore("needs the editor's AssetDatabase");
+            return null;
+#endif
+        }
+
+        /// <summary>Loads the scene, owns each district's Open node and opens it on the map, then starts a night so carts and plots are live.</summary>
+        static IEnumerator Prepare(params string[] districtIds)
+        {
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(Scene, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+            yield return SceneManager.LoadSceneAsync("Graveyard");
+#endif
+            yield return null;
+            var s = GameSession.Current;
+            Assert.IsNotNull(s, "a session");
+            foreach (var id in districtIds)
+            {
+                UpgradeDef node = null;
+                foreach (var u in s.Config.upgrades) if (u != null && u.name == "Upgrade_Open" + id) node = u;
+                Assert.IsNotNull(node, $"Upgrade_Open{id} is in the config");
+                s.Upgrades.SetLevel(node, 1);
+            }
+            Object.FindFirstObjectByType<DistrictMap>().SyncWith(s.Districts);
+            LateGameSetup.LongNight(s);
+            var night = Object.FindFirstObjectByType<NightController>();
+            night.BeginNight();
+            yield return night.UntilNightReady();
+            s.Clock.EndOrientation();
+            // The summons settle and the carts roll.
+            for (float until = Time.realtimeSinceStartup + 4f; Time.realtimeSinceStartup < until;) yield return null;
+        }
+
+        static void Settle(FirstPersonMotor player, Vector3 pos, Vector3 look)
+        {
+            look.y = 0f;
+            player.Teleport(pos, Quaternion.LookRotation(look.normalized));
+        }
+
+        static Texture2D Render(Camera cam)
+        {
+            var rt = new RenderTexture(W, H, 24);
+            var prevTarget = cam.targetTexture;
+            var prevActive = RenderTexture.active;
+            cam.targetTexture = rt;
+            cam.Render();
+            cam.targetTexture = prevTarget;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, W, H), 0, 0);
+            tex.Apply();
+            RenderTexture.active = prevActive;
+            Object.Destroy(rt);
+            return tex;
+        }
+
+        /// <summary>The shot, then the concept (letterboxed in 1920x1080) and the shot blitted side by side into one 3840x1080 PNG. Destroys <paramref name="shot"/>.</summary>
+        static void Write(string name, Texture2D shot, string conceptFile)
+        {
+            string folder = Folder();
+            File.WriteAllBytes(Path.Combine(folder, name + ".png"), shot.EncodeToPNG());
+            string conceptPath = Path.Combine(ProjectRoot(), "Docs", "concepts", "map-piece4", conceptFile);
+            Assert.IsTrue(File.Exists(conceptPath), conceptPath);
+            var concept = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            Assert.IsTrue(ImageConversion.LoadImage(concept, File.ReadAllBytes(conceptPath)), "concept image loads");
+            float scale = Mathf.Min((float)W / concept.width, (float)H / concept.height);
+            float cw = concept.width * scale, ch = concept.height * scale;
+            var rt = new RenderTexture(W * 2, H, 0);
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            GL.Clear(false, true, Color.black);
+            GL.PushMatrix();
+            GL.LoadPixelMatrix(0, W * 2, H, 0); // y down: a RenderTexture is drawn flipped otherwise
+            Graphics.DrawTexture(new Rect((W - cw) * 0.5f, (H - ch) * 0.5f, cw, ch), concept);
+            Graphics.DrawTexture(new Rect(W, 0, W, H), shot);
+            GL.PopMatrix();
+            var both = new Texture2D(W * 2, H, TextureFormat.RGB24, false);
+            both.ReadPixels(new Rect(0, 0, W * 2, H), 0, 0);
+            both.Apply();
+            RenderTexture.active = prev;
+            File.WriteAllBytes(Path.Combine(folder, name + "_vs_concept.png"), both.EncodeToPNG());
+            Object.Destroy(rt); Object.Destroy(both); Object.Destroy(concept); Object.Destroy(shot); // the shot is Render's, written once
+            Debug.Log($"[MapShotTests] {name}: {Path.Combine(folder, name + "_vs_concept.png")}");
+        }
+
+        /// <summary>Concept 01: a high view from the south over the whole map (yard, row to the west, production to the east).</summary>
+        [UnityTest]
+        public IEnumerator OverviewSouth()
+        {
+            var layout = Layout();
+            var ids = new List<string>();
+            foreach (var d in layout.districts) if (d.id != "StartYard") ids.Add(d.id);
+            yield return Prepare(ids.ToArray());
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var cam = player.Camera;
+            // The map's bounds from every outline; the camera stands south of them, high, looking at the middle.
+            Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = new Vector2(float.MinValue, float.MinValue);
+            foreach (var d in layout.districts)
+                foreach (var v in d.outline) { min = Vector2.Min(min, v); max = Vector2.Max(max, v); }
+            var centre = new Vector3((min.x + max.x) * 0.5f, 0f, (min.y + max.y) * 0.5f);
+            float width = max.x - min.x, depth = max.y - min.y;
+            var pos = centre + new Vector3(0f, Mathf.Max(width, depth) * 0.3f, -(depth * 0.5f + width * 0.1f));
+            yield return null;
+            float fogStart = RenderSettings.fogStartDistance, fogEnd = RenderSettings.fogEndDistance;
+            var cull = cam.GetComponent<LayerCullDistances>();
+            var tr = cam.transform; var p0 = tr.position; var r0 = tr.rotation; float far0 = cam.farClipPlane;
+            if (cull != null) cull.enabled = false;
+            cam.layerCullDistances = new float[32]; // 0 = the far clip
+            RenderSettings.fogStartDistance = 150f; RenderSettings.fogEndDistance = 520f;
+            cam.farClipPlane = 600f;
+            tr.SetPositionAndRotation(pos, Quaternion.LookRotation(centre - pos));
+            var shot = Render(cam);
+            tr.SetPositionAndRotation(p0, r0);
+            cam.farClipPlane = far0;
+            RenderSettings.fogStartDistance = fogStart; RenderSettings.fogEndDistance = fogEnd;
+            if (cull != null) { cull.enabled = false; cull.enabled = true; }
+            Write("overview_south", shot, "01-whole-map-overview.png");
+        }
+
+        /// <summary>Concept 03: player height at the crypt stairs' top, looking west over the yard at the portal gate.</summary>
+        [UnityTest]
+        public IEnumerator YardEye()
+        {
+            yield return Prepare();
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var stairTop = GameObject.Find("StairTop");
+            Assert.IsNotNull(stairTop, "StairTop");
+            Settle(player, stairTop.transform.position + Vector3.up * 0.1f, Vector3.left);
+            for (int i = 0; i < 40; i++) yield return null;
+            Write("yard_eye", Render(player.Camera), "03-start-yard.png");
+        }
+
+        /// <summary>Concept 04: at the North graves' cart stop, looking along its track toward the portal.</summary>
+        [UnityTest]
+        public IEnumerator CartStop()
+        {
+            yield return Prepare("OverflowRows", "WaitingList");
+            var layout = Layout();
+            var stop = layout.Stop("NorthGraves");
+            var along = stop.track[stop.track.Count - 1] - stop.track[0];
+            along.y = 0f;
+            along.Normalize();
+            var right = Vector3.Cross(Vector3.up, along);
+            var pos = stop.track[0] - along * 6f + right * 3f + Vector3.up * 0.1f;
+            var look = stop.track[0] + along * 8f - pos;
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            Settle(player, pos, look);
+            for (int i = 0; i < 40; i++) yield return null;
+            Write("cart_stop", Render(player.Camera), "04-ghost-cart-stop.png");
+        }
+
+        /// <summary>Concept 05: in the production yard at the depot, looking at its pad from the portal side.</summary>
+        [UnityTest]
+        public IEnumerator Depot()
+        {
+            yield return Prepare("ProductionYard", "WorkshopRow", "DeadwoodThicket", "OpenQuarry");
+            var layout = Layout();
+            var depot = layout.Site("Depot").position;
+            var portal = layout.Site("Portal").position;
+            var toPortal = portal - depot;
+            toPortal.y = 0f;
+            toPortal.Normalize();
+            var pos = depot + toPortal * 10f + Vector3.up * 0.1f;
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            Settle(player, pos, depot - pos);
+            for (int i = 0; i < 40; i++) yield return null;
+            Write("depot", Render(player.Camera), "05-production-depot.png");
+        }
+
+        /// <summary>Concept 06: on the row lane, looking down it past the crypts toward the mausoleums.</summary>
+        [UnityTest]
+        public IEnumerator Row()
+        {
+            yield return Prepare("Crypts", "Mausoleums");
+            var layout = Layout();
+            var lane = layout.Site("RowLane").position;
+            var far = layout.District("Mausoleums").landmark;
+            var pos = lane + Vector3.up * 0.1f;
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            Settle(player, pos, far - pos);
+            for (int i = 0; i < 40; i++) yield return null;
+            Write("row", Render(player.Camera), "06-crypts-row.png");
+        }
+    }
+}

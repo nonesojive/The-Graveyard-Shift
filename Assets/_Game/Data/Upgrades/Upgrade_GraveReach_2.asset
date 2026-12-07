@@ -28,7 +28,8 @@ MonoBehaviour:
   rank: 1
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 20070f37c8d5c974f88e013fa4e2a1f1, type: 2}
+  - {fileID: 11400000, guid: 128dfec04922fee408ac45d01e0163e4, type: 2}
+  - {fileID: 11400000, guid: fa432e07b7f9acf4296ec38bd48c2f8f, type: 2}
   treePosition: {x: 368, y: -184}
   area: 9
   family: upgrade.gravereach.name

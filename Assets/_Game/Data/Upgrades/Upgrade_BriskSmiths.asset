@@ -18,21 +18,20 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 1700
+  baseCost: 11000
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
   - upgrade: {fileID: 11400000, guid: 760b47ced9aeb9645a5dcc3ac315fd3e, type: 2}
     minLevel: 1
-  rank: 3
+  rank: 4
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 5b68ab6f77c68034384860dec768e922, type: 2}
   - {fileID: 11400000, guid: a84618f270d8fd144b2eb006c4d2a996, type: 2}
-  - {fileID: 11400000, guid: 87fcc030cbe9360498b2170b1b9c0060, type: 2}
+  - {fileID: 11400000, guid: d6416b84b1ef120458d48fae203cbf04, type: 2}
   - {fileID: 11400000, guid: 760b47ced9aeb9645a5dcc3ac315fd3e, type: 2}
-  treePosition: {x: 828, y: 184}
+  treePosition: {x: 920, y: 644}
   area: 9
   family: upgrade.brisksmiths.name
   big: 0

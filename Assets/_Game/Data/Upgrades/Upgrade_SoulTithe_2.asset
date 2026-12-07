@@ -27,8 +27,7 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 466de02899f9b064e85d5aee42c7f15a, type: 2}
-  - {fileID: 11400000, guid: 05f3dec6d159ac54fbf2c27f78a88238, type: 2}
-  treePosition: {x: 92, y: -736}
+  treePosition: {x: 276, y: -736}
   area: 7
   family: upgrade.soultithe.name
   big: 0

@@ -80,9 +80,10 @@ namespace GraveyardShift.Tests
             Set(StatId.NightLength, _s.Stats.Get(StatId.NightLength) + 1000f);
             Set(StatId.RaiseDead, 1);
             Set(StatId.ManaMax, 1000);
+            StationDistricts.Open("Upgrade_OpenOverflowRows", "Upgrade_OverflowRowsPlots", "Upgrade_OverflowRowsPlots_2"); // the yard has six plots (piece 4): a cluster needs a district
             _night.BeginNight();
             yield return _night.UntilNightReady();
-            yield return Until(() => UndugCount() >= 6, 6f, () => "the graves to finish summoning in");
+            yield return Until(() => UndugCount() >= 6 && RaisedCrew.AllGravesSummoned(), 8f, () => "the graves to finish summoning in");
             Assert.AreEqual(1000f, _s.Mana.Current, 1e-3f, "a full pool");
         }
 

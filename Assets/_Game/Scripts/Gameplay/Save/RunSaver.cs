@@ -24,7 +24,7 @@ namespace GraveyardShift.Gameplay.Save
     public static class RunSaver
     {
         /// <summary>The yard's fixed set dressing: its Breakables are the yard trees, which stay broken for the run.</summary>
-        const string DecorPath = "Graveyard/Decor";
+        const string DecorPath = "Graveyard/YardCore/Decor";
 
         /// <summary>A save this build can continue: written by the same edition (demo and full saves never mix).</summary>
         public static bool Matches(SaveData d) => d != null && d.edition == Edition.Current.ToString();
@@ -92,6 +92,9 @@ namespace GraveyardShift.Gameplay.Save
                 var at = p.transform.position;
                 d.kept.Add(new KeptItem { loot = p.Item.Def.name, x = at.x, y = at.y, z = at.z, still = p.KeptStill, coffins = p.Coffins });
             }
+
+            // The depot's stock (piece 4, Task 10): it survives dawn.
+            if (Carts.Depot.Active != null) d.depot = Carts.Depot.Active.Capture();
 
             // Every station, by id. Its stock and half-made jobs are saved only while its keep node is owned (without it
             // dawn has emptied the station already, so it is saved empty).
@@ -253,6 +256,13 @@ namespace GraveyardShift.Gameplay.Save
                     if (loot.TryGetValue(k.loot, out var def)) LootPickup.SpawnKept(new LootItem(def), new Vector3(k.x, k.y, k.z), k.still, k.CoffinCount);
                     else Debug.LogWarning($"[RunSaver] no loot '{k.loot}' for a kept piece");
                 }
+            }
+
+            // The depot's stock (a save without the field: an empty depot).
+            if (Carts.Depot.Active != null)
+            {
+                var byName = LootByName();
+                Carts.Depot.Active.Restore(d.depot, n => byName.TryGetValue(n, out var def) ? def : null);
             }
 
             // Every station gets its saved stock and jobs back by id; a station the save has no entry for (an older

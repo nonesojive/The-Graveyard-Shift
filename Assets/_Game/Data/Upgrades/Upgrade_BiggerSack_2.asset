@@ -26,8 +26,10 @@ MonoBehaviour:
   rank: 0
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 72b3173189447ef46ac03a539fa25293, type: 2}
-  treePosition: {x: -184, y: 368}
+  - {fileID: 11400000, guid: 73558ff3aa275ee41ab877dce3f70915, type: 2}
+  - {fileID: 11400000, guid: fbdbcdd334624d84dad6bf1d621330bb, type: 2}
+  - {fileID: 11400000, guid: d543d40eb5908ec45b79f08ad26c1055, type: 2}
+  treePosition: {x: -460, y: 92}
   area: 6
   family: upgrade.biggersack.name
   big: 0

@@ -46,6 +46,7 @@ namespace GraveyardShift.Tests
             yield return SceneManager.LoadSceneAsync("Graveyard");
 #endif
             yield return null; // Start(): the day begins in the workshop
+            StationDistricts.Open(); // the stations' districts are open (Task 9: they stand behind gates)
         }
 
         static T Asset<T>(string path) where T : Object
@@ -318,66 +319,6 @@ namespace GraveyardShift.Tests
         }
 
         /// <summary>
-        /// Building the kiln moves no grave: the whole grid and the open plots are the same, element by element, before
-        /// and after; the body's colliders lie inside the pad's box; no plot comes within the 0.9 m decor clearance of the
-        /// pad; the pad is under the generator's Decor root and low.
-        /// </summary>
-        [UnityTest]
-        public IEnumerator PlotsIdenticalBeforeAndAfterBuilding()
-        {
-            yield return LoadScene();
-            var s = GameSession.Current;
-            var generator = Object.FindFirstObjectByType<GraveyardGenerator>();
-            var kiln = Kiln;
-            Assert.IsFalse(kiln.Built, "not built at the start of a run");
-            var pad = kiln.GetComponent<Collider>();
-            Assert.IsNotNull(pad, "the pad has a collider");
-            Assert.IsTrue(pad.transform.IsChildOf(generator.transform.Find("Decor")), "the pad is under the generator's decor root");
-            Assert.LessOrEqual(pad.bounds.max.y, 0.15f, "a low pad");
-
-            var lifted = Object.Instantiate(s.Config);
-            lifted.startYardPlotCap = 1000;
-            try
-            {
-                var before = generator.YardPlotPositions(lifted);
-                var capped = generator.YardPlotPositions(s.Config);
-                Add(StatId.KilnBuilt, 1);
-                yield return null;
-                yield return null;
-                Assert.IsTrue(kiln.Built, "the kiln is built");
-
-                var body = kiln.transform.Find("Body").GetComponentsInChildren<Collider>(false);
-                Assert.Greater(body.Length, 0, "the kiln has colliders");
-                var padBox = pad.bounds;
-                const float Eps = 0.001f;
-                foreach (var c in body)
-                {
-                    Assert.IsTrue(c.enabled && c.gameObject.activeInHierarchy, $"kiln collider {c.name} is active when the plots are measured");
-                    var cb = c.bounds;
-                    Assert.IsTrue(cb.min.x >= padBox.min.x - Eps && cb.max.x <= padBox.max.x + Eps && cb.min.z >= padBox.min.z - Eps && cb.max.z <= padBox.max.z + Eps,
-                        $"kiln collider {c.name} {cb} lies inside the pad's box {padBox}");
-                }
-
-                var after = generator.YardPlotPositions(lifted);
-                Assert.AreEqual(before.Count, after.Count, "same number of plots in the whole grid");
-                for (int i = 0; i < before.Count; i++) Assert.AreEqual(before[i], after[i], $"plot {i} did not move");
-                var cappedAfter = generator.YardPlotPositions(s.Config);
-                Assert.AreEqual(capped.Count, cappedAfter.Count);
-                for (int i = 0; i < capped.Count; i++) Assert.AreEqual(capped[i], cappedAfter[i], $"open plot {i} did not move");
-
-                var grown = padBox;
-                grown.Expand(new Vector3(1.8f, 0f, 1.8f)); // GraveyardGenerator.decorClearance (0.9 m) each side
-                foreach (var p in after)
-                {
-                    var grave = new Bounds(new Vector3(p.x, padBox.center.y, p.z),
-                        new Vector3(GraveyardGenerator.GraveHalf.x * 2f, padBox.size.y, GraveyardGenerator.GraveHalf.y * 2f));
-                    Assert.IsFalse(grown.Intersects(grave), $"plot at {p} is within 0.9 m of the kiln pad {padBox}");
-                }
-            }
-            finally { Object.Destroy(lifted); }
-        }
-
-        /// <summary>
         /// Charcoal lands off the intake, off the portal's base at Portal Pull's widest reach, and clear of every yard
         /// grave's footprint (the output point plus the spread plus a lump's half-diagonal); the whole intake is outside
         /// that reach too, so the portal never takes input off it.
@@ -412,7 +353,7 @@ namespace GraveyardShift.Tests
             {
                 float r = Station.MaxOutputSpread + 0.2f; // a charcoal lump's half-diagonal, generous
                 var half = GraveyardGenerator.GraveHalf;
-                foreach (var p in generator.YardPlotPositions(lifted))
+                foreach (var p in generator.YardPlots)
                 {
                     bool overlaps = Mathf.Abs(output.x - p.x) < half.x + r && Mathf.Abs(output.z - p.z) < half.y + r;
                     Assert.IsFalse(overlaps, $"charcoal from {output} (reach {r} m) can land on the grave at {p}");
@@ -609,85 +550,6 @@ namespace GraveyardShift.Tests
         }
 
         /// <summary>
-        /// Building every station moves no grave (the whole grid and the open plots are the same, element by element,
-        /// before and after), every body's colliders lie inside its pad's box, no plot is within the 0.9 m decor clearance
-        /// of any pad, and the sawmill's and press's pads keep clear of the rest of the yard's decor and the lantern avenue.
-        /// </summary>
-        [UnityTest]
-        public IEnumerator PlotsIdenticalBeforeAndAfterBuildingEveryStation()
-        {
-            yield return LoadScene();
-            var s = GameSession.Current;
-            var generator = Object.FindFirstObjectByType<GraveyardGenerator>();
-            var decor = generator.transform.Find("Decor");
-            var lifted = Object.Instantiate(s.Config);
-            lifted.startYardPlotCap = 1000;
-            try
-            {
-                var before = generator.YardPlotPositions(lifted);
-                var capped = generator.YardPlotPositions(s.Config);
-                foreach (var id in AllIds) Assert.IsFalse(Station.Find(id).Built, $"{id} not built at the start of a run");
-                foreach (var b in AllBuilt) Add(b, 1);
-                yield return null;
-                yield return null;
-
-                var after = generator.YardPlotPositions(lifted);
-                Assert.AreEqual(before.Count, after.Count, "same number of plots in the whole grid");
-                for (int i = 0; i < before.Count; i++) Assert.AreEqual(before[i], after[i], $"plot {i} did not move");
-                var cappedAfter = generator.YardPlotPositions(s.Config);
-                Assert.AreEqual(capped.Count, cappedAfter.Count);
-                for (int i = 0; i < capped.Count; i++) Assert.AreEqual(capped[i], cappedAfter[i], $"open plot {i} did not move");
-
-                // The smelter and the bench have their own pad tests; here the three built by StationSetup (body named "Body").
-                foreach (var id in new[] { "kiln", "sawmill", "nailpress" })
-                {
-                    var st = Station.Find(id);
-                    Assert.IsTrue(st.Built, $"{id} is built");
-                    var pad = st.GetComponent<Collider>();
-                    Assert.IsNotNull(pad, $"the {id}'s pad has a collider");
-                    Assert.IsTrue(pad.transform.IsChildOf(decor), $"the {id}'s pad is under the generator's decor root");
-                    Assert.LessOrEqual(pad.bounds.max.y, 0.15f, $"the {id}'s pad is low");
-                    var padBox = pad.bounds;
-                    foreach (var c in st.transform.Find("Body").GetComponentsInChildren<Collider>(false))
-                    {
-                        var cb = c.bounds;
-                        Assert.IsTrue(cb.min.x >= padBox.min.x - 0.001f && cb.max.x <= padBox.max.x + 0.001f && cb.min.z >= padBox.min.z - 0.001f && cb.max.z <= padBox.max.z + 0.001f,
-                            $"the {id}'s collider {c.name} {cb} lies inside its pad {padBox}");
-                    }
-                    var grown = padBox;
-                    grown.Expand(new Vector3(1.8f, 0f, 1.8f)); // the generator's decorClearance (0.9 m) each side
-                    foreach (var p in after)
-                    {
-                        var grave = new Bounds(new Vector3(p.x, padBox.center.y, p.z),
-                            new Vector3(GraveyardGenerator.GraveHalf.x * 2f, padBox.size.y, GraveyardGenerator.GraveHalf.y * 2f));
-                        Assert.IsFalse(grown.Intersects(grave), $"plot at {p} is within 0.9 m of the {id}'s pad {padBox}");
-                    }
-                }
-
-                // Clear of every other piece of decor (the crypt, the stairwell, the lantern posts, trees, the other pads).
-                foreach (var id in new[] { "sawmill", "nailpress" })
-                {
-                    var st = Station.Find(id);
-                    var pad = st.GetComponent<Collider>();
-                    var padFlat = pad.bounds;
-                    padFlat.Expand(new Vector3(0.2f, 10f, 0.2f));
-                    foreach (var c in decor.GetComponentsInChildren<Collider>(false))
-                    {
-                        if (c.transform.IsChildOf(st.transform)) continue;
-                        Assert.IsFalse(padFlat.Intersects(c.bounds), $"the {id}'s pad {pad.bounds} overlaps {c.name} {c.bounds}");
-                    }
-                    var yard = s.Config.yardSize * 0.5f;
-                    Assert.Greater(pad.bounds.min.x, 2.8f, $"the {id} is east of the lantern avenue (posts at x = 2.6)");
-                    Assert.Less(st.OutputPoint.x, 5.4f, $"the {id}'s output keeps off the plots at x 6.6");
-                    Assert.Less(pad.bounds.max.x, yard.x - s.Config.yardMargin, "inside the yard margin");
-                    Assert.Greater(pad.bounds.min.z, -yard.y + s.Config.yardMargin, "inside the yard margin");
-                    Assert.Greater(Mathf.Abs(pad.bounds.center.z - (-10f)), 1.5f, "away from the passages' line at z = -10");
-                }
-            }
-            finally { Object.Destroy(lifted); }
-        }
-
-        /// <summary>
         /// Ten outputs from each station: the drop's own spread stays off every grave's footprint and the station's intake, and the lumps that land (nudged apart by crowding) stay off the portal's base. Old text:
         /// off the portal's base at its widest reach.
         /// </summary>
@@ -706,7 +568,7 @@ namespace GraveyardShift.Tests
             var generator = Object.FindFirstObjectByType<GraveyardGenerator>();
             var lifted = Object.Instantiate(s.Config);
             lifted.startYardPlotCap = 1000;
-            var plots = generator.YardPlotPositions(lifted);
+            var plots = generator.YardPlots;
             Object.Destroy(lifted);
             var pop = typeof(Station).GetMethod("PopOutput", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             Assert.IsNotNull(pop, "Station.PopOutput was renamed: update this test");
@@ -816,7 +678,7 @@ namespace GraveyardShift.Tests
         /// Workshop Supply (Bench Supply's node): a hauler takes a branch to the sawmill, an ingot to the nail press and a
         /// plank bundle and a nail bundle to the bench, all lying together on the lawn; nothing goes to the portal.
         /// </summary>
-        [UnityTest]
+        [UnityTest, Timeout(480000)] // past NUnit's 180 s default (see the wait below)
         public IEnumerator WorkshopSupplyHaulerFeedsTheSawmillPressAndBench()
         {
             yield return FedNight(StatId.BenchSupply, StatId.SawmillBuilt, StatId.NailPressBuilt, StatId.CoffinBenchBuilt);
@@ -825,7 +687,9 @@ namespace GraveyardShift.Tests
             var bench = Worked("bench");
             var s = GameSession.Current;
 
-            var lawn = (sawmill.IntakeCentre + bench.IntakeCentre) * 0.5f + new Vector3(0f, 0f, 3f);
+            // On the road between them (piece 4): 3 m north of the midpoint is inside the Deadwood Thicket, locked here.
+            var lawn = (sawmill.IntakeCentre + bench.IntakeCentre) * 0.5f;
+            lawn.z = 0f;
             LayNear(Loot("Loot_DeadBranch"), lawn);
             LayNear(Loot("Loot_IronIngot"), lawn + new Vector3(0.9f, 0f, 0f));
             LayNear(Loot("Loot_PlankBundle"), lawn + new Vector3(-0.9f, 0f, 0f));
@@ -836,7 +700,9 @@ namespace GraveyardShift.Tests
             int nails = bc.InputFor(GraveyardShift.Core.Orders.MaterialKind.Nails);
             bool Done() => sawmill.Core.Units(0) >= 2 && press.Core.Units(0) >= 1 && bc.Units(planks) >= 3 && bc.Units(nails) >= 4;
             float t = 0f;
-            while (!Done() && t < 150f) { t += Time.deltaTime; yield return null; }
+            // Piece 4: the hauler rises in the yard and the sawmill, press and bench stand 25-50 m apart along the road,
+            // 60-100 m east of it: two loads (3 slots a load) take longer than in the jam yard.
+            while (!Done() && t < 300f) { t += Time.deltaTime; yield return null; }
             Assert.AreEqual(2, sawmill.Core.Units(0), $"the branch's 2 Wood went to the sawmill (after {t:0.0} s)");
             Assert.AreEqual(1, press.Core.Units(0), "the ingot went to the nail press");
             Assert.AreEqual(3, bc.Units(planks), "the plank bundle went to the bench");

@@ -86,6 +86,7 @@ namespace GraveyardShift.Tests
         static IEnumerator CrafterNight(StatId built, string stationId, MinionRole role, int count, float jobSeconds, float grace = -1f)
         {
             yield return LoadScene();
+            StationDistricts.Open(); // the stations stand in districts behind gates (piece 4)
             Add(built, 1);
             Add(StatId.NightLength, 1000);
             var s = GameSession.Current;
@@ -103,7 +104,7 @@ namespace GraveyardShift.Tests
             for (float t = 0f; t < 1.8f; t += Time.deltaTime) yield return null; // the station's summon plays on the first Running frames
             Assert.AreEqual(NightPhase.Running, s.Clock.Phase);
             Assert.IsTrue(Worked(stationId).Built, $"the {stationId} is built");
-            Assert.AreEqual(count, RaisedCrew.Rise(role, count).Count, $"{count} raised {role}");
+            Assert.AreEqual(count, RaisedCrew.RiseNear(role, count, Worked(stationId).IntakeCentre).Count, $"{count} raised {role}");
         }
 
         static float StationJobSeconds(string id) => id switch

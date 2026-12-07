@@ -579,10 +579,12 @@ namespace GraveyardShift.Tests
 
         static float DistanceToZone(Vector2 p, Zone zone)
         {
-            var c = Flat(zone.transform.position);
+            // In the zone's own frame, as Zone.Contains measures (the workshop is turned -90 degrees with the yard core
+            // since the piece 4 map, so its zones are no longer aligned with the world axes).
+            var local = zone.transform.InverseTransformPoint(new Vector3(p.x, zone.transform.position.y, p.y));
             var half = new Vector2(zone.Size.x, zone.Size.z) * 0.5f;
-            float dx = Mathf.Max(0f, Mathf.Abs(p.x - c.x) - half.x);
-            float dz = Mathf.Max(0f, Mathf.Abs(p.y - c.y) - half.y);
+            float dx = Mathf.Max(0f, Mathf.Abs(local.x) - half.x);
+            float dz = Mathf.Max(0f, Mathf.Abs(local.z) - half.y);
             return Mathf.Sqrt(dx * dx + dz * dz);
         }
     }

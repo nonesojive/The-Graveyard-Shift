@@ -327,7 +327,7 @@ namespace GraveyardShift.Gameplay
         void Gate()
         {
             _gated = true;
-            var decor = GameObject.Find("Graveyard/Decor");
+            var decor = GameObject.Find("Graveyard/YardCore/Decor");
             if (decor == null) return;
             foreach (var b in decor.GetComponentsInChildren<Breakable>(true))
             {

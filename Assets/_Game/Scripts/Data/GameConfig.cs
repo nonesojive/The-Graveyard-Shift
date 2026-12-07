@@ -13,6 +13,9 @@ namespace GraveyardShift.Data
         [Tooltip("The five crafting stations (kiln, smelter, sawmill, nail press, bench). Written by StationContent.")]
         public StationDef[] stations = Array.Empty<StationDef>();
 
+        [Tooltip("The 15 districts of the map in unlock order (StartYard first). Written by DistrictContent.")]
+        public DistrictDef[] districts = Array.Empty<DistrictDef>();
+
         [Header("Layout")]
         [Tooltip("Walled yard, metres: x = width, y = length (world Z). Sized after Can 'Em All's factory floor.")]
         public Vector2 yardSize = new(30f, 40f);

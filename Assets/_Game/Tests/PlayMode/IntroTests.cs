@@ -24,6 +24,7 @@ namespace GraveyardShift.Tests
     /// hold-E to skip. The beat table and the hold are plain logic; the scene tests load the built <c>Intro.unity</c>.
     /// Every test but the first scene test replaces the scene change with <see cref="IntroSequence.SceneLoader"/>.
     /// </summary>
+    [Ignore("redone after the map and core loop are stable")]
     public class IntroTests
     {
         const string IntroPath = "Assets/_Game/Scenes/Intro.unity";

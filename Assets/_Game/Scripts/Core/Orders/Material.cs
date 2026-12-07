@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace GraveyardShift.Core.Orders
 {
@@ -22,12 +23,29 @@ namespace GraveyardShift.Core.Orders
     /// </summary>
     public static class Materials
     {
-        /// <summary>Every material the stations can make, so orders may ask for any of them.</summary>
-        public static readonly MaterialKind[] BuildableToday =
+        /// <summary>
+        /// Fills <paramref name="into"/> (cleared first) with the materials the day's order may ask for: raw Wood, Metal
+        /// and Ore always; Ingot, Planks and Charcoal once the Production Yard is open; Nails and Coffin once Workshop
+        /// Row is open. Nothing is allocated when the list has room.
+        /// </summary>
+        public static void Buildable(bool productionYardOpen, bool workshopRowOpen, List<MaterialKind> into)
         {
-            MaterialKind.Wood, MaterialKind.Metal, MaterialKind.Ore, MaterialKind.Ingot,
-            MaterialKind.Planks, MaterialKind.Charcoal, MaterialKind.Nails, MaterialKind.Coffin,
-        };
+            into.Clear();
+            into.Add(MaterialKind.Wood);
+            into.Add(MaterialKind.Metal);
+            into.Add(MaterialKind.Ore);
+            if (productionYardOpen)
+            {
+                into.Add(MaterialKind.Ingot);
+                into.Add(MaterialKind.Planks);
+                into.Add(MaterialKind.Charcoal);
+            }
+            if (workshopRowOpen)
+            {
+                into.Add(MaterialKind.Nails);
+                into.Add(MaterialKind.Coffin);
+            }
+        }
 
         static readonly MaterialKind[] None = { MaterialKind.None };
         static readonly MaterialKind[] WoodOnly = { MaterialKind.Wood };

@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_ChapelRuinOlderDead
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: upgrade.chapelruinolderdead.name
+  description: upgrade.chapelruinolderdead.desc
+  branch: 0
+  maxLevel: 1
+  costResource: 0
+  baseCost: 9200
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 061be190e9048204ba5f3838af9c0f0f, type: 2}
+    minLevel: 1
+  rank: 4
+  isPromotion: 0
+  links:
+  - {fileID: 11400000, guid: 157fbf1985ac11c42b8bf4cd78fe0b75, type: 2}
+  - {fileID: 11400000, guid: 32ced3b08042c534a96c3abce67d895b, type: 2}
+  - {fileID: 11400000, guid: 61286c21ce44cc343866e2f6faaee143, type: 2}
+  treePosition: {x: -184, y: 920}
+  area: 13
+  family: 
+  big: 0
+  icon: Gravestone
+  badge: 0
+  modifiersPerLevel: []
+  district: {fileID: 11400000, guid: 7473f02e1cc274849bfb8476dd4fb9ef, type: 2}
+  districtEffect: 3
+  districtAmount: 1

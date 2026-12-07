@@ -12,21 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5719eb50106fffd4d87ca07d40280921, type: 3}
   m_Name: District_WaitingList
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.DistrictDef
-  displayName: The Waiting List
+  displayName: Waiting List
   kind: 1
   description: Reserved plots for people who aren't dead yet. Yet. Please take a
     number.
-  footprint: {x: 2, y: 1}
-  ring: 1
-  prefab: {fileID: 6810112773013978883, guid: fe402c6f6bb524e4581e66d9fad89db9, type: 3}
-  plotCount: 15
-  graveTypes:
-  - type: {fileID: 11400000, guid: 04676ccba92375e40a40a40afc4e7896, type: 2}
-    weight: 2
-  - type: {fileID: 11400000, guid: 55d6ea461c7f27b4ca75171092974c14, type: 2}
-    weight: 5
-  - type: {fileID: 11400000, guid: 3bdaddb021ecf4040ba85e4a39657677, type: 2}
-    weight: 1
+  nameKey: district.WaitingList.name
+  openRank: 1
+  plotCount: 12
+  baseGrave: {fileID: 11400000, guid: 55d6ea461c7f27b4ca75171092974c14, type: 2}
+  liftedGrave: {fileID: 11400000, guid: 3bdaddb021ecf4040ba85e4a39657677, type: 2}
   nodeCount: 0
   nodes: []
   portalDistance: 20.180435

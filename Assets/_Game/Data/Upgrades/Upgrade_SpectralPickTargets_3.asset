@@ -28,11 +28,11 @@ MonoBehaviour:
   rank: 4
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 35cdba444aa79f342925f42265deb038, type: 2}
-  - {fileID: 11400000, guid: cb79efc45fe82c24b8eecec2b2fe1987, type: 2}
-  - {fileID: 11400000, guid: 83e93b28861d9454d824b5dadfc69edd, type: 2}
-  - {fileID: 11400000, guid: 1041fb510b695464d99aee77050bcd4a, type: 2}
-  treePosition: {x: -1012, y: 276}
+  - {fileID: 11400000, guid: 9bdda9f3daacd8740bcc7f5395d71035, type: 2}
+  - {fileID: 11400000, guid: c49f34700d378844bb87e0e3dffb7570, type: 2}
+  - {fileID: 11400000, guid: 8ba0ba76ecf50c7489c955ab196dac74, type: 2}
+  - {fileID: 11400000, guid: 2909b8bc9f4692e469dccc891d6faedb, type: 2}
+  treePosition: {x: -1012, y: -92}
   area: 10
   family: upgrade.spectralpicktargets.name
   big: 0

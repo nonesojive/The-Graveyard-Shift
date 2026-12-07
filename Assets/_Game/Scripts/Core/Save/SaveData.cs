@@ -47,6 +47,11 @@ namespace GraveyardShift.Core.Save
         public List<PityEntry> pity = new List<PityEntry>();
         public List<string> brokenTrees = new List<string>();
         public List<KeptItem> kept = new List<KeptItem>();
+        /// <summary>
+        /// The production depot's stock (piece 4, Task 10): one loot asset name per piece ("name#n" for a crate of n coffins).
+        /// A save without the field reads as an empty depot.
+        /// </summary>
+        public List<string> depot = new List<string>();
         /// <summary>Every station's state by id (crafting stations, piece 3); a save without the field loads every station empty. Unknown ids are ignored on load.</summary>
         public StationSave[] stations = Array.Empty<StationSave>();
         /// <summary>

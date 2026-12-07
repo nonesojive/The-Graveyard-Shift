@@ -66,7 +66,7 @@ namespace GraveyardShift.Tests
         /// </summary>
         static IEnumerator BuiltNight(int carpenters, float craftSeconds, int haulers = 0, int spots = 1, float grace = -1f)
         {
-            yield return ClockOffTests.LoadScene();
+            yield return StationDistricts.LoadScene();
             Add(StatId.CoffinBenchBuilt, 1);
             Add(StatId.NightLength, 1000);
             if (spots > 1) SetTo(StatId.CoffinSpots, spots);
@@ -77,8 +77,11 @@ namespace GraveyardShift.Tests
             var night = Object.FindFirstObjectByType<NightController>();
             night.BeginNight();
             yield return night.UntilNightReady();
-            RaisedCrew.Rise(MinionRole.Carpenter, carpenters); // Raise Dead is the only spawn now
-            if (haulers > 0) RaisedCrew.Rise(MinionRole.Hauler, haulers);
+            // Raise Dead is the only spawn now. The bench stands in the Workshop Row, ~100 m east of the yard's graves
+            // (piece 4): the crew rises on the road side of it, 6 m off its table.
+            var nearBench = CoffinBench.Active.TableCentre + new Vector3(0f, 0f, 6f);
+            RaisedCrew.RiseNear(MinionRole.Carpenter, carpenters, nearBench);
+            if (haulers > 0) RaisedCrew.RiseNear(MinionRole.Hauler, haulers, nearBench + new Vector3(3f, 0f, 0f));
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
             var top = GameObject.Find("StairTop").transform.position;
             player.Teleport(top + new Vector3(4f, 0.1f, 4f), Quaternion.identity);
@@ -154,7 +157,7 @@ namespace GraveyardShift.Tests
 
         // ───────────────────────────── tests ─────────────────────────────
 
-        [UnityTest]
+        [UnityTest, Timeout(360000)] // past NUnit's 180 s default: the crate's haul to the portal is long now (below)
         public IEnumerator CarpenterWorksTheBench_CrateDrops_HaulerShipsIt()
         {
             yield return BuiltNight(carpenters: 1, craftSeconds: 3f, haulers: 1);
@@ -171,7 +174,8 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(WorkKind.Craft, carpenter.Job);
             Assert.Less(ToNearestSpot(carpenter), 0.8f, "standing at a work spot");
 
-            for (t = 0f; t < 30f && s.Contract == before; t += Time.deltaTime) yield return null;
+            // Piece 4: the bench stands ~117 m east of the portal (the carts of Task 10 shorten it later), ~45 s each way.
+            for (t = 0f; t < 150f && s.Contract == before; t += Time.deltaTime) yield return null;
             Assert.AreEqual(before + 1, s.Contract, $"the crate was hauled and shipped its coffin (after {t:0.0} s)");
             Assert.AreEqual(0, carpenter.GetComponent<CarryStack>().Count, "the carpenter never carried it");
         }

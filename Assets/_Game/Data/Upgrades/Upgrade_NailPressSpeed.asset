@@ -18,21 +18,19 @@ MonoBehaviour:
   branch: 1
   maxLevel: 1
   costResource: 0
-  baseCost: 1700
+  baseCost: 11000
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
   - upgrade: {fileID: 11400000, guid: 1dd59eae3792d654a8c221d545357c40, type: 2}
     minLevel: 1
-  rank: 3
+  rank: 4
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 1dd59eae3792d654a8c221d545357c40, type: 2}
-  - {fileID: 11400000, guid: cbaca29346d72df4cb80ccd467f95377, type: 2}
+  - {fileID: 11400000, guid: df5a7260904fa244caa5ece45ced5d71, type: 2}
   - {fileID: 11400000, guid: dfca59d30f3f81c47bfce079e35e0a55, type: 2}
-  - {fileID: 11400000, guid: 6cc443488bb257b429d73dc3877175b7, type: 2}
-  treePosition: {x: -276, y: 828}
+  treePosition: {x: 184, y: 1104}
   area: 11
   family: upgrade.nailpressspeed.name
   big: 0

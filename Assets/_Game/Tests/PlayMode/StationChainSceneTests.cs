@@ -27,8 +27,9 @@ namespace GraveyardShift.Tests
         const string Scene = "Assets/_Game/Scenes/Graveyard.unity";
         const string LootDir = "Assets/_Game/Data/Loot";
 
-        /// <summary>Game seconds the chain may take before the test gives up (the first crate shipped after about 100 s when written).</summary>
-        const float ChainTimeout = 240f;
+        /// <summary>Game seconds the chain may take before the test gives up (the first crate shipped after about 100 s when written,
+        /// with every station in the yard; piece 4 spreads them 30-100 m apart along the road).</summary>
+        const float ChainTimeout = 480f;
 
         [SetUp]
         public void SetUp() { ForgetLoot(); }
@@ -51,6 +52,7 @@ namespace GraveyardShift.Tests
             yield return SceneManager.LoadSceneAsync("Graveyard");
 #endif
             yield return null;
+            StationDistricts.Open(); // the stations' districts are open (Task 9: they stand behind gates)
         }
 
         static LootDef Loot(string name)
@@ -91,7 +93,7 @@ namespace GraveyardShift.Tests
             return sb.ToString();
         }
 
-        [UnityTest]
+        [UnityTest, Timeout(720000)] // past NUnit's 180 s default: the chain's own budget is ChainTimeout game seconds
         public IEnumerator WholeChain_WoodAndOreIn_ACrateShipped()
         {
             yield return LoadScene();
@@ -117,18 +119,24 @@ namespace GraveyardShift.Tests
                 Assert.IsTrue(Station.Find(id).Built, $"the {id} is built");
             }
 
-            Assert.AreEqual(3, RaisedCrew.Rise(MinionRole.Hauler, 3).Count, "three raised haulers");
-            Assert.AreEqual(1, RaisedCrew.Rise(MinionRole.Carpenter, 1).Count, "a carpenter");
-            Assert.AreEqual(1, RaisedCrew.Rise(MinionRole.Sawyer, 1).Count, "a sawyer");
-            Assert.AreEqual(1, RaisedCrew.Rise(MinionRole.Smith, 1).Count, "a smith");
+            // Piece 4 (Task 9): the stations stand in the production quarter east of the yard, where the forest and mine
+            // carts tip their loads onto the depot pad (Task 10). The crew rises there and the wood and ore lie in front
+            // of the depot, rather than by the portal 50 m away.
+            var depotPad = GameObject.Find("DepotPad");
+            Assert.IsNotNull(depotPad, "the depot's pad");
+            var depot = depotPad.transform.position;
+            var crewAt = depot + new Vector3(0f, 0f, -6f);
+            Assert.AreEqual(3, RaisedCrew.RiseNear(MinionRole.Hauler, 3, crewAt).Count, "three raised haulers");
+            Assert.AreEqual(1, RaisedCrew.RiseNear(MinionRole.Carpenter, 1, crewAt + new Vector3(4f, 0f, 0f)).Count, "a carpenter");
+            Assert.AreEqual(1, RaisedCrew.RiseNear(MinionRole.Sawyer, 1, crewAt + new Vector3(6f, 0f, 0f)).Count, "a sawyer");
+            Assert.AreEqual(1, RaisedCrew.RiseNear(MinionRole.Smith, 1, crewAt + new Vector3(8f, 0f, 0f)).Count, "a smith");
 
-            // Wood and ore on the ground near the portal, nothing else: 6 branches (12 Wood: 4 for the planks, the rest
-            // for charcoal and spare) and 2 ore.
-            var portal = Object.FindFirstObjectByType<Portal>().transform.position;
+            // Wood and ore on the ground in front of the depot, nothing else: 6 branches (12 Wood: 4 for the planks, the
+            // rest for charcoal and spare) and 2 ore.
             var branch = Loot("Loot_DeadBranch");
             var ore = Loot("Loot_IronOre");
-            for (int i = 0; i < 6; i++) LayNear(branch, portal + new Vector3(-3f + i * 1.0f, 0f, -7f));
-            for (int i = 0; i < 2; i++) LayNear(ore, portal + new Vector3(-2f + i * 1.0f, 0f, -8.5f));
+            for (int i = 0; i < 6; i++) LayNear(branch, depot + new Vector3(-3f + i * 1.0f, 0f, -4.5f));
+            for (int i = 0; i < 2; i++) LayNear(ore, depot + new Vector3(-2f + i * 1.0f, 0f, -6.5f));
 
             long before = s.Contract;
             float elapsed = 0f;

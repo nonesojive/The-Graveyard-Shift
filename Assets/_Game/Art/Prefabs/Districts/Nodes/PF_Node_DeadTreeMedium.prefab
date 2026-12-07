@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 6939933049081771113}
   - component: {fileID: 2120590835322277404}
   - component: {fileID: 91453838745576693}
+  - component: {fileID: 5091820687250136560}
   m_Layer: 0
   m_Name: PF_Node_DeadTreeMedium
   m_TagString: Untagged
@@ -76,6 +77,26 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
   - {fileID: 11400000, guid: 72937ad3ecb3b6b448c47bf455dd9f25, type: 2}
   brokenVisual: {fileID: 0}
+--- !u!114 &5091820687250136560
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 109486657945818943}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
+  m_SerializedVersion: 0
+  m_OverrideArea: 1
+  m_Area: 1
+  m_OverrideGenerateLinks: 0
+  m_GenerateLinks: 0
+  m_IgnoreFromBuild: 0
+  m_ApplyToChildren: 1
+  m_AffectedAgents: ffffffff
 --- !u!1001 &668307714715490227
 PrefabInstance:
   m_ObjectHideFlags: 0

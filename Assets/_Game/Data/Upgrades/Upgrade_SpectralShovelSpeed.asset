@@ -28,12 +28,10 @@ MonoBehaviour:
   rank: 2
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 72657829d9bed1b4cbea95bc13380820, type: 2}
-  - {fileID: 11400000, guid: 8ba0ba76ecf50c7489c955ab196dac74, type: 2}
-  - {fileID: 11400000, guid: 329b88bc73552ef46904a5382fe3db0f, type: 2}
-  - {fileID: 11400000, guid: 27182376bffe2b142a15db3954999e5b, type: 2}
-  - {fileID: 11400000, guid: ec200915334b3da4daaf90a29b9c1a1d, type: 2}
-  treePosition: {x: -828, y: 92}
+  - {fileID: 11400000, guid: 49256279735888e40aec0bb6d44461cd, type: 2}
+  - {fileID: 11400000, guid: 88aaf41c78d44a149a9ec4b92f4b872c, type: 2}
+  - {fileID: 11400000, guid: 22cb1c79592ca654f8c37dde9930488a, type: 2}
+  treePosition: {x: -644, y: -368}
   area: 10
   family: upgrade.spectralshovelspeed.name
   big: 0

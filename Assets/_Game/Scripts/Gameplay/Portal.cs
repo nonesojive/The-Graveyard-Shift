@@ -4,6 +4,7 @@ using GraveyardShift.Core.Economy;
 using GraveyardShift.Core.Night;
 using GraveyardShift.Core.Orders;
 using GraveyardShift.Core.Stats;
+using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Progression;
 using UnityEngine;
 
@@ -145,29 +146,8 @@ namespace GraveyardShift.Gameplay
 
         void Swallow(GameSession s, LootPickup p)
         {
-            // The portal takes everything (core-loop rebuild): remains (and the Cursed Trinket) pay Power; a material counts
-            // toward the day's shift order and never reaches the wallet; a coffin crate ships its coffins toward the contract
-            // and also counts on the order. Deposited still fires for all of them (zero gained for a material or a crate).
-            ResourceSet gained = default;
-            int coffins = 0;
             var def = p.Item.Def;
-            if (def != null && def == s.Config.coffinCrate)
-            {
-                coffins = p.Coffins;
-                if (coffins > 0) s.Order?.Deliver(MaterialKind.Coffin, coffins);
-            }
-            else
-            {
-                gained[Resource.Power] = LootValue.Evaluate(p.Item, s.Stats)[Resource.Power];
-                if (gained[Resource.Power] > 0) s.Wallet.Add(gained);
-                if (def != null && def.material != MaterialKind.None && def.materialUnits > 0)
-                    s.Order?.Deliver(def.material, def.materialUnits);
-            }
-            if (coffins > 0) s.AddCoffins(coffins);
-            // Mana per deposit (Soul Tithe): every item the portal takes, a crate and a material too. Deposited's int is
-            // always 1 (one call per item), so the gain is made here, once per item, before the event.
-            s.Mana.Gain(s.Stats.Get(StatId.ManaPerDeposit));
-            _punch = 1f;
+            int coffins = p.Coffins;
             var who = p.LastCarrier;
             LootPickup.Release(p);
             if (swallowBurst != null)
@@ -175,6 +155,40 @@ namespace GraveyardShift.Gameplay
                 swallowBurst.transform.position = SuctionPoint;
                 swallowBurst.Emit(14);
             }
+            PayNow(def, coffins, who);
+        }
+
+        /// <summary>
+        /// Pays one item as if the portal had swallowed it (no pickup, no burst): Power, the shift order, coffins, mana and
+        /// <see cref="Deposited"/>. The swirl's own swallow ends here; a ghost cart tipping at the east drop (piece 4, Task
+        /// 10) and the carts' clock-off pay through it too.
+        /// </summary>
+        public void PayNow(LootDef def, int coffins, CarryStack who)
+        {
+            var s = GameSession.Current;
+            if (s == null) return;
+            // The portal takes everything (core-loop rebuild): remains (and the Cursed Trinket) pay Power; a material counts
+            // toward the day's shift order and never reaches the wallet; a coffin crate ships its coffins toward the contract
+            // and also counts on the order. Deposited still fires for all of them (zero gained for a material or a crate).
+            ResourceSet gained = default;
+            int shipped = 0;
+            if (def != null && def == s.Config.coffinCrate)
+            {
+                shipped = coffins;
+                if (shipped > 0) s.Order?.Deliver(MaterialKind.Coffin, shipped);
+            }
+            else
+            {
+                gained[Resource.Power] = LootValue.Evaluate(new LootItem(def), s.Stats)[Resource.Power];
+                if (gained[Resource.Power] > 0) s.Wallet.Add(gained);
+                if (def != null && def.material != MaterialKind.None && def.materialUnits > 0)
+                    s.Order?.Deliver(def.material, def.materialUnits);
+            }
+            if (shipped > 0) s.AddCoffins(shipped);
+            // Mana per deposit (Soul Tithe): every item the portal takes, a crate and a material too. Deposited's int is
+            // always 1 (one call per item), so the gain is made here, once per item, before the event.
+            s.Mana.Gain(s.Stats.Get(StatId.ManaPerDeposit));
+            _punch = 1f;
             Deposited?.Invoke(gained, 1, who);
         }
 

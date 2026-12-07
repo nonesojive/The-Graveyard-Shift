@@ -127,12 +127,13 @@ namespace GraveyardShift.Tests
         }
 
         [Test]
-        public void NoDistrictOrYardLandNodes()
+        public void DistrictNodesAreOnlyTheLandArea_NoJamLandNodes()
         {
             foreach (var u in _all)
             {
-                Assert.IsNull(u.district, u.name + " opens a district");
-                Assert.AreEqual(DistrictUpgrade.None, u.districtEffect, u.name);
+                // The map's Land area (piece 4) opens districts; no other node touches one.
+                Assert.AreEqual(u.area == TreeArea.Land, u.district != null, u.name + ": a district only on a Land node");
+                Assert.AreEqual(u.area == TreeArea.Land, u.districtEffect != DistrictUpgrade.None, u.name);
                 StringAssert.DoesNotStartWith("Upgrade_MorePlots", u.name);
                 StringAssert.DoesNotStartWith("Upgrade_NewGraveTypes", u.name);
                 StringAssert.DoesNotStartWith("Upgrade_District_", u.name);

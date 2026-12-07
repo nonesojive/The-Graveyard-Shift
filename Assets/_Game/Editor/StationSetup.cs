@@ -31,9 +31,7 @@ namespace GraveyardShift.EditorTools
         public struct Layout
         {
             public string name;
-            public Vector3 padPosition;   // yard-local centre of the pad
             public Vector3 padSize;
-            public float padYaw;
             public Vector3 bodyAt;        // pad-local, on the pad's top
             public Vector3 bodySize;      // the body's collider (centred over bodyAt, standing on the pad)
             public Vector3 intakeAt;      // pad-local, on the pad's top
@@ -58,9 +56,7 @@ namespace GraveyardShift.EditorTools
         public static readonly Layout Kiln = new()
         {
             name = "Kiln",
-            padPosition = new Vector3(3.8f, 0f, 11.2f),
             padSize = new Vector3(1.6f, 0.16f, 3.6f),
-            padYaw = 0f,
             bodyAt = new Vector3(0f, PadTop, 1.0f),
             bodySize = new Vector3(KilnDome, 1.0f, KilnDome),
             intakeAt = new Vector3(0f, PadTop, -0.6f),
@@ -74,12 +70,12 @@ namespace GraveyardShift.EditorTools
         static readonly Vector3 KilnChimney = new(0.25f, 0f, 0.2f); // body-local x, z of the chimney
         const float KilnChimneyTop = 1.3f;
 
-        public static Station BuildKiln(Transform yard, Transform decor)
+        public static Station BuildKiln(Vector3 position, float yaw, Transform parent)
         {
             var def = AssetDatabase.LoadAssetAtPath<StationDef>("Assets/_Game/Data/Stations/Station_Kiln.asset");
             if (def == null) Debug.LogWarning("[StationSetup] Station_Kiln is missing: run Create Default Content."); // loc-ok
             var l = Kiln;
-            var station = Build(l, decor, def, BuildKilnVisual, out var body, out var anchors);
+            var station = Build(l, position, yaw, parent, def, BuildKilnVisual, out var body, out var anchors);
             var chimneyTop = Anchor(station.transform, "ChimneyTop", l.bodyAt + new Vector3(KilnChimney.x, KilnChimneyTop + 0.02f, KilnChimney.z));
             var vfx = NecroVfx.Smelter(body.transform, chimneyTop.position, anchors.mouth.position); // the smelter's smoke and embers
 
@@ -133,9 +129,7 @@ namespace GraveyardShift.EditorTools
         public static readonly Layout Sawmill = new()
         {
             name = "Sawmill",
-            padPosition = new Vector3(3.8f, 0f, -3.0f),
             padSize = new Vector3(1.6f, 0.16f, WorkedPadDepth),
-            padYaw = 0f,
             bodyAt = new Vector3(0f, PadTop, 0.8f),
             bodySize = new Vector3(1.4f, 0.9f, 0.8f),
             intakeAt = new Vector3(0f, PadTop, -0.55f),
@@ -149,9 +143,7 @@ namespace GraveyardShift.EditorTools
         public static readonly Layout NailPress = new()
         {
             name = "NailPress",
-            padPosition = new Vector3(3.8f, 0f, -7.2f),
             padSize = new Vector3(1.6f, 0.16f, WorkedPadDepth),
-            padYaw = 0f,
             bodyAt = new Vector3(0f, PadTop, 0.8f),
             bodySize = new Vector3(1.0f, 1.0f, 0.7f),
             intakeAt = new Vector3(0f, PadTop, -0.55f),
@@ -161,11 +153,11 @@ namespace GraveyardShift.EditorTools
             workSpots = new[] { new Vector3(-0.35f, PadTop, 0.05f), new Vector3(0.35f, PadTop, 0.05f) },
         };
 
-        public static Station BuildSawmill(Transform yard, Transform decor)
+        public static Station BuildSawmill(Vector3 position, float yaw, Transform parent)
         {
             var def = AssetDatabase.LoadAssetAtPath<StationDef>("Assets/_Game/Data/Stations/Station_Sawmill.asset");
             if (def == null) Debug.LogWarning("[StationSetup] Station_Sawmill is missing: run Create Default Content."); // loc-ok
-            var station = Build(Sawmill, decor, def, BuildSawmillVisual, out var body, out var anchors);
+            var station = Build(Sawmill, position, yaw, parent, def, BuildSawmillVisual, out var body, out var anchors);
             var vfx = NecroVfx.Bench(body.transform, anchors.mouth.position, new Vector2(1.0f, 0.4f)); // sawdust while worked, a puff per bundle
             var so = new SerializedObject(station);
             so.FindProperty("smoke").objectReferenceValue = vfx.Dust;
@@ -176,11 +168,11 @@ namespace GraveyardShift.EditorTools
             return station;
         }
 
-        public static Station BuildNailPress(Transform yard, Transform decor)
+        public static Station BuildNailPress(Vector3 position, float yaw, Transform parent)
         {
             var def = AssetDatabase.LoadAssetAtPath<StationDef>("Assets/_Game/Data/Stations/Station_NailPress.asset");
             if (def == null) Debug.LogWarning("[StationSetup] Station_NailPress is missing: run Create Default Content."); // loc-ok
-            var station = Build(NailPress, decor, def, BuildNailPressVisual, out var body, out var anchors);
+            var station = Build(NailPress, position, yaw, parent, def, BuildNailPressVisual, out var body, out var anchors);
             var sparks = NecroVfx.Sparks(body.transform, anchors.mouth.position); // a burst of sparks per keg of nails
             var so = new SerializedObject(station);
             so.FindProperty("burst").objectReferenceValue = sparks;
@@ -240,13 +232,16 @@ namespace GraveyardShift.EditorTools
         /// <paramref name="visual"/> builds under body/Visual (body-local, its base on the pad), and the anchors; wires
         /// the def, the anchors, the intake radius and the summon material.
         /// </summary>
-        public static Station Build(Layout l, Transform decor, StationDef def, System.Action<Transform> visual,
+        /// <remarks>
+        /// Piece 4 map (Task 9): the pad stands on its layout spot (<paramref name="position"/>, world) under
+        /// <paramref name="parent"/>, its front (the intake, pad-local -Z) facing the spot's <paramref name="yaw"/>.
+        /// </remarks>
+        public static Station Build(Layout l, Vector3 position, float yaw, Transform parent, StationDef def, System.Action<Transform> visual,
             out GameObject body, out Anchors anchors)
         {
             var pad = new GameObject(l.name + "Pad");
-            pad.transform.SetParent(decor, false);
-            pad.transform.localPosition = l.padPosition;
-            pad.transform.localRotation = Quaternion.Euler(0f, l.padYaw, 0f);
+            pad.transform.SetParent(parent, false);
+            pad.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw + 180f, 0f));
             var col = pad.AddComponent<BoxCollider>();
             col.center = new Vector3(0f, PadTop - l.padSize.y * 0.5f, 0f);
             col.size = l.padSize;

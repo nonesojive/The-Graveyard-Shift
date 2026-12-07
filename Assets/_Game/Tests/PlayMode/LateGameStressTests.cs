@@ -118,7 +118,7 @@ namespace GraveyardShift.Tests
             int agents = Object.FindObjectsByType<NavMeshAgent>(FindObjectsSortMode.None).Length;
             log.AppendLine($"graves {Grave.All.Count} (dug out {dug}), breakables {WorkRegistry.Breakables.Count} (broke {broken}), loose loot {LootPickup.Loose.Count}, minions {minions} (late crew raised {setup.Raised}, agents {agents})");
             var map = Object.FindFirstObjectByType<DistrictMap>();
-            if (map != null) log.AppendLine($"districts open: {map.Placements.Count(p => p != null && map.IsOpen(new Core.Map.Cell(p.cell.x, p.cell.y)))} of {map.Placements.Count}");
+            if (map != null) log.AppendLine($"districts open: {map.UnlockedCount} of {map.Placements.Count}");
             log.AppendLine($"renderers active: {Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Count(r => r.enabled && r.gameObject.activeInHierarchy)}");
             log.AppendLine();
 

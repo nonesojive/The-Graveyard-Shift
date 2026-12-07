@@ -50,6 +50,7 @@ namespace GraveyardShift.Tests
             yield return SceneManager.LoadSceneAsync("Graveyard");
 #endif
             yield return null; // Start(): the day begins in the workshop
+            StationDistricts.Open(); // the stations' districts are open (Task 9: they stand behind gates)
         }
 
         static LootDef Loot(string name)
@@ -97,7 +98,7 @@ namespace GraveyardShift.Tests
         }
 
         [UnityTest]
-        public IEnumerator PadIsInDecorAndOutputIsOffHearthAndPortal()
+        public IEnumerator PadIsInStationsAndOutputIsOffHearthAndPortal()
         {
             yield return LoadScene();
             var smelter = Smelter.Active;
@@ -107,10 +108,12 @@ namespace GraveyardShift.Tests
             var pad = smelter.GetComponent<Collider>();
             Assert.IsNotNull(pad, "the pad has a collider");
             Assert.IsTrue(pad.enabled && pad.gameObject.activeInHierarchy);
+            // Piece 4 (Task 9): the smelter stands on its layout spot in the production yard, under Map/Stations
+            // (the jam grid needed it under Decor to skip its cells; plots are fixed by the layout now).
             var generator = Object.FindFirstObjectByType<GraveyardGenerator>();
-            var decor = generator.transform.Find("Decor");
-            Assert.IsNotNull(decor);
-            Assert.IsTrue(pad.transform.IsChildOf(decor), "the pad is under the generator's decor root");
+            var stations = generator.transform.Find("Map/Stations");
+            Assert.IsNotNull(stations);
+            Assert.IsTrue(pad.transform.IsChildOf(stations), "the pad is under Map/Stations");
             Assert.LessOrEqual(pad.bounds.max.y, 0.15f, "a low pad");
 
             Assert.IsTrue(smelter.OnIntake(smelter.IntakeCentre));
@@ -1039,7 +1042,8 @@ namespace GraveyardShift.Tests
                 if (path.status != UnityEngine.AI.NavMeshPathStatus.PathComplete) failures.Add($"{name} at {at}: no path from the portal ({path.status})");
             }
             int graves = 0;
-            foreach (var g in Grave.All) { Check(g, g.transform.position, g.name); graves++; }
+            // A crypt or mausoleum is worked from its doorstep (MinionBrain.WorkPointOf), not its pivot inside the walls.
+            foreach (var g in Grave.All) { Check(g, GraveyardShift.Gameplay.Minions.MinionBrain.WorkPointOf(g), g.name); graves++; }
             int nodes = 0;
             foreach (var b in WorkRegistry.Breakables)
                 if (b != null && b.IsWorkable) { Check(b, b.transform.position, b.name); nodes++; }
@@ -1140,104 +1144,23 @@ namespace GraveyardShift.Tests
         }
 
         /// <summary>
-        /// Buying the smelter moves no grave (owner: grave spots fixed per unlock): the yard's plot list is the same,
-        /// element by element, before and after it is built, and no plot's grave footprint comes within the generator's 0.9 m decor clearance of the pad.
+        /// The yard's fixed plots (world x, z), in the generator's order: the MapLayout's StartYard plots (piece 4, Task 9;
+        /// MapLayoutDefaults.Yard). If a deliberate layout change moves a plot, update this list on purpose.
         /// </summary>
-        [UnityTest]
-        public IEnumerator PlotsIdenticalBeforeAndAfterBuilding()
-        {
-            yield return LoadScene();
-            var s = GameSession.Current;
-            var generator = Object.FindFirstObjectByType<GraveyardGenerator>();
-            var smelter = Smelter.Active;
-            Assert.IsFalse(smelter.Built);
-            var before = generator.YardPlotPositions(s.Config);
-            Assert.Greater(before.Count, 0);
-
-            s.Stats.AddModifier(new StatModifier(StatId.SmelterBuilt, StatOp.Add, 1, s));
-            yield return null;
-            yield return null;
-            Assert.IsTrue(smelter.Built, "the smelter is built");
-            var furnaceColliders = smelter.transform.Find("Furnace").GetComponentsInChildren<Collider>(false);
-            Assert.Greater(furnaceColliders.Length, 0, "the furnace has colliders");
-            var padBox = smelter.GetComponent<Collider>().bounds;
-            foreach (var c in furnaceColliders)
-            {
-                Assert.IsTrue(c.enabled && c.gameObject.activeInHierarchy, $"furnace collider {c.name} is active when the plots are measured");
-                var cb = c.bounds;
-                const float Eps = 0.001f;
-                Assert.IsTrue(cb.min.x >= padBox.min.x - Eps && cb.max.x <= padBox.max.x + Eps && cb.min.z >= padBox.min.z - Eps && cb.max.z <= padBox.max.z + Eps,
-                    $"furnace collider {c.name} {cb} lies inside the pad's box {padBox}");
-            }
-            // The body is as deep as the model (its porch included), so the player doesn't walk into the mouth.
-            var model = ModelBounds(smelter.transform.Find("Furnace/Visual"), PrefabModel());
-            var bodyBox = smelter.transform.Find("Furnace").GetComponent<Collider>().bounds;
-            Assert.GreaterOrEqual(Mathf.Min(bodyBox.size.x, bodyBox.size.z), Mathf.Min(model.size.x, model.size.z) - 0.05f,
-                $"the furnace collider {bodyBox.size} is as deep as the model {model.size}");
-
-            var after = generator.YardPlotPositions(s.Config);
-            Assert.AreEqual(before.Count, after.Count, "same number of plots");
-            for (int i = 0; i < before.Count; i++)
-                Assert.AreEqual(before[i], after[i], $"plot {i} did not move");
-
-            var pad = smelter.GetComponent<Collider>().bounds;
-            var grown = pad;
-            grown.Expand(new Vector3(1.8f, 0f, 1.8f)); // 0.9 m (GraveyardGenerator.decorClearance) each side
-            foreach (var p in after)
-            {
-                // The grave's footprint (the biggest, a family plot, with rim and headstone) in world XZ.
-                var grave = new Bounds(new Vector3(p.x, pad.center.y, p.z),
-                    new Vector3(GraveyardGenerator.GraveHalf.x * 2f, pad.size.y, GraveyardGenerator.GraveHalf.y * 2f));
-                Assert.IsFalse(grown.Intersects(grave), $"plot at {p} is within 0.9 m of the smelter pad {pad}");
-            }
-        }
-
-        /// <summary>
-        /// The yard's fixed plots (world x, z), in the generator's order, as dumped from the scene on 2026-11-20 before
-        /// critic pass 16 grew the smelter pad. PlotsIdenticalBeforeAndAfterBuilding compares the scene with itself
-        /// (the generator simply drops any cell near the pad, so a bigger pad would quietly swap plots and still pass);
-        /// this pins the list itself. If a deliberate layout change moves a plot, update this list on purpose.
-        /// </summary>
-        static readonly Vector2[] PinnedYardPlots =
-        {
-            new(-6.6f, 14f), new(-6.6f, 10f), new(6.6f, 10f), new(-9.9f, 14f), new(9.9f, 14f), new(0f, 6f),
-            new(-9.9f, 10f), new(9.9f, 10f), new(-6.6f, 6f), new(6.6f, 6f), new(-9.9f, 6f), new(9.9f, 6f),
-            new(0f, 2f), new(-6.6f, 2f), new(6.6f, 2f), new(-9.9f, 2f), new(9.9f, 2f), new(-6.6f, -2f),
-            new(6.6f, -2f), new(-9.9f, -2f), new(9.9f, -2f), new(6.6f, -6f), new(-9.9f, -6f), new(9.9f, -6f),
-            new(6.6f, -10f), new(-9.9f, -10f), new(9.9f, -10f), new(-9.9f, -14f), new(9.9f, -14f),
-        };
+        static readonly Vector2[] PinnedYardPlots = { new(-8f, 5f), new(-6f, -10.5f), new(0f, -10.5f), new(1f, 9f), new(8f, 10.5f), new(9f, -9f) };
 
         [UnityTest]
         public IEnumerator YardPlotsArePinned()
         {
             yield return LoadScene();
-            var s = GameSession.Current;
             var generator = Object.FindFirstObjectByType<GraveyardGenerator>();
-            // The layout is the grid's, whatever the cap (balance pass 2026-11-20: the starting yard opens 12 of its
-            // 29 cells). Read it from a copy of the config with the cap lifted, so the asset is never touched.
-            var lifted = Object.Instantiate(s.Config);
-            try
+            // Piece 4 (Task 9): the yard's six fixed plots are the MapLayout's StartYard plots, in its order.
+            var plots = generator.YardPlots;
+            Assert.AreEqual(PinnedYardPlots.Length, plots.Count, "the yard's pinned plots");
+            for (int i = 0; i < plots.Count; i++)
             {
-                lifted.startYardPlotCap = 1000;
-                var plots = generator.YardPlotPositions(lifted);
-                Assert.AreEqual(PinnedYardPlots.Length, plots.Count, "the yard's grid fits exactly the pinned plots");
-                for (int i = 0; i < plots.Count; i++)
-                {
-                    Assert.AreEqual(PinnedYardPlots[i].x, plots[i].x, 0.01f, $"plot {i} x ({plots[i]})");
-                    Assert.AreEqual(PinnedYardPlots[i].y, plots[i].z, 0.01f, $"plot {i} z ({plots[i]})");
-                }
-            }
-            finally { Object.Destroy(lifted); }
-
-            // The cap opens the first plots of that layout, nearest the portal first.
-            int cap = s.Config.startYardPlotCap;
-            Assert.LessOrEqual(cap, PinnedYardPlots.Length, "startYardPlotCap is never more than the grid holds");
-            var capped = generator.YardPlotPositions(s.Config);
-            Assert.AreEqual(cap, capped.Count, "the capped yard opens startYardPlotCap plots");
-            for (int i = 0; i < capped.Count; i++)
-            {
-                Assert.AreEqual(PinnedYardPlots[i].x, capped[i].x, 0.01f, $"capped plot {i} x ({capped[i]})");
-                Assert.AreEqual(PinnedYardPlots[i].y, capped[i].z, 0.01f, $"capped plot {i} z ({capped[i]})");
+                Assert.AreEqual(PinnedYardPlots[i].x, plots[i].x, 0.01f, $"plot {i} x ({plots[i]})");
+                Assert.AreEqual(PinnedYardPlots[i].y, plots[i].z, 0.01f, $"plot {i} z ({plots[i]})");
             }
         }
 
@@ -1254,7 +1177,7 @@ namespace GraveyardShift.Tests
             var output = Smelter.Active.OutputPoint;
             float reach = Smelter.Active.OutputSpread + 0.262f; // the 0.48 x 0.21 m bar's half-diagonal
             var half = GraveyardGenerator.GraveHalf;
-            foreach (var p in generator.YardPlotPositions(s.Config))
+            foreach (var p in generator.YardPlots)
             {
                 bool overlaps = Mathf.Abs(output.x - p.x) < half.x + reach && Mathf.Abs(output.z - p.z) < half.y + reach;
                 Assert.IsFalse(overlaps, $"ingots from {output} (reach {reach} m) can land on the grave at {p}");

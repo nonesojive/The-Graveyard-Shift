@@ -38,6 +38,14 @@ Shader "GraveyardShift/Toon"
         _OuterColor ("Outer Ground", Color) = (0.1,0.13,0.15,1)
         _OuterDarken ("Outer Darken", Range(0,1)) = 0
         _GroundMapRect ("Ground Map Rect (x0, z0, w, d)", Vector) = (0,0,1,1)
+        // Silhouette mode (piece 4, Task 13, "silhouettes far, fog near"): the skyline's low-detail stand-ins, drawn past
+        // the fog to the 350 m far clip. Their fog is capped at 0.85 (min(linear fog, 0.85)) so the shape keeps its
+        // outline against the sky, and above _SilhouetteBase metres its fog colour blends toward the sky's horizon
+        // colour (_SkyHorizon, set from M_NightSky's _Horizon) over _SilhouetteFade metres. Keyword _SILHOUETTE.
+        [Toggle(_SILHOUETTE)] _Silhouette ("Silhouette", Float) = 0
+        _SkyHorizon ("Sky Horizon (silhouette fog above the base height)", Color) = (0.169,0.165,0.29,1)
+        _SilhouetteBase ("Silhouette Fog Height Base (m)", Float) = 8
+        _SilhouetteFade ("Silhouette Fog Height Fade (m)", Float) = 16
         [IntRange] _StencilRef ("Stencil Ref", Range(0,255)) = 0
         [Enum(UnityEngine.Rendering.CompareFunction)] _StencilComp ("Stencil Comp", Float) = 8
     }
@@ -57,7 +65,19 @@ Shader "GraveyardShift/Toon"
             float4 _GroundMapRect, _GroundMap_TexelSize;
             half _PatchScale, _DirtAmount, _GroundMode, _OuterDarken;
             half4 _OuterColor;
+            half4 _SkyHorizon;
+            float _SilhouetteBase, _SilhouetteFade;
         CBUFFER_END
+
+        // The silhouette's fog (Task 13): the fog amount capped at 0.85, so at least 15% of the shape's own colour shows
+        // however far it is (for linear fog, MixFogColor's factor is 1 - fog amount), and above _SilhouetteBase metres
+        // the colour it fogs toward blends from the fog colour to the sky's horizon colour.
+        half3 SilhouetteFog(half3 col, half fogFactor, float heightWS)
+        {
+            half h = saturate((heightWS - _SilhouetteBase) / max(_SilhouetteFade, 0.001));
+            half3 toward = lerp(unity_FogColor.rgb, _SkyHorizon.rgb, h);
+            return MixFogColor(col, toward, max(fogFactor, half(0.15)));
+        }
         ENDHLSL
 
         Pass
@@ -77,6 +97,7 @@ Shader "GraveyardShift/Toon"
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
             #pragma shader_feature_local _GROUNDMODE
+            #pragma shader_feature_local _SILHOUETTE
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
@@ -87,12 +108,17 @@ Shader "GraveyardShift/Toon"
             // DistrictMap placement, 1 open, 0 locked, set as globals by DistrictMap (never by a material, so unset means
             // locked). The ground map's alpha holds placement index + 1 over each district's footprint.
             float4 _DistrictOpen0, _DistrictOpen1, _DistrictOpen2, _DistrictOpen3;
+            float4 _DistrictOpen4, _DistrictOpen5, _DistrictOpen6, _DistrictOpen7;
 
             float DistrictOpen(float di)
             {
+                // 32 slots: eight float4, slot i in component i % 4 of vector i / 4.
                 float4 k = float4(0, 1, 2, 3);
-                return dot(_DistrictOpen0, step(abs(k - di), 0.5)) + dot(_DistrictOpen1, step(abs(k + 4.0 - di), 0.5))
-                     + dot(_DistrictOpen2, step(abs(k + 8.0 - di), 0.5)) + dot(_DistrictOpen3, step(abs(k + 12.0 - di), 0.5));
+                float4 a = _DistrictOpen0 * step(abs(k - di), 0.5) + _DistrictOpen1 * step(abs(k + 4.0 - di), 0.5)
+                         + _DistrictOpen2 * step(abs(k + 8.0 - di), 0.5) + _DistrictOpen3 * step(abs(k + 12.0 - di), 0.5)
+                         + _DistrictOpen4 * step(abs(k + 16.0 - di), 0.5) + _DistrictOpen5 * step(abs(k + 20.0 - di), 0.5)
+                         + _DistrictOpen6 * step(abs(k + 24.0 - di), 0.5) + _DistrictOpen7 * step(abs(k + 28.0 - di), 0.5);
+                return a.x + a.y + a.z + a.w;
             }
 
             float Hash21(float2 p)
@@ -246,7 +272,11 @@ Shader "GraveyardShift/Toon"
                 half rim = pow(1.0 - saturate(dot(n, v)), _RimPower) * _RimStrength;
 
                 half3 col = albedo * light + _RimColor.rgb * rim + emission;
+                #if defined(_SILHOUETTE)
+                col = SilhouetteFog(col, i.fog, i.positionWS.y);
+                #else
                 col = MixFog(col, i.fog);
+                #endif
                 return half4(col, 1);
             }
             ENDHLSL
@@ -267,9 +297,10 @@ Shader "GraveyardShift/Toon"
             #pragma fragment frag
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
+            #pragma shader_feature_local _SILHOUETTE
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; half fog : TEXCOORD0; };
+            struct Varyings { float4 positionCS : SV_POSITION; half fog : TEXCOORD0; float heightWS : TEXCOORD1; };
 
             Varyings vert(Attributes i)
             {
@@ -283,12 +314,17 @@ Shader "GraveyardShift/Toon"
                 cs.xy += offset * min(1.0, 6.0 / max(cs.w, 0.001));
                 o.positionCS = cs;
                 o.fog = ComputeFogFactor(cs.z);
+                o.heightWS = TransformObjectToWorld(i.positionOS.xyz).y;
                 return o;
             }
 
             half4 frag(Varyings i) : SV_Target
             {
+                #if defined(_SILHOUETTE)
+                return half4(SilhouetteFog(_OutlineColor.rgb, i.fog, i.heightWS), 1);
+                #else
                 return half4(MixFog(_OutlineColor.rgb, i.fog), 1);
+                #endif
             }
             ENDHLSL
         }

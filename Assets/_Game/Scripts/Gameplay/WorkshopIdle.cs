@@ -104,7 +104,7 @@ namespace GraveyardShift.Gameplay
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.enabled = true;
             int n = 1 + 1 + (gestures?.Length ?? 0);
-            _graph = PlayableGraph.Create(name + ".WorkshopIdle");
+            _graph = PlayableGraph.Create(name + ".WorkshopIdle"); // loc-ok: telemetry label or code identifier, not player text
             _graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
             _mixer = AnimationMixerPlayable.Create(_graph, n);
             _clips = new AnimationClipPlayable[n];
@@ -120,7 +120,7 @@ namespace GraveyardShift.Gameplay
                 _graph.Connect(_clips[i], 0, _mixer, i);
                 _mixer.SetInputWeight(i, i == 0 ? 1f : 0f);
             }
-            var output = AnimationPlayableOutput.Create(_graph, "Workshop", animator);
+            var output = AnimationPlayableOutput.Create(_graph, "Workshop", animator); // loc-ok: telemetry label or code identifier, not player text
             output.SetSourcePlayable(_mixer);
             _graph.Play();
 

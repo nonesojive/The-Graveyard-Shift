@@ -6,36 +6,29 @@ using UnityEngine;
 
 namespace GraveyardShift.Gameplay.Districts
 {
-    /// <summary>One district on the map: which def, where (the south-west cell of its footprint) and the scene object.</summary>
+    /// <summary>One district on the map: which def, its layout entry, the scene object and its gate.</summary>
     [Serializable]
     public sealed class DistrictPlacement
     {
         public DistrictDef def;
-        [Tooltip("South-west cell of the footprint on the DistrictGrid (x = east, y = north).")]
-        public Vector2Int cell;
-        [Tooltip("The placed district (a District on its root). Left empty, it is instantiated from def.prefab.")]
+        [Tooltip("The placed district (a District on its root under Graveyard/Map), built by MapBuilder.")]
         public District instance;
-    }
-
-    /// <summary>A side shared by two neighbouring cells (order doesn't matter).</summary>
-    [Serializable]
-    public struct CellEdge
-    {
-        public Vector2Int a, b;
-        public CellEdge(Vector2Int a, Vector2Int b) { this.a = a; this.b = b; }
+        [Tooltip("The gate in this district's fence (built by RebuildBoundary).")]
+        public DistrictGate gate;
+        [Tooltip("Index of this district's entry in the map's MapLayout.")]
+        public int layoutIndex = -1;
+        [Tooltip("Renderers drawn only while this district is open (the Mausoleums' skyline domes; set by MapBuilder.Silhouettes).")]
+        public List<Renderer> shownWhenOpen = new();
     }
 
     /// <summary>
-    /// The map's districts and which are open (owner, 2026-11-17). Each district opens on its own, when its unlock
-    /// node on the upgrade tree's district branch is bought (<see cref="SyncWith"/>); the placement list order is
-    /// only the dev keys' order (F4 opens the next closed one). Every district is in the world from the start (owner,
-    /// 2026-11-18: you see the land you haven't bought across the fence); a locked one is dormant, since only unlocked
-    /// districts get graves and nodes (<see cref="UnlockedDistricts"/>). It also owns the fences: one round every
-    /// area (the yard, each district) with an invisible blocker, and a passage in the middle of every side two open
-    /// areas share (<see cref="DistrictBoundary.Walls"/>), rebuilt whenever the open set changes.
-    /// This transform is the yard-local frame of <see cref="DistrictGrid"/>, so put it on
-    /// the GraveyardGenerator's GameObject (or a child of it at the origin): districts and fences are then
-    /// children of the generator and the NavMeshSurface bakes them.
+    /// The map's districts and which are open (owner, 2026-11-17; piece 4 map, 2026-12-06). Each district opens on its own,
+    /// when its Open node is bought (<see cref="SyncWith"/>); the placement list is in layout order, which is also what the
+    /// dev keys open next (F4). Every district is in the world from the start (you see the land you haven't bought across
+    /// the fence); a locked one is dormant, since only unlocked districts get graves and nodes (<see cref="UnlockedDistricts"/>).
+    /// It also owns the fences, built from the <see cref="MapLayout"/>'s outlines (layout coordinates are this map's local
+    /// space, which is the world: put it on the Graveyard root at the origin): every outline is fenced, with a gap at its
+    /// gate, and a side two outlines share is fenced once; rebuilt whenever the open set changes.
     /// </summary>
     public sealed class DistrictMap : MonoBehaviour
     {
@@ -43,10 +36,21 @@ namespace GraveyardShift.Gameplay.Districts
         [SerializeField] List<DistrictPlacement> placements = new();
         [Tooltip("How many are open at the start of a run.")]
         [SerializeField, Min(0)] int startUnlocked;
-        [Tooltip("Sides that are never fenced or opened. Default: the yard's north side, the 9 m portal wall.")]
-        [SerializeField] List<CellEdge> permanentEdges = new() { new CellEdge(new Vector2Int(0, 0), new Vector2Int(0, 1)) };
-        [Tooltip("Move each district to the centre of its footprint (no rotation).")]
-        [SerializeField] bool snapInstances = true;
+        [Header("Layout (piece 4)")]
+        [Tooltip("Fences and gates are built from the layout's outlines (placements point at entries by layoutIndex). " +
+                 "Layout coordinates are this map's local space.")]
+        [SerializeField] MapLayout layout;
+        [Tooltip("Id of the layout entry for the yard, whose outline is always open.")]
+        [SerializeField] string yardId = "StartYard";
+        [Tooltip("Stretches of the yard's outline left unfenced (x0, z0, x1, z1 in this map's space): the portal wall stands there and is the boundary, its two openings the way through.")]
+        [SerializeField] List<Vector4> yardUnfenced = new();
+
+        /// <summary>The scene build: stretches of the yard's outline that get no fence (the portal wall's side).</summary>
+        public void SetYardUnfenced(IEnumerable<(Vector2 a, Vector2 b)> sides)
+        {
+            yardUnfenced.Clear();
+            foreach (var (a, b) in sides) yardUnfenced.Add(new Vector4(a.x, a.y, b.x, b.y));
+        }
 
         [Header("Boundary")]
         [Tooltip("A fence piece spanning its local X, pivot at its centre on the ground (KayKit PF_Fence). Greybox if empty.")]
@@ -64,14 +68,7 @@ namespace GraveyardShift.Gameplay.Districts
         [SerializeField, Min(1f)] float blockerHeight = 6f;
         [SerializeField, Min(0.1f)] float blockerThickness = 0.6f;
         [Tooltip("Width of the passage that opens in the middle of a side two open areas share.")]
-        [SerializeField, Min(1f)] float passageWidth = 4f;
-        [Tooltip("Sides whose middle is taken (the crypt and its stairwell on the yard's south side): two passages there, " +
-                 "besideOffset either side of the middle, instead of one in it (owner's playtest, 2026-11-27).")]
-        [SerializeField] List<CellEdge> passagesBeside = new() { new CellEdge(new Vector2Int(0, -1), new Vector2Int(0, -2)) };
-        [SerializeField, Min(0f)] float besideOffset = DefaultBesideOffset;
-        /// <summary>The two passages beside the crypt: x = ±9.5 on the yard's south side (the crypt is x ±3.65, the
-        /// corner trees at x -13, -6.5, 7 and 12.6 by the fence).</summary>
-        public const float DefaultBesideOffset = 9.5f;
+        [SerializeField, Min(1f)] float passageWidth = OutlineFences.PassageWidth;
         [SerializeField] Color greyboxFenceColor = new(0.3f, 0.29f, 0.36f);
 
         bool[] _open = System.Array.Empty<bool>();
@@ -82,6 +79,22 @@ namespace GraveyardShift.Gameplay.Districts
         public event Action Changed;
 
         public IReadOnlyList<DistrictPlacement> Placements => placements;
+        /// <summary>The layout the fences and gates are built from.</summary>
+        public MapLayout Layout => layout;
+
+        /// <summary>
+        /// Whether a world point (on XZ) lies inside the yard's outline: telemetry's "yard" versus "district" time
+        /// (final review M2). Without a map or a layout it falls back to the piece-4 yard's box (x within 18 m, z within 15 m
+        /// of the origin).
+        /// </summary>
+        public static bool InYard(DistrictMap map, Vector3 world)
+        {
+            var yard = map != null && map.layout != null ? map.layout.District(map.yardId) : null;
+            if (yard == null || yard.outline == null || yard.outline.Count < 3)
+                return Mathf.Abs(world.x) <= 18f && Mathf.Abs(world.z) <= 15f;
+            var local = map.transform.InverseTransformPoint(world);
+            return Outline.Contains(yard.outline, new Vector2(local.x, local.z));
+        }
         public int Count => placements.Count;
         public int UnlockedCount
         {
@@ -214,111 +227,31 @@ namespace GraveyardShift.Gameplay.Districts
             Changed?.Invoke();
         }
 
-        /// <summary>Cells a placement covers.</summary>
-        public static IEnumerable<Cell> CellsOf(DistrictPlacement p)
-        {
-            if (p == null) yield break;
-            var size = p.def != null ? p.def.footprint : Vector2Int.one;
-            for (int x = 0; x < Mathf.Max(1, size.x); x++)
-            for (int z = 0; z < Mathf.Max(1, size.y); z++)
-                yield return new Cell(p.cell.x + x, p.cell.y + z);
-        }
-
-        /// <summary>Centre of a placement's footprint in yard-local metres (where the district's pivot goes).</summary>
-        public static Vector3 FootprintCentre(DistrictPlacement p)
-        {
-            var size = p.def != null ? p.def.footprint : Vector2Int.one;
-            var sw = DistrictGrid.Bounds(new Cell(p.cell.x, p.cell.y));
-            var ne = DistrictGrid.Bounds(new Cell(p.cell.x + Mathf.Max(1, size.x) - 1, p.cell.y + Mathf.Max(1, size.y) - 1));
-            return new Vector3((sw.minX + ne.maxX) * 0.5f, 0f, (sw.minZ + ne.maxZ) * 0.5f);
-        }
-
-        /// <summary>The yard (ring 0) plus every cell of every unlocked placement.</summary>
-        public HashSet<Cell> OpenCells()
-        {
-            Init();
-            var open = new HashSet<Cell>(DistrictGrid.Ring(0));
-            for (int i = 0; i < placements.Count; i++)
-                if (_open[i]) foreach (var c in CellsOf(placements[i])) open.Add(c);
-            return open;
-        }
-
-        public bool IsOpen(Cell c) => OpenCells().Contains(c);
-
-        public HashSet<(Cell, Cell)> PermanentEdgeSet()
-        {
-            var set = new HashSet<(Cell, Cell)>();
-            foreach (var e in permanentEdges) set.Add((new Cell(e.a.x, e.a.y), new Cell(e.b.x, e.b.y)));
-            return set;
-        }
-
-        public HashSet<(Cell, Cell)> BesideSet()
-        {
-            var set = new HashSet<(Cell, Cell)>();
-            foreach (var e in passagesBeside) set.Add((new Cell(e.a.x, e.a.y), new Cell(e.b.x, e.b.y)));
-            return set;
-        }
-
-        /// <summary>
-        /// The middle of every open passage (yard-local, on the ground), with the two cells whose side it is in: what the
-        /// fence leaves open between open areas. For tests and review shots.
-        /// </summary>
-        public List<(Vector3 at, Cell a, Cell b)> Passages()
-        {
-            var list = new List<(Vector3, Cell, Cell)>();
-            var areas = Areas(out var open);
-            var beside = BesideSet();
-            var centres = new List<float>(2);
-            foreach (var e in DistrictBoundary.Walls(areas, open, PermanentEdgeSet()))
-            {
-                if (!e.Gap) continue;
-                var (x0, z0, x1, z1) = DistrictBoundary.Segment(e.A, e.B);
-                var from = new Vector3(x0, 0f, z0);
-                var dir = (new Vector3(x1, 0f, z1) - from).normalized;
-                DistrictBoundary.PassageCentres(e.A, e.B, beside, besideOffset, centres);
-                foreach (float c in centres) list.Add((from + dir * c, e.A, e.B));
-            }
-            return list;
-        }
-
-        /// <summary>Instantiates placements that have no scene object yet, and snaps them onto their footprint.</summary>
+        /// <summary>Gives every placed district its def (the scene build places them; nothing is instantiated here).</summary>
         public void EnsureInstances()
         {
-            for (int i = 0; i < placements.Count; i++)
-            {
-                var p = placements[i];
-                if (p == null) continue;
-                if (p.instance == null && p.def != null && p.def.prefab != null)
-                {
-                    var go = Instantiate(p.def.prefab, transform);
-                    go.name = $"District_{i:00}_{p.def.name}";
-                    if (!go.TryGetComponent(out p.instance)) p.instance = go.AddComponent<District>();
-                }
-                if (p.instance == null) continue;
-                if (p.instance.def == null) p.instance.def = p.def;
-                if (snapInstances)
-                {
-                    var t = p.instance.transform;
-                    t.SetPositionAndRotation(transform.TransformPoint(FootprintCentre(p)), transform.rotation);
-                }
-            }
+            foreach (var p in placements)
+                if (p != null && p.instance != null && p.instance.def == null) p.instance.def = p.def;
         }
 
         /// <summary>Child of a district instance holding its dormant markers (a sunken slab, a toppled cross; one mesh, no colliders).</summary>
         public const string DormantName = "Dormant";
-        /// <summary>How many placements the ground shader tracks (four float4 globals).</summary>
-        public const int MaxTrackedDistricts = 16;
+        /// <summary>How many placements the ground shader tracks (eight float4 globals).</summary>
+        public const int MaxTrackedDistricts = 32;
         static readonly int[] OpenIds =
         {
             Shader.PropertyToID("_DistrictOpen0"), Shader.PropertyToID("_DistrictOpen1"),
             Shader.PropertyToID("_DistrictOpen2"), Shader.PropertyToID("_DistrictOpen3"),
+            Shader.PropertyToID("_DistrictOpen4"), Shader.PropertyToID("_DistrictOpen5"),
+            Shader.PropertyToID("_DistrictOpen6"), Shader.PropertyToID("_DistrictOpen7"),
         };
 
         /// <summary>
         /// Every district is shown, locked or not (it is dormant until opened: no graves or nodes). A locked one also
         /// shows its dormant markers and reads as meadow (the ground shader leaves out the turned earth round its plots);
-        /// opening it hides the markers and paints the earth back in at once: four shader globals and a SetActive, no
-        /// texture upload (playtest fixes, critic pass 17).
+        /// opening it hides the markers and paints the earth back in at once: eight shader globals and a SetActive, no
+        /// texture upload (playtest fixes, critic pass 17). Renderers in a placement's <c>shownWhenOpen</c> (the
+        /// Mausoleums' skyline domes, Task 13) are drawn only while it is open. Runs on a change, never per frame.
         /// </summary>
         public void ApplyActive()
         {
@@ -327,6 +260,10 @@ namespace GraveyardShift.Gameplay.Districts
             {
                 bool isOpen = i < _open.Length && _open[i];
                 if (isOpen && i < MaxTrackedDistricts) open[i / 4][i % 4] = 1f;
+                var shown = placements[i]?.shownWhenOpen;
+                if (shown != null)
+                    for (int r = 0; r < shown.Count; r++)
+                        if (shown[r] != null && shown[r].enabled != isOpen) shown[r].enabled = isOpen;
                 var inst = placements[i]?.instance;
                 if (inst == null) continue;
                 if (!inst.gameObject.activeSelf) inst.gameObject.SetActive(true);
@@ -336,30 +273,15 @@ namespace GraveyardShift.Gameplay.Districts
             for (int k = 0; k < OpenIds.Length; k++) Shader.SetGlobalVector(OpenIds[k], open[k]);
         }
 
-        /// <summary>Area ids per cell: the yard is 0, placement i is i + 1. Open ids: the yard and unlocked placements.</summary>
-        public Dictionary<Cell, int> Areas(out HashSet<int> open)
-        {
-            Init();
-            var areas = new Dictionary<Cell, int>();
-            foreach (var c in DistrictGrid.Ring(0)) areas[c] = 0;
-            open = new HashSet<int> { 0 };
-            for (int i = 0; i < placements.Count; i++)
-            {
-                foreach (var c in CellsOf(placements[i])) if (!areas.ContainsKey(c)) areas[c] = i + 1;
-                if (_open[i]) open.Add(i + 1);
-            }
-            return areas;
-        }
-
         // ───────────────────────────── Boundary ─────────────────────────────
 
         /// <summary>
-        /// Fences every area: a fence run (pieces stretched to fit, a pillar at every joint) and an invisible box per
-        /// side, under the child "Boundary". A side two open areas share gets a passage in its middle.
+        /// Fences every area along its layout outline (a fence run with pieces stretched to fit, a pillar at every joint,
+        /// and an invisible box per run) under the child "Boundary", and places each district's gate.
         /// </summary>
         public void RebuildBoundary()
         {
-            // First: Init itself rebuilds the boundary once, and Areas() below would otherwise trigger it mid-build.
+            // First: Init itself rebuilds the boundary once.
             Init();
             if (_boundary == null)
             {
@@ -371,26 +293,103 @@ namespace GraveyardShift.Gameplay.Districts
                 }
             }
             for (int i = _boundary.childCount - 1; i >= 0; i--) Kill(_boundary.GetChild(i).gameObject);
+            if (layout == null) { Debug.LogWarning("[DistrictMap] no MapLayout: no fences or gates.", this); return; } // loc-ok
+            BuildOutlineBoundary();
+            // Every district is fenced: about 2,000 fence pieces and pillars. Batch them into a few draws.
+            if (Application.isPlaying) StaticBatchingUtility.Combine(_boundary.gameObject);
+        }
+
+        /// <summary>
+        /// Every district (and the yard) is fenced along its outline, with a gap at its gate. A side two outlines share is
+        /// fenced once, by one of them: the one whose gate is on it (so a gate never opens onto the other's fence), else the
+        /// locked one (a locked district's fence stays whole), else the first in the layout; when both are open, the one
+        /// that fences it leaves a passage in its middle. A locked district's gate is a closed <see cref="DistrictGate"/>,
+        /// an open one's is open (it swings when it has just opened in play). The yard's outline is always open and has a
+        /// gap at its gate but no leaves.
+        /// </summary>
+        void BuildOutlineBoundary()
+        {
+            var entries = new List<MapLayout.DistrictEntry>(placements.Count + 1);
+            var openEntry = new List<bool>(placements.Count + 1);
+            var gateOf = new List<DistrictPlacement>(placements.Count + 1);
+            var yard = layout.District(yardId);
+            if (yard != null) { entries.Add(yard); openEntry.Add(true); gateOf.Add(null); }
+            for (int i = 0; i < placements.Count; i++)
+            {
+                var p = placements[i];
+                if (p == null || p.layoutIndex < 0 || p.layoutIndex >= layout.districts.Count) continue;
+                var entry = layout.districts[p.layoutIndex];
+                if (entry == yard) continue;
+                entries.Add(entry);
+                openEntry.Add(i < _open.Length && _open[i]);
+                gateOf.Add(p);
+            }
 
             var pillars = new HashSet<(int, int)>();
-            var areas = Areas(out var open);
-            var beside = BesideSet();
-            var centres = new List<float>(2);
-            foreach (var e in DistrictBoundary.Walls(areas, open, PermanentEdgeSet()))
+            var passages = new List<(Vector2 a, Vector2 b)>(4);
+            var skips = new List<(Vector2 a, Vector2 b)>(4);
+            for (int i = 0; i < entries.Count; i++)
             {
-                var (x0, z0, x1, z1) = DistrictBoundary.Segment(e.A, e.B);
-                var from = new Vector3(x0, 0f, z0);
-                var to = new Vector3(x1, 0f, z1);
-                if (!e.Gap) { BuildFence(from, to, pillars); continue; }
-                // A passage in the middle (the kits keep the middle of every side clear for it), or one each side of it
-                // where the middle is taken (passagesBeside: the crypt).
-                DistrictBoundary.PassageCentres(e.A, e.B, beside, besideOffset, centres);
-                var dir = (to - from).normalized;
-                foreach (var (a, b) in DistrictBoundary.FenceRuns((to - from).magnitude, centres, passageWidth))
-                    BuildFence(from + dir * a, from + dir * b, pillars);
+                var e = entries[i];
+                if (e.outline == null || e.outline.Count < 3) continue;
+                passages.Clear();
+                skips.Clear();
+                for (int j = 0; j < entries.Count; j++)
+                {
+                    if (j == i || entries[j].outline == null || entries[j].outline.Count < 3) continue;
+                    foreach (var shared in OutlineFences.SharedEdges(e.outline, entries[j].outline))
+                    {
+                        if (!FencesShared(entries, openEntry, i, j, shared)) { skips.Add(shared); continue; }
+                        if (openEntry[i] && openEntry[j]) passages.Add(shared);
+                    }
+                }
+
+                if (e == yard)
+                    foreach (var u in yardUnfenced) skips.Add((new Vector2(u.x, u.y), new Vector2(u.z, u.w)));
+                var gate2 = new Vector2(e.gate.x, e.gate.z);
+                foreach (var (a, b, gap) in OutlineFences.Runs(e.outline, gate2, OutlineFences.GateWidth, passages, passageWidth, skips))
+                {
+                    if (gap) continue; // the gate's leaves, a passage's open ground, a side the neighbour fences
+                    BuildFence(new Vector3(a.x, e.floorY, a.y), new Vector3(b.x, e.floorY, b.y), pillars);
+                }
+                if (gateOf[i] != null) PlaceGate(gateOf[i], e, openEntry[i]);
             }
-            // Every district is fenced now: about 2,000 fence pieces and pillars. Batch them into a few draws (WebGL).
-            if (Application.isPlaying) StaticBatchingUtility.Combine(_boundary.gameObject);
+        }
+
+        /// <summary>Whether entry <paramref name="i"/> fences the side it shares with entry <paramref name="j"/> (see <see cref="BuildOutlineBoundary"/>).</summary>
+        static bool FencesShared(List<MapLayout.DistrictEntry> entries, List<bool> open, int i, int j, (Vector2 a, Vector2 b) shared)
+        {
+            bool iGate = GateOn(entries[i], shared), jGate = GateOn(entries[j], shared);
+            if (iGate != jGate) return iGate;
+            if (open[i] != open[j]) return !open[i];
+            return i < j;
+        }
+
+        static bool GateOn(MapLayout.DistrictEntry e, (Vector2 a, Vector2 b) side)
+        {
+            var g = new Vector2(e.gate.x, e.gate.z);
+            var ab = side.b - side.a;
+            float t = Mathf.Clamp01(Vector2.Dot(g - side.a, ab) / Mathf.Max(ab.sqrMagnitude, 1e-6f));
+            return Vector2.Distance(g, side.a + ab * t) <= 0.5f;
+        }
+
+        void PlaceGate(DistrictPlacement p, MapLayout.DistrictEntry e, bool open)
+        {
+            if (p.gate == null)
+            {
+                var gates = transform.Find("Gates");
+                if (gates == null)
+                {
+                    gates = new GameObject("Gates").transform;
+                    gates.SetParent(transform, false);
+                }
+                var go = new GameObject($"Gate_{e.id}");
+                go.transform.SetParent(gates, false);
+                p.gate = go.AddComponent<DistrictGate>();
+                p.gate.SetOpen(open, false);
+            }
+            p.gate.transform.SetLocalPositionAndRotation(e.gate, Quaternion.Euler(0f, e.gateYaw, 0f));
+            if (p.gate.IsOpen != open) p.gate.SetOpen(open, Application.isPlaying);
         }
 
         void BuildFence(Vector3 from, Vector3 to, HashSet<(int, int)> pillars)
@@ -496,19 +495,15 @@ namespace GraveyardShift.Gameplay.Districts
             else DestroyImmediate(o);
         }
 
-        /// <summary>Warns about placements that overlap, cover the yard or fall off the map.</summary>
+        /// <summary>Warns about placements with no def or no layout entry.</summary>
         void Validate()
         {
-            var taken = new HashSet<Cell>(DistrictGrid.Ring(0));
             for (int i = 0; i < placements.Count; i++)
             {
                 var p = placements[i];
-                if (p == null || p.def == null) { Debug.LogWarning($"[DistrictMap] placement {i} has no DistrictDef.", this); continue; }
-                foreach (var c in CellsOf(p))
-                {
-                    if (!DistrictGrid.IsOnMap(c)) Debug.LogWarning($"[DistrictMap] {p.def.name} at {p.cell} covers {c}, off the map.", this);
-                    else if (!taken.Add(c)) Debug.LogWarning($"[DistrictMap] {p.def.name} at {p.cell} overlaps the yard or another district at {c}.", this);
-                }
+                if (p == null || p.def == null) { Debug.LogWarning($"[DistrictMap] placement {i} has no DistrictDef.", this); continue; } // loc-ok
+                if (layout != null && (p.layoutIndex < 0 || p.layoutIndex >= layout.districts.Count))
+                    Debug.LogWarning($"[DistrictMap] {p.def.name} has no layout entry ({p.layoutIndex}).", this); // loc-ok
             }
         }
     }

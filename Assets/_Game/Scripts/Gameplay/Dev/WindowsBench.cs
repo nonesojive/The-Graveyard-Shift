@@ -229,7 +229,7 @@ namespace GraveyardShift.Gameplay.Dev
             {
                 if (player != null) player.Teleport(views[0].pos, Quaternion.LookRotation(views[0].look));
                 hud.enabled = false;
-                var nh = new Window { Name = "stairtop_north, HUD off (diagnostic)" };
+                var nh = new Window { Name = "stairtop_west, HUD off (diagnostic)" };
                 yield return Measure(nh, warmup: 30, frames: 600, inBudget: false);
                 hud.enabled = true;
             }

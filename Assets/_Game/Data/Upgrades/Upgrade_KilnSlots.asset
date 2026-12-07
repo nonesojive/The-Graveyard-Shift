@@ -29,8 +29,8 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: fc82f407232f4df42b394ebeab1172dd, type: 2}
-  - {fileID: 11400000, guid: d843c13f9f9f7e640bcdfdfeb029c2e9, type: 2}
-  treePosition: {x: -184, y: 552}
+  - {fileID: 11400000, guid: 8e4c47f10b17bd4458cf51dfcbac0f59, type: 2}
+  treePosition: {x: 184, y: 644}
   area: 11
   family: 
   big: 0

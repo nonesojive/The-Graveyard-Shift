@@ -1,0 +1,482 @@
+using System.Collections.Generic;
+using GraveyardShift.Core.Map;
+using GraveyardShift.Data;
+using UnityEditor;
+using UnityEngine;
+
+namespace GraveyardShift.EditorTools
+{
+    /// <summary>
+    /// The code-generated default map layout (piece 4, spec "The layout"; the owner's sketch and concept 02, west is left).
+    /// Axes: +X east, +Z north, the yard's centre at the origin. All numbers are first cuts: the owner moves entries in
+    /// the asset and pins them.
+    /// <code>
+    ///   yard:  x -18..18, z -15..15 (corners cut), the portal frame in the middle of its west edge, the crypt on its east
+    ///          edge. Two 4 m openings in the west edge (z +-9) lead to a forecourt behind the frame (x -24..-19.5).
+    ///   row:   the lane runs west from the forecourt, x -24..-164 along z 0: Crypts (-24..-94), Mausoleums (-94..-164).
+    ///   north: terraces step west and up along the row: Overflow Rows (next to the yard, y 0), Waiting List (y 1.5),
+    ///          Ossuary Garden (beside the Mausoleums half, y 3).
+    ///   south: Potter's Field (y 0), Chapel Ruin (y 1.5), Family Terraces (y 3), each its own shape.
+    ///   east:  a road z -4..4 from the yard's east gate to x 128 (no district; every east gate is on it). North of it the
+    ///          Production Yard (x 25..75) and Deadwood Thicket; south Hollow Grove and Workshop Row (x 75..115); at its end
+    ///          the Open Quarry and, up a terrace, the Old Mine Entrance.
+    /// </code>
+    /// Each grave district has its own outline and plot pattern (angled rows, staggered rows, echelon steps, rings round a
+    /// landmark). Plots are cut from the pattern where they fit 0.5 m inside the outline, clear of the landmark, the gate
+    /// and the cart tracks, then the N nearest the gate are kept, nearest first.
+    /// </summary>
+    public static class MapLayoutDefaults
+    {
+        // ───────────── fixed sites ─────────────
+        static readonly Vector3 PortalAt = new(-15, 0, 0);   // the deposit point (the middle of the base), facing east
+        static readonly Vector3 FrameAt = new(-18.5f, 0, 0); // the portal's 10 m stone frame in the west wall, 3.5 m behind
+        // The breakroom crypt's door, facing west (Task 9: 17, not 15, so the stair top stands east of x 10 with the yard
+        // core's crypt and stairwell built as before; the crypt body reaches x 26.7, so the production yard starts at x 30).
+        static readonly Vector3 CryptAt = new(17, 0, 0);
+        static readonly Vector3 TreeAt = new(-6, 0, 9);
+        static readonly Vector3 DepotAt = new(35, 0, 10);
+        static readonly Vector3 YardEastGate = new(18, 0, 9);  // beside the crypt, toward the road
+        static readonly Vector3 EastDropAt = new(21.5f, 0, 10); // just outside the yard's east gate
+        const float LaneEastX = -24f, LaneWestX = -164f;
+
+        /// <summary>Plots in a grave district: the gap across (between graves in a row) and the walking lane between rows, on top of the footprint.</summary>
+        const float PlotGap = 1.2f, RowLane = 2f;
+
+        // ───────────── cart tracks (track[0] is the stop) ─────────────
+        // Task 10: a cart never runs through a fence, a wall or an open gate's leaf (MapSceneBuildTests). A track leaves a
+        // district through the middle of its gate, square to the fence for 2-3 m either side, so the cart clears the
+        // leaves, which swing 100 degrees outward and stand just past the gap's ends.
+        // Through Overflow Rows' gate (x -9), then across the yard's north-west corner and down beside the portal.
+        static readonly Vector3[] NorthTrack = { new(-36, 0, 24), new(-36, 0, 18), new(-9, 0, 18), new(-9, 0, 11), new(-14, 0, 8), new(-14.2f, 0, 1f) };
+        // Through Potter's Field's gate (x -10), the same way on the south side.
+        static readonly Vector3[] SouthTrack = { new(-36, 0, -24), new(-36, 0, -18), new(-10, 0, -18), new(-10, 0, -11), new(-14, 0, -8), new(-14.2f, 0, -1f) };
+        // Down the lane, out through the Crypts' gate (x -24, z -1.5: inside its 5 m gap), east past the open leaves, south
+        // down the forecourt (clear of the frame at x -19.5), then through the wall's south opening onto the base.
+        static readonly Vector3[] RowTrack = { new(-64, 0, -1.5f), new(-20.6f, 0, -1.5f), new(-20.6f, 0, -9), new(-16, 0, -9), new(-15.6f, 0, -1.2f) };
+        // Down the middle of the road (z 0: the gates either side swing their leaves to |z| 1.5), round the east end of the
+        // breakroom crypt (its body runs to x 26.7, z ±3.65), then into the Production Yard square through its west gate
+        // (30, 10) onto the depot pad's west end, clear of the gate's leaves.
+        static readonly Vector3[] RoadToDepot = { new(28, 0, 0), new(28, 0, 4), new(25, 0, 10), new(33, 0, 10) };
+        // The early branch to the east drop keeps south of z 5.2 until x 25.5: the Production Yard gate's open leaves swing out
+        // west of x 30 round z 7.5 (Task 10's NoRail build test), and the crypt's body ends at x 26.7, z 3.65.
+        static readonly Vector3[] RoadToDrop = { new(28, 0, 0), new(28, 0, 4.5f), new(25.5f, 0, 5.2f), new(21.5f, 0, 9.5f) };
+        static readonly Vector3 ForestStop = new(75, 0, 0), MineStop = new(124, 0, 0);
+
+        /// <summary>Builds a fresh, unsaved layout (pure data; the caller destroys it).</summary>
+        public static MapLayout Generate()
+        {
+            var m = ScriptableObject.CreateInstance<MapLayout>();
+            Sites(m);
+
+            // Unlock order (Global Constraints).
+            m.districts.Add(Yard());
+            m.districts.Add(OverflowRows());
+            m.districts.Add(PottersField());
+            m.districts.Add(Nodes("DeadwoodThicket", DistrictKind.Forest, 0f, new(80, 0, 4),
+                P(75, 4, 110, 4, 114, 18, 104, 40, 84, 44, 75, 22)));
+            m.districts.Add(Nodes("OpenQuarry", DistrictKind.Mine, 0f, new(128, 0, 0),
+                P(128, -14, 128, 8, 140, 16, 162, 14, 168, -4, 156, -22, 138, -24)));
+            m.districts.Add(WaitingList());
+            m.districts.Add(ProductionYard());
+            m.districts.Add(Nodes("HollowGrove", DistrictKind.Forest, 0f, new(40, 0, -4),
+                P(35, -4, 75, -4, 75, -24, 66, -40, 44, -42, 32, -22)));
+            m.districts.Add(Nodes("OldMineEntrance", DistrictKind.Mine, 1.5f, new(151, 1.5f, 15),
+                P(140, 16, 162, 14, 170, 30, 160, 46, 140, 48, 134, 30)));
+            m.districts.Add(ChapelRuin());
+            m.districts.Add(OssuaryGarden());
+            m.districts.Add(FamilyTerraces());
+            m.districts.Add(WorkshopRow());
+            m.districts.Add(Crypts());
+            m.districts.Add(Mausoleums());
+
+            Stops(m);
+            return m;
+        }
+
+        /// <summary>Loads or creates the asset at <see cref="GreyboxSetup.MapLayoutPath"/>, merges <see cref="Generate"/> into it (pinned entries kept) and saves it.</summary>
+        public static MapLayout Write() => Write(GreyboxSetup.MapLayoutPath);
+
+        /// <summary>As <see cref="Write()"/>, for the asset at <paramref name="path"/> (tests use a temp path).</summary>
+        public static MapLayout Write(string path)
+        {
+            GreyboxSetup.EnsureFolder(System.IO.Path.GetDirectoryName(path)?.Replace('\\', '/'));
+            var layout = GreyboxSetup.LoadOrCreate<MapLayout>(path, out _);
+            var generated = Generate();
+            layout.Merge(generated, out var orphans);
+            Object.DestroyImmediate(generated);
+            foreach (var id in orphans)
+                Debug.LogWarning($"[Graveyard Shift] Map layout: pinned entry '{id}' is no longer generated, so it was dropped."); // loc-ok
+            EditorUtility.SetDirty(layout);
+            AssetDatabase.SaveAssets();
+            return layout;
+        }
+
+        // ───────────── sites ─────────────
+
+        static void Sites(MapLayout m)
+        {
+            // A site's size is (across, along); at yaw 90 "along" is +X, so across runs north-south.
+            m.sites.Add(Site("Portal", PortalAt, 90, new Vector2(6, 4)));         // faces east; the dais 6 across, 4 deep
+            m.sites.Add(Site("PortalFrame", FrameAt, 90, new Vector2(10, 2)));    // the stone frame: nothing walkable inside
+            m.sites.Add(Site("WestGateNorth", new Vector3(-18, 0, 9), 90, new Vector2(4, 1)));  // openings in the yard's west
+            m.sites.Add(Site("WestGateSouth", new Vector3(-18, 0, -9), 90, new Vector2(4, 1))); // edge, either side of the frame
+            m.sites.Add(Site("Forecourt", new Vector3(-21.75f, 0, 0), 90, new Vector2(26, 4.5f))); // x -24..-19.5, z -13..13
+            m.sites.Add(Site("Crypt", CryptAt, 270, new Vector2(7, 10)));          // faces west
+            m.sites.Add(Site("Depot", DepotAt, 180, new Vector2(8, 6)));           // faces the road
+            m.sites.Add(Site("EastDrop", EastDropAt, 90, new Vector2(4, 4)));
+            m.sites.Add(Site("RowLane", new Vector3((LaneEastX + LaneWestX) / 2, 0, 0), 90, new Vector2(8, LaneEastX - LaneWestX)));
+            m.sites.Add(Site("YardTree", TreeAt, 0, Vector2.one));
+        }
+
+        static MapLayout.SiteEntry Site(string id, Vector3 at, float yaw, Vector2 size) => new() { id = id, position = at, yaw = yaw, size = size };
+
+        // ───────────── the yard and the grave terraces ─────────────
+
+        /// <summary>The start yard: 36 x 30 with its corners cut, six Shallow plots scattered clear of the portal, the crypt stair, the tree, the west openings and the tracks. Its gate is the east gate beside the crypt; all six plots are open from Night 1.</summary>
+        static MapLayout.DistrictEntry Yard()
+        {
+            var d = District("StartYard", DistrictKind.Start, Footprint.Shallow, 0f, YardEastGate,
+                P(-18, -12, -15, -15, 15, -15, 18, -12, 18, 12, 15, 15, -15, 15, -18, 12));
+            d.landmark = TreeAt;
+            (float x, float z, float yaw)[] spots = { (-8, 5, -6), (-6, -10.5f, 8), (0, -10.5f, -10), (1, 9, 5), (8, 10.5f, -4), (9, -9, 12) };
+            foreach (var (x, z, yaw) in spots) d.plots.Add(new MapLayout.PlotSpot { position = new Vector3(x, 0, z), yaw = yaw });
+            return d;
+        }
+
+        /// <summary>Next to the yard's north edge: rows turned 20 degrees, a clearing round a lone dead tree at the back.</summary>
+        static MapLayout.DistrictEntry OverflowRows()
+        {
+            var d = District("OverflowRows", DistrictKind.Graves, Footprint.Plain, 0f, new(-9, 0, 15),
+                P(-4, 15, 3, 25, -2, 39, -18, 45, -36, 42, -40, 28, -38, 15));
+            d.landmark = new Vector3(-26, 0, 37);
+            Fill(d, 9, Lattice(new Vector2(-18, 28), 200f, d.footprint), clearing: 4f);
+            return d;
+        }
+
+        /// <summary>Next to the yard's south edge: the paupers' field, ragged staggered rows.</summary>
+        static MapLayout.DistrictEntry PottersField()
+        {
+            var d = District("PottersField", DistrictKind.Graves, Footprint.Plain, 0f, new(-10, 0, -15),
+                P(-6, -15, 0, -22, -4, -36, -20, -44, -34, -40, -42, -26, -38, -15));
+            d.landmark = new Vector3(-22, 0, -38);
+            Fill(d, 12, Lattice(new Vector2(-20, -28), 348f, d.footprint, stagger: true), clearing: 3f);
+            return d;
+        }
+
+        /// <summary>West of Overflow Rows, a step up: two rings of family plots round a mourning angel.</summary>
+        static MapLayout.DistrictEntry WaitingList()
+        {
+            var d = District("WaitingList", DistrictKind.Graves, Footprint.Family, 1.5f, new(-38, 1.5f, 35),
+                P(-40, 28, -36, 42, -42, 58, -60, 64, -76, 56, -78, 34, -64, 26));
+            d.landmark = new Vector3(-58, 1.5f, 45);
+            Fill(d, 12, Rings(Flat(d.landmark), 7f, d.footprint), clearing: 4.5f);
+            return d;
+        }
+
+        /// <summary>West of Potter's Field, a step up: rows turned 30 degrees round the ruined chapel's clearing.</summary>
+        static MapLayout.DistrictEntry ChapelRuin()
+        {
+            var d = District("ChapelRuin", DistrictKind.Graves, Footprint.Family, 1.5f, new(-38, 1.5f, -33),
+                P(-42, -26, -34, -40, -40, -56, -58, -66, -78, -58, -80, -38, -64, -25));
+            d.landmark = new Vector3(-60, 1.5f, -44);
+            Fill(d, 12, Lattice(Flat(d.landmark), 30f, d.footprint), clearing: 8f);
+            return d;
+        }
+
+        /// <summary>Furthest west and highest on the north side, beside the Mausoleums half: echelon rows stepping up the slope.</summary>
+        static MapLayout.DistrictEntry OssuaryGarden()
+        {
+            var d = District("OssuaryGarden", DistrictKind.Graves, Footprint.Family, 3f, new(-77, 3f, 45),
+                P(-78, 34, -76, 56, -86, 76, -104, 84, -118, 70, -116, 44, -98, 34));
+            d.landmark = new Vector3(-104, 3f, 72);
+            Fill(d, 15, Lattice(new Vector2(-96, 52), 172f, d.footprint, echelon: 2.2f), clearing: 5f);
+            return d;
+        }
+
+        /// <summary>Furthest west and highest on the south side: curved terraces, rings round the family vault.</summary>
+        static MapLayout.DistrictEntry FamilyTerraces()
+        {
+            var d = District("FamilyTerraces", DistrictKind.Graves, Footprint.Family, 3f, new(-79, 3f, -48),
+                P(-80, -38, -78, -58, -90, -78, -110, -86, -122, -68, -116, -42, -98, -32));
+            d.landmark = new Vector3(-108, 3f, -72);
+            Fill(d, 15, Rings(Flat(d.landmark), 8f, d.footprint), clearing: 5.5f);
+            return d;
+        }
+
+        // ───────────── the row ─────────────
+
+        /// <summary>The row's first half: crypts either side of the lane, the south side staggered half a bay, the gate at the lane's start behind the portal.</summary>
+        static MapLayout.DistrictEntry Crypts()
+        {
+            var d = District("Crypts", DistrictKind.Row, Footprint.Crypt, 0f, new Vector3(LaneEastX, 0, 0),
+                P(-24, -12, -24, 12, -34, 15, -94, 15, -94, -15, -34, -15));
+            RowPlots(d, new[] { -32f, -42, -52, -62, -72, -82 }, new[] { -37f, -47, -57, -67, -77, -87 });
+            return d;
+        }
+
+        /// <summary>The row's far half: mausoleums either side of the lane, narrowing to its west end.</summary>
+        static MapLayout.DistrictEntry Mausoleums()
+        {
+            var d = District("Mausoleums", DistrictKind.Row, Footprint.Mausoleum, 0f, new Vector3(-94, 0, 0),
+                P(-94, -15, -94, 15, -148, 15, -164, 6, -164, -6, -148, -15));
+            RowPlots(d, new[] { -103f, -118, -133, -148 }, new[] { -103f, -118, -133, -148 });
+            return d;
+        }
+
+        /// <summary>Plots either side of the 8 m lane (z 0), 1 m back from it, facing it.</summary>
+        static void RowPlots(MapLayout.DistrictEntry d, float[] northXs, float[] southXs)
+        {
+            float z = 4f + 1f + Footprints.Of(d.footprint).y * 0.5f;
+            var cells = new List<MapLayout.PlotSpot>();
+            foreach (float x in northXs) cells.Add(new MapLayout.PlotSpot { position = new Vector3(x, d.floorY, z), yaw = 180 }); // faces south
+            foreach (float x in southXs) cells.Add(new MapLayout.PlotSpot { position = new Vector3(x, d.floorY, -z), yaw = 0 });
+            d.plots.AddRange(NearestFirst(cells, d.gate, cells.Count));
+        }
+
+        // ───────────── the production quarter, forests and mines ─────────────
+
+        /// <summary>The west half of the quarter, north of the road: the depot at its west end, then the kiln, sawmill and smelter facing the road.</summary>
+        static MapLayout.DistrictEntry ProductionYard()
+        {
+            var d = District("ProductionYard", DistrictKind.Stations, Footprint.Shallow, 0f, new(30, 0, 10),
+                P(30, 4, 75, 4, 75, 22, 64, 30, 40, 30, 30, 20));
+            d.stations.Add(Station("kiln", 46, 14, 180));
+            d.stations.Add(Station("sawmill", 57, 14, 180));
+            d.stations.Add(Station("smelter", 68, 14, 180));
+            d.landmark = DepotAt;
+            return d;
+        }
+
+        /// <summary>The east half of the quarter, south of the road: the nail press and coffin bench facing it.</summary>
+        static MapLayout.DistrictEntry WorkshopRow()
+        {
+            var d = District("WorkshopRow", DistrictKind.Stations, Footprint.Shallow, 0f, new(80, 0, -4),
+                P(75, -4, 115, -4, 118, -14, 108, -30, 80, -30, 75, -24));
+            d.stations.Add(Station("nailpress", 88, -12, 0));
+            d.stations.Add(Station("bench", 102, -12, 0));
+            return d;
+        }
+
+        static MapLayout.StationSpot Station(string id, float x, float z, float yaw) => new() { stationId = id, position = new Vector3(x, 0, z), yaw = yaw };
+
+        /// <summary>A forest or mine: 9 node spots spread over the outline (3 m in from its edge), picked farthest-first from a 5 m lattice.</summary>
+        static MapLayout.DistrictEntry Nodes(string id, DistrictKind kind, float floorY, Vector3 gate, List<Vector2> outline)
+        {
+            var d = District(id, kind, Footprint.Shallow, floorY, gate, outline); // no plots: the footprint is unused
+            var r = BoundsOf(outline);
+            var candidates = new List<Vector2>();
+            for (float x = r.xMin + 3; x <= r.xMax - 3; x += 5)
+                for (float z = r.yMin + 3; z <= r.yMax - 3; z += 5)
+                {
+                    var p = new Vector2(x, z);
+                    if (Outline.BoxInside(outline, p, new Vector2(6, 6), 0f) && Vector2.Distance(p, Flat(gate)) > 6f) candidates.Add(p);
+                }
+            var picked = new List<Vector2>();
+            var centre = r.center;
+            int first = 0;
+            for (int i = 1; i < candidates.Count; i++)
+                if (Vector2.Distance(candidates[i], centre) < Vector2.Distance(candidates[first], centre)) first = i;
+            picked.Add(candidates[first]);
+            while (picked.Count < 9)
+            {
+                int best = -1; float bestGap = -1f;
+                for (int i = 0; i < candidates.Count; i++)
+                {
+                    float gap = float.MaxValue;
+                    foreach (var q in picked) gap = Mathf.Min(gap, Vector2.Distance(candidates[i], q));
+                    if (gap > bestGap) { bestGap = gap; best = i; }
+                }
+                picked.Add(candidates[best]);
+            }
+            foreach (var p in picked) d.nodeSpots.Add(new Vector3(p.x, floorY, p.y));
+            return d;
+        }
+
+        static MapLayout.DistrictEntry District(string id, DistrictKind kind, Footprint fp, float floorY, Vector3 gate, List<Vector2> outline)
+        {
+            var c = BoundsOf(outline).center;
+            return new MapLayout.DistrictEntry
+            {
+                id = id, kind = kind, footprint = fp, outline = outline, floorY = floorY, gate = gate,
+                gateYaw = OutwardYaw(outline, gate),
+                landmark = new Vector3(c.x, floorY, c.y),
+            };
+        }
+
+        /// <summary>
+        /// The yaw (degrees about +Y, +Z at 0) of the outward normal of the outline edge nearest <paramref name="gate"/>: the
+        /// way a <c>DistrictGate</c>'s +Z must point (out of the district, onto the land the player comes from).
+        /// </summary>
+        public static float OutwardYaw(IReadOnlyList<Vector2> outline, Vector3 gate)
+        {
+            var g = Flat(gate);
+            int best = 0;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < outline.Count; i++)
+            {
+                float d = DistanceToSegment(g, outline[i], outline[(i + 1) % outline.Count]);
+                if (d < bestD) { bestD = d; best = i; }
+            }
+            var e = outline[(best + 1) % outline.Count] - outline[best];
+            var n = new Vector2(e.y, -e.x).normalized;
+            if (Outline.Contains(outline, g + n)) n = -n;
+            return Mathf.Repeat(Mathf.Atan2(n.x, n.y) * Mathf.Rad2Deg, 360f);
+        }
+
+        // ───────────── plot patterns ─────────────
+
+        /// <summary>
+        /// Rows of plots on a lattice turned <paramref name="yaw"/> about <paramref name="origin"/>: graves side by side
+        /// across, rows <see cref="RowLane"/> apart along. <paramref name="stagger"/> shifts every other row half a grave;
+        /// <paramref name="echelon"/> shifts each row further across than the last (stepped terraces).
+        /// </summary>
+        static List<MapLayout.PlotSpot> Lattice(Vector2 origin, float yaw, Footprint fp, bool stagger = false, float echelon = 0f)
+        {
+            var size = Footprints.Of(fp);
+            float r = yaw * Mathf.Deg2Rad;
+            var along = new Vector2(Mathf.Sin(r), Mathf.Cos(r));
+            var across = new Vector2(Mathf.Cos(r), -Mathf.Sin(r));
+            var cells = new List<MapLayout.PlotSpot>();
+            for (int j = -10; j <= 10; j++)
+                for (int i = -12; i <= 12; i++)
+                {
+                    float a = i * (size.x + PlotGap) + j * echelon + (stagger && (j & 1) != 0 ? 0.5f * (size.x + PlotGap) : 0f);
+                    var p = origin + across * a + along * (j * (size.y + RowLane));
+                    cells.Add(new MapLayout.PlotSpot { position = new Vector3(p.x, 0, p.y), yaw = yaw });
+                }
+            return cells;
+        }
+
+        /// <summary>Rings of plots round <paramref name="centre"/>, each grave's length pointing at it, the first ring at <paramref name="innerRadius"/>.</summary>
+        static List<MapLayout.PlotSpot> Rings(Vector2 centre, float innerRadius, Footprint fp)
+        {
+            var size = Footprints.Of(fp);
+            var cells = new List<MapLayout.PlotSpot>();
+            for (int k = 0; k < 5; k++)
+            {
+                float radius = innerRadius + size.y * 0.5f + k * (size.y + RowLane);
+                float step = (size.x + PlotGap) / (radius - size.y * 0.5f); // the grave's width plus the gap at its inner end
+                int count = Mathf.FloorToInt(2f * Mathf.PI / step);
+                for (int n = 0; n < count; n++)
+                {
+                    float t = n * 2f * Mathf.PI / count;
+                    var dir = new Vector2(Mathf.Sin(t), Mathf.Cos(t));
+                    var p = centre + dir * radius;
+                    cells.Add(new MapLayout.PlotSpot { position = new Vector3(p.x, 0, p.y), yaw = Mathf.Repeat(t * Mathf.Rad2Deg + 180f, 360f) });
+                }
+            }
+            return cells;
+        }
+
+        /// <summary>Keeps the pattern's plots that fit 0.5 m inside the outline, clear of the landmark (by <paramref name="clearing"/>), the gate and every track; adds the <paramref name="count"/> nearest the gate, nearest first.</summary>
+        static void Fill(MapLayout.DistrictEntry d, int count, List<MapLayout.PlotSpot> pattern, float clearing)
+        {
+            var size = Footprints.Of(d.footprint);
+            var margin = size + Vector2.one;
+            float reach = 0.5f * size.magnitude;
+            var fits = new List<MapLayout.PlotSpot>();
+            foreach (var c in pattern)
+            {
+                var p = Flat(c.position);
+                if (!Outline.BoxInside(d.outline, p, margin, c.yaw)) continue;
+                if (Vector2.Distance(p, Flat(d.landmark)) < clearing + reach) continue;
+                if (Vector2.Distance(p, Flat(d.gate)) < 3f + reach) continue; // the path in from the gate
+                if (NearATrack(p, reach + 1.5f)) continue;
+                fits.Add(new MapLayout.PlotSpot { position = new Vector3(p.x, d.floorY, p.y), yaw = c.yaw });
+            }
+            d.plots.AddRange(NearestFirst(fits, d.gate, count));
+        }
+
+        static bool NearATrack(Vector2 p, float clearance)
+        {
+            foreach (var track in new[] { NorthTrack, SouthTrack, RowTrack })
+                for (int i = 1; i < track.Length; i++)
+                    if (DistanceToSegment(p, Flat(track[i - 1]), Flat(track[i])) < clearance) return true;
+            return false;
+        }
+
+        static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(ab.sqrMagnitude, 1e-6f));
+            return Vector2.Distance(p, a + ab * t);
+        }
+
+        // ───────────── cart stops ─────────────
+
+        /// <summary>
+        /// The five stops. Portal tracks end on the portal's base, within 1.5 m of the deposit point: the graves' from the
+        /// north and south through their districts' gates, the row's along the lane, out of its gate, down the forecourt
+        /// and through the south opening. Depot tracks run along the road (z 0) and through the Production Yard's west
+        /// gate onto the depot's pad; their early branch leaves the road for the east drop's pad.
+        /// </summary>
+        static void Stops(MapLayout m)
+        {
+            m.stops.Add(Stop(m, "NorthGraves", CartDestination.Portal, new[] { "OverflowRows", "WaitingList", "OssuaryGarden" }, NorthTrack));
+            m.stops.Add(Stop(m, "SouthGraves", CartDestination.Portal, new[] { "PottersField", "ChapelRuin", "FamilyTerraces" }, SouthTrack));
+            m.stops.Add(Stop(m, "Row", CartDestination.Portal, new[] { "Crypts", "Mausoleums" }, RowTrack));
+
+            var forest = Stop(m, "Forest", CartDestination.Depot, new[] { "DeadwoodThicket", "HollowGrove" }, Concat(new[] { ForestStop }, RoadToDepot));
+            forest.earlyTrack.AddRange(Concat(new[] { ForestStop }, RoadToDrop));
+            m.stops.Add(forest);
+            var mine = Stop(m, "Mine", CartDestination.Depot, new[] { "OpenQuarry", "OldMineEntrance" }, Concat(new[] { MineStop, ForestStop }, RoadToDepot));
+            mine.earlyTrack.AddRange(Concat(new[] { MineStop, ForestStop }, RoadToDrop));
+            m.stops.Add(mine);
+        }
+
+        static MapLayout.StopEntry Stop(MapLayout m, string id, CartDestination to, string[] serves, Vector3[] track)
+        {
+            var s = new MapLayout.StopEntry { id = id, position = track[0], destination = to };
+            var dir = track[1] - track[0];
+            s.yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg; // the cart faces down its track
+            s.track.AddRange(track);
+            s.serves.AddRange(serves);
+            foreach (var d in serves) m.District(d).cartStop = id;
+            return s;
+        }
+
+        // ───────────── helpers ─────────────
+
+        /// <summary>The first <paramref name="count"/> plots, nearest <paramref name="gate"/> first (ties keep their order).</summary>
+        static List<MapLayout.PlotSpot> NearestFirst(List<MapLayout.PlotSpot> plots, Vector3 gate, int count)
+        {
+            var order = new List<int>();
+            for (int i = 0; i < plots.Count; i++) order.Add(i);
+            var g = Flat(gate);
+            order.Sort((a, b) =>
+            {
+                int c = Vector2.Distance(Flat(plots[a].position), g).CompareTo(Vector2.Distance(Flat(plots[b].position), g));
+                return c != 0 ? c : a.CompareTo(b);
+            });
+            var result = new List<MapLayout.PlotSpot>();
+            for (int i = 0; i < count && i < order.Count; i++) result.Add(plots[order[i]]);
+            return result;
+        }
+
+        /// <summary>An outline from x, z pairs.</summary>
+        static List<Vector2> P(params float[] xz)
+        {
+            var list = new List<Vector2>(xz.Length / 2);
+            for (int i = 0; i + 1 < xz.Length; i += 2) list.Add(new Vector2(xz[i], xz[i + 1]));
+            return list;
+        }
+
+        static Vector2 Flat(Vector3 v) => new(v.x, v.z);
+
+        static Rect BoundsOf(List<Vector2> outline)
+        {
+            var min = outline[0];
+            var max = outline[0];
+            foreach (var p in outline) { min = Vector2.Min(min, p); max = Vector2.Max(max, p); }
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        static Vector3[] Concat(Vector3[] a, Vector3[] b)
+        {
+            var r = new Vector3[a.Length + b.Length];
+            a.CopyTo(r, 0);
+            b.CopyTo(r, a.Length);
+            return r;
+        }
+    }
+}

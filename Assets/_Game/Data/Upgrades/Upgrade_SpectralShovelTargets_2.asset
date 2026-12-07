@@ -28,11 +28,11 @@ MonoBehaviour:
   rank: 2
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 9979e9050d68e9e4383bd9dde899a006, type: 2}
-  - {fileID: 11400000, guid: e46ddb03b12367441b19690e359e4796, type: 2}
-  - {fileID: 11400000, guid: 7bb67189d5171aa4a8c35f8fe8a339fa, type: 2}
-  - {fileID: 11400000, guid: 954215321a2708f4587cdc984cba7c82, type: 2}
-  treePosition: {x: -644, y: -92}
+  - {fileID: 11400000, guid: 27182376bffe2b142a15db3954999e5b, type: 2}
+  - {fileID: 11400000, guid: 49256279735888e40aec0bb6d44461cd, type: 2}
+  - {fileID: 11400000, guid: 3076f58ccb0a3534085c6e4833b40a3c, type: 2}
+  - {fileID: 11400000, guid: 22cb1c79592ca654f8c37dde9930488a, type: 2}
+  treePosition: {x: -552, y: -276}
   area: 10
   family: upgrade.spectralshoveltargets.name
   big: 0

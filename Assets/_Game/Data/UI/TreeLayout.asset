@@ -23,55 +23,64 @@ MonoBehaviour:
     cell: {x: -4, y: 2}
     pinned: 0
   - id: Upgrade_Axe_3
-    cell: {x: -6, y: 5}
+    cell: {x: -8, y: 3}
     pinned: 0
   - id: Upgrade_BankedCoals
-    cell: {x: -1, y: 7}
+    cell: {x: 1, y: 8}
     pinned: 0
   - id: Upgrade_Bellows
-    cell: {x: 0, y: 4}
+    cell: {x: 2, y: 8}
     pinned: 0
   - id: Upgrade_Bellows_2
-    cell: {x: 2, y: 6}
+    cell: {x: 4, y: 9}
     pinned: 0
   - id: Upgrade_Bellows_3
-    cell: {x: 2, y: 9}
+    cell: {x: 4, y: 10}
     pinned: 0
   - id: Upgrade_BenchSupply
-    cell: {x: 4, y: 8}
+    cell: {x: 8, y: 5}
+    pinned: 0
+  - id: Upgrade_BiggerCarts
+    cell: {x: -2, y: -4}
+    pinned: 0
+  - id: Upgrade_BiggerCarts_2
+    cell: {x: -2, y: -7}
+    pinned: 0
+  - id: Upgrade_BiggerCarts_3
+    cell: {x: -2, y: -9}
     pinned: 0
   - id: Upgrade_BiggerSack
     cell: {x: -2, y: 2}
     pinned: 0
   - id: Upgrade_BiggerSack_2
-    cell: {x: -2, y: 4}
+    cell: {x: -5, y: 1}
     pinned: 0
   - id: Upgrade_BiggerSack_3
-    cell: {x: -3, y: 6}
+    cell: {x: -6, y: 2}
     pinned: 0
   - id: Upgrade_BiggerSack_4
-    cell: {x: -4, y: 7}
+    cell: {x: -7, y: 3}
     pinned: 0
   - id: Upgrade_BiggerSack_5
-    cell: {x: -5, y: 8}
+    cell: {x: -9, y: 3}
     pinned: 0
   - id: Upgrade_BiggerSack_6
-    cell: {x: -5, y: 10}
+    cell: {x: -10, y: 4}
     pinned: 0
   - id: Upgrade_BoneAppetit
-    cell: {x: -1, y: -3}
+    cell: {x: -1, y: -2}
     pinned: 0
   - id: Upgrade_BoneAppetit_2
-    cell: {x: -2, y: -5}
+    cell: {x: -1, y: -5}
     pinned: 0
   - id: Upgrade_BoneAppetit_3
-    cell: {x: -2, y: -7}
+    cell: {x: -1, y: -7}
     pinned: 0
   - id: Upgrade_BoneAppetit_4
-    cell: {x: -3, y: -8}
+    cell: {x: -1, y: -9}
     pinned: 0
   - id: Upgrade_BoneAppetit_5
-    cell: {x: -2, y: -9}
+    cell: {x: -1, y: -10}
     pinned: 0
   - id: Upgrade_BoneAppetit_6
     cell: {x: -2, y: -10}
@@ -80,31 +89,31 @@ MonoBehaviour:
     cell: {x: -2, y: -11}
     pinned: 0
   - id: Upgrade_BriskCarpenters
-    cell: {x: 8, y: 0}
+    cell: {x: 11, y: 10}
     pinned: 0
   - id: Upgrade_BriskCarpenters_2
-    cell: {x: 10, y: 0}
+    cell: {x: 11, y: 11}
     pinned: 0
   - id: Upgrade_BriskCarpenters_3
-    cell: {x: 11, y: -1}
+    cell: {x: 12, y: 10}
     pinned: 0
   - id: Upgrade_BriskDiggers
-    cell: {x: 4, y: 3}
+    cell: {x: 5, y: 2}
     pinned: 0
   - id: Upgrade_BriskDiggers_2
-    cell: {x: 6, y: 4}
-    pinned: 0
-  - id: Upgrade_BriskDiggers_3
-    cell: {x: 8, y: 6}
-    pinned: 0
-  - id: Upgrade_BriskLoggers
     cell: {x: 7, y: 2}
     pinned: 0
+  - id: Upgrade_BriskDiggers_3
+    cell: {x: 9, y: 2}
+    pinned: 0
+  - id: Upgrade_BriskLoggers
+    cell: {x: 7, y: 1}
+    pinned: 0
   - id: Upgrade_BriskLoggers_2
-    cell: {x: 8, y: 3}
+    cell: {x: 8, y: 1}
     pinned: 0
   - id: Upgrade_BriskLoggers_3
-    cell: {x: 10, y: 3}
+    cell: {x: 10, y: 1}
     pinned: 0
   - id: Upgrade_BriskMiners
     cell: {x: 6, y: -1}
@@ -113,82 +122,106 @@ MonoBehaviour:
     cell: {x: 8, y: -1}
     pinned: 0
   - id: Upgrade_BriskMiners_3
-    cell: {x: 10, y: -3}
+    cell: {x: 10, y: -1}
     pinned: 0
   - id: Upgrade_BriskSawyers
-    cell: {x: 7, y: 3}
+    cell: {x: 6, y: 4}
     pinned: 0
   - id: Upgrade_BriskSawyers_2
-    cell: {x: 8, y: 4}
+    cell: {x: 8, y: 3}
     pinned: 0
   - id: Upgrade_BriskSawyers_3
-    cell: {x: 10, y: 4}
+    cell: {x: 10, y: 3}
     pinned: 0
   - id: Upgrade_BriskSmiths
-    cell: {x: 9, y: 2}
+    cell: {x: 10, y: 7}
     pinned: 0
   - id: Upgrade_BriskSmiths_2
-    cell: {x: 10, y: 2}
+    cell: {x: 11, y: 7}
     pinned: 0
   - id: Upgrade_BriskSmiths_3
-    cell: {x: 11, y: 2}
+    cell: {x: 12, y: 7}
     pinned: 0
   - id: Upgrade_BriskZombies
-    cell: {x: 3, y: 2}
+    cell: {x: 3, y: 1}
     pinned: 0
   - id: Upgrade_BriskZombies_2
-    cell: {x: 3, y: 4}
+    cell: {x: 4, y: 0}
     pinned: 0
   - id: Upgrade_BriskZombies_3
-    cell: {x: 5, y: 6}
-    pinned: 0
-  - id: Upgrade_BuildKiln
-    cell: {x: -2, y: 5}
-    pinned: 0
-  - id: Upgrade_BuildNailPress
-    cell: {x: -3, y: 8}
-    pinned: 0
-  - id: Upgrade_BuildSawmill
-    cell: {x: 0, y: 6}
-    pinned: 0
-  - id: Upgrade_BuildSmelter
-    cell: {x: -1, y: 4}
-    pinned: 0
-  - id: Upgrade_Carpenter
-    cell: {x: 8, y: 1}
-    pinned: 0
-  - id: Upgrade_CheapLabour
-    cell: {x: 4, y: -1}
-    pinned: 0
-  - id: Upgrade_CheapLabour_2
     cell: {x: 7, y: -2}
     pinned: 0
+  - id: Upgrade_BuildKiln
+    cell: {x: 1, y: 6}
+    pinned: 0
+  - id: Upgrade_BuildNailPress
+    cell: {x: 2, y: 10}
+    pinned: 0
+  - id: Upgrade_BuildSawmill
+    cell: {x: 2, y: 6}
+    pinned: 0
+  - id: Upgrade_BuildSmelter
+    cell: {x: 1, y: 7}
+    pinned: 0
+  - id: Upgrade_Carpenter
+    cell: {x: 10, y: 10}
+    pinned: 0
+  - id: Upgrade_ChapelRuinOlderDead
+    cell: {x: -2, y: 10}
+    pinned: 0
+  - id: Upgrade_ChapelRuinPlots
+    cell: {x: -1, y: 8}
+    pinned: 0
+  - id: Upgrade_ChapelRuinPlots_2
+    cell: {x: -8, y: 10}
+    pinned: 0
+  - id: Upgrade_ChapelRuinPlots_3
+    cell: {x: -9, y: 11}
+    pinned: 0
+  - id: Upgrade_CheapLabour
+    cell: {x: 4, y: 4}
+    pinned: 0
+  - id: Upgrade_CheapLabour_2
+    cell: {x: 7, y: 5}
+    pinned: 0
   - id: Upgrade_CheapLabour_3
-    cell: {x: 9, y: -2}
+    cell: {x: 8, y: 6}
     pinned: 0
   - id: Upgrade_CheapLabour_4
-    cell: {x: 10, y: -4}
+    cell: {x: 10, y: 5}
     pinned: 0
   - id: Upgrade_CheapLabour_5
-    cell: {x: 11, y: -4}
+    cell: {x: 11, y: 4}
     pinned: 0
   - id: Upgrade_CoffinBench
-    cell: {x: -2, y: 8}
+    cell: {x: 2, y: 11}
+    pinned: 0
+  - id: Upgrade_CryptsPlots
+    cell: {x: -5, y: 11}
+    pinned: 0
+  - id: Upgrade_CryptsPlots_2
+    cell: {x: -6, y: 11}
+    pinned: 0
+  - id: Upgrade_CryptsPlots_3
+    cell: {x: -6, y: 12}
     pinned: 0
   - id: Upgrade_DarkVigor
-    cell: {x: 2, y: 4}
+    cell: {x: 4, y: -1}
     pinned: 0
   - id: Upgrade_DarkVigor_2
-    cell: {x: 3, y: 6}
+    cell: {x: 6, y: -3}
     pinned: 0
   - id: Upgrade_DarkVigor_3
-    cell: {x: 3, y: 8}
+    cell: {x: 8, y: -3}
     pinned: 0
   - id: Upgrade_DarkVigor_4
-    cell: {x: 4, y: 10}
+    cell: {x: 10, y: -3}
     pinned: 0
   - id: Upgrade_DarkVigor_5
-    cell: {x: 5, y: 11}
+    cell: {x: 11, y: -3}
+    pinned: 0
+  - id: Upgrade_DeadwoodThicketMoreTrees
+    cell: {x: -2, y: 7}
     pinned: 0
   - id: Upgrade_DeepWell
     cell: {x: 1, y: -3}
@@ -212,22 +245,43 @@ MonoBehaviour:
     cell: {x: -2, y: 1}
     pinned: 0
   - id: Upgrade_DiggingTool_2
-    cell: {x: -4, y: 4}
+    cell: {x: -4, y: 1}
     pinned: 0
   - id: Upgrade_DiggingTool_3
-    cell: {x: -6, y: 4}
+    cell: {x: -7, y: 4}
+    pinned: 0
+  - id: Upgrade_FamilyTerracesPlots
+    cell: {x: -7, y: 10}
+    pinned: 0
+  - id: Upgrade_FamilyTerracesPlots_2
+    cell: {x: -7, y: 11}
+    pinned: 0
+  - id: Upgrade_FamilyTerracesPlots_3
+    cell: {x: -8, y: 11}
+    pinned: 0
+  - id: Upgrade_FamilyTerracesPlots_4
+    cell: {x: -8, y: 12}
+    pinned: 0
+  - id: Upgrade_FasterCarts
+    cell: {x: -2, y: -5}
+    pinned: 0
+  - id: Upgrade_FasterCarts_2
+    cell: {x: -3, y: -7}
+    pinned: 0
+  - id: Upgrade_FasterCarts_3
+    cell: {x: -4, y: -8}
     pinned: 0
   - id: Upgrade_FirmGrasp
     cell: {x: 1, y: -2}
     pinned: 0
   - id: Upgrade_FirmGrasp_2
-    cell: {x: 4, y: -3}
+    cell: {x: 4, y: -4}
     pinned: 0
   - id: Upgrade_FirmGrasp_3
-    cell: {x: 5, y: -6}
+    cell: {x: 3, y: -7}
     pinned: 0
   - id: Upgrade_FirmGrasp_4
-    cell: {x: 6, y: -8}
+    cell: {x: 4, y: -9}
     pinned: 0
   - id: Upgrade_GraveReach
     cell: {x: 2, y: 0}
@@ -239,94 +293,97 @@ MonoBehaviour:
     cell: {x: 8, y: -4}
     pinned: 0
   - id: Upgrade_GraveReach_4
-    cell: {x: 10, y: -5}
+    cell: {x: 10, y: -4}
     pinned: 0
   - id: Upgrade_GraveRobberBoots
-    cell: {x: -4, y: 3}
+    cell: {x: -5, y: 2}
     pinned: 0
   - id: Upgrade_GraveRobberBoots_2
-    cell: {x: -5, y: 4}
+    cell: {x: -6, y: 4}
     pinned: 0
   - id: Upgrade_GraveRobberBoots_3
     cell: {x: -6, y: 6}
     pinned: 0
   - id: Upgrade_GraveyardShiftContract
-    cell: {x: 11, y: -2}
+    cell: {x: 12, y: 8}
+    pinned: 0
+  - id: Upgrade_HollowGroveMoreTrees
+    cell: {x: -1, y: 9}
     pinned: 0
   - id: Upgrade_KeenDiggers
-    cell: {x: 5, y: 2}
+    cell: {x: 5, y: 1}
     pinned: 0
   - id: Upgrade_KeenDiggers_2
-    cell: {x: 7, y: 1}
-    pinned: 0
-  - id: Upgrade_KeenDiggers_3
-    cell: {x: 9, y: 3}
-    pinned: 0
-  - id: Upgrade_KeenLoggers
     cell: {x: 7, y: 0}
     pinned: 0
-  - id: Upgrade_KeenLoggers_2
+  - id: Upgrade_KeenDiggers_3
     cell: {x: 9, y: 0}
     pinned: 0
+  - id: Upgrade_KeenLoggers
+    cell: {x: 7, y: 3}
+    pinned: 0
+  - id: Upgrade_KeenLoggers_2
+    cell: {x: 8, y: 2}
+    pinned: 0
   - id: Upgrade_KeenLoggers_3
-    cell: {x: 11, y: 0}
+    cell: {x: 10, y: 2}
     pinned: 0
   - id: Upgrade_KeenMiners
     cell: {x: 7, y: -1}
     pinned: 0
   - id: Upgrade_KeenMiners_2
-    cell: {x: 8, y: -3}
+    cell: {x: 8, y: 0}
     pinned: 0
   - id: Upgrade_KeenMiners_3
-    cell: {x: 11, y: -3}
+    cell: {x: 10, y: 0}
     pinned: 0
   - id: Upgrade_KeenerEdge
     cell: {x: -3, y: 3}
     pinned: 0
   - id: Upgrade_KeenerEdge_2
-    cell: {x: -6, y: 3}
+    cell: {x: -5, y: 5}
     pinned: 0
   - id: Upgrade_KeenerEdge_3
-    cell: {x: -7, y: 5}
+    cell: {x: -7, y: 6}
     pinned: 0
   - id: Upgrade_KeenerEdge_4
-    cell: {x: -8, y: 5}
+    cell: {x: -8, y: 6}
     pinned: 0
   - id: Upgrade_KeenerEdge_5
-    cell: {x: -8, y: 10}
+    cell: {x: -10, y: 5}
     pinned: 0
   - id: Upgrade_KilnKeep
-    cell: {x: -2, y: 7}
+    cell: {x: 4, y: 6}
     pinned: 0
   - id: Upgrade_KilnSlots
-    cell: {x: -2, y: 6}
+    cell: {x: 2, y: 7}
     pinned: 0
   - id: Upgrade_KilnSpeed
-    cell: {x: -1, y: 5}
+    cell: {x: 3, y: 6}
     pinned: 0
   - id: Upgrade_KilnSpeed_2
-    cell: {x: -1, y: 6}
+    cell: {x: 4, y: 8}
     pinned: 0
   - id: Upgrade_KilnSpeed_3
-    cell: {x: -1, y: 9}
+    cell: {x: 5, y: 9}
     pinned: 0
   - id: Upgrade_Legion
-    cell: {x: 2, y: 3}
+    cell: {x: 3, y: 3}
     pinned: 0
   - id: Upgrade_Legion_2
-    cell: {x: 2, y: 5}
+    cell: {x: 5, y: 3}
     pinned: 0
   - id: Upgrade_Legion_3
-    cell: {x: 3, y: 7}
+    cell: {x: 7, y: 6}
     pinned: 0
   - id: Upgrade_Legion_4
-    cell: {x: 5, y: 8}
+    cell: {x: 8, y: 7}
     pinned: 0
   - id: Upgrade_Legion_5
-    cell: {x: 5, y: 10}
+    cell: {x: 10, y: 6}
     pinned: 0
   - id: Upgrade_Legion_6
-    cell: {x: 6, y: 11}
+    cell: {x: 11, y: 3}
     pinned: 0
   - id: Upgrade_LeyLine
     cell: {x: 2, y: -5}
@@ -335,22 +392,22 @@ MonoBehaviour:
     cell: {x: 2, y: -7}
     pinned: 0
   - id: Upgrade_LeyLine_3
-    cell: {x: 3, y: -8}
+    cell: {x: 2, y: -9}
     pinned: 0
   - id: Upgrade_LeyLine_4
-    cell: {x: 3, y: -10}
+    cell: {x: 1, y: -10}
     pinned: 0
   - id: Upgrade_LeyLine_5
-    cell: {x: 3, y: -11}
+    cell: {x: 2, y: -11}
     pinned: 0
   - id: Upgrade_LightTouch
-    cell: {x: 4, y: -4}
+    cell: {x: 3, y: -5}
     pinned: 0
   - id: Upgrade_LightTouch_2
-    cell: {x: 6, y: -5}
+    cell: {x: 4, y: -7}
     pinned: 0
   - id: Upgrade_LightTouch_3
-    cell: {x: 7, y: -8}
+    cell: {x: 6, y: -8}
     pinned: 0
   - id: Upgrade_LightTouch_4
     cell: {x: 7, y: -10}
@@ -362,7 +419,7 @@ MonoBehaviour:
     cell: {x: 2, y: -4}
     pinned: 0
   - id: Upgrade_LongGrasp_3
-    cell: {x: 3, y: -6}
+    cell: {x: 4, y: -6}
     pinned: 0
   - id: Upgrade_LongGrasp_4
     cell: {x: 4, y: -8}
@@ -386,28 +443,28 @@ MonoBehaviour:
     cell: {x: 8, y: -2}
     pinned: 0
   - id: Upgrade_LongShift_6
-    cell: {x: 10, y: -2}
+    cell: {x: 10, y: 9}
     pinned: 0
   - id: Upgrade_LongerNight
-    cell: {x: -1, y: -4}
+    cell: {x: -1, y: -3}
     pinned: 0
   - id: Upgrade_LongerNight_2
     cell: {x: -1, y: -6}
     pinned: 0
   - id: Upgrade_LongerNight_3
-    cell: {x: -3, y: -7}
+    cell: {x: -1, y: -8}
     pinned: 0
   - id: Upgrade_LongerNight_4
     cell: {x: -3, y: -9}
     pinned: 0
   - id: Upgrade_LumberStockpile
-    cell: {x: -4, y: 10}
+    cell: {x: 3, y: 12}
     pinned: 0
   - id: Upgrade_ManyHands
     cell: {x: 3, y: -4}
     pinned: 0
   - id: Upgrade_ManyHands_2
-    cell: {x: 4, y: -6}
+    cell: {x: 5, y: -6}
     pinned: 0
   - id: Upgrade_ManyHands_3
     cell: {x: 5, y: -8}
@@ -416,91 +473,172 @@ MonoBehaviour:
     cell: {x: 6, y: -10}
     pinned: 0
   - id: Upgrade_MassGrave
-    cell: {x: 5, y: 1}
+    cell: {x: 5, y: 0}
     pinned: 0
   - id: Upgrade_MassGrave_2
-    cell: {x: 6, y: 5}
+    cell: {x: 7, y: -3}
     pinned: 0
   - id: Upgrade_MassGrave_3
-    cell: {x: 6, y: 8}
+    cell: {x: 9, y: -3}
     pinned: 0
   - id: Upgrade_MassGrave_4
-    cell: {x: 6, y: 10}
+    cell: {x: 10, y: -2}
     pinned: 0
   - id: Upgrade_MassGrave_5
-    cell: {x: 7, y: 11}
+    cell: {x: 11, y: -2}
     pinned: 0
   - id: Upgrade_MassProduction
-    cell: {x: -2, y: 9}
+    cell: {x: 4, y: 12}
     pinned: 0
   - id: Upgrade_MassProduction_2
-    cell: {x: -2, y: 11}
-    pinned: 0
-  - id: Upgrade_MassProduction_3
-    cell: {x: -2, y: 12}
-    pinned: 0
-  - id: Upgrade_MassProduction_4
-    cell: {x: -1, y: 12}
-    pinned: 0
-  - id: Upgrade_MassProduction_5
-    cell: {x: 0, y: 11}
-    pinned: 0
-  - id: Upgrade_NailPressKeep
-    cell: {x: -3, y: 11}
-    pinned: 0
-  - id: Upgrade_NailPressSpeed
-    cell: {x: -3, y: 9}
-    pinned: 0
-  - id: Upgrade_NailPressSpeed_2
-    cell: {x: -2, y: 10}
-    pinned: 0
-  - id: Upgrade_NailPressSpeed_3
-    cell: {x: -1, y: 11}
-    pinned: 0
-  - id: Upgrade_NailPressSpots
-    cell: {x: -3, y: 10}
-    pinned: 0
-  - id: Upgrade_NightWatchmansLedger
-    cell: {x: -3, y: -10}
-    pinned: 0
-  - id: Upgrade_OvertimePay
-    cell: {x: 4, y: 4}
-    pinned: 0
-  - id: Upgrade_OvertimePay_2
-    cell: {x: 4, y: 7}
-    pinned: 0
-  - id: Upgrade_OvertimePay_3
-    cell: {x: 4, y: 9}
-    pinned: 0
-  - id: Upgrade_OvertimePay_4
-    cell: {x: 4, y: 11}
-    pinned: 0
-  - id: Upgrade_OvertimePay_5
     cell: {x: 5, y: 12}
     pinned: 0
-  - id: Upgrade_Pickaxe
+  - id: Upgrade_MassProduction_3
+    cell: {x: 6, y: 11}
+    pinned: 0
+  - id: Upgrade_MassProduction_4
+    cell: {x: 6, y: 12}
+    pinned: 0
+  - id: Upgrade_MassProduction_5
+    cell: {x: 7, y: 12}
+    pinned: 0
+  - id: Upgrade_MausoleumsPlots
+    cell: {x: -3, y: 11}
+    pinned: 0
+  - id: Upgrade_MausoleumsPlots_2
+    cell: {x: -3, y: 12}
+    pinned: 0
+  - id: Upgrade_MausoleumsPlots_3
+    cell: {x: -2, y: 12}
+    pinned: 0
+  - id: Upgrade_NailPressKeep
+    cell: {x: 5, y: 11}
+    pinned: 0
+  - id: Upgrade_NailPressSpeed
+    cell: {x: 2, y: 12}
+    pinned: 0
+  - id: Upgrade_NailPressSpeed_2
+    cell: {x: 2, y: 13}
+    pinned: 0
+  - id: Upgrade_NailPressSpeed_3
+    cell: {x: 3, y: 13}
+    pinned: 0
+  - id: Upgrade_NailPressSpots
+    cell: {x: 3, y: 11}
+    pinned: 0
+  - id: Upgrade_NightWatchmansLedger
+    cell: {x: -4, y: -10}
+    pinned: 0
+  - id: Upgrade_OldMineEntranceRicherVeins
+    cell: {x: -2, y: 9}
+    pinned: 0
+  - id: Upgrade_OpenChapelRuin
+    cell: {x: -3, y: 6}
+    pinned: 0
+  - id: Upgrade_OpenCrypts
+    cell: {x: -5, y: 10}
+    pinned: 0
+  - id: Upgrade_OpenDeadwoodThicket
+    cell: {x: -2, y: 4}
+    pinned: 0
+  - id: Upgrade_OpenFamilyTerraces
+    cell: {x: -3, y: 8}
+    pinned: 0
+  - id: Upgrade_OpenHollowGrove
+    cell: {x: -1, y: 6}
+    pinned: 0
+  - id: Upgrade_OpenMausoleums
+    cell: {x: -4, y: 11}
+    pinned: 0
+  - id: Upgrade_OpenOldMineEntrance
+    cell: {x: -2, y: 6}
+    pinned: 0
+  - id: Upgrade_OpenOpenQuarry
+    cell: {x: -1, y: 4}
+    pinned: 0
+  - id: Upgrade_OpenOssuaryGarden
+    cell: {x: -2, y: 8}
+    pinned: 0
+  - id: Upgrade_OpenOverflowRows
+    cell: {x: -1, y: 2}
+    pinned: 0
+  - id: Upgrade_OpenPottersField
     cell: {x: -3, y: 4}
     pinned: 0
+  - id: Upgrade_OpenProductionYard
+    cell: {x: 0, y: 6}
+    pinned: 0
+  - id: Upgrade_OpenQuarryRicherVeins
+    cell: {x: -1, y: 7}
+    pinned: 0
+  - id: Upgrade_OpenWaitingList
+    cell: {x: 0, y: 4}
+    pinned: 0
+  - id: Upgrade_OpenWorkshopRow
+    cell: {x: -6, y: 10}
+    pinned: 0
+  - id: Upgrade_OssuaryGardenOlderDead
+    cell: {x: -1, y: 10}
+    pinned: 0
+  - id: Upgrade_OssuaryGardenPlots
+    cell: {x: -4, y: 10}
+    pinned: 0
+  - id: Upgrade_OssuaryGardenPlots_2
+    cell: {x: -2, y: 11}
+    pinned: 0
+  - id: Upgrade_OssuaryGardenPlots_3
+    cell: {x: -1, y: 11}
+    pinned: 0
+  - id: Upgrade_OssuaryGardenPlots_4
+    cell: {x: 0, y: 11}
+    pinned: 0
+  - id: Upgrade_OverflowRowsOlderDead
+    cell: {x: 0, y: 9}
+    pinned: 0
+  - id: Upgrade_OverflowRowsPlots
+    cell: {x: -1, y: 5}
+    pinned: 0
+  - id: Upgrade_OverflowRowsPlots_2
+    cell: {x: -3, y: 7}
+    pinned: 0
+  - id: Upgrade_OvertimePay
+    cell: {x: 5, y: -1}
+    pinned: 0
+  - id: Upgrade_OvertimePay_2
+    cell: {x: 7, y: -4}
+    pinned: 0
+  - id: Upgrade_OvertimePay_3
+    cell: {x: 9, y: -4}
+    pinned: 0
+  - id: Upgrade_OvertimePay_4
+    cell: {x: 11, y: -4}
+    pinned: 0
+  - id: Upgrade_OvertimePay_5
+    cell: {x: 11, y: -5}
+    pinned: 0
+  - id: Upgrade_Pickaxe
+    cell: {x: -4, y: 4}
+    pinned: 0
   - id: Upgrade_Pickaxe_2
-    cell: {x: -4, y: 5}
+    cell: {x: -5, y: 3}
     pinned: 0
   - id: Upgrade_Pickaxe_3
-    cell: {x: -5, y: 7}
+    cell: {x: -8, y: 4}
     pinned: 0
   - id: Upgrade_PortalHunger
-    cell: {x: -1, y: -7}
+    cell: {x: -3, y: -6}
     pinned: 0
   - id: Upgrade_PortalHunger_2
-    cell: {x: -1, y: -8}
+    cell: {x: -3, y: -8}
     pinned: 0
   - id: Upgrade_PortalHunger_3
-    cell: {x: -1, y: -9}
+    cell: {x: -4, y: -9}
     pinned: 0
   - id: Upgrade_PortalHunger_4
-    cell: {x: -1, y: -11}
+    cell: {x: -4, y: -11}
     pinned: 0
   - id: Upgrade_PortalPull
-    cell: {x: -1, y: -5}
+    cell: {x: -1, y: -4}
     pinned: 0
   - id: Upgrade_PortalPull_2
     cell: {x: -2, y: -6}
@@ -509,7 +647,19 @@ MonoBehaviour:
     cell: {x: -2, y: -8}
     pinned: 0
   - id: Upgrade_PortalPull_4
-    cell: {x: -1, y: -10}
+    cell: {x: -3, y: -10}
+    pinned: 0
+  - id: Upgrade_PottersFieldOlderDead
+    cell: {x: -5, y: 8}
+    pinned: 0
+  - id: Upgrade_PottersFieldPlots
+    cell: {x: -4, y: 6}
+    pinned: 0
+  - id: Upgrade_PottersFieldPlots_2
+    cell: {x: -4, y: 8}
+    pinned: 0
+  - id: Upgrade_PottersFieldPlots_3
+    cell: {x: -3, y: 10}
     pinned: 0
   - id: Upgrade_Promotion_1
     cell: {x: 0, y: -4}
@@ -527,22 +677,22 @@ MonoBehaviour:
     cell: {x: 0, y: -11}
     pinned: 0
   - id: Upgrade_QuickReflexes
-    cell: {x: 3, y: -5}
+    cell: {x: 4, y: -5}
     pinned: 0
   - id: Upgrade_QuickReflexes_2
-    cell: {x: 4, y: -7}
+    cell: {x: 6, y: -6}
     pinned: 0
   - id: Upgrade_QuickReflexes_3
-    cell: {x: 5, y: -9}
+    cell: {x: 7, y: -8}
     pinned: 0
   - id: Upgrade_QuickReflexes_4
-    cell: {x: 6, y: -11}
+    cell: {x: 8, y: -10}
     pinned: 0
   - id: Upgrade_RaiseDead
     cell: {x: 2, y: 2}
     pinned: 0
   - id: Upgrade_RestlessDead
-    cell: {x: 3, y: 1}
+    cell: {x: 3, y: 0}
     pinned: 0
   - id: Upgrade_RestlessDead_2
     cell: {x: 6, y: -4}
@@ -551,73 +701,73 @@ MonoBehaviour:
     cell: {x: 8, y: -5}
     pinned: 0
   - id: Upgrade_RestlessDead_4
-    cell: {x: 10, y: -6}
+    cell: {x: 10, y: -5}
     pinned: 0
   - id: Upgrade_SawmillKeep
-    cell: {x: 0, y: 9}
+    cell: {x: 5, y: 8}
     pinned: 0
   - id: Upgrade_SawmillSpeed
-    cell: {x: 1, y: 6}
+    cell: {x: 3, y: 7}
     pinned: 0
   - id: Upgrade_SawmillSpeed_2
-    cell: {x: 2, y: 8}
+    cell: {x: 3, y: 9}
     pinned: 0
   - id: Upgrade_SawmillSpeed_3
-    cell: {x: 2, y: 10}
+    cell: {x: 5, y: 10}
     pinned: 0
   - id: Upgrade_SawmillSpots
-    cell: {x: 0, y: 8}
+    cell: {x: 3, y: 8}
     pinned: 0
   - id: Upgrade_SecondCrucible
-    cell: {x: 1, y: 8}
+    cell: {x: 2, y: 9}
     pinned: 0
   - id: Upgrade_SecondWind
-    cell: {x: -2, y: 3}
+    cell: {x: -4, y: 3}
     pinned: 0
   - id: Upgrade_SecondWind_2
-    cell: {x: -5, y: 2}
+    cell: {x: -6, y: 3}
     pinned: 0
   - id: Upgrade_SecondWind_3
-    cell: {x: -7, y: 4}
+    cell: {x: -7, y: 5}
     pinned: 0
   - id: Upgrade_SecondWorkbench
-    cell: {x: -1, y: 10}
+    cell: {x: 4, y: 11}
     pinned: 0
   - id: Upgrade_SharperSaws
-    cell: {x: -1, y: 8}
+    cell: {x: 3, y: 10}
     pinned: 0
   - id: Upgrade_SharperSaws_2
-    cell: {x: 0, y: 10}
+    cell: {x: 6, y: 10}
     pinned: 0
   - id: Upgrade_SharperSaws_3
-    cell: {x: 1, y: 10}
+    cell: {x: 7, y: 10}
     pinned: 0
   - id: Upgrade_SharperSaws_4
-    cell: {x: 1, y: 11}
+    cell: {x: 7, y: 11}
     pinned: 0
   - id: Upgrade_SharperSaws_5
-    cell: {x: 2, y: 11}
+    cell: {x: 8, y: 11}
     pinned: 0
   - id: Upgrade_SharperShovel
-    cell: {x: -1, y: 2}
+    cell: {x: -3, y: 1}
     pinned: 0
   - id: Upgrade_SharperShovel_2
-    cell: {x: -5, y: 3}
+    cell: {x: -7, y: 2}
     pinned: 0
   - id: Upgrade_SharperShovel_3
-    cell: {x: -5, y: 6}
+    cell: {x: -9, y: 2}
     pinned: 0
   - id: Upgrade_SharperShovel_4
-    cell: {x: -6, y: 8}
+    cell: {x: -10, y: 3}
     pinned: 0
   - id: Upgrade_SharperShovel_5
-    cell: {x: -7, y: 10}
+    cell: {x: -11, y: 4}
     pinned: 0
   - id: Upgrade_SkeletonDigger
     cell: {x: 4, y: 2}
     pinned: 0
   - id: Upgrade_SkeletonIntern
-    cell: {x: 11, y: 1}
+    cell: {x: 11, y: 5}
     pinned: 0
   - id: Upgrade_SkeletonLogger
     cell: {x: 6, y: 2}
@@ -629,34 +779,34 @@ MonoBehaviour:
     cell: {x: 6, y: 3}
     pinned: 0
   - id: Upgrade_SkeletonSmith
-    cell: {x: 8, y: 2}
+    cell: {x: 10, y: 8}
     pinned: 0
   - id: Upgrade_SoulTithe
     cell: {x: 1, y: -7}
     pinned: 0
   - id: Upgrade_SoulTithe_2
-    cell: {x: 1, y: -8}
+    cell: {x: 3, y: -8}
     pinned: 0
   - id: Upgrade_SoulTithe_3
-    cell: {x: 1, y: -10}
+    cell: {x: 3, y: -10}
     pinned: 0
   - id: Upgrade_SoulTithe_4
-    cell: {x: 1, y: -11}
+    cell: {x: 3, y: -11}
     pinned: 0
   - id: Upgrade_SpectralAxe
-    cell: {x: -6, y: 0}
+    cell: {x: -6, y: 1}
     pinned: 0
   - id: Upgrade_SpectralAxeCooldown
-    cell: {x: -9, y: -3}
+    cell: {x: -10, y: 0}
     pinned: 0
   - id: Upgrade_SpectralAxeCooldown_2
-    cell: {x: -11, y: -4}
+    cell: {x: -12, y: 0}
     pinned: 0
   - id: Upgrade_SpectralAxeCooldown_3
-    cell: {x: -11, y: -5}
+    cell: {x: -13, y: 0}
     pinned: 0
   - id: Upgrade_SpectralAxeCooldown_4
-    cell: {x: -11, y: -6}
+    cell: {x: -13, y: 1}
     pinned: 0
   - id: Upgrade_SpectralAxeCost
     cell: {x: -9, y: -2}
@@ -668,43 +818,43 @@ MonoBehaviour:
     cell: {x: -13, y: -3}
     pinned: 0
   - id: Upgrade_SpectralAxeCost_4
-    cell: {x: -13, y: -2}
+    cell: {x: -13, y: -4}
     pinned: 0
   - id: Upgrade_SpectralAxeRange
-    cell: {x: -6, y: -1}
+    cell: {x: -7, y: 1}
     pinned: 0
   - id: Upgrade_SpectralAxeRange_2
-    cell: {x: -8, y: -2}
+    cell: {x: -9, y: 1}
     pinned: 0
   - id: Upgrade_SpectralAxeRange_3
-    cell: {x: -10, y: -3}
+    cell: {x: -11, y: 1}
     pinned: 0
   - id: Upgrade_SpectralAxeRange_4
-    cell: {x: -12, y: -3}
+    cell: {x: -12, y: 1}
     pinned: 0
   - id: Upgrade_SpectralAxeSpeed
     cell: {x: -8, y: 0}
     pinned: 0
   - id: Upgrade_SpectralAxeSpeed_2
-    cell: {x: -10, y: 0}
+    cell: {x: -10, y: -1}
     pinned: 0
   - id: Upgrade_SpectralAxeSpeed_3
-    cell: {x: -12, y: 0}
+    cell: {x: -12, y: -1}
     pinned: 0
   - id: Upgrade_SpectralAxeSpeed_4
-    cell: {x: -13, y: 2}
+    cell: {x: -14, y: -1}
     pinned: 0
   - id: Upgrade_SpectralAxeStrength
-    cell: {x: -7, y: -2}
+    cell: {x: -8, y: 1}
     pinned: 0
   - id: Upgrade_SpectralAxeStrength_2
-    cell: {x: -8, y: -4}
+    cell: {x: -10, y: 1}
     pinned: 0
   - id: Upgrade_SpectralAxeStrength_3
-    cell: {x: -10, y: -5}
+    cell: {x: -11, y: 2}
     pinned: 0
   - id: Upgrade_SpectralAxeStrength_4
-    cell: {x: -12, y: -5}
+    cell: {x: -13, y: 2}
     pinned: 0
   - id: Upgrade_SpectralAxeTargets
     cell: {x: -7, y: 0}
@@ -716,247 +866,259 @@ MonoBehaviour:
     cell: {x: -11, y: 0}
     pinned: 0
   - id: Upgrade_SpectralAxeTargets_4
-    cell: {x: -13, y: 0}
-    pinned: 0
-  - id: Upgrade_SpectralPick
-    cell: {x: -7, y: 2}
-    pinned: 0
-  - id: Upgrade_SpectralPickCooldown
-    cell: {x: -10, y: -1}
-    pinned: 0
-  - id: Upgrade_SpectralPickCooldown_2
-    cell: {x: -12, y: -1}
-    pinned: 0
-  - id: Upgrade_SpectralPickCooldown_3
-    cell: {x: -14, y: -1}
-    pinned: 0
-  - id: Upgrade_SpectralPickCooldown_4
-    cell: {x: -14, y: 0}
-    pinned: 0
-  - id: Upgrade_SpectralPickCost
-    cell: {x: -10, y: 2}
-    pinned: 0
-  - id: Upgrade_SpectralPickCost_2
-    cell: {x: -11, y: 4}
-    pinned: 0
-  - id: Upgrade_SpectralPickCost_3
-    cell: {x: -13, y: 4}
-    pinned: 0
-  - id: Upgrade_SpectralPickCost_4
-    cell: {x: -13, y: 3}
-    pinned: 0
-  - id: Upgrade_SpectralPickRange
-    cell: {x: -7, y: 1}
-    pinned: 0
-  - id: Upgrade_SpectralPickRange_2
-    cell: {x: -9, y: -1}
-    pinned: 0
-  - id: Upgrade_SpectralPickRange_3
-    cell: {x: -11, y: -1}
-    pinned: 0
-  - id: Upgrade_SpectralPickRange_4
-    cell: {x: -13, y: -1}
-    pinned: 0
-  - id: Upgrade_SpectralPickSpeed
-    cell: {x: -9, y: 2}
-    pinned: 0
-  - id: Upgrade_SpectralPickSpeed_2
-    cell: {x: -11, y: 2}
-    pinned: 0
-  - id: Upgrade_SpectralPickSpeed_3
     cell: {x: -12, y: 2}
     pinned: 0
-  - id: Upgrade_SpectralPickSpeed_4
-    cell: {x: -14, y: 2}
+  - id: Upgrade_SpectralPick
+    cell: {x: -6, y: 0}
     pinned: 0
-  - id: Upgrade_SpectralPickStrength
-    cell: {x: -8, y: 1}
-    pinned: 0
-  - id: Upgrade_SpectralPickStrength_2
-    cell: {x: -10, y: 1}
-    pinned: 0
-  - id: Upgrade_SpectralPickStrength_3
-    cell: {x: -12, y: 1}
-    pinned: 0
-  - id: Upgrade_SpectralPickStrength_4
-    cell: {x: -14, y: 1}
-    pinned: 0
-  - id: Upgrade_SpectralPickTargets
-    cell: {x: -8, y: 2}
-    pinned: 0
-  - id: Upgrade_SpectralPickTargets_2
-    cell: {x: -9, y: 3}
-    pinned: 0
-  - id: Upgrade_SpectralPickTargets_3
-    cell: {x: -11, y: 3}
-    pinned: 0
-  - id: Upgrade_SpectralPickTargets_4
-    cell: {x: -12, y: 4}
-    pinned: 0
-  - id: Upgrade_SpectralShovel
-    cell: {x: -6, y: 2}
-    pinned: 0
-  - id: Upgrade_SpectralShovelCooldown
-    cell: {x: -8, y: -1}
-    pinned: 0
-  - id: Upgrade_SpectralShovelCooldown_2
+  - id: Upgrade_SpectralPickCooldown
     cell: {x: -10, y: -2}
     pinned: 0
-  - id: Upgrade_SpectralShovelCooldown_3
+  - id: Upgrade_SpectralPickCooldown_2
     cell: {x: -12, y: -2}
     pinned: 0
+  - id: Upgrade_SpectralPickCooldown_3
+    cell: {x: -14, y: -2}
+    pinned: 0
+  - id: Upgrade_SpectralPickCooldown_4
+    cell: {x: -14, y: -3}
+    pinned: 0
+  - id: Upgrade_SpectralPickCost
+    cell: {x: -9, y: -3}
+    pinned: 0
+  - id: Upgrade_SpectralPickCost_2
+    cell: {x: -11, y: -4}
+    pinned: 0
+  - id: Upgrade_SpectralPickCost_3
+    cell: {x: -12, y: -6}
+    pinned: 0
+  - id: Upgrade_SpectralPickCost_4
+    cell: {x: -11, y: -7}
+    pinned: 0
+  - id: Upgrade_SpectralPickRange
+    cell: {x: -6, y: -1}
+    pinned: 0
+  - id: Upgrade_SpectralPickRange_2
+    cell: {x: -8, y: -3}
+    pinned: 0
+  - id: Upgrade_SpectralPickRange_3
+    cell: {x: -10, y: -5}
+    pinned: 0
+  - id: Upgrade_SpectralPickRange_4
+    cell: {x: -12, y: -5}
+    pinned: 0
+  - id: Upgrade_SpectralPickSpeed
+    cell: {x: -8, y: -1}
+    pinned: 0
+  - id: Upgrade_SpectralPickSpeed_2
+    cell: {x: -10, y: -3}
+    pinned: 0
+  - id: Upgrade_SpectralPickSpeed_3
+    cell: {x: -12, y: -3}
+    pinned: 0
+  - id: Upgrade_SpectralPickSpeed_4
+    cell: {x: -13, y: -5}
+    pinned: 0
+  - id: Upgrade_SpectralPickStrength
+    cell: {x: -7, y: -2}
+    pinned: 0
+  - id: Upgrade_SpectralPickStrength_2
+    cell: {x: -9, y: -4}
+    pinned: 0
+  - id: Upgrade_SpectralPickStrength_3
+    cell: {x: -11, y: -5}
+    pinned: 0
+  - id: Upgrade_SpectralPickStrength_4
+    cell: {x: -12, y: -7}
+    pinned: 0
+  - id: Upgrade_SpectralPickTargets
+    cell: {x: -7, y: -1}
+    pinned: 0
+  - id: Upgrade_SpectralPickTargets_2
+    cell: {x: -9, y: -1}
+    pinned: 0
+  - id: Upgrade_SpectralPickTargets_3
+    cell: {x: -11, y: -1}
+    pinned: 0
+  - id: Upgrade_SpectralPickTargets_4
+    cell: {x: -13, y: -1}
+    pinned: 0
+  - id: Upgrade_SpectralShovel
+    cell: {x: -4, y: 0}
+    pinned: 0
+  - id: Upgrade_SpectralShovelCooldown
+    cell: {x: -8, y: -2}
+    pinned: 0
+  - id: Upgrade_SpectralShovelCooldown_2
+    cell: {x: -10, y: -4}
+    pinned: 0
+  - id: Upgrade_SpectralShovelCooldown_3
+    cell: {x: -12, y: -4}
+    pinned: 0
   - id: Upgrade_SpectralShovelCooldown_4
-    cell: {x: -13, y: -4}
+    cell: {x: -14, y: -4}
     pinned: 0
   - id: Upgrade_SpectralShovelCost
-    cell: {x: -8, y: 3}
+    cell: {x: -6, y: -4}
     pinned: 0
   - id: Upgrade_SpectralShovelCost_2
-    cell: {x: -10, y: 3}
+    cell: {x: -8, y: -5}
     pinned: 0
   - id: Upgrade_SpectralShovelCost_3
-    cell: {x: -12, y: 3}
+    cell: {x: -10, y: -7}
     pinned: 0
   - id: Upgrade_SpectralShovelCost_4
-    cell: {x: -14, y: 3}
+    cell: {x: -11, y: -8}
     pinned: 0
   - id: Upgrade_SpectralShovelRange
-    cell: {x: -5, y: 1}
+    cell: {x: -4, y: -1}
     pinned: 0
   - id: Upgrade_SpectralShovelRange_2
     cell: {x: -6, y: -2}
     pinned: 0
   - id: Upgrade_SpectralShovelRange_3
-    cell: {x: -8, y: -3}
+    cell: {x: -8, y: -4}
     pinned: 0
   - id: Upgrade_SpectralShovelRange_4
-    cell: {x: -10, y: -4}
+    cell: {x: -10, y: -6}
     pinned: 0
   - id: Upgrade_SpectralShovelSpeed
-    cell: {x: -9, y: 1}
+    cell: {x: -7, y: -4}
     pinned: 0
   - id: Upgrade_SpectralShovelSpeed_2
-    cell: {x: -11, y: 1}
+    cell: {x: -8, y: -6}
     pinned: 0
   - id: Upgrade_SpectralShovelSpeed_3
-    cell: {x: -13, y: 1}
+    cell: {x: -11, y: -6}
     pinned: 0
   - id: Upgrade_SpectralShovelSpeed_4
-    cell: {x: -15, y: 1}
+    cell: {x: -13, y: -6}
     pinned: 0
   - id: Upgrade_SpectralShovelStrength
-    cell: {x: -4, y: 1}
+    cell: {x: -5, y: -1}
     pinned: 0
   - id: Upgrade_SpectralShovelStrength_2
-    cell: {x: -6, y: -3}
+    cell: {x: -7, y: -3}
     pinned: 0
   - id: Upgrade_SpectralShovelStrength_3
-    cell: {x: -8, y: -5}
+    cell: {x: -9, y: -5}
     pinned: 0
   - id: Upgrade_SpectralShovelStrength_4
-    cell: {x: -11, y: -7}
+    cell: {x: -12, y: -8}
     pinned: 0
   - id: Upgrade_SpectralShovelTargets
-    cell: {x: -6, y: 1}
+    cell: {x: -5, y: 0}
     pinned: 0
   - id: Upgrade_SpectralShovelTargets_2
-    cell: {x: -7, y: -1}
+    cell: {x: -6, y: -3}
     pinned: 0
   - id: Upgrade_SpectralShovelTargets_3
     cell: {x: -11, y: -2}
     pinned: 0
   - id: Upgrade_SpectralShovelTargets_4
-    cell: {x: -12, y: -4}
+    cell: {x: -13, y: -2}
     pinned: 0
   - id: Upgrade_SteadyBreath
-    cell: {x: -7, y: 3}
+    cell: {x: -8, y: 2}
     pinned: 0
   - id: Upgrade_SteadyBreath_2
-    cell: {x: -8, y: 4}
+    cell: {x: -10, y: 2}
     pinned: 0
   - id: Upgrade_SteadyBreath_3
-    cell: {x: -6, y: 10}
+    cell: {x: -11, y: 3}
     pinned: 0
   - id: Upgrade_SteadyForge
-    cell: {x: 9, y: 1}
+    cell: {x: 11, y: 8}
     pinned: 0
   - id: Upgrade_SteadyForge_2
-    cell: {x: 10, y: 1}
+    cell: {x: 11, y: 6}
     pinned: 0
   - id: Upgrade_SteadyForge_3
-    cell: {x: 11, y: 3}
+    cell: {x: 12, y: 6}
     pinned: 0
   - id: Upgrade_SteadyHands
-    cell: {x: 9, y: -1}
+    cell: {x: 11, y: 9}
     pinned: 0
   - id: Upgrade_SteadyHands_2
-    cell: {x: 10, y: -1}
+    cell: {x: 12, y: 9}
     pinned: 0
   - id: Upgrade_SteadyHands_3
-    cell: {x: 12, y: -1}
+    cell: {x: 13, y: 9}
     pinned: 0
   - id: Upgrade_SteadySaws
     cell: {x: 7, y: 4}
     pinned: 0
   - id: Upgrade_SteadySaws_2
-    cell: {x: 8, y: 5}
+    cell: {x: 8, y: 4}
     pinned: 0
   - id: Upgrade_SteadySaws_3
-    cell: {x: 10, y: 5}
+    cell: {x: 10, y: 4}
     pinned: 0
   - id: Upgrade_Stoker
-    cell: {x: 4, y: 6}
+    cell: {x: 6, y: 5}
     pinned: 0
   - id: Upgrade_StrongBacks
-    cell: {x: 1, y: 2}
+    cell: {x: 3, y: 2}
     pinned: 0
   - id: Upgrade_StrongBacks_2
-    cell: {x: 4, y: 0}
+    cell: {x: 4, y: 3}
     pinned: 0
   - id: Upgrade_StrongBacks_3
-    cell: {x: 6, y: -3}
+    cell: {x: 6, y: 6}
     pinned: 0
   - id: Upgrade_SwiftGrasp
     cell: {x: 2, y: -3}
     pinned: 0
   - id: Upgrade_SwiftGrasp_2
-    cell: {x: 4, y: -5}
+    cell: {x: 3, y: -6}
     pinned: 0
   - id: Upgrade_SwiftGrasp_3
-    cell: {x: 6, y: -6}
+    cell: {x: 5, y: -7}
     pinned: 0
   - id: Upgrade_SwiftGrasp_4
-    cell: {x: 8, y: -7}
+    cell: {x: 5, y: -9}
     pinned: 0
   - id: Upgrade_TemperedPick
-    cell: {x: -3, y: 5}
+    cell: {x: -5, y: 4}
     pinned: 0
   - id: Upgrade_TemperedPick_2
-    cell: {x: -4, y: 6}
+    cell: {x: -6, y: 5}
     pinned: 0
   - id: Upgrade_TemperedPick_3
-    cell: {x: -4, y: 8}
+    cell: {x: -6, y: 7}
     pinned: 0
   - id: Upgrade_TemperedPick_4
-    cell: {x: -4, y: 9}
+    cell: {x: -7, y: 8}
     pinned: 0
   - id: Upgrade_TemperedPick_5
-    cell: {x: -5, y: 11}
+    cell: {x: -10, y: 6}
     pinned: 0
   - id: Upgrade_Thrift
     cell: {x: 1, y: -6}
     pinned: 0
   - id: Upgrade_Thrift_2
-    cell: {x: 3, y: -7}
+    cell: {x: 1, y: -8}
     pinned: 0
   - id: Upgrade_Thrift_3
-    cell: {x: 3, y: -9}
+    cell: {x: 1, y: -9}
     pinned: 0
   - id: Upgrade_Thrift_4
-    cell: {x: 4, y: -10}
+    cell: {x: 1, y: -11}
     pinned: 0
   - id: Upgrade_Thrift_5
-    cell: {x: 4, y: -11}
+    cell: {x: 1, y: -12}
+    pinned: 0
+  - id: Upgrade_WaitingListOlderDead
+    cell: {x: 0, y: 10}
+    pinned: 0
+  - id: Upgrade_WaitingListPlots
+    cell: {x: 0, y: 7}
+    pinned: 0
+  - id: Upgrade_WaitingListPlots_2
+    cell: {x: 0, y: 8}
+    pinned: 0
+  - id: Upgrade_WaitingListPlots_3
+    cell: {x: 1, y: 10}
     pinned: 0
   links:
   - a: Upgrade_Apprenticeship
@@ -972,6 +1134,9 @@ MonoBehaviour:
     b: Upgrade_LongGrasp
     pinned: 0
   - a: Upgrade_Apprenticeship
+    b: Upgrade_OpenOverflowRows
+    pinned: 0
+  - a: Upgrade_Apprenticeship
     b: Upgrade_Promotion_1
     pinned: 0
   - a: Upgrade_Apprenticeship
@@ -984,241 +1149,223 @@ MonoBehaviour:
     b: Upgrade_BiggerSack
     pinned: 0
   - a: Upgrade_Axe
-    b: Upgrade_GraveRobberBoots
-    pinned: 0
-  - a: Upgrade_Axe
     b: Upgrade_KeenerEdge
     pinned: 0
+  - a: Upgrade_Axe
+    b: Upgrade_SharperShovel
+    pinned: 0
   - a: Upgrade_Axe_2
-    b: Upgrade_SecondWind_2
+    b: Upgrade_GraveRobberBoots
+    pinned: 0
+  - a: Upgrade_Axe_2
+    b: Upgrade_SharperShovel
     pinned: 0
   - a: Upgrade_Axe_3
-    b: Upgrade_DiggingTool_3
+    b: Upgrade_BiggerSack_4
     pinned: 0
   - a: Upgrade_Axe_3
-    b: Upgrade_GraveRobberBoots_2
+    b: Upgrade_BiggerSack_5
     pinned: 0
   - a: Upgrade_Axe_3
-    b: Upgrade_GraveRobberBoots_3
-    pinned: 0
-  - a: Upgrade_Axe_3
-    b: Upgrade_KeenerEdge_3
+    b: Upgrade_SharperShovel_2
     pinned: 0
   - a: Upgrade_BankedCoals
-    b: Upgrade_SharperSaws
+    b: Upgrade_Bellows
+    pinned: 0
+  - a: Upgrade_BankedCoals
+    b: Upgrade_BuildSmelter
+    pinned: 0
+  - a: Upgrade_BankedCoals
+    b: Upgrade_SecondCrucible
     pinned: 0
   - a: Upgrade_Bellows
     b: Upgrade_BuildSmelter
     pinned: 0
   - a: Upgrade_Bellows
-    b: Upgrade_KilnSpeed
-    pinned: 0
-  - a: Upgrade_Bellows_2
     b: Upgrade_SawmillSpeed
     pinned: 0
-  - a: Upgrade_Bellows_3
-    b: Upgrade_SawmillSpeed_2
+  - a: Upgrade_Bellows_2
+    b: Upgrade_Bellows_3
+    pinned: 0
+  - a: Upgrade_Bellows_2
+    b: Upgrade_KilnSpeed_2
+    pinned: 0
+  - a: Upgrade_Bellows_2
+    b: Upgrade_SawmillSpots
     pinned: 0
   - a: Upgrade_Bellows_3
-    b: Upgrade_SawmillSpeed_3
+    b: Upgrade_KilnSpeed_3
     pinned: 0
   - a: Upgrade_Bellows_3
-    b: Upgrade_SharperSaws_3
+    b: Upgrade_SharperSaws
     pinned: 0
   - a: Upgrade_BenchSupply
-    b: Upgrade_Legion_4
+    b: Upgrade_SteadySaws_2
     pinned: 0
-  - a: Upgrade_BenchSupply
-    b: Upgrade_OvertimePay_2
+  - a: Upgrade_BiggerCarts
+    b: Upgrade_FasterCarts
     pinned: 0
-  - a: Upgrade_BenchSupply
-    b: Upgrade_OvertimePay_3
+  - a: Upgrade_BiggerCarts
+    b: Upgrade_PortalPull
+    pinned: 0
+  - a: Upgrade_BiggerCarts_2
+    b: Upgrade_LongerNight_2
+    pinned: 0
+  - a: Upgrade_BiggerCarts_2
+    b: Upgrade_PortalPull_2
+    pinned: 0
+  - a: Upgrade_BiggerCarts_2
+    b: Upgrade_PortalPull_3
+    pinned: 0
+  - a: Upgrade_BiggerCarts_3
+    b: Upgrade_BoneAppetit_6
+    pinned: 0
+  - a: Upgrade_BiggerCarts_3
+    b: Upgrade_LongerNight_3
+    pinned: 0
+  - a: Upgrade_BiggerCarts_3
+    b: Upgrade_LongerNight_4
+    pinned: 0
+  - a: Upgrade_BiggerCarts_3
+    b: Upgrade_PortalPull_3
     pinned: 0
   - a: Upgrade_BiggerSack
     b: Upgrade_DiggingTool
     pinned: 0
-  - a: Upgrade_BiggerSack
-    b: Upgrade_DiggingTool_2
-    pinned: 0
-  - a: Upgrade_BiggerSack
-    b: Upgrade_SecondWind
+  - a: Upgrade_BiggerSack_2
+    b: Upgrade_BiggerSack_3
     pinned: 0
   - a: Upgrade_BiggerSack_2
-    b: Upgrade_SecondWind
+    b: Upgrade_DiggingTool_2
+    pinned: 0
+  - a: Upgrade_BiggerSack_2
+    b: Upgrade_GraveRobberBoots
     pinned: 0
   - a: Upgrade_BiggerSack_3
     b: Upgrade_BiggerSack_4
     pinned: 0
   - a: Upgrade_BiggerSack_3
-    b: Upgrade_TemperedPick
+    b: Upgrade_GraveRobberBoots
+    pinned: 0
+  - a: Upgrade_BiggerSack_3
+    b: Upgrade_SecondWind_2
+    pinned: 0
+  - a: Upgrade_BiggerSack_3
+    b: Upgrade_SharperShovel_2
     pinned: 0
   - a: Upgrade_BiggerSack_4
-    b: Upgrade_BiggerSack_5
+    b: Upgrade_DiggingTool_3
     pinned: 0
   - a: Upgrade_BiggerSack_4
-    b: Upgrade_Pickaxe_3
+    b: Upgrade_SharperShovel_2
     pinned: 0
-  - a: Upgrade_BiggerSack_4
-    b: Upgrade_TemperedPick_3
+  - a: Upgrade_BiggerSack_5
+    b: Upgrade_BiggerSack_6
     pinned: 0
   - a: Upgrade_BiggerSack_5
     b: Upgrade_SharperShovel_4
     pinned: 0
   - a: Upgrade_BiggerSack_6
-    b: Upgrade_SteadyBreath_3
-    pinned: 0
-  - a: Upgrade_BiggerSack_6
-    b: Upgrade_TemperedPick_4
-    pinned: 0
-  - a: Upgrade_BiggerSack_6
-    b: Upgrade_TemperedPick_5
+    b: Upgrade_KeenerEdge_5
     pinned: 0
   - a: Upgrade_BoneAppetit
     b: Upgrade_LongerNight
     pinned: 0
   - a: Upgrade_BoneAppetit_2
-    b: Upgrade_PortalPull
+    b: Upgrade_LongerNight_2
     pinned: 0
   - a: Upgrade_BoneAppetit_2
-    b: Upgrade_PortalPull_2
+    b: Upgrade_PortalPull
     pinned: 0
   - a: Upgrade_BoneAppetit_3
-    b: Upgrade_BoneAppetit_4
+    b: Upgrade_LongerNight_2
     pinned: 0
   - a: Upgrade_BoneAppetit_3
     b: Upgrade_LongerNight_3
-    pinned: 0
-  - a: Upgrade_BoneAppetit_3
-    b: Upgrade_PortalHunger
-    pinned: 0
-  - a: Upgrade_BoneAppetit_3
-    b: Upgrade_PortalHunger_2
-    pinned: 0
-  - a: Upgrade_BoneAppetit_3
-    b: Upgrade_PortalPull_2
-    pinned: 0
-  - a: Upgrade_BoneAppetit_3
-    b: Upgrade_PortalPull_3
     pinned: 0
   - a: Upgrade_BoneAppetit_4
     b: Upgrade_BoneAppetit_5
     pinned: 0
   - a: Upgrade_BoneAppetit_4
-    b: Upgrade_LongerNight_4
-    pinned: 0
-  - a: Upgrade_BoneAppetit_4
-    b: Upgrade_PortalPull_3
+    b: Upgrade_LongerNight_3
     pinned: 0
   - a: Upgrade_BoneAppetit_5
     b: Upgrade_BoneAppetit_6
     pinned: 0
-  - a: Upgrade_BoneAppetit_5
-    b: Upgrade_PortalHunger_3
-    pinned: 0
-  - a: Upgrade_BoneAppetit_5
-    b: Upgrade_PortalPull_3
-    pinned: 0
   - a: Upgrade_BoneAppetit_6
     b: Upgrade_BoneAppetit_7
     pinned: 0
-  - a: Upgrade_BoneAppetit_6
-    b: Upgrade_PortalHunger_3
+  - a: Upgrade_BriskCarpenters
+    b: Upgrade_BriskCarpenters_2
     pinned: 0
-  - a: Upgrade_BoneAppetit_6
-    b: Upgrade_PortalHunger_4
-    pinned: 0
-  - a: Upgrade_BoneAppetit_7
-    b: Upgrade_PortalHunger_4
+  - a: Upgrade_BriskCarpenters
+    b: Upgrade_BriskCarpenters_3
     pinned: 0
   - a: Upgrade_BriskCarpenters
     b: Upgrade_Carpenter
     pinned: 0
   - a: Upgrade_BriskCarpenters
-    b: Upgrade_KeenLoggers
-    pinned: 0
-  - a: Upgrade_BriskCarpenters
-    b: Upgrade_KeenLoggers_2
-    pinned: 0
-  - a: Upgrade_BriskCarpenters
-    b: Upgrade_SteadyForge
+    b: Upgrade_SteadyHands
     pinned: 0
   - a: Upgrade_BriskCarpenters_2
     b: Upgrade_BriskCarpenters_3
     pinned: 0
   - a: Upgrade_BriskCarpenters_2
-    b: Upgrade_KeenLoggers_2
-    pinned: 0
-  - a: Upgrade_BriskCarpenters_2
-    b: Upgrade_KeenLoggers_3
-    pinned: 0
-  - a: Upgrade_BriskCarpenters_3
-    b: Upgrade_KeenLoggers_3
-    pinned: 0
-  - a: Upgrade_BriskCarpenters_3
-    b: Upgrade_LongShift_6
-    pinned: 0
-  - a: Upgrade_BriskCarpenters_3
-    b: Upgrade_SteadyHands_3
-    pinned: 0
-  - a: Upgrade_BriskDiggers
-    b: Upgrade_BriskZombies_2
+    b: Upgrade_Carpenter
     pinned: 0
   - a: Upgrade_BriskDiggers
     b: Upgrade_KeenDiggers
     pinned: 0
   - a: Upgrade_BriskDiggers
-    b: Upgrade_OvertimePay
+    b: Upgrade_Legion_2
+    pinned: 0
+  - a: Upgrade_BriskDiggers
+    b: Upgrade_LongShift_3
     pinned: 0
   - a: Upgrade_BriskDiggers
     b: Upgrade_SkeletonDigger
     pinned: 0
-  - a: Upgrade_BriskDiggers_2
-    b: Upgrade_MassGrave_2
+  - a: Upgrade_BriskDiggers
+    b: Upgrade_SkeletonLogger
     pinned: 0
   - a: Upgrade_BriskDiggers_2
-    b: Upgrade_SkeletonSawyer
-    pinned: 0
-  - a: Upgrade_BriskDiggers_2
-    b: Upgrade_SteadySaws
+    b: Upgrade_SkeletonLogger
     pinned: 0
   - a: Upgrade_BriskDiggers_3
-    b: Upgrade_SteadySaws_2
+    b: Upgrade_BriskLoggers_3
+    pinned: 0
+  - a: Upgrade_BriskDiggers_3
+    b: Upgrade_BriskSawyers_3
+    pinned: 0
+  - a: Upgrade_BriskDiggers_3
+    b: Upgrade_KeenLoggers_2
+    pinned: 0
+  - a: Upgrade_BriskDiggers_3
+    b: Upgrade_KeenLoggers_3
     pinned: 0
   - a: Upgrade_BriskLoggers
     b: Upgrade_BriskLoggers_2
     pinned: 0
   - a: Upgrade_BriskLoggers
-    b: Upgrade_SkeletonLogger
+    b: Upgrade_LongShift_3
     pinned: 0
   - a: Upgrade_BriskLoggers
-    b: Upgrade_SkeletonSmith
-    pinned: 0
-  - a: Upgrade_BriskLoggers_2
-    b: Upgrade_BriskSawyers
-    pinned: 0
-  - a: Upgrade_BriskLoggers_2
-    b: Upgrade_BriskSmiths
-    pinned: 0
-  - a: Upgrade_BriskLoggers_2
-    b: Upgrade_KeenDiggers_3
-    pinned: 0
-  - a: Upgrade_BriskLoggers_3
-    b: Upgrade_BriskSawyers_3
-    pinned: 0
-  - a: Upgrade_BriskLoggers_3
-    b: Upgrade_BriskSmiths_2
+    b: Upgrade_SkeletonLogger
     pinned: 0
   - a: Upgrade_BriskLoggers_3
     b: Upgrade_KeenDiggers_3
-    pinned: 0
-  - a: Upgrade_BriskLoggers_3
-    b: Upgrade_SteadyForge_3
     pinned: 0
   - a: Upgrade_BriskMiners
-    b: Upgrade_CheapLabour_2
+    b: Upgrade_BriskZombies_3
     pinned: 0
   - a: Upgrade_BriskMiners
     b: Upgrade_LongShift_4
+    pinned: 0
+  - a: Upgrade_BriskMiners
+    b: Upgrade_MassGrave
+    pinned: 0
+  - a: Upgrade_BriskMiners
+    b: Upgrade_OvertimePay
     pinned: 0
   - a: Upgrade_BriskMiners
     b: Upgrade_SkeletonMiner
@@ -1226,29 +1373,26 @@ MonoBehaviour:
   - a: Upgrade_BriskMiners_2
     b: Upgrade_KeenMiners
     pinned: 0
-  - a: Upgrade_BriskMiners_2
-    b: Upgrade_SteadyHands
-    pinned: 0
   - a: Upgrade_BriskMiners_3
-    b: Upgrade_CheapLabour_4
+    b: Upgrade_KeenDiggers_3
     pinned: 0
   - a: Upgrade_BriskMiners_3
     b: Upgrade_KeenMiners_3
     pinned: 0
-  - a: Upgrade_BriskMiners_3
-    b: Upgrade_LongShift_6
-    pinned: 0
   - a: Upgrade_BriskSawyers
-    b: Upgrade_BriskSawyers_2
-    pinned: 0
-  - a: Upgrade_BriskSawyers
-    b: Upgrade_SkeletonLogger
+    b: Upgrade_CheapLabour_2
     pinned: 0
   - a: Upgrade_BriskSawyers
     b: Upgrade_SkeletonSawyer
     pinned: 0
+  - a: Upgrade_BriskSawyers
+    b: Upgrade_Stoker
+    pinned: 0
+  - a: Upgrade_BriskSawyers_2
+    b: Upgrade_KeenLoggers
+    pinned: 0
   - a: Upgrade_BriskSawyers_3
-    b: Upgrade_KeenDiggers_3
+    b: Upgrade_Legion_6
     pinned: 0
   - a: Upgrade_BriskSawyers_3
     b: Upgrade_SteadySaws_3
@@ -1257,7 +1401,7 @@ MonoBehaviour:
     b: Upgrade_BriskSmiths_2
     pinned: 0
   - a: Upgrade_BriskSmiths
-    b: Upgrade_KeenDiggers_3
+    b: Upgrade_Legion_5
     pinned: 0
   - a: Upgrade_BriskSmiths
     b: Upgrade_SkeletonSmith
@@ -1266,10 +1410,13 @@ MonoBehaviour:
     b: Upgrade_BriskSmiths_3
     pinned: 0
   - a: Upgrade_BriskSmiths_2
+    b: Upgrade_SkeletonSmith
+    pinned: 0
+  - a: Upgrade_BriskSmiths_2
     b: Upgrade_SteadyForge_2
     pinned: 0
   - a: Upgrade_BriskZombies
-    b: Upgrade_Legion
+    b: Upgrade_BriskZombies_2
     pinned: 0
   - a: Upgrade_BriskZombies
     b: Upgrade_LongShift_2
@@ -1281,16 +1428,37 @@ MonoBehaviour:
     b: Upgrade_RestlessDead
     pinned: 0
   - a: Upgrade_BriskZombies
-    b: Upgrade_SkeletonDigger
+    b: Upgrade_StrongBacks
     pinned: 0
   - a: Upgrade_BriskZombies_2
     b: Upgrade_DarkVigor
     pinned: 0
+  - a: Upgrade_BriskZombies_2
+    b: Upgrade_KeenDiggers
+    pinned: 0
+  - a: Upgrade_BriskZombies_2
+    b: Upgrade_LongShift_2
+    pinned: 0
+  - a: Upgrade_BriskZombies_2
+    b: Upgrade_MassGrave
+    pinned: 0
+  - a: Upgrade_BriskZombies_2
+    b: Upgrade_RestlessDead
+    pinned: 0
   - a: Upgrade_BriskZombies_3
-    b: Upgrade_Stoker
+    b: Upgrade_DarkVigor_2
+    pinned: 0
+  - a: Upgrade_BriskZombies_3
+    b: Upgrade_KeenMiners
+    pinned: 0
+  - a: Upgrade_BriskZombies_3
+    b: Upgrade_LongShift_4
+    pinned: 0
+  - a: Upgrade_BriskZombies_3
+    b: Upgrade_LongShift_5
     pinned: 0
   - a: Upgrade_BuildKiln
-    b: Upgrade_BuildNailPress
+    b: Upgrade_BuildSawmill
     pinned: 0
   - a: Upgrade_BuildKiln
     b: Upgrade_BuildSmelter
@@ -1299,76 +1467,130 @@ MonoBehaviour:
     b: Upgrade_KilnSlots
     pinned: 0
   - a: Upgrade_BuildKiln
-    b: Upgrade_KilnSpeed
+    b: Upgrade_OpenProductionYard
     pinned: 0
-  - a: Upgrade_BuildKiln
-    b: Upgrade_KilnSpeed_2
-    pinned: 0
-  - a: Upgrade_BuildKiln
-    b: Upgrade_Pickaxe
+  - a: Upgrade_BuildNailPress
+    b: Upgrade_BuildSmelter
     pinned: 0
   - a: Upgrade_BuildNailPress
     b: Upgrade_CoffinBench
     pinned: 0
   - a: Upgrade_BuildNailPress
-    b: Upgrade_NailPressSpeed
+    b: Upgrade_SecondCrucible
     pinned: 0
   - a: Upgrade_BuildSawmill
     b: Upgrade_KilnSpeed
     pinned: 0
   - a: Upgrade_BuildSawmill
-    b: Upgrade_KilnSpeed_2
-    pinned: 0
-  - a: Upgrade_BuildSawmill
     b: Upgrade_SawmillSpeed
     pinned: 0
-  - a: Upgrade_Carpenter
-    b: Upgrade_KeenDiggers_2
+  - a: Upgrade_BuildSmelter
+    b: Upgrade_KilnSlots
     pinned: 0
   - a: Upgrade_Carpenter
-    b: Upgrade_SkeletonSmith
+    b: Upgrade_LongShift_6
     pinned: 0
-  - a: Upgrade_CheapLabour
-    b: Upgrade_GraveReach_2
+  - a: Upgrade_Carpenter
+    b: Upgrade_SteadyHands
+    pinned: 0
+  - a: Upgrade_Carpenter
+    b: Upgrade_SteadySaws_2
+    pinned: 0
+  - a: Upgrade_ChapelRuinOlderDead
+    b: Upgrade_MausoleumsPlots
+    pinned: 0
+  - a: Upgrade_ChapelRuinOlderDead
+    b: Upgrade_OssuaryGardenOlderDead
+    pinned: 0
+  - a: Upgrade_ChapelRuinOlderDead
+    b: Upgrade_OssuaryGardenPlots_2
+    pinned: 0
+  - a: Upgrade_ChapelRuinPlots
+    b: Upgrade_HollowGroveMoreTrees
+    pinned: 0
+  - a: Upgrade_ChapelRuinPlots
+    b: Upgrade_OpenOssuaryGarden
+    pinned: 0
+  - a: Upgrade_ChapelRuinPlots
+    b: Upgrade_WaitingListPlots
+    pinned: 0
+  - a: Upgrade_ChapelRuinPlots_2
+    b: Upgrade_ChapelRuinPlots_3
+    pinned: 0
+  - a: Upgrade_ChapelRuinPlots_2
+    b: Upgrade_FamilyTerracesPlots
+    pinned: 0
+  - a: Upgrade_ChapelRuinPlots_2
+    b: Upgrade_PottersFieldPlots_2
     pinned: 0
   - a: Upgrade_CheapLabour
     b: Upgrade_StrongBacks_2
     pinned: 0
   - a: Upgrade_CheapLabour_2
-    b: Upgrade_KeenMiners
+    b: Upgrade_CheapLabour_3
     pinned: 0
-  - a: Upgrade_CheapLabour_3
-    b: Upgrade_LongShift_5
+  - a: Upgrade_CheapLabour_2
+    b: Upgrade_Legion_3
+    pinned: 0
+  - a: Upgrade_CheapLabour_2
+    b: Upgrade_SteadySaws
     pinned: 0
   - a: Upgrade_CheapLabour_4
     b: Upgrade_CheapLabour_5
     pinned: 0
   - a: Upgrade_CheapLabour_4
-    b: Upgrade_GraveReach_4
+    b: Upgrade_SkeletonIntern
+    pinned: 0
+  - a: Upgrade_CheapLabour_4
+    b: Upgrade_SteadyForge_2
+    pinned: 0
+  - a: Upgrade_CheapLabour_5
+    b: Upgrade_SteadySaws_3
     pinned: 0
   - a: Upgrade_CoffinBench
-    b: Upgrade_KilnKeep
+    b: Upgrade_LumberStockpile
     pinned: 0
   - a: Upgrade_CoffinBench
-    b: Upgrade_MassProduction
+    b: Upgrade_NailPressSpeed
+    pinned: 0
+  - a: Upgrade_CoffinBench
+    b: Upgrade_NailPressSpots
     pinned: 0
   - a: Upgrade_CoffinBench
     b: Upgrade_SharperSaws
     pinned: 0
+  - a: Upgrade_CryptsPlots
+    b: Upgrade_CryptsPlots_2
+    pinned: 0
+  - a: Upgrade_CryptsPlots
+    b: Upgrade_OpenCrypts
+    pinned: 0
+  - a: Upgrade_CryptsPlots_2
+    b: Upgrade_CryptsPlots_3
+    pinned: 0
+  - a: Upgrade_CryptsPlots_2
+    b: Upgrade_FamilyTerracesPlots_2
+    pinned: 0
   - a: Upgrade_DarkVigor
-    b: Upgrade_Legion_2
+    b: Upgrade_GraveReach_2
     pinned: 0
   - a: Upgrade_DarkVigor_2
-    b: Upgrade_Legion_2
+    b: Upgrade_LongShift_4
     pinned: 0
   - a: Upgrade_DarkVigor_2
-    b: Upgrade_Legion_3
+    b: Upgrade_MassGrave_2
     pinned: 0
   - a: Upgrade_DarkVigor_2
-    b: Upgrade_Stoker
+    b: Upgrade_RestlessDead_2
     pinned: 0
   - a: Upgrade_DarkVigor_3
-    b: Upgrade_Legion_3
+    b: Upgrade_GraveReach_3
+    pinned: 0
+  - a: Upgrade_DarkVigor_3
+    b: Upgrade_LongShift_5
+    pinned: 0
+  - a: Upgrade_DarkVigor_3
+    b: Upgrade_MassGrave_3
     pinned: 0
   - a: Upgrade_DarkVigor_3
     b: Upgrade_OvertimePay_3
@@ -1377,16 +1599,19 @@ MonoBehaviour:
     b: Upgrade_DarkVigor_5
     pinned: 0
   - a: Upgrade_DarkVigor_4
-    b: Upgrade_Legion_5
+    b: Upgrade_MassGrave_3
     pinned: 0
   - a: Upgrade_DarkVigor_4
-    b: Upgrade_OvertimePay_3
-    pinned: 0
-  - a: Upgrade_DarkVigor_4
-    b: Upgrade_OvertimePay_4
+    b: Upgrade_MassGrave_4
     pinned: 0
   - a: Upgrade_DarkVigor_5
-    b: Upgrade_Legion_6
+    b: Upgrade_MassGrave_5
+    pinned: 0
+  - a: Upgrade_DeadwoodThicketMoreTrees
+    b: Upgrade_OpenFamilyTerraces
+    pinned: 0
+  - a: Upgrade_DeadwoodThicketMoreTrees
+    b: Upgrade_OpenOldMineEntrance
     pinned: 0
   - a: Upgrade_DeepWell
     b: Upgrade_DeepWell_2
@@ -1413,7 +1638,13 @@ MonoBehaviour:
     b: Upgrade_LeyLine_2
     pinned: 0
   - a: Upgrade_DeepWell_5
+    b: Upgrade_LeyLine_3
+    pinned: 0
+  - a: Upgrade_DeepWell_5
     b: Upgrade_SoulTithe_2
+    pinned: 0
+  - a: Upgrade_DeepWell_6
+    b: Upgrade_LeyLine_3
     pinned: 0
   - a: Upgrade_DeepWell_6
     b: Upgrade_LeyLine_5
@@ -1421,95 +1652,116 @@ MonoBehaviour:
   - a: Upgrade_DeepWell_6
     b: Upgrade_SoulTithe_3
     pinned: 0
-  - a: Upgrade_DeepWell_6
-    b: Upgrade_Thrift_3
-    pinned: 0
   - a: Upgrade_DiggingTool
     b: Upgrade_SharperShovel
     pinned: 0
   - a: Upgrade_DiggingTool_2
-    b: Upgrade_GraveRobberBoots
+    b: Upgrade_SharperShovel
     pinned: 0
   - a: Upgrade_DiggingTool_2
-    b: Upgrade_GraveRobberBoots_2
-    pinned: 0
-  - a: Upgrade_DiggingTool_2
-    b: Upgrade_KeenerEdge
-    pinned: 0
-  - a: Upgrade_DiggingTool_2
-    b: Upgrade_Pickaxe
+    b: Upgrade_SpectralShovel
     pinned: 0
   - a: Upgrade_DiggingTool_3
     b: Upgrade_GraveRobberBoots_2
     pinned: 0
   - a: Upgrade_DiggingTool_3
-    b: Upgrade_KeenerEdge_2
+    b: Upgrade_Pickaxe_3
     pinned: 0
-  - a: Upgrade_DiggingTool_3
-    b: Upgrade_KeenerEdge_3
+  - a: Upgrade_FamilyTerracesPlots
+    b: Upgrade_FamilyTerracesPlots_2
     pinned: 0
-  - a: Upgrade_DiggingTool_3
-    b: Upgrade_SecondWind_3
+  - a: Upgrade_FamilyTerracesPlots
+    b: Upgrade_OpenWorkshopRow
     pinned: 0
-  - a: Upgrade_DiggingTool_3
-    b: Upgrade_SteadyBreath
+  - a: Upgrade_FamilyTerracesPlots_2
+    b: Upgrade_FamilyTerracesPlots_3
+    pinned: 0
+  - a: Upgrade_FamilyTerracesPlots_2
+    b: Upgrade_OpenWorkshopRow
+    pinned: 0
+  - a: Upgrade_FamilyTerracesPlots_3
+    b: Upgrade_FamilyTerracesPlots_4
+    pinned: 0
+  - a: Upgrade_FasterCarts
+    b: Upgrade_PortalPull_2
+    pinned: 0
+  - a: Upgrade_FasterCarts_2
+    b: Upgrade_FasterCarts_3
+    pinned: 0
+  - a: Upgrade_FasterCarts_2
+    b: Upgrade_PortalHunger
+    pinned: 0
+  - a: Upgrade_FasterCarts_2
+    b: Upgrade_PortalHunger_2
     pinned: 0
   - a: Upgrade_FirmGrasp
     b: Upgrade_LongGrasp
     pinned: 0
   - a: Upgrade_FirmGrasp_2
-    b: Upgrade_LightTouch
-    pinned: 0
-  - a: Upgrade_FirmGrasp_2
     b: Upgrade_ManyHands
     pinned: 0
-  - a: Upgrade_FirmGrasp_3
-    b: Upgrade_LightTouch_2
+  - a: Upgrade_FirmGrasp_2
+    b: Upgrade_QuickReflexes
     pinned: 0
   - a: Upgrade_FirmGrasp_3
-    b: Upgrade_ManyHands_2
-    pinned: 0
-  - a: Upgrade_FirmGrasp_3
-    b: Upgrade_SwiftGrasp_3
+    b: Upgrade_SwiftGrasp_2
     pinned: 0
   - a: Upgrade_FirmGrasp_4
-    b: Upgrade_LightTouch_3
+    b: Upgrade_LongGrasp_4
     pinned: 0
   - a: Upgrade_FirmGrasp_4
     b: Upgrade_ManyHands_3
     pinned: 0
+  - a: Upgrade_FirmGrasp_4
+    b: Upgrade_SwiftGrasp_4
+    pinned: 0
   - a: Upgrade_GraveReach
     b: Upgrade_LongShift
     pinned: 0
+  - a: Upgrade_GraveReach_2
+    b: Upgrade_OvertimePay
+    pinned: 0
   - a: Upgrade_GraveReach_3
-    b: Upgrade_KeenMiners_2
+    b: Upgrade_OvertimePay_2
+    pinned: 0
+  - a: Upgrade_GraveReach_3
+    b: Upgrade_OvertimePay_3
     pinned: 0
   - a: Upgrade_GraveReach_3
     b: Upgrade_RestlessDead_3
     pinned: 0
   - a: Upgrade_GraveReach_4
+    b: Upgrade_OvertimePay_3
+    pinned: 0
+  - a: Upgrade_GraveReach_4
+    b: Upgrade_OvertimePay_4
+    pinned: 0
+  - a: Upgrade_GraveReach_4
     b: Upgrade_RestlessDead_4
     pinned: 0
-  - a: Upgrade_GraveRobberBoots
-    b: Upgrade_GraveRobberBoots_2
-    pinned: 0
-  - a: Upgrade_GraveRobberBoots
-    b: Upgrade_KeenerEdge
-    pinned: 0
-  - a: Upgrade_GraveRobberBoots
-    b: Upgrade_SharperShovel_2
-    pinned: 0
   - a: Upgrade_GraveRobberBoots_2
-    b: Upgrade_SharperShovel_2
+    b: Upgrade_TemperedPick
     pinned: 0
   - a: Upgrade_GraveRobberBoots_3
-    b: Upgrade_Pickaxe_3
+    b: Upgrade_TemperedPick_2
+    pinned: 0
+  - a: Upgrade_GraveRobberBoots_3
+    b: Upgrade_TemperedPick_3
     pinned: 0
   - a: Upgrade_GraveyardShiftContract
-    b: Upgrade_KeenMiners_3
+    b: Upgrade_SteadyForge
     pinned: 0
   - a: Upgrade_GraveyardShiftContract
-    b: Upgrade_LongShift_6
+    b: Upgrade_SteadyHands_2
+    pinned: 0
+  - a: Upgrade_HollowGroveMoreTrees
+    b: Upgrade_OldMineEntranceRicherVeins
+    pinned: 0
+  - a: Upgrade_HollowGroveMoreTrees
+    b: Upgrade_OverflowRowsOlderDead
+    pinned: 0
+  - a: Upgrade_HollowGroveMoreTrees
+    b: Upgrade_WaitingListPlots_2
     pinned: 0
   - a: Upgrade_KeenDiggers
     b: Upgrade_LongShift_3
@@ -1517,44 +1769,35 @@ MonoBehaviour:
   - a: Upgrade_KeenDiggers
     b: Upgrade_SkeletonDigger
     pinned: 0
-  - a: Upgrade_KeenDiggers
+  - a: Upgrade_KeenDiggers_2
+    b: Upgrade_SkeletonMiner
+    pinned: 0
+  - a: Upgrade_KeenDiggers_3
+    b: Upgrade_KeenMiners_2
+    pinned: 0
+  - a: Upgrade_KeenDiggers_3
+    b: Upgrade_KeenMiners_3
+    pinned: 0
+  - a: Upgrade_KeenLoggers
+    b: Upgrade_KeenLoggers_2
+    pinned: 0
+  - a: Upgrade_KeenLoggers
     b: Upgrade_SkeletonLogger
     pinned: 0
-  - a: Upgrade_KeenDiggers_2
-    b: Upgrade_LongShift_3
-    pinned: 0
-  - a: Upgrade_KeenDiggers_2
-    b: Upgrade_SkeletonSmith
-    pinned: 0
-  - a: Upgrade_KeenLoggers
-    b: Upgrade_KeenMiners
-    pinned: 0
-  - a: Upgrade_KeenLoggers
-    b: Upgrade_SkeletonMiner
-    pinned: 0
-  - a: Upgrade_KeenLoggers_3
-    b: Upgrade_SkeletonIntern
+  - a: Upgrade_KeenMiners
+    b: Upgrade_KeenMiners_2
     pinned: 0
   - a: Upgrade_KeenMiners
     b: Upgrade_LongShift_5
     pinned: 0
   - a: Upgrade_KeenMiners
     b: Upgrade_SkeletonMiner
-    pinned: 0
-  - a: Upgrade_KeenMiners_2
-    b: Upgrade_LongShift_5
-    pinned: 0
-  - a: Upgrade_KeenMiners_3
-    b: Upgrade_LongShift_6
     pinned: 0
   - a: Upgrade_KeenerEdge
     b: Upgrade_SecondWind
     pinned: 0
   - a: Upgrade_KeenerEdge_2
-    b: Upgrade_SharperShovel_2
-    pinned: 0
-  - a: Upgrade_KeenerEdge_2
-    b: Upgrade_SteadyBreath
+    b: Upgrade_TemperedPick
     pinned: 0
   - a: Upgrade_KeenerEdge_3
     b: Upgrade_KeenerEdge_4
@@ -1562,68 +1805,59 @@ MonoBehaviour:
   - a: Upgrade_KeenerEdge_3
     b: Upgrade_SecondWind_3
     pinned: 0
-  - a: Upgrade_KeenerEdge_3
-    b: Upgrade_SteadyBreath_2
-    pinned: 0
-  - a: Upgrade_KeenerEdge_4
-    b: Upgrade_SteadyBreath_2
-    pinned: 0
   - a: Upgrade_KeenerEdge_5
-    b: Upgrade_SharperShovel_5
+    b: Upgrade_TemperedPick_5
     pinned: 0
   - a: Upgrade_KilnKeep
-    b: Upgrade_KilnSlots
+    b: Upgrade_KilnSpeed
     pinned: 0
-  - a: Upgrade_KilnSpeed_3
-    b: Upgrade_MassProduction
+  - a: Upgrade_KilnKeep
+    b: Upgrade_SawmillSpeed
     pinned: 0
-  - a: Upgrade_KilnSpeed_3
-    b: Upgrade_NailPressSpeed_2
+  - a: Upgrade_KilnSpeed
+    b: Upgrade_SawmillSpeed
+    pinned: 0
+  - a: Upgrade_KilnSpeed_2
+    b: Upgrade_KilnSpeed_3
+    pinned: 0
+  - a: Upgrade_KilnSpeed_2
+    b: Upgrade_SawmillKeep
+    pinned: 0
+  - a: Upgrade_KilnSpeed_2
+    b: Upgrade_SawmillSpots
     pinned: 0
   - a: Upgrade_KilnSpeed_3
     b: Upgrade_SawmillKeep
     pinned: 0
   - a: Upgrade_KilnSpeed_3
-    b: Upgrade_SecondWorkbench
-    pinned: 0
-  - a: Upgrade_KilnSpeed_3
-    b: Upgrade_SharperSaws
+    b: Upgrade_SawmillSpeed_3
     pinned: 0
   - a: Upgrade_Legion
     b: Upgrade_RaiseDead
     pinned: 0
+  - a: Upgrade_Legion_2
+    b: Upgrade_SkeletonDigger
+    pinned: 0
+  - a: Upgrade_Legion_2
+    b: Upgrade_StrongBacks_2
+    pinned: 0
   - a: Upgrade_Legion_3
-    b: Upgrade_OvertimePay_2
+    b: Upgrade_Legion_4
     pinned: 0
   - a: Upgrade_Legion_3
     b: Upgrade_Stoker
     pinned: 0
-  - a: Upgrade_Legion_4
-    b: Upgrade_MassGrave_3
-    pinned: 0
-  - a: Upgrade_Legion_5
-    b: Upgrade_Legion_6
-    pinned: 0
-  - a: Upgrade_Legion_5
-    b: Upgrade_MassGrave_4
-    pinned: 0
-  - a: Upgrade_Legion_6
-    b: Upgrade_MassGrave_4
-    pinned: 0
-  - a: Upgrade_Legion_6
-    b: Upgrade_MassGrave_5
-    pinned: 0
-  - a: Upgrade_LeyLine_2
-    b: Upgrade_LeyLine_3
+  - a: Upgrade_Legion_3
+    b: Upgrade_StrongBacks_3
     pinned: 0
   - a: Upgrade_LeyLine_2
     b: Upgrade_SoulTithe
     pinned: 0
-  - a: Upgrade_LeyLine_2
-    b: Upgrade_Thrift_2
+  - a: Upgrade_LeyLine_3
+    b: Upgrade_LeyLine_4
     pinned: 0
   - a: Upgrade_LeyLine_3
-    b: Upgrade_Thrift_3
+    b: Upgrade_SoulTithe_3
     pinned: 0
   - a: Upgrade_LeyLine_4
     b: Upgrade_LeyLine_5
@@ -1631,11 +1865,17 @@ MonoBehaviour:
   - a: Upgrade_LeyLine_4
     b: Upgrade_Thrift_3
     pinned: 0
-  - a: Upgrade_LeyLine_5
+  - a: Upgrade_LeyLine_4
     b: Upgrade_Thrift_4
     pinned: 0
   - a: Upgrade_LeyLine_5
-    b: Upgrade_Thrift_5
+    b: Upgrade_SoulTithe_3
+    pinned: 0
+  - a: Upgrade_LeyLine_5
+    b: Upgrade_SoulTithe_4
+    pinned: 0
+  - a: Upgrade_LeyLine_5
+    b: Upgrade_Thrift_4
     pinned: 0
   - a: Upgrade_LightTouch
     b: Upgrade_ManyHands
@@ -1643,11 +1883,26 @@ MonoBehaviour:
   - a: Upgrade_LightTouch
     b: Upgrade_SwiftGrasp_2
     pinned: 0
+  - a: Upgrade_LightTouch_2
+    b: Upgrade_LongGrasp_3
+    pinned: 0
+  - a: Upgrade_LightTouch_2
+    b: Upgrade_LongGrasp_4
+    pinned: 0
+  - a: Upgrade_LightTouch_3
+    b: Upgrade_ManyHands_3
+    pinned: 0
+  - a: Upgrade_LightTouch_3
+    b: Upgrade_QuickReflexes_3
+    pinned: 0
   - a: Upgrade_LightTouch_3
     b: Upgrade_SwiftGrasp_4
     pinned: 0
   - a: Upgrade_LightTouch_4
     b: Upgrade_ManyHands_4
+    pinned: 0
+  - a: Upgrade_LightTouch_4
+    b: Upgrade_QuickReflexes_4
     pinned: 0
   - a: Upgrade_LongGrasp
     b: Upgrade_SwiftGrasp
@@ -1659,55 +1914,52 @@ MonoBehaviour:
     b: Upgrade_SwiftGrasp
     pinned: 0
   - a: Upgrade_LongGrasp_3
+    b: Upgrade_ManyHands_2
+    pinned: 0
+  - a: Upgrade_LongGrasp_3
     b: Upgrade_QuickReflexes
-    pinned: 0
-  - a: Upgrade_LongGrasp_4
-    b: Upgrade_ManyHands_3
-    pinned: 0
-  - a: Upgrade_LongGrasp_4
-    b: Upgrade_QuickReflexes_2
     pinned: 0
   - a: Upgrade_LongGrasp_5
     b: Upgrade_ManyHands_4
     pinned: 0
   - a: Upgrade_LongGrasp_5
-    b: Upgrade_QuickReflexes_3
+    b: Upgrade_SwiftGrasp_4
     pinned: 0
   - a: Upgrade_LongShift
     b: Upgrade_RaiseDead
     pinned: 0
   - a: Upgrade_LongShift_2
-    b: Upgrade_MassGrave
-    pinned: 0
-  - a: Upgrade_LongShift_2
     b: Upgrade_SkeletonDigger
-    pinned: 0
-  - a: Upgrade_LongShift_2
-    b: Upgrade_StrongBacks_2
     pinned: 0
   - a: Upgrade_LongShift_3
     b: Upgrade_SkeletonMiner
     pinned: 0
   - a: Upgrade_LongShift_4
-    b: Upgrade_StrongBacks_3
+    b: Upgrade_OvertimePay
     pinned: 0
   - a: Upgrade_LongShift_6
-    b: Upgrade_SteadyHands
+    b: Upgrade_SkeletonSmith
     pinned: 0
   - a: Upgrade_LongerNight
     b: Upgrade_PortalPull
     pinned: 0
-  - a: Upgrade_LongerNight_2
-    b: Upgrade_PortalHunger
-    pinned: 0
-  - a: Upgrade_LongerNight_2
-    b: Upgrade_PortalPull
+  - a: Upgrade_LongerNight_4
+    b: Upgrade_PortalHunger_2
     pinned: 0
   - a: Upgrade_LongerNight_4
-    b: Upgrade_NightWatchmansLedger
+    b: Upgrade_PortalHunger_3
+    pinned: 0
+  - a: Upgrade_LongerNight_4
+    b: Upgrade_PortalPull_4
     pinned: 0
   - a: Upgrade_LumberStockpile
-    b: Upgrade_NailPressSpots
+    b: Upgrade_NailPressSpeed_2
+    pinned: 0
+  - a: Upgrade_LumberStockpile
+    b: Upgrade_NailPressSpeed_3
+    pinned: 0
+  - a: Upgrade_LumberStockpile
+    b: Upgrade_SecondWorkbench
     pinned: 0
   - a: Upgrade_ManyHands
     b: Upgrade_QuickReflexes
@@ -1716,31 +1968,37 @@ MonoBehaviour:
     b: Upgrade_QuickReflexes_2
     pinned: 0
   - a: Upgrade_ManyHands_2
-    b: Upgrade_SwiftGrasp_2
+    b: Upgrade_SwiftGrasp_3
     pinned: 0
   - a: Upgrade_ManyHands_3
-    b: Upgrade_QuickReflexes_3
+    b: Upgrade_SwiftGrasp_3
     pinned: 0
-  - a: Upgrade_ManyHands_4
-    b: Upgrade_QuickReflexes_3
+  - a: Upgrade_ManyHands_3
+    b: Upgrade_SwiftGrasp_4
     pinned: 0
-  - a: Upgrade_ManyHands_4
-    b: Upgrade_QuickReflexes_4
+  - a: Upgrade_MassGrave
+    b: Upgrade_OvertimePay
+    pinned: 0
+  - a: Upgrade_MassGrave_2
+    b: Upgrade_OvertimePay_2
+    pinned: 0
+  - a: Upgrade_MassGrave_3
+    b: Upgrade_MassGrave_4
     pinned: 0
   - a: Upgrade_MassGrave_4
     b: Upgrade_MassGrave_5
     pinned: 0
   - a: Upgrade_MassProduction
-    b: Upgrade_NailPressSpeed
+    b: Upgrade_MassProduction_2
+    pinned: 0
+  - a: Upgrade_MassProduction
+    b: Upgrade_SecondWorkbench
     pinned: 0
   - a: Upgrade_MassProduction_2
     b: Upgrade_MassProduction_3
     pinned: 0
   - a: Upgrade_MassProduction_2
-    b: Upgrade_NailPressSpeed_2
-    pinned: 0
-  - a: Upgrade_MassProduction_2
-    b: Upgrade_NailPressSpots
+    b: Upgrade_MassProduction_4
     pinned: 0
   - a: Upgrade_MassProduction_3
     b: Upgrade_MassProduction_4
@@ -1748,35 +2006,164 @@ MonoBehaviour:
   - a: Upgrade_MassProduction_4
     b: Upgrade_MassProduction_5
     pinned: 0
-  - a: Upgrade_MassProduction_5
-    b: Upgrade_SharperSaws_2
+  - a: Upgrade_MausoleumsPlots
+    b: Upgrade_MausoleumsPlots_2
+    pinned: 0
+  - a: Upgrade_MausoleumsPlots
+    b: Upgrade_OpenMausoleums
+    pinned: 0
+  - a: Upgrade_MausoleumsPlots
+    b: Upgrade_OssuaryGardenPlots
+    pinned: 0
+  - a: Upgrade_MausoleumsPlots
+    b: Upgrade_OssuaryGardenPlots_2
+    pinned: 0
+  - a: Upgrade_MausoleumsPlots_2
+    b: Upgrade_MausoleumsPlots_3
     pinned: 0
   - a: Upgrade_NailPressKeep
-    b: Upgrade_NailPressSpots
+    b: Upgrade_SecondWorkbench
+    pinned: 0
+  - a: Upgrade_NailPressKeep
+    b: Upgrade_SharperSaws_2
     pinned: 0
   - a: Upgrade_NailPressSpeed
     b: Upgrade_NailPressSpeed_2
     pinned: 0
-  - a: Upgrade_NailPressSpeed
-    b: Upgrade_NailPressSpots
-    pinned: 0
   - a: Upgrade_NailPressSpeed_2
     b: Upgrade_NailPressSpeed_3
     pinned: 0
+  - a: Upgrade_NailPressSpots
+    b: Upgrade_SecondWorkbench
+    pinned: 0
+  - a: Upgrade_NightWatchmansLedger
+    b: Upgrade_PortalHunger_3
+    pinned: 0
+  - a: Upgrade_NightWatchmansLedger
+    b: Upgrade_PortalHunger_4
+    pinned: 0
+  - a: Upgrade_OldMineEntranceRicherVeins
+    b: Upgrade_OpenFamilyTerraces
+    pinned: 0
+  - a: Upgrade_OldMineEntranceRicherVeins
+    b: Upgrade_OpenOssuaryGarden
+    pinned: 0
+  - a: Upgrade_OldMineEntranceRicherVeins
+    b: Upgrade_OssuaryGardenOlderDead
+    pinned: 0
+  - a: Upgrade_OpenChapelRuin
+    b: Upgrade_OpenOldMineEntrance
+    pinned: 0
+  - a: Upgrade_OpenChapelRuin
+    b: Upgrade_OverflowRowsPlots_2
+    pinned: 0
+  - a: Upgrade_OpenChapelRuin
+    b: Upgrade_PottersFieldPlots
+    pinned: 0
+  - a: Upgrade_OpenCrypts
+    b: Upgrade_OpenMausoleums
+    pinned: 0
+  - a: Upgrade_OpenCrypts
+    b: Upgrade_OpenWorkshopRow
+    pinned: 0
+  - a: Upgrade_OpenCrypts
+    b: Upgrade_OssuaryGardenPlots
+    pinned: 0
+  - a: Upgrade_OpenDeadwoodThicket
+    b: Upgrade_OpenOpenQuarry
+    pinned: 0
+  - a: Upgrade_OpenDeadwoodThicket
+    b: Upgrade_OpenPottersField
+    pinned: 0
+  - a: Upgrade_OpenDeadwoodThicket
+    b: Upgrade_OverflowRowsPlots
+    pinned: 0
+  - a: Upgrade_OpenFamilyTerraces
+    b: Upgrade_OpenOssuaryGarden
+    pinned: 0
+  - a: Upgrade_OpenFamilyTerraces
+    b: Upgrade_PottersFieldPlots_2
+    pinned: 0
+  - a: Upgrade_OpenHollowGrove
+    b: Upgrade_OpenOldMineEntrance
+    pinned: 0
+  - a: Upgrade_OpenHollowGrove
+    b: Upgrade_OpenProductionYard
+    pinned: 0
+  - a: Upgrade_OpenHollowGrove
+    b: Upgrade_OpenQuarryRicherVeins
+    pinned: 0
+  - a: Upgrade_OpenHollowGrove
+    b: Upgrade_OverflowRowsPlots
+    pinned: 0
+  - a: Upgrade_OpenHollowGrove
+    b: Upgrade_WaitingListPlots
+    pinned: 0
+  - a: Upgrade_OpenOpenQuarry
+    b: Upgrade_OpenWaitingList
+    pinned: 0
+  - a: Upgrade_OpenOpenQuarry
+    b: Upgrade_OverflowRowsPlots
+    pinned: 0
+  - a: Upgrade_OpenOverflowRows
+    b: Upgrade_OpenPottersField
+    pinned: 0
+  - a: Upgrade_OpenProductionYard
+    b: Upgrade_OverflowRowsPlots
+    pinned: 0
+  - a: Upgrade_OpenProductionYard
+    b: Upgrade_WaitingListPlots
+    pinned: 0
+  - a: Upgrade_OssuaryGardenOlderDead
+    b: Upgrade_OssuaryGardenPlots_2
+    pinned: 0
+  - a: Upgrade_OssuaryGardenOlderDead
+    b: Upgrade_OssuaryGardenPlots_3
+    pinned: 0
+  - a: Upgrade_OssuaryGardenPlots
+    b: Upgrade_PottersFieldPlots_3
+    pinned: 0
+  - a: Upgrade_OssuaryGardenPlots_2
+    b: Upgrade_OssuaryGardenPlots_3
+    pinned: 0
+  - a: Upgrade_OssuaryGardenPlots_3
+    b: Upgrade_OssuaryGardenPlots_4
+    pinned: 0
+  - a: Upgrade_OssuaryGardenPlots_4
+    b: Upgrade_WaitingListOlderDead
+    pinned: 0
+  - a: Upgrade_OverflowRowsOlderDead
+    b: Upgrade_WaitingListOlderDead
+    pinned: 0
+  - a: Upgrade_OverflowRowsOlderDead
+    b: Upgrade_WaitingListPlots_2
+    pinned: 0
   - a: Upgrade_OvertimePay_2
-    b: Upgrade_Stoker
+    b: Upgrade_RestlessDead_3
+    pinned: 0
+  - a: Upgrade_OvertimePay_3
+    b: Upgrade_RestlessDead_4
     pinned: 0
   - a: Upgrade_OvertimePay_4
     b: Upgrade_OvertimePay_5
+    pinned: 0
+  - a: Upgrade_OvertimePay_4
+    b: Upgrade_RestlessDead_4
+    pinned: 0
+  - a: Upgrade_OvertimePay_5
+    b: Upgrade_RestlessDead_4
     pinned: 0
   - a: Upgrade_Pickaxe
     b: Upgrade_Pickaxe_2
     pinned: 0
   - a: Upgrade_Pickaxe
+    b: Upgrade_SecondWind
+    pinned: 0
+  - a: Upgrade_Pickaxe
     b: Upgrade_TemperedPick
     pinned: 0
-  - a: Upgrade_PortalHunger
-    b: Upgrade_PortalHunger_2
+  - a: Upgrade_Pickaxe_2
+    b: Upgrade_SecondWind_2
     pinned: 0
   - a: Upgrade_PortalHunger
     b: Upgrade_PortalPull_2
@@ -1784,14 +2171,8 @@ MonoBehaviour:
   - a: Upgrade_PortalHunger_2
     b: Upgrade_PortalHunger_3
     pinned: 0
-  - a: Upgrade_PortalHunger_3
-    b: Upgrade_PortalPull_4
-    pinned: 0
-  - a: Upgrade_PortalHunger_4
-    b: Upgrade_PortalPull_4
-    pinned: 0
-  - a: Upgrade_PortalPull
-    b: Upgrade_PortalPull_2
+  - a: Upgrade_PottersFieldOlderDead
+    b: Upgrade_PottersFieldPlots_2
     pinned: 0
   - a: Upgrade_Promotion_1
     b: Upgrade_Promotion_2
@@ -1805,47 +2186,26 @@ MonoBehaviour:
   - a: Upgrade_Promotion_4
     b: Upgrade_Promotion_5
     pinned: 0
-  - a: Upgrade_QuickReflexes
-    b: Upgrade_SwiftGrasp_2
-    pinned: 0
-  - a: Upgrade_RaiseDead
-    b: Upgrade_RestlessDead
-    pinned: 0
   - a: Upgrade_RaiseDead
     b: Upgrade_StrongBacks
     pinned: 0
-  - a: Upgrade_RestlessDead_2
-    b: Upgrade_StrongBacks_3
-    pinned: 0
-  - a: Upgrade_SawmillKeep
+  - a: Upgrade_SawmillSpeed
     b: Upgrade_SawmillSpots
     pinned: 0
-  - a: Upgrade_SawmillKeep
-    b: Upgrade_SecondCrucible
-    pinned: 0
-  - a: Upgrade_SawmillKeep
+  - a: Upgrade_SawmillSpeed_2
     b: Upgrade_SharperSaws
     pinned: 0
-  - a: Upgrade_SawmillKeep
+  - a: Upgrade_SawmillSpeed_3
+    b: Upgrade_SecondWorkbench
+    pinned: 0
+  - a: Upgrade_SawmillSpeed_3
     b: Upgrade_SharperSaws_2
     pinned: 0
-  - a: Upgrade_SawmillSpeed_2
-    b: Upgrade_SecondCrucible
+  - a: Upgrade_SecondWind_3
+    b: Upgrade_TemperedPick_2
     pinned: 0
-  - a: Upgrade_SawmillSpots
-    b: Upgrade_SecondCrucible
-    pinned: 0
-  - a: Upgrade_SawmillSpots
+  - a: Upgrade_SecondWorkbench
     b: Upgrade_SharperSaws
-    pinned: 0
-  - a: Upgrade_SecondWind
-    b: Upgrade_SharperShovel
-    pinned: 0
-  - a: Upgrade_SecondWind_3
-    b: Upgrade_SteadyBreath
-    pinned: 0
-  - a: Upgrade_SecondWind_3
-    b: Upgrade_SteadyBreath_2
     pinned: 0
   - a: Upgrade_SharperSaws_2
     b: Upgrade_SharperSaws_3
@@ -1863,13 +2223,25 @@ MonoBehaviour:
     b: Upgrade_SharperSaws_5
     pinned: 0
   - a: Upgrade_SharperShovel_2
-    b: Upgrade_SpectralShovel
+    b: Upgrade_SteadyBreath
     pinned: 0
   - a: Upgrade_SharperShovel_3
-    b: Upgrade_TemperedPick_2
+    b: Upgrade_SharperShovel_4
+    pinned: 0
+  - a: Upgrade_SharperShovel_3
+    b: Upgrade_SteadyBreath
+    pinned: 0
+  - a: Upgrade_SharperShovel_3
+    b: Upgrade_SteadyBreath_2
+    pinned: 0
+  - a: Upgrade_SharperShovel_4
+    b: Upgrade_SharperShovel_5
     pinned: 0
   - a: Upgrade_SharperShovel_5
     b: Upgrade_SteadyBreath_3
+    pinned: 0
+  - a: Upgrade_SkeletonDigger
+    b: Upgrade_StrongBacks
     pinned: 0
   - a: Upgrade_SkeletonIntern
     b: Upgrade_SteadyForge_2
@@ -1883,11 +2255,14 @@ MonoBehaviour:
   - a: Upgrade_SkeletonSmith
     b: Upgrade_SteadyForge
     pinned: 0
-  - a: Upgrade_SoulTithe
-    b: Upgrade_SoulTithe_2
+  - a: Upgrade_SkeletonSmith
+    b: Upgrade_SteadyHands
     pinned: 0
   - a: Upgrade_SoulTithe
     b: Upgrade_Thrift
+    pinned: 0
+  - a: Upgrade_SoulTithe
+    b: Upgrade_Thrift_2
     pinned: 0
   - a: Upgrade_SoulTithe_3
     b: Upgrade_SoulTithe_4
@@ -1902,91 +2277,94 @@ MonoBehaviour:
     b: Upgrade_SpectralShovelTargets
     pinned: 0
   - a: Upgrade_SpectralAxeCooldown
-    b: Upgrade_SpectralAxeRange_3
+    b: Upgrade_SpectralAxeTargets_2
     pinned: 0
   - a: Upgrade_SpectralAxeCooldown
-    b: Upgrade_SpectralShovelRange_3
+    b: Upgrade_SpectralAxeTargets_3
+    pinned: 0
+  - a: Upgrade_SpectralAxeCooldown
+    b: Upgrade_SpectralPickTargets_3
     pinned: 0
   - a: Upgrade_SpectralAxeCooldown_2
     b: Upgrade_SpectralAxeCooldown_3
     pinned: 0
   - a: Upgrade_SpectralAxeCooldown_2
-    b: Upgrade_SpectralShovelRange_4
+    b: Upgrade_SpectralAxeSpeed_3
     pinned: 0
   - a: Upgrade_SpectralAxeCooldown_2
-    b: Upgrade_SpectralShovelTargets_4
+    b: Upgrade_SpectralAxeTargets_3
+    pinned: 0
+  - a: Upgrade_SpectralAxeCooldown_2
+    b: Upgrade_SpectralPickTargets_3
+    pinned: 0
+  - a: Upgrade_SpectralAxeCooldown_2
+    b: Upgrade_SpectralPickTargets_4
     pinned: 0
   - a: Upgrade_SpectralAxeCooldown_3
     b: Upgrade_SpectralAxeCooldown_4
     pinned: 0
   - a: Upgrade_SpectralAxeCooldown_3
-    b: Upgrade_SpectralAxeStrength_3
+    b: Upgrade_SpectralPickTargets_4
     pinned: 0
   - a: Upgrade_SpectralAxeCooldown_4
     b: Upgrade_SpectralAxeStrength_4
     pinned: 0
-  - a: Upgrade_SpectralAxeCooldown_4
-    b: Upgrade_SpectralShovelStrength_4
+  - a: Upgrade_SpectralAxeCost
+    b: Upgrade_SpectralPickCooldown
     pinned: 0
   - a: Upgrade_SpectralAxeCost
-    b: Upgrade_SpectralAxeRange_2
+    b: Upgrade_SpectralPickSpeed
     pinned: 0
   - a: Upgrade_SpectralAxeCost
-    b: Upgrade_SpectralAxeRange_3
-    pinned: 0
-  - a: Upgrade_SpectralAxeCost
-    b: Upgrade_SpectralPickRange_2
-    pinned: 0
-  - a: Upgrade_SpectralAxeCost
-    b: Upgrade_SpectralShovelCooldown_2
-    pinned: 0
-  - a: Upgrade_SpectralAxeCost
-    b: Upgrade_SpectralShovelRange_3
+    b: Upgrade_SpectralShovelCooldown
     pinned: 0
   - a: Upgrade_SpectralAxeCost_2
-    b: Upgrade_SpectralAxeRange_3
+    b: Upgrade_SpectralPickSpeed_2
     pinned: 0
   - a: Upgrade_SpectralAxeCost_2
-    b: Upgrade_SpectralAxeRange_4
-    pinned: 0
-  - a: Upgrade_SpectralAxeCost_2
-    b: Upgrade_SpectralShovelRange_4
-    pinned: 0
-  - a: Upgrade_SpectralAxeCost_2
-    b: Upgrade_SpectralShovelTargets_4
+    b: Upgrade_SpectralPickSpeed_3
     pinned: 0
   - a: Upgrade_SpectralAxeCost_3
     b: Upgrade_SpectralAxeCost_4
     pinned: 0
   - a: Upgrade_SpectralAxeCost_3
-    b: Upgrade_SpectralAxeRange_4
+    b: Upgrade_SpectralPickCooldown_4
+    pinned: 0
+  - a: Upgrade_SpectralAxeCost_3
+    b: Upgrade_SpectralPickSpeed_3
     pinned: 0
   - a: Upgrade_SpectralAxeCost_4
-    b: Upgrade_SpectralPickCooldown_3
+    b: Upgrade_SpectralPickCooldown_4
     pinned: 0
   - a: Upgrade_SpectralAxeCost_4
     b: Upgrade_SpectralShovelCooldown_3
     pinned: 0
+  - a: Upgrade_SpectralAxeCost_4
+    b: Upgrade_SpectralShovelCooldown_4
+    pinned: 0
+  - a: Upgrade_SpectralAxeRange
+    b: Upgrade_SpectralAxeStrength
+    pinned: 0
   - a: Upgrade_SpectralAxeRange
     b: Upgrade_SpectralAxeTargets
     pinned: 0
-  - a: Upgrade_SpectralAxeRange
-    b: Upgrade_SpectralShovelRange_2
-    pinned: 0
-  - a: Upgrade_SpectralAxeRange
-    b: Upgrade_SpectralShovelTargets_2
+  - a: Upgrade_SpectralAxeRange_2
+    b: Upgrade_SpectralAxeSpeed
     pinned: 0
   - a: Upgrade_SpectralAxeRange_2
     b: Upgrade_SpectralAxeStrength
     pinned: 0
   - a: Upgrade_SpectralAxeRange_2
-    b: Upgrade_SpectralShovelRange_3
-    pinned: 0
-  - a: Upgrade_SpectralAxeRange_2
-    b: Upgrade_SpectralShovelTargets_2
+    b: Upgrade_SpectralAxeStrength_2
     pinned: 0
   - a: Upgrade_SpectralAxeRange_3
-    b: Upgrade_SpectralShovelRange_4
+    b: Upgrade_SpectralAxeRange_4
+    pinned: 0
+  - a: Upgrade_SpectralAxeRange_3
+    b: Upgrade_SpectralAxeStrength_2
+    pinned: 0
+  - a: Upgrade_SpectralAxeRange_3
+    b: Upgrade_SpectralAxeStrength_3
     pinned: 0
   - a: Upgrade_SpectralAxeSpeed
     b: Upgrade_SpectralAxeTargets
@@ -1995,121 +2373,76 @@ MonoBehaviour:
     b: Upgrade_SpectralAxeTargets_2
     pinned: 0
   - a: Upgrade_SpectralAxeSpeed
-    b: Upgrade_SpectralShovelCooldown
-    pinned: 0
-  - a: Upgrade_SpectralAxeSpeed
-    b: Upgrade_SpectralShovelSpeed
+    b: Upgrade_SpectralPickSpeed
     pinned: 0
   - a: Upgrade_SpectralAxeSpeed_2
-    b: Upgrade_SpectralAxeTargets_2
+    b: Upgrade_SpectralPickTargets_2
     pinned: 0
   - a: Upgrade_SpectralAxeSpeed_2
-    b: Upgrade_SpectralAxeTargets_3
+    b: Upgrade_SpectralPickTargets_3
     pinned: 0
   - a: Upgrade_SpectralAxeSpeed_2
-    b: Upgrade_SpectralShovelSpeed
-    pinned: 0
-  - a: Upgrade_SpectralAxeSpeed_3
-    b: Upgrade_SpectralAxeTargets_3
-    pinned: 0
-  - a: Upgrade_SpectralAxeSpeed_3
-    b: Upgrade_SpectralAxeTargets_4
+    b: Upgrade_SpectralShovelTargets_3
     pinned: 0
   - a: Upgrade_SpectralAxeSpeed_3
     b: Upgrade_SpectralPickCooldown_2
     pinned: 0
-  - a: Upgrade_SpectralAxeSpeed_4
-    b: Upgrade_SpectralPickSpeed_3
+  - a: Upgrade_SpectralAxeSpeed_3
+    b: Upgrade_SpectralPickTargets_3
+    pinned: 0
+  - a: Upgrade_SpectralAxeSpeed_3
+    b: Upgrade_SpectralPickTargets_4
+    pinned: 0
+  - a: Upgrade_SpectralAxeSpeed_3
+    b: Upgrade_SpectralShovelTargets_3
     pinned: 0
   - a: Upgrade_SpectralAxeSpeed_4
-    b: Upgrade_SpectralPickSpeed_4
+    b: Upgrade_SpectralPickCooldown_3
     pinned: 0
   - a: Upgrade_SpectralAxeSpeed_4
-    b: Upgrade_SpectralPickStrength_4
-    pinned: 0
-  - a: Upgrade_SpectralAxeStrength
-    b: Upgrade_SpectralShovelRange_2
-    pinned: 0
-  - a: Upgrade_SpectralAxeStrength
-    b: Upgrade_SpectralShovelRange_3
+    b: Upgrade_SpectralPickTargets_4
     pinned: 0
   - a: Upgrade_SpectralAxeStrength_2
-    b: Upgrade_SpectralShovelRange_3
-    pinned: 0
-  - a: Upgrade_SpectralAxeStrength_2
-    b: Upgrade_SpectralShovelStrength_3
+    b: Upgrade_SpectralAxeStrength_3
     pinned: 0
   - a: Upgrade_SpectralAxeStrength_3
-    b: Upgrade_SpectralShovelRange_4
+    b: Upgrade_SpectralAxeTargets_4
     pinned: 0
   - a: Upgrade_SpectralAxeStrength_4
-    b: Upgrade_SpectralShovelTargets_4
+    b: Upgrade_SpectralAxeTargets_4
     pinned: 0
   - a: Upgrade_SpectralAxeTargets
-    b: Upgrade_SpectralPickRange
-    pinned: 0
-  - a: Upgrade_SpectralAxeTargets
-    b: Upgrade_SpectralShovelTargets_2
-    pinned: 0
-  - a: Upgrade_SpectralAxeTargets_2
-    b: Upgrade_SpectralPickRange_2
-    pinned: 0
-  - a: Upgrade_SpectralAxeTargets_2
-    b: Upgrade_SpectralShovelCooldown
-    pinned: 0
-  - a: Upgrade_SpectralAxeTargets_2
-    b: Upgrade_SpectralShovelSpeed
-    pinned: 0
-  - a: Upgrade_SpectralAxeTargets_3
-    b: Upgrade_SpectralPickCooldown_2
-    pinned: 0
-  - a: Upgrade_SpectralAxeTargets_3
-    b: Upgrade_SpectralShovelSpeed_2
-    pinned: 0
-  - a: Upgrade_SpectralAxeTargets_4
-    b: Upgrade_SpectralPickCooldown_4
+    b: Upgrade_SpectralPickSpeed
     pinned: 0
   - a: Upgrade_SpectralPick
     b: Upgrade_SpectralPickRange
-    pinned: 0
-  - a: Upgrade_SpectralPick
-    b: Upgrade_SpectralPickStrength
     pinned: 0
   - a: Upgrade_SpectralPick
     b: Upgrade_SpectralPickTargets
     pinned: 0
   - a: Upgrade_SpectralPick
-    b: Upgrade_SpectralShovel
+    b: Upgrade_SpectralShovelTargets
     pinned: 0
   - a: Upgrade_SpectralPickCooldown
-    b: Upgrade_SpectralPickRange_2
-    pinned: 0
-  - a: Upgrade_SpectralPickCooldown
-    b: Upgrade_SpectralPickRange_3
+    b: Upgrade_SpectralPickCost
     pinned: 0
   - a: Upgrade_SpectralPickCooldown
     b: Upgrade_SpectralShovelTargets_3
     pinned: 0
   - a: Upgrade_SpectralPickCooldown_2
-    b: Upgrade_SpectralPickRange_3
+    b: Upgrade_SpectralShovelTargets_3
     pinned: 0
   - a: Upgrade_SpectralPickCooldown_2
-    b: Upgrade_SpectralPickRange_4
-    pinned: 0
-  - a: Upgrade_SpectralPickCooldown_2
-    b: Upgrade_SpectralShovelCooldown_3
+    b: Upgrade_SpectralShovelTargets_4
     pinned: 0
   - a: Upgrade_SpectralPickCooldown_3
     b: Upgrade_SpectralPickCooldown_4
     pinned: 0
   - a: Upgrade_SpectralPickCooldown_3
-    b: Upgrade_SpectralPickRange_4
-    pinned: 0
-  - a: Upgrade_SpectralPickCooldown_4
-    b: Upgrade_SpectralPickStrength_4
+    b: Upgrade_SpectralShovelTargets_4
     pinned: 0
   - a: Upgrade_SpectralPickCost
-    b: Upgrade_SpectralPickSpeed
+    b: Upgrade_SpectralPickRange_2
     pinned: 0
   - a: Upgrade_SpectralPickCost
     b: Upgrade_SpectralPickSpeed_2
@@ -2118,130 +2451,172 @@ MonoBehaviour:
     b: Upgrade_SpectralPickStrength_2
     pinned: 0
   - a: Upgrade_SpectralPickCost
-    b: Upgrade_SpectralShovelCost_2
-    pinned: 0
-  - a: Upgrade_SpectralPickCost
-    b: Upgrade_SpectralShovelSpeed_2
+    b: Upgrade_SpectralShovelRange_3
     pinned: 0
   - a: Upgrade_SpectralPickCost_2
-    b: Upgrade_SpectralPickTargets_3
+    b: Upgrade_SpectralPickRange_3
     pinned: 0
   - a: Upgrade_SpectralPickCost_2
-    b: Upgrade_SpectralPickTargets_4
+    b: Upgrade_SpectralShovelCooldown_2
+    pinned: 0
+  - a: Upgrade_SpectralPickCost_2
+    b: Upgrade_SpectralShovelCooldown_3
     pinned: 0
   - a: Upgrade_SpectralPickCost_3
     b: Upgrade_SpectralPickCost_4
     pinned: 0
   - a: Upgrade_SpectralPickCost_3
-    b: Upgrade_SpectralPickTargets_4
+    b: Upgrade_SpectralPickStrength_4
     pinned: 0
   - a: Upgrade_SpectralPickCost_3
-    b: Upgrade_SpectralShovelCost_3
+    b: Upgrade_SpectralShovelSpeed_3
+    pinned: 0
+  - a: Upgrade_SpectralPickCost_3
+    b: Upgrade_SpectralShovelSpeed_4
     pinned: 0
   - a: Upgrade_SpectralPickCost_4
-    b: Upgrade_SpectralShovelCost_4
+    b: Upgrade_SpectralShovelRange_4
+    pinned: 0
+  - a: Upgrade_SpectralPickCost_4
+    b: Upgrade_SpectralShovelSpeed_3
+    pinned: 0
+  - a: Upgrade_SpectralPickRange
+    b: Upgrade_SpectralPickTargets
+    pinned: 0
+  - a: Upgrade_SpectralPickRange
+    b: Upgrade_SpectralShovelRange_2
     pinned: 0
   - a: Upgrade_SpectralPickRange_2
     b: Upgrade_SpectralShovelCooldown
     pinned: 0
+  - a: Upgrade_SpectralPickRange_2
+    b: Upgrade_SpectralShovelRange_3
+    pinned: 0
+  - a: Upgrade_SpectralPickRange_2
+    b: Upgrade_SpectralShovelStrength_2
+    pinned: 0
   - a: Upgrade_SpectralPickRange_3
-    b: Upgrade_SpectralShovelTargets_3
+    b: Upgrade_SpectralPickStrength_3
+    pinned: 0
+  - a: Upgrade_SpectralPickRange_3
+    b: Upgrade_SpectralShovelRange_4
+    pinned: 0
+  - a: Upgrade_SpectralPickRange_3
+    b: Upgrade_SpectralShovelStrength_3
+    pinned: 0
+  - a: Upgrade_SpectralPickRange_4
+    b: Upgrade_SpectralPickSpeed_4
+    pinned: 0
+  - a: Upgrade_SpectralPickRange_4
+    b: Upgrade_SpectralPickStrength_3
     pinned: 0
   - a: Upgrade_SpectralPickSpeed
     b: Upgrade_SpectralPickTargets
     pinned: 0
-  - a: Upgrade_SpectralPickSpeed_2
-    b: Upgrade_SpectralPickSpeed_3
-    pinned: 0
-  - a: Upgrade_SpectralPickSpeed_2
-    b: Upgrade_SpectralShovelSpeed_2
-    pinned: 0
-  - a: Upgrade_SpectralPickSpeed_3
-    b: Upgrade_SpectralShovelCost_3
-    pinned: 0
-  - a: Upgrade_SpectralPickSpeed_3
-    b: Upgrade_SpectralShovelSpeed_3
-    pinned: 0
-  - a: Upgrade_SpectralPickSpeed_4
-    b: Upgrade_SpectralPickStrength_4
-    pinned: 0
-  - a: Upgrade_SpectralPickStrength
-    b: Upgrade_SpectralShovelSpeed
-    pinned: 0
-  - a: Upgrade_SpectralPickStrength_2
-    b: Upgrade_SpectralShovelSpeed
-    pinned: 0
-  - a: Upgrade_SpectralPickStrength_2
-    b: Upgrade_SpectralShovelSpeed_2
-    pinned: 0
-  - a: Upgrade_SpectralPickStrength_3
-    b: Upgrade_SpectralShovelSpeed_2
-    pinned: 0
-  - a: Upgrade_SpectralPickStrength_3
-    b: Upgrade_SpectralShovelSpeed_3
-    pinned: 0
-  - a: Upgrade_SpectralPickStrength_4
-    b: Upgrade_SpectralShovelSpeed_3
-    pinned: 0
-  - a: Upgrade_SpectralPickStrength_4
-    b: Upgrade_SpectralShovelSpeed_4
-    pinned: 0
-  - a: Upgrade_SpectralPickTargets
+  - a: Upgrade_SpectralPickSpeed
     b: Upgrade_SpectralPickTargets_2
     pinned: 0
-  - a: Upgrade_SpectralPickTargets
-    b: Upgrade_SpectralShovelCost
+  - a: Upgrade_SpectralPickSpeed_4
+    b: Upgrade_SpectralShovelCooldown_3
     pinned: 0
-  - a: Upgrade_SpectralPickTargets_2
-    b: Upgrade_SpectralShovelCost_2
+  - a: Upgrade_SpectralPickStrength
+    b: Upgrade_SpectralPickTargets
     pinned: 0
-  - a: Upgrade_SpectralPickTargets_3
-    b: Upgrade_SpectralPickTargets_4
+  - a: Upgrade_SpectralPickStrength
+    b: Upgrade_SpectralShovelCooldown
     pinned: 0
-  - a: Upgrade_SpectralPickTargets_3
-    b: Upgrade_SpectralShovelCost_2
+  - a: Upgrade_SpectralPickStrength
+    b: Upgrade_SpectralShovelTargets_2
     pinned: 0
-  - a: Upgrade_SpectralPickTargets_3
-    b: Upgrade_SpectralShovelCost_3
+  - a: Upgrade_SpectralPickStrength_2
+    b: Upgrade_SpectralShovelCooldown_2
+    pinned: 0
+  - a: Upgrade_SpectralPickStrength_2
+    b: Upgrade_SpectralShovelRange_3
+    pinned: 0
+  - a: Upgrade_SpectralPickStrength_2
+    b: Upgrade_SpectralShovelStrength_3
+    pinned: 0
+  - a: Upgrade_SpectralPickStrength_3
+    b: Upgrade_SpectralShovelCooldown_3
+    pinned: 0
+  - a: Upgrade_SpectralPickStrength_4
+    b: Upgrade_SpectralShovelStrength_4
     pinned: 0
   - a: Upgrade_SpectralPickTargets_4
-    b: Upgrade_SpectralShovelCost_3
+    b: Upgrade_SpectralShovelTargets_4
     pinned: 0
   - a: Upgrade_SpectralShovel
     b: Upgrade_SpectralShovelRange
     pinned: 0
   - a: Upgrade_SpectralShovel
-    b: Upgrade_SpectralShovelTargets
-    pinned: 0
-  - a: Upgrade_SpectralShovelCooldown
-    b: Upgrade_SpectralShovelTargets_2
-    pinned: 0
-  - a: Upgrade_SpectralShovelCooldown_2
-    b: Upgrade_SpectralShovelTargets_3
-    pinned: 0
-  - a: Upgrade_SpectralShovelCooldown_3
-    b: Upgrade_SpectralShovelTargets_3
-    pinned: 0
-  - a: Upgrade_SpectralShovelCooldown_4
-    b: Upgrade_SpectralShovelTargets_4
-    pinned: 0
-  - a: Upgrade_SpectralShovelRange
     b: Upgrade_SpectralShovelStrength
     pinned: 0
+  - a: Upgrade_SpectralShovel
+    b: Upgrade_SpectralShovelTargets
+    pinned: 0
+  - a: Upgrade_SpectralShovelCost
+    b: Upgrade_SpectralShovelSpeed
+    pinned: 0
+  - a: Upgrade_SpectralShovelCost
+    b: Upgrade_SpectralShovelTargets_2
+    pinned: 0
+  - a: Upgrade_SpectralShovelCost_2
+    b: Upgrade_SpectralShovelRange_3
+    pinned: 0
+  - a: Upgrade_SpectralShovelCost_2
+    b: Upgrade_SpectralShovelSpeed_2
+    pinned: 0
+  - a: Upgrade_SpectralShovelCost_2
+    b: Upgrade_SpectralShovelStrength_3
+    pinned: 0
+  - a: Upgrade_SpectralShovelCost_3
+    b: Upgrade_SpectralShovelCost_4
+    pinned: 0
+  - a: Upgrade_SpectralShovelCost_3
+    b: Upgrade_SpectralShovelRange_4
+    pinned: 0
   - a: Upgrade_SpectralShovelRange_2
+    b: Upgrade_SpectralShovelTargets_2
+    pinned: 0
+  - a: Upgrade_SpectralShovelRange_3
+    b: Upgrade_SpectralShovelSpeed
+    pinned: 0
+  - a: Upgrade_SpectralShovelRange_4
+    b: Upgrade_SpectralShovelSpeed_3
+    pinned: 0
+  - a: Upgrade_SpectralShovelRange_4
+    b: Upgrade_SpectralShovelStrength_3
+    pinned: 0
+  - a: Upgrade_SpectralShovelSpeed
     b: Upgrade_SpectralShovelStrength_2
     pinned: 0
-  - a: Upgrade_SteadyBreath
-    b: Upgrade_SteadyBreath_2
+  - a: Upgrade_SpectralShovelStrength
+    b: Upgrade_SpectralShovelTargets
     pinned: 0
-  - a: Upgrade_SteadyForge
-    b: Upgrade_SteadyForge_2
+  - a: Upgrade_SpectralShovelStrength_2
+    b: Upgrade_SpectralShovelTargets_2
+    pinned: 0
+  - a: Upgrade_SteadyBreath_2
+    b: Upgrade_SteadyBreath_3
+    pinned: 0
+  - a: Upgrade_SteadyForge_2
+    b: Upgrade_SteadyForge_3
     pinned: 0
   - a: Upgrade_SteadyHands
     b: Upgrade_SteadyHands_2
     pinned: 0
+  - a: Upgrade_SteadyHands_2
+    b: Upgrade_SteadyHands_3
+    pinned: 0
   - a: Upgrade_SteadySaws
     b: Upgrade_SteadySaws_2
+    pinned: 0
+  - a: Upgrade_Stoker
+    b: Upgrade_StrongBacks_3
+    pinned: 0
+  - a: Upgrade_StrongBacks
+    b: Upgrade_StrongBacks_2
     pinned: 0
   - a: Upgrade_TemperedPick
     b: Upgrade_TemperedPick_2
@@ -2249,9 +2624,15 @@ MonoBehaviour:
   - a: Upgrade_TemperedPick_3
     b: Upgrade_TemperedPick_4
     pinned: 0
-  - a: Upgrade_Thrift_3
-    b: Upgrade_Thrift_4
+  - a: Upgrade_Thrift_2
+    b: Upgrade_Thrift_3
     pinned: 0
   - a: Upgrade_Thrift_4
     b: Upgrade_Thrift_5
+    pinned: 0
+  - a: Upgrade_WaitingListOlderDead
+    b: Upgrade_WaitingListPlots_3
+    pinned: 0
+  - a: Upgrade_WaitingListPlots
+    b: Upgrade_WaitingListPlots_2
     pinned: 0

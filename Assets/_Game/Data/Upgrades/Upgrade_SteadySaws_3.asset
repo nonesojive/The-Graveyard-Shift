@@ -29,7 +29,8 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 41a0fea81e2d6ab4cb25e4acb6b96d83, type: 2}
-  treePosition: {x: 920, y: 460}
+  - {fileID: 11400000, guid: 86f2179b15e7ba74885fbfe1bc492939, type: 2}
+  treePosition: {x: 920, y: 368}
   area: 9
   family: upgrade.steadysaws.name
   big: 0

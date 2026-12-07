@@ -272,6 +272,7 @@ namespace GraveyardShift.Gameplay
         static bool Claimed(Vector3 at)
         {
             if (Portal.Active != null && Portal.Active.IsOnBase(at)) return true;
+            if (Carts.CartStop.InAnyBin(at)) return true; // a ghost cart's bin takes what is set in it
             return Stations.Station.AnyIntakeAt(at);
         }
 

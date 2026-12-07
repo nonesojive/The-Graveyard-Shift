@@ -158,5 +158,8 @@ namespace GraveyardShift.Core.Stats
         RaiseSmiths = 135,        // flag 0/1: Raise Dead can raise skeleton smiths (work the nail press)
         SmithMoveSpeed = 136,     // base 3
         SmithWorkSpeed = 137,     // base 0.5
+        // The carts (piece 4): Bigger Carts and Faster Carts, in the Portal area.
+        CartCapacity = 138,       // base 12 slots
+        CartSpeed = 139,          // base 6 m/s
     }
 }

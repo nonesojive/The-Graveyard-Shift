@@ -1,0 +1,374 @@
+using System.Collections.Generic;
+using GraveyardShift.Core.Map;
+using GraveyardShift.Data;
+using GraveyardShift.Gameplay;
+using GraveyardShift.Gameplay.Districts;
+using GraveyardShift.Gameplay.Stations;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace GraveyardShift.Tests
+{
+    /// <summary>
+    /// The built scene on the piece 4 map (Task 9): the yard core turned so the portal is west and the breakroom crypt east,
+    /// a placement and a gate for every district in the layout, every ground slab cut by grave openings, the station pads on
+    /// their layout spots (none left in the yard) and one yard tree.
+    /// </summary>
+    public class MapSceneBuildTests
+    {
+        const string ScenePath = "Assets/_Game/Scenes/Graveyard.unity";
+        const string LayoutPath = "Assets/_Game/Data/Map/MapLayout.asset";
+
+        [SetUp]
+        public void Open()
+        {
+            LootPickup.ReleaseAllLoose();
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        }
+
+        [TearDown]
+        public void Close()
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            // The scene change destroyed the pool's pickups: forget them so the next test doesn't reuse a dead one.
+            typeof(LootPickup).GetMethod("ResetStatics", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
+        }
+
+        static MapLayout Layout()
+        {
+            var layout = AssetDatabase.LoadAssetAtPath<MapLayout>(LayoutPath);
+            Assert.IsNotNull(layout, LayoutPath);
+            return layout;
+        }
+
+        static string Path(Component c)
+        {
+            var t = c.transform;
+            string p = t.name;
+            for (t = t.parent; t != null; t = t.parent) p = t.name + "/" + p;
+            return p;
+        }
+
+        [Test]
+        public void PortalIsWest_CryptIsEast()
+        {
+            var portal = Object.FindFirstObjectByType<Portal>();
+            Assert.IsNotNull(portal, "a portal in the scene");
+            Assert.Less(portal.transform.position.x, -10f, "the portal stands on the yard's west side");
+            var stairTop = GameObject.Find("StairTop");
+            Assert.IsNotNull(stairTop, "the breakroom stair top");
+            Assert.Greater(stairTop.transform.position.x, 10f, "the breakroom crypt is on the yard's east side");
+            var site = Layout().Site("Portal");
+            Assert.AreEqual(site.position.x, portal.transform.position.x, 0.6f, "the portal on its layout site");
+            Assert.AreEqual(site.position.z, portal.transform.position.z, 0.6f, "the portal on its layout site");
+        }
+
+        [Test]
+        public void EveryDistrictInTheLayout_HasAPlacementAndAGate()
+        {
+            var layout = Layout();
+            var map = Object.FindFirstObjectByType<DistrictMap>();
+            Assert.IsNotNull(map, "a DistrictMap in the scene");
+            var missing = new List<string>();
+            int expected = 0;
+            for (int i = 0; i < layout.districts.Count; i++)
+            {
+                var e = layout.districts[i];
+                if (e.id == "StartYard") continue;
+                expected++;
+                DistrictPlacement found = null;
+                foreach (var p in map.Placements)
+                    if (p != null && p.layoutIndex == i) found = p;
+                if (found == null) { missing.Add($"{e.id}: no placement"); continue; }
+                if (found.def == null || found.def.name != "District_" + e.id) missing.Add($"{e.id}: placement has def {(found.def != null ? found.def.name : "null")}");
+                if (found.instance == null) { missing.Add($"{e.id}: no District instance"); continue; }
+                if (found.gate == null) { missing.Add($"{e.id}: no gate"); continue; }
+                var g = found.gate.transform.position;
+                if (new Vector2(g.x - e.gate.x, g.z - e.gate.z).magnitude > 0.5f) missing.Add($"{e.id}: gate at {g}, layout {e.gate}");
+                // The gate's +Z points out of the district.
+                var outward = found.gate.transform.forward;
+                var probe = new Vector2(e.gate.x + outward.x * 1.5f, e.gate.z + outward.z * 1.5f);
+                if (Outline.Contains(e.outline, probe)) missing.Add($"{e.id}: gate faces into the district");
+                if (found.instance.plots.Count != e.plots.Count) missing.Add($"{e.id}: {found.instance.plots.Count} plots, layout {e.plots.Count}");
+                if (found.instance.nodeSpots.Count != e.nodeSpots.Count) missing.Add($"{e.id}: {found.instance.nodeSpots.Count} node spots, layout {e.nodeSpots.Count}");
+            }
+            Assert.AreEqual(expected, map.Count, "one placement per district (not the yard)");
+            // Placements are in layout order.
+            for (int i = 1; i < map.Count; i++)
+                Assert.Greater(map.Placements[i].layoutIndex, map.Placements[i - 1].layoutIndex, "placements in layout order");
+            Assert.IsEmpty(missing, string.Join("\n", missing));
+        }
+
+        [Test]
+        public void GroundRenderers_AreMarkedGround()
+        {
+            int yard = 0, outer = 0, district = 0;
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var parent = r.transform.parent;
+                if (parent == null) continue;
+                bool isGround;
+                if (parent.name == "OuterGround") { isGround = true; outer++; }
+                else if (parent.name == "Ground" && parent.parent != null && parent.parent.name == "YardCore") { isGround = true; yard++; }
+                else if (parent.name == "Ground" && parent.parent != null && parent.parent.name == "Map") { isGround = true; district++; }
+                else isGround = false;
+                if (!isGround) continue;
+                Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, r.shadowCastingMode, $"{Path(r)} casts a shadow over the pits");
+                foreach (var m in r.sharedMaterials)
+                {
+                    Assert.IsNotNull(m, $"{Path(r)} has a missing material");
+                    Assert.IsFalse(m.GetShaderPassEnabled(EditorTools.GroundCutout.OutlinePass), $"{Path(r)} ({m.name}) draws its outline pass over the pits");
+                    Assert.IsTrue(m.HasProperty("_StencilComp"), $"{Path(r)} ({m.name}) has no stencil to be cut by");
+                    Assert.AreEqual((float)UnityEngine.Rendering.CompareFunction.NotEqual, m.GetFloat("_StencilComp"), $"{Path(r)} ({m.name}) isn't cut by grave openings");
+                }
+            }
+            Assert.Greater(yard, 0, "the yard core's ground slabs");
+            Assert.Greater(outer, 0, "the outer ground");
+            Assert.GreaterOrEqual(district, Layout().districts.Count - 1, "a slab for every district");
+        }
+
+        [Test]
+        public void StationPads_StandOnTheirLayoutSpots()
+        {
+            var layout = Layout();
+            var spots = new Dictionary<string, MapLayout.StationSpot>();
+            foreach (var e in layout.districts)
+                foreach (var s in e.stations) spots[s.stationId] = s;
+            Assert.GreaterOrEqual(spots.Count, 5, "kiln, sawmill, smelter, nail press and bench in the layout");
+            var found = new HashSet<string>();
+            foreach (var st in Object.FindObjectsByType<Station>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                Assert.IsNotNull(st.Def, $"{Path(st)} has a def");
+                Assert.IsTrue(spots.TryGetValue(st.Def.id, out var spot), $"{st.Def.id} has a layout spot");
+                var at = st.transform.position;
+                Assert.AreEqual(spot.position.x, at.x, 0.05f, $"{st.Def.id} x");
+                Assert.AreEqual(spot.position.z, at.z, 0.05f, $"{st.Def.id} z");
+                found.Add(st.Def.id);
+            }
+            foreach (var id in spots.Keys) Assert.IsTrue(found.Contains(id), $"a {id} pad in the scene");
+        }
+
+        [Test]
+        public void NoOldYardPads_Remain()
+        {
+            var yard = Layout().District("StartYard");
+            foreach (var st in Object.FindObjectsByType<Station>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var p = st.transform.position;
+                Assert.IsFalse(Outline.Contains(yard.outline, new Vector2(p.x, p.z)), $"{Path(st)} still stands in the yard at {p}");
+            }
+            foreach (var name in new[] { "KilnPad", "SawmillPad", "NailPressPad", "SmelterPad", "CoffinBenchPad" })
+            {
+                var go = GameObject.Find(name);
+                if (go == null) continue;
+                var p = go.transform.position;
+                Assert.IsFalse(Outline.Contains(yard.outline, new Vector2(p.x, p.z)), $"{name} still stands in the yard");
+            }
+        }
+
+        [Test]
+        public void OneYardTree()
+        {
+            int trees = 0;
+            foreach (var b in Object.FindObjectsByType<Breakable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (b.name == "Tree") trees++;
+            Assert.AreEqual(1, trees, "one breakable tree in the yard");
+            var site = Layout().Site("YardTree");
+            GameObject tree = null;
+            foreach (var b in Object.FindObjectsByType<Breakable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (b.name == "Tree") tree = b.gameObject;
+            Assert.AreEqual(site.position.x, tree.transform.position.x, 0.3f);
+            Assert.AreEqual(site.position.z, tree.transform.position.z, 0.3f);
+        }
+
+        /// <summary>
+        /// Fix round 1 (review minor 11): no fence runs through a building. The yard's east side (x 18) crosses the
+        /// breakroom crypt (x 17-26.7); its fence stops either side of the crypt. Every fence piece and pillar is checked
+        /// against the crypt's colliders.
+        /// </summary>
+        [Test]
+        public void NoFencePiece_RunsThroughTheCrypt()
+        {
+            var crypt = GameObject.Find("Graveyard/YardCore/Decor/Crypt");
+            Assert.IsNotNull(crypt, "the breakroom crypt");
+            var cols = crypt.GetComponentsInChildren<Collider>(true);
+            Assert.IsNotEmpty(cols, "the crypt has colliders");
+            var boundary = GameObject.Find("Graveyard/Boundary");
+            Assert.IsNotNull(boundary, "the fences are built");
+            int pieces = 0;
+            var hits = new List<string>();
+            foreach (var r in boundary.GetComponentsInChildren<Renderer>(true))
+            {
+                var t = r.transform;
+                while (t != null && t.name != "Fence" && t.name != "FencePillar") t = t.parent;
+                if (t == null) continue;
+                pieces++;
+                var b = r.bounds;
+                b.Expand(-0.02f); // touching is fine, crossing is not
+                foreach (var c in cols)
+                    if (c.bounds.Intersects(b)) { hits.Add($"{Path(r)} at {r.bounds.center}"); break; }
+            }
+            Assert.Greater(pieces, 100, "fence pieces were found under Boundary");
+            Assert.IsEmpty(hits, "fence pieces inside the crypt:\n" + string.Join("\n", hits));
+        }
+
+        /// <summary>
+        /// Fix round 1 (review note 14): nothing opens onto a drop. Wherever two areas with different floors share an edge,
+        /// every gap the fences can leave there (either area's gate on it, and the passage at its middle once both are open)
+        /// sits on the raised area's ramp landing (MapBuilder builds the ramp at the raised district's gate).
+        /// </summary>
+        [Test]
+        public void EveryGapBetweenFloors_SitsOnTheTerraceRamp()
+        {
+            var layout = Layout();
+            var all = layout.districts;
+            int checkedGaps = 0;
+            var problems = new List<string>();
+            for (int i = 0; i < all.Count; i++)
+                for (int j = i + 1; j < all.Count; j++)
+                {
+                    var a = all[i];
+                    var b = all[j];
+                    if (a.outline == null || b.outline == null || a.outline.Count < 3 || b.outline.Count < 3) continue;
+                    if (Mathf.Abs(a.floorY - b.floorY) < 0.05f) continue;
+                    var high = a.floorY > b.floorY ? a : b;
+                    var landing = GameObject.Find("Graveyard/Map/Terraces/RampLanding_" + high.id);
+                    foreach (var shared in OutlineFences.SharedEdges(a.outline, b.outline))
+                    {
+                        var gaps = new List<(Vector2 at, string what)> { (OutlineFences.PassageOn(shared), "the passage") };
+                        foreach (var e in new[] { a, b })
+                        {
+                            var g = new Vector2(e.gate.x, e.gate.z);
+                            if (OnSegment(g, shared.a, shared.b, 0.5f)) gaps.Add((g, e.id + "'s gate"));
+                        }
+                        foreach (var (at, what) in gaps)
+                        {
+                            checkedGaps++;
+                            string where = $"{a.id} ({a.floorY}) | {b.id} ({b.floorY}): {what} at {at}";
+                            if (landing == null) { problems.Add($"{where}: {high.id} has no ramp"); continue; }
+                            var l = landing.transform.position;
+                            float d = Vector2.Distance(new Vector2(l.x, l.z), at);
+                            if (d > 0.6f) problems.Add($"{where}: the ramp landing is {d:0.0} m away, at {l}");
+                        }
+                    }
+                }
+            Assert.IsEmpty(problems, "gaps opening onto a drop:\n" + string.Join("\n", problems));
+            TestContext.WriteLine($"{checkedGaps} gaps between floors checked");
+        }
+
+        /// <summary>
+        /// Task 10 (carried from Task 9's review): a ghost cart never runs through a fence, the yard's walls, the breakroom
+        /// crypt or an open gate's leaf. Every layout track and early branch, flat, is checked against each fence run's
+        /// blocker (all districts locked: the most fence there is), the walls' and crypt's colliders and every gate's
+        /// planks swung open, each widened by the cart's half width.
+        /// </summary>
+        [Test]
+        public void NoRail_CrossesAFenceAWallOrAnOpenGateLeaf()
+        {
+            const float CartHalfWidth = 0.65f;
+            var boxes = new List<(string what, Vector2 c, Vector2 ax, Vector2 az, Vector2 half)>();
+            void AddBox(string what, Transform t, Vector3 localCentre, Vector3 size)
+            {
+                var c = t.TransformPoint(localCentre);
+                var right = t.right; right.y = 0f;
+                var fwd = t.forward; fwd.y = 0f;
+                var sc = t.lossyScale;
+                boxes.Add((what, new Vector2(c.x, c.z), new Vector2(right.x, right.z).normalized, new Vector2(fwd.x, fwd.z).normalized,
+                    new Vector2(Mathf.Abs(size.x * sc.x) * 0.5f + CartHalfWidth, Mathf.Abs(size.z * sc.z) * 0.5f + CartHalfWidth)));
+            }
+
+            var boundary = GameObject.Find("Graveyard/Boundary") ?? Object.FindFirstObjectByType<DistrictMap>()?.transform.Find("Boundary")?.gameObject;
+            Assert.IsNotNull(boundary, "the fences are built");
+            int fences = 0;
+            foreach (var b in boundary.GetComponentsInChildren<BoxCollider>(true))
+            {
+                if (b.name != "Blocker" || b.GetComponentInParent<DistrictGate>() != null) continue;
+                AddBox("fence " + Path(b), b.transform, b.center, b.size);
+                fences++;
+            }
+            Assert.Greater(fences, 20, "fence runs were found");
+            foreach (var root in new[] { "Graveyard/YardCore/Walls", "Graveyard/YardCore/Decor/Crypt" })
+            {
+                var go = GameObject.Find(root);
+                Assert.IsNotNull(go, root);
+                foreach (var b in go.GetComponentsInChildren<BoxCollider>(true)) AddBox(Path(b), b.transform, b.center, b.size);
+            }
+            int leaves = 0;
+            foreach (var gate in Object.FindObjectsByType<DistrictGate>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                gate.SetOpen(true, false);
+                foreach (var t in gate.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "Plank") { AddBox("open leaf " + Path(t), t, Vector3.zero, Vector3.one); leaves++; }
+            }
+            Assert.Greater(leaves, 10, "gate leaves were found");
+
+            var layout = Layout();
+            var hits = new List<string>();
+            foreach (var stop in layout.stops)
+                foreach (var (track, which) in new[] { (stop.track, "track"), (stop.earlyTrack, "early track") })
+                    for (int i = 0; i + 1 < track.Count; i++)
+                    {
+                        var a = new Vector2(track[i].x, track[i].z);
+                        var b = new Vector2(track[i + 1].x, track[i + 1].z);
+                        foreach (var box in boxes)
+                            if (SegmentHitsBox(a, b, box.c, box.ax, box.az, box.half))
+                                hits.Add($"{stop.id} {which} {a}->{b} crosses {box.what}");
+                    }
+            Assert.IsEmpty(hits, "rails through a fence, wall or gate leaf:\n" + string.Join("\n", hits));
+        }
+
+        /// <summary>A flat segment against a flat box (centre, unit axes, half extents): the slab test in the box's frame.</summary>
+        static bool SegmentHitsBox(Vector2 a, Vector2 b, Vector2 c, Vector2 ax, Vector2 az, Vector2 half)
+        {
+            Vector2 la = new(Vector2.Dot(a - c, ax), Vector2.Dot(a - c, az));
+            Vector2 lb = new(Vector2.Dot(b - c, ax), Vector2.Dot(b - c, az));
+            var d = lb - la;
+            float t0 = 0f, t1 = 1f;
+            for (int k = 0; k < 2; k++)
+            {
+                float p = k == 0 ? la.x : la.y, v = k == 0 ? d.x : d.y, h = k == 0 ? half.x : half.y;
+                if (Mathf.Abs(v) < 1e-6f) { if (Mathf.Abs(p) > h) return false; continue; }
+                float u0 = (-h - p) / v, u1 = (h - p) / v;
+                if (u0 > u1) (u0, u1) = (u1, u0);
+                t0 = Mathf.Max(t0, u0);
+                t1 = Mathf.Min(t1, u1);
+                if (t0 > t1) return false;
+            }
+            return true;
+        }
+
+        /// <summary>Task 10: every layout stop has its <see cref="Gameplay.Carts.CartStop"/> and ghost cart (no collider, no light), every rail starts locked, and there is a depot.</summary>
+        [Test]
+        public void EveryStop_HasACartStopAndACart()
+        {
+            var layout = Layout();
+            var stops = Object.FindObjectsByType<Gameplay.Carts.CartStop>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var e in layout.stops)
+            {
+                Gameplay.Carts.CartStop found = null;
+                foreach (var st in stops) if (st.Id == e.id) found = st;
+                Assert.IsNotNull(found, $"a CartStop for {e.id}");
+                Assert.IsNotNull(found.Cart, $"{e.id} has its ghost cart");
+                Assert.IsEmpty(found.Cart.GetComponentsInChildren<Collider>(true), $"{e.id}'s cart has no collider");
+                Assert.IsEmpty(found.Cart.GetComponentsInChildren<Light>(true), $"{e.id}'s cart has no light");
+                Assert.IsNotEmpty(found.Rails, $"{e.id} has rails");
+                foreach (var r in found.Rails) Assert.AreSame(found.LockedRailMaterial, r.sharedMaterial, $"{e.id}'s rails start locked");
+                Assert.AreEqual(e.destination, found.Destination, e.id);
+            }
+            Assert.IsNotNull(Object.FindFirstObjectByType<Gameplay.Carts.Depot>(), "a depot on the depot pad");
+        }
+
+        static bool OnSegment(Vector2 p, Vector2 a, Vector2 b, float tolerance)
+        {
+            var d = b - a;
+            float len = d.magnitude;
+            if (len < 1e-4f) return Vector2.Distance(p, a) <= tolerance;
+            d /= len;
+            float t = Vector2.Dot(p - a, d);
+            if (t < -tolerance || t > len + tolerance) return false;
+            return Mathf.Abs(d.x * (p.y - a.y) - d.y * (p.x - a.x)) <= tolerance;
+        }
+    }
+}

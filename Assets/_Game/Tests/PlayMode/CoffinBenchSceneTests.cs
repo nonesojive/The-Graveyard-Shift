@@ -81,7 +81,7 @@ namespace GraveyardShift.Tests
         /// <summary>The bench built and a long night running, the player out on the lawn away from the bench.</summary>
         static IEnumerator BuiltNight(int haulers = 0, bool smelter = false)
         {
-            yield return ClockOffTests.LoadScene();
+            yield return StationDistricts.LoadScene();
             Add(StatId.CoffinBenchBuilt, 1);
             Add(StatId.NightLength, 1000);
             if (smelter) Add(StatId.SmelterBuilt, 1);
@@ -188,87 +188,6 @@ namespace GraveyardShift.Tests
         }
 
         // ───────────────────────────── placement ─────────────────────────────
-
-        /// <summary>
-        /// Buying the bench moves no grave (owner: grave spots fixed per unlock): the pad is under the yard's Decor from
-        /// night 1; the yard's whole grid (cap lifted) is the same, element by element, before and after it is built;
-        /// the bench's colliders lie inside the pad's; no plot's grave comes within the 0.9 m decor clearance of the pad;
-        /// and the pad and the crate drop keep off the lantern avenue, the stairwell and the passages.
-        /// </summary>
-        [UnityTest]
-        public IEnumerator PlotsIdenticalBeforeAndAfterBuilding()
-        {
-            yield return ClockOffTests.LoadScene();
-            var s = GameSession.Current;
-            var bench = CoffinBench.Active;
-            Assert.IsNotNull(bench, "a coffin bench in the scene");
-            Assert.IsFalse(bench.Built, "not built at the start of a run");
-            var generator = Object.FindFirstObjectByType<GraveyardGenerator>();
-            var decor = generator.transform.Find("Decor");
-            var pad = bench.GetComponent<Collider>();
-            Assert.IsNotNull(pad, "the pad has a collider");
-            Assert.IsTrue(pad.enabled && pad.gameObject.activeInHierarchy, "the pad is there from night 1");
-            Assert.IsTrue(pad.transform.IsChildOf(decor), "the pad is under the generator's decor root");
-            Assert.LessOrEqual(pad.bounds.max.y, 0.15f, "a low pad");
-
-            var lifted = Object.Instantiate(s.Config);
-            lifted.startYardPlotCap = 1000;
-            try
-            {
-                var before = generator.YardPlotPositions(lifted);
-                var capped = generator.YardPlotPositions(s.Config);
-                Add(StatId.CoffinBenchBuilt, 1);
-                yield return null;
-                yield return null;
-                Assert.IsTrue(bench.Built, "the bench is built");
-
-                var body = bench.transform.Find("Bench").GetComponentsInChildren<Collider>(false);
-                Assert.Greater(body.Length, 0, "the bench has colliders");
-                var padBox = pad.bounds;
-                const float Eps = 0.001f;
-                foreach (var c in body)
-                {
-                    Assert.IsTrue(c.enabled && c.gameObject.activeInHierarchy, $"bench collider {c.name} is active when the plots are measured");
-                    var cb = c.bounds;
-                    Assert.IsTrue(cb.min.x >= padBox.min.x - Eps && cb.max.x <= padBox.max.x + Eps && cb.min.z >= padBox.min.z - Eps && cb.max.z <= padBox.max.z + Eps,
-                        $"bench collider {c.name} {cb} lies inside the pad's box {padBox}");
-                }
-
-                var after = generator.YardPlotPositions(lifted);
-                Assert.AreEqual(before.Count, after.Count, "same number of plots in the whole grid");
-                for (int i = 0; i < before.Count; i++) Assert.AreEqual(before[i], after[i], $"plot {i} did not move");
-                var cappedAfter = generator.YardPlotPositions(s.Config);
-                Assert.AreEqual(capped.Count, cappedAfter.Count);
-                for (int i = 0; i < capped.Count; i++) Assert.AreEqual(capped[i], cappedAfter[i], $"open plot {i} did not move");
-
-                var grown = padBox;
-                grown.Expand(new Vector3(1.8f, 0f, 1.8f)); // GraveyardGenerator.decorClearance (0.9 m) each side
-                foreach (var p in after)
-                {
-                    var grave = new Bounds(new Vector3(p.x, padBox.center.y, p.z),
-                        new Vector3(GraveyardGenerator.GraveHalf.x * 2f, padBox.size.y, GraveyardGenerator.GraveHalf.y * 2f));
-                    Assert.IsFalse(grown.Intersects(grave), $"plot at {p} is within 0.9 m of the bench pad {padBox}");
-                }
-            }
-            finally { Object.Destroy(lifted); }
-
-            // Clear of every other Decor collider (the crypt, the stairwell, the lantern posts, the coffin, trees).
-            var padFlat = pad.bounds;
-            padFlat.Expand(new Vector3(0.2f, 10f, 0.2f));
-            foreach (var c in decor.GetComponentsInChildren<Collider>(false))
-            {
-                if (c.transform.IsChildOf(bench.transform)) continue;
-                Assert.IsFalse(padFlat.Intersects(c.bounds), $"the bench pad {pad.bounds} overlaps {c.name} {c.bounds}");
-            }
-            // West of the lantern avenue (posts at x = +-2.6) and away from the passages (x = +-15 at z = +-10, the
-            // south side at x = 0) and the yard's edge.
-            var yard = s.Config.yardSize * 0.5f;
-            Assert.Less(pad.bounds.max.x, -3.2f, "west of the lantern avenue");
-            Assert.Less(bench.OutputPoint.x, -3.0f, "crates drop west of the lantern avenue");
-            Assert.Greater(pad.bounds.min.x, -yard.x + s.Config.yardMargin, "inside the yard margin");
-            Assert.Greater(pad.bounds.min.z, -yard.y + s.Config.yardMargin, "inside the yard margin");
-            Assert.Greater(Mathf.Abs(pad.bounds.center.z - (-10f)), 3f, "away from the west passage at z = -10");
-        }
 
         // ───────────────────────────── crafting ─────────────────────────────
 
@@ -736,7 +655,7 @@ namespace GraveyardShift.Tests
         [UnityTest]
         public IEnumerator BuiltByDay_SummonsAtNightfall_AndBakesIntoTheNavMesh()
         {
-            yield return ClockOffTests.LoadScene();
+            yield return StationDistricts.LoadScene();
             var s = GameSession.Current;
             Assert.AreEqual(NightPhase.Day, s.Clock.Phase);
             var bench = CoffinBench.Active;
@@ -792,7 +711,7 @@ namespace GraveyardShift.Tests
         public IEnumerator Continue_KeepsTheStockpiledBench_AndAnOldSaveLoadsItEmpty()
         {
             RunRequest.StartNew();
-            yield return ClockOffTests.LoadScene();
+            yield return StationDistricts.LoadScene();
             var s = GameSession.Current;
             Add(StatId.CoffinBenchBuilt, 1);
             Add(StatId.CoffinKeep, 1);
@@ -810,7 +729,7 @@ namespace GraveyardShift.Tests
             // Continue: the bench's table and craft come back as they were. (Its nodes are not content yet, so this run
             // owns neither Build the Coffin Bench nor Lumber Stockpile after the load: the next save is the "without".)
             RunRequest.Continue(d);
-            yield return ClockOffTests.LoadScene();
+            yield return StationDistricts.LoadScene();
             Assert.AreEqual(3, CoffinBench.Active.Core.Units(0), "the stockpiled wood is back");
             Assert.AreEqual(2, CoffinBench.Active.Core.Units(1));
             Assert.AreEqual(0.4f, CoffinBench.Active.Core.SlotProgress(0), 1e-4f, "the half-made craft is back");
@@ -828,7 +747,7 @@ namespace GraveyardShift.Tests
             // An old save without the field.
             d2.stations = null;
             RunRequest.Continue(d2);
-            yield return ClockOffTests.LoadScene();
+            yield return StationDistricts.LoadScene();
             Assert.AreEqual(0, CoffinBench.Active.Core.Units(0), "an old save loads an empty bench");
             Assert.AreEqual(0, CoffinBench.Active.Core.Units(1));
             Assert.AreEqual(0f, CoffinBench.Active.Core.SlotProgress(0));

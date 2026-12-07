@@ -28,9 +28,10 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: 63136fa7435003842af8ab1de14d1fff, type: 2}
   - {fileID: 11400000, guid: cd0f5bf4fb83171449283b6ffe7ce421, type: 2}
+  - {fileID: 11400000, guid: 831d4a50587649f41abb2b0a96031659, type: 2}
+  - {fileID: 11400000, guid: 1d81969c0358acb44858286025cda89b, type: 2}
   - {fileID: 11400000, guid: 0ab73c632863ec141b92a8daceafad2e, type: 2}
-  - {fileID: 11400000, guid: 1d47c04a3b985f14880ab7fd413efbed, type: 2}
-  treePosition: {x: 276, y: -1012}
+  treePosition: {x: 184, y: -1012}
   area: 7
   family: upgrade.leyline.name
   big: 0

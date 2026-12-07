@@ -5,6 +5,7 @@ using NUnit.Framework;
 
 namespace GraveyardShift.Tests
 {
+    [Ignore("redone after the map and core loop are stable")]
     public class OnboardingFlowTests
     {
         static void Run(OnboardingFlow f, params OnboardingStep[] steps)

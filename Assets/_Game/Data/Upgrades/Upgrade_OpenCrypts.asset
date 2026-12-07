@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_OpenCrypts
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: upgrade.opencrypts.name
+  description: upgrade.opencrypts.desc
+  branch: 0
+  maxLevel: 1
+  costResource: 0
+  baseCost: 9200
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: ffa61f9060ad3c247bc18a8143e81c88, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 4e6ab41af6cfc084ea5f20a1f823e1c0, type: 2}
+    minLevel: 1
+  rank: 4
+  isPromotion: 0
+  links:
+  - {fileID: 11400000, guid: 82d87ae250b208b41bf61b73e296319a, type: 2}
+  - {fileID: 11400000, guid: d30e8ba9c0ebc6a48a64a90b0a12735d, type: 2}
+  - {fileID: 11400000, guid: ffa61f9060ad3c247bc18a8143e81c88, type: 2}
+  - {fileID: 11400000, guid: 18157cbd9f532304cb5b6fdf6213f845, type: 2}
+  treePosition: {x: -460, y: 920}
+  area: 13
+  family: 
+  big: 1
+  icon: Coffin
+  badge: 0
+  modifiersPerLevel: []
+  district: {fileID: 11400000, guid: cf72a38914e6e7e45b3b10466f31a21b, type: 2}
+  districtEffect: 1
+  districtAmount: 3

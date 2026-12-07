@@ -18,21 +18,21 @@ MonoBehaviour:
   branch: 2
   maxLevel: 1
   costResource: 0
-  baseCost: 1700
+  baseCost: 11000
   costGrowth: 1
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
   - upgrade: {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
     minLevel: 1
-  rank: 3
+  rank: 4
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: f8cc2a89a792b484d86724f2e307c242, type: 2}
+  - {fileID: 11400000, guid: 80e044414e0bf2b4abe62a48561a0159, type: 2}
   - {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
-  - {fileID: 11400000, guid: f8a3d3343a53c854eb9e79a68ae984f7, type: 2}
-  - {fileID: 11400000, guid: 751b088f08bda43429d93ca996c529be, type: 2}
-  - {fileID: 11400000, guid: 3dffccc7332d3a2429c1bc70f8bb65e4, type: 2}
-  treePosition: {x: 736, y: 0}
+  - {fileID: 11400000, guid: 40fa9ca6357fd564cae3a1ff585c9ccf, type: 2}
+  treePosition: {x: 1012, y: 920}
   area: 9
   family: upgrade.briskcarpenters.name
   big: 0

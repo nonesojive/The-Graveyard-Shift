@@ -1,0 +1,705 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4997dc1191241614aaa814211ecd8dbc, type: 3}
+  m_Name: MapLayout
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.MapLayout
+  districts:
+  - id: StartYard
+    kind: 0
+    footprint: 0
+    outline:
+    - {x: -18, y: -12}
+    - {x: -15, y: -15}
+    - {x: 15, y: -15}
+    - {x: 18, y: -12}
+    - {x: 18, y: 12}
+    - {x: 15, y: 15}
+    - {x: -15, y: 15}
+    - {x: -18, y: 12}
+    floorY: 0
+    gate: {x: 18, y: 0, z: 9}
+    gateYaw: 90
+    landmark: {x: -6, y: 0, z: 9}
+    plots:
+    - position: {x: -8, y: 0, z: 5}
+      yaw: -6
+    - position: {x: -6, y: 0, z: -10.5}
+      yaw: 8
+    - position: {x: 0, y: 0, z: -10.5}
+      yaw: -10
+    - position: {x: 1, y: 0, z: 9}
+      yaw: 5
+    - position: {x: 8, y: 0, z: 10.5}
+      yaw: -4
+    - position: {x: 9, y: 0, z: -9}
+      yaw: 12
+    nodeSpots: []
+    stations: []
+    cartStop: 
+    pinned: 0
+  - id: OverflowRows
+    kind: 1
+    footprint: 1
+    outline:
+    - {x: -4, y: 15}
+    - {x: 3, y: 25}
+    - {x: -2, y: 39}
+    - {x: -18, y: 45}
+    - {x: -36, y: 42}
+    - {x: -40, y: 28}
+    - {x: -38, y: 15}
+    floorY: 0
+    gate: {x: -9, y: 0, z: 15}
+    gateYaw: 180
+    landmark: {x: -26, y: 0, z: 37}
+    plots:
+    - position: {x: -6.723688, y: 0, z: 23.895758}
+      yaw: 200
+    - position: {x: -2.9649181, y: 0, z: 22.527678}
+      yaw: 200
+    - position: {x: -10.482459, y: 0, z: 25.26384}
+      yaw: 200
+    - position: {x: -14.24123, y: 0, z: 26.63192}
+      yaw: 200
+    - position: {x: -20.05212, y: 0, z: 22.361843}
+      yaw: 200
+    - position: {x: -4.671567, y: 0, z: 29.533913}
+      yaw: 200
+    - position: {x: -18, y: 0, z: 28}
+      yaw: 200
+    - position: {x: -8.430338, y: 0, z: 30.901997}
+      yaw: 200
+    - position: {x: -23.81089, y: 0, z: 23.729923}
+      yaw: 200
+    nodeSpots: []
+    stations: []
+    cartStop: NorthGraves
+    pinned: 0
+  - id: PottersField
+    kind: 1
+    footprint: 1
+    outline:
+    - {x: -6, y: -15}
+    - {x: 0, y: -22}
+    - {x: -4, y: -36}
+    - {x: -20, y: -44}
+    - {x: -34, y: -40}
+    - {x: -42, y: -26}
+    - {x: -38, y: -15}
+    floorY: 0
+    gate: {x: -10, y: 0, z: -15}
+    gateYaw: 0
+    landmark: {x: -22, y: 0, z: -38}
+    plots:
+    - position: {x: -8.262229, y: 0, z: -25.505058}
+      yaw: 348
+    - position: {x: -4.349639, y: 0, z: -24.673412}
+      yaw: 348
+    - position: {x: -12.17482, y: 0, z: -26.336706}
+      yaw: 348
+    - position: {x: -16.08741, y: 0, z: -27.168352}
+      yaw: 348
+    - position: {x: -23.203766, y: 0, z: -22.546938}
+      yaw: 348
+    - position: {x: -20, y: 0, z: -28}
+      yaw: 348
+    - position: {x: -8.971053, y: 0, z: -31.789768}
+      yaw: 348
+    - position: {x: -12.883644, y: 0, z: -32.621414}
+      yaw: 348
+    - position: {x: -27.116356, y: 0, z: -23.378586}
+      yaw: 348
+    - position: {x: -23.91259, y: 0, z: -28.831648}
+      yaw: 348
+    - position: {x: -16.796234, y: 0, z: -33.453064}
+      yaw: 348
+    - position: {x: -31.028946, y: 0, z: -24.210232}
+      yaw: 348
+    nodeSpots: []
+    stations: []
+    cartStop: SouthGraves
+    pinned: 0
+  - id: DeadwoodThicket
+    kind: 2
+    footprint: 0
+    outline:
+    - {x: 75, y: 4}
+    - {x: 110, y: 4}
+    - {x: 114, y: 18}
+    - {x: 104, y: 40}
+    - {x: 84, y: 44}
+    - {x: 75, y: 22}
+    floorY: 0
+    gate: {x: 80, y: 0, z: 4}
+    gateYaw: 180
+    landmark: {x: 94.5, y: 0, z: 24}
+    plots: []
+    nodeSpots:
+    - {x: 93, y: 0, z: 22}
+    - {x: 78, y: 0, z: 12}
+    - {x: 103, y: 0, z: 7}
+    - {x: 88, y: 0, z: 37}
+    - {x: 103, y: 0, z: 32}
+    - {x: 83, y: 0, z: 27}
+    - {x: 88, y: 0, z: 7}
+    - {x: 108, y: 0, z: 17}
+    - {x: 83, y: 0, z: 17}
+    stations: []
+    cartStop: Forest
+    pinned: 0
+  - id: OpenQuarry
+    kind: 3
+    footprint: 0
+    outline:
+    - {x: 128, y: -14}
+    - {x: 128, y: 8}
+    - {x: 140, y: 16}
+    - {x: 162, y: 14}
+    - {x: 168, y: -4}
+    - {x: 156, y: -22}
+    - {x: 138, y: -24}
+    floorY: 0
+    gate: {x: 128, y: 0, z: 0}
+    gateYaw: 270
+    landmark: {x: 148, y: 0, z: -4}
+    plots: []
+    nodeSpots:
+    - {x: 146, y: 0, z: -6}
+    - {x: 156, y: 0, z: 9}
+    - {x: 131, y: 0, z: -11}
+    - {x: 141, y: 0, z: 9}
+    - {x: 161, y: 0, z: -6}
+    - {x: 136, y: 0, z: -1}
+    - {x: 141, y: 0, z: -16}
+    - {x: 151, y: 0, z: -16}
+    - {x: 146, y: 0, z: 4}
+    stations: []
+    cartStop: Mine
+    pinned: 0
+  - id: WaitingList
+    kind: 1
+    footprint: 2
+    outline:
+    - {x: -40, y: 28}
+    - {x: -36, y: 42}
+    - {x: -42, y: 58}
+    - {x: -60, y: 64}
+    - {x: -76, y: 56}
+    - {x: -78, y: 34}
+    - {x: -64, y: 26}
+    floorY: 1.5
+    gate: {x: -38, y: 1.5, z: 35}
+    gateYaw: 105.9454
+    landmark: {x: -58, y: 1.5, z: 45}
+    plots:
+    - position: {x: -45.00962, y: 1.5, z: 37.5}
+      yaw: 300
+    - position: {x: -43.227882, y: 1.5, z: 42.39528}
+      yaw: 280
+    - position: {x: -48.358185, y: 1.5, z: 33.509335}
+      yaw: 320
+    - position: {x: -50.205772, y: 1.5, z: 40.5}
+      yaw: 300
+    - position: {x: -43.227882, y: 1.5, z: 47.60472}
+      yaw: 260
+    - position: {x: -52.8697, y: 1.5, z: 30.90461}
+      yaw: 340
+    - position: {x: -49.13673, y: 1.5, z: 46.56283}
+      yaw: 260
+    - position: {x: -54.92182, y: 1.5, z: 36.542767}
+      yaw: 340
+    - position: {x: -45.00962, y: 1.5, z: 52.5}
+      yaw: 240
+    - position: {x: -58, y: 1.5, z: 30}
+      yaw: 0
+    - position: {x: -52.214912, y: 1.5, z: 51.8944}
+      yaw: 220
+    - position: {x: -61.078182, y: 1.5, z: 36.542767}
+      yaw: 20
+    nodeSpots: []
+    stations: []
+    cartStop: NorthGraves
+    pinned: 0
+  - id: ProductionYard
+    kind: 4
+    footprint: 0
+    outline:
+    - {x: 30, y: 4}
+    - {x: 75, y: 4}
+    - {x: 75, y: 22}
+    - {x: 64, y: 30}
+    - {x: 40, y: 30}
+    - {x: 30, y: 20}
+    floorY: 0
+    gate: {x: 30, y: 0, z: 10}
+    gateYaw: 270
+    landmark: {x: 35, y: 0, z: 10}
+    plots: []
+    nodeSpots: []
+    stations:
+    - stationId: kiln
+      position: {x: 46, y: 0, z: 14}
+      yaw: 180
+    - stationId: sawmill
+      position: {x: 57, y: 0, z: 14}
+      yaw: 180
+    - stationId: smelter
+      position: {x: 68, y: 0, z: 14}
+      yaw: 180
+    cartStop: 
+    pinned: 0
+  - id: HollowGrove
+    kind: 2
+    footprint: 0
+    outline:
+    - {x: 35, y: -4}
+    - {x: 75, y: -4}
+    - {x: 75, y: -24}
+    - {x: 66, y: -40}
+    - {x: 44, y: -42}
+    - {x: 32, y: -22}
+    floorY: 0
+    gate: {x: 40, y: 0, z: -4}
+    gateYaw: 0
+    landmark: {x: 53.5, y: 0, z: -23}
+    plots: []
+    nodeSpots:
+    - {x: 55, y: 0, z: -24}
+    - {x: 70, y: 0, z: -9}
+    - {x: 40, y: 0, z: -14}
+    - {x: 55, y: 0, z: -9}
+    - {x: 70, y: 0, z: -24}
+    - {x: 45, y: 0, z: -34}
+    - {x: 60, y: 0, z: -34}
+    - {x: 40, y: 0, z: -24}
+    - {x: 45, y: 0, z: -19}
+    stations: []
+    cartStop: Forest
+    pinned: 0
+  - id: OldMineEntrance
+    kind: 3
+    footprint: 0
+    outline:
+    - {x: 140, y: 16}
+    - {x: 162, y: 14}
+    - {x: 170, y: 30}
+    - {x: 160, y: 46}
+    - {x: 140, y: 48}
+    - {x: 134, y: 30}
+    floorY: 1.5
+    gate: {x: 151, y: 1.5, z: 15}
+    gateYaw: 185.19443
+    landmark: {x: 152, y: 1.5, z: 31}
+    plots: []
+    nodeSpots:
+    - {x: 152, y: 1.5, z: 32}
+    - {x: 142, y: 1.5, z: 22}
+    - {x: 142, y: 1.5, z: 42}
+    - {x: 157, y: 1.5, z: 22}
+    - {x: 157, y: 1.5, z: 42}
+    - {x: 142, y: 1.5, z: 32}
+    - {x: 162, y: 1.5, z: 32}
+    - {x: 147, y: 1.5, z: 27}
+    - {x: 147, y: 1.5, z: 37}
+    stations: []
+    cartStop: Mine
+    pinned: 0
+  - id: ChapelRuin
+    kind: 1
+    footprint: 2
+    outline:
+    - {x: -42, y: -26}
+    - {x: -34, y: -40}
+    - {x: -40, y: -56}
+    - {x: -58, y: -66}
+    - {x: -78, y: -58}
+    - {x: -80, y: -38}
+    - {x: -64, y: -25}
+    floorY: 1.5
+    gate: {x: -38, y: 1.5, z: -33}
+    gateYaw: 60.255123
+    landmark: {x: -60, y: 1.5, z: -44}
+    plots:
+    - position: {x: -42.30866, y: 1.5, z: -40.357697}
+      yaw: 30
+    - position: {x: -47.102886, y: 1.5, z: -30.661543}
+      yaw: 30
+    - position: {x: -38.411545, y: 1.5, z: -42.607697}
+      yaw: 30
+    - position: {x: -46.205772, y: 1.5, z: -38.107697}
+      yaw: 30
+    - position: {x: -50.102886, y: 1.5, z: -35.857697}
+      yaw: 30
+    - position: {x: -45.30866, y: 1.5, z: -45.55385}
+      yaw: 30
+    - position: {x: -41.411545, y: 1.5, z: -47.80385}
+      yaw: 30
+    - position: {x: -49.205772, y: 1.5, z: -43.30385}
+      yaw: 30
+    - position: {x: -54, y: 1.5, z: -33.607697}
+      yaw: 30
+    - position: {x: -57.897114, y: 1.5, z: -31.357697}
+      yaw: 30
+    - position: {x: -48.30866, y: 1.5, z: -50.75}
+      yaw: 30
+    - position: {x: -44.411545, y: 1.5, z: -53}
+      yaw: 30
+    nodeSpots: []
+    stations: []
+    cartStop: SouthGraves
+    pinned: 0
+  - id: OssuaryGarden
+    kind: 1
+    footprint: 2
+    outline:
+    - {x: -78, y: 34}
+    - {x: -76, y: 56}
+    - {x: -86, y: 76}
+    - {x: -104, y: 84}
+    - {x: -118, y: 70}
+    - {x: -116, y: 44}
+    - {x: -98, y: 34}
+    floorY: 3
+    gate: {x: -77, y: 3, z: 45}
+    gateYaw: 95.19443
+    landmark: {x: -104, y: 3, z: 72}
+    plots:
+    - position: {x: -83.97493, y: 3, z: 47.63105}
+      yaw: 172
+    - position: {x: -85.31849, y: 3, z: 41.38326}
+      yaw: 172
+    - position: {x: -82.63138, y: 3, z: 53.878838}
+      yaw: 172
+    - position: {x: -88.43114, y: 3, z: 47.00477}
+      yaw: 172
+    - position: {x: -87.087585, y: 3, z: 53.25256}
+      yaw: 172
+    - position: {x: -89.77469, y: 3, z: 40.75698}
+      yaw: 172
+    - position: {x: -81.28783, y: 3, z: 60.12663}
+      yaw: 172
+    - position: {x: -92.887344, y: 3, z: 46.37849}
+      yaw: 172
+    - position: {x: -91.54379, y: 3, z: 52.626278}
+      yaw: 172
+    - position: {x: -85.74403, y: 3, z: 59.500347}
+      yaw: 172
+    - position: {x: -94.230896, y: 3, z: 40.1307}
+      yaw: 172
+    - position: {x: -90.20024, y: 3, z: 58.87407}
+      yaw: 172
+    - position: {x: -96, y: 3, z: 52}
+      yaw: 172
+    - position: {x: -97.34355, y: 3, z: 45.75221}
+      yaw: 172
+    - position: {x: -84.40048, y: 3, z: 65.74814}
+      yaw: 172
+    nodeSpots: []
+    stations: []
+    cartStop: NorthGraves
+    pinned: 0
+  - id: FamilyTerraces
+    kind: 1
+    footprint: 2
+    outline:
+    - {x: -80, y: -38}
+    - {x: -78, y: -58}
+    - {x: -90, y: -78}
+    - {x: -110, y: -86}
+    - {x: -122, y: -68}
+    - {x: -116, y: -42}
+    - {x: -98, y: -32}
+    floorY: 3
+    gate: {x: -79, y: 3, z: -48}
+    gateYaw: 84.289406
+    landmark: {x: -108, y: 3, z: -72}
+    plots:
+    - position: {x: -85.73473, y: 3, z: -46.304516}
+      yaw: 220.90909
+    - position: {x: -86.55076, y: 3, z: -54.001945}
+      yaw: 230
+    - position: {x: -83.75129, y: 3, z: -58}
+      yaw: 240
+    - position: {x: -90.001945, y: 3, z: -50.55076}
+      yaw: 220
+    - position: {x: -89.61821, y: 3, z: -43.39738}
+      yaw: 212.72728
+    - position: {x: -94, y: 3, z: -47.75129}
+      yaw: 210
+    - position: {x: -90.35329, y: 3, z: -58.86251}
+      yaw: 233.33333
+    - position: {x: -93.87589, y: 3, z: -41.072514}
+      yaw: 204.54546
+    - position: {x: -93.85867, y: 3, z: -55.147022}
+      yaw: 220
+    - position: {x: -87.79925, y: 3, z: -63.286247}
+      yaw: 246.66667
+    - position: {x: -98.42343, y: 3, z: -45.688606}
+      yaw: 200
+    - position: {x: -98.12642, y: 3, z: -52.34008}
+      yaw: 206.66667
+    - position: {x: -98.42109, y: 3, z: -39.37724}
+      yaw: 196.36363
+    - position: {x: -94.60534, y: 3, z: -63.24883}
+      yaw: 236.8421
+    - position: {x: -98.1726, y: 3, z: -59.373753}
+      yaw: 217.89473
+    nodeSpots: []
+    stations: []
+    cartStop: SouthGraves
+    pinned: 0
+  - id: WorkshopRow
+    kind: 4
+    footprint: 0
+    outline:
+    - {x: 75, y: -4}
+    - {x: 115, y: -4}
+    - {x: 118, y: -14}
+    - {x: 108, y: -30}
+    - {x: 80, y: -30}
+    - {x: 75, y: -24}
+    floorY: 0
+    gate: {x: 80, y: 0, z: -4}
+    gateYaw: 0
+    landmark: {x: 96.5, y: 0, z: -17}
+    plots: []
+    nodeSpots: []
+    stations:
+    - stationId: nailpress
+      position: {x: 88, y: 0, z: -12}
+      yaw: 0
+    - stationId: bench
+      position: {x: 102, y: 0, z: -12}
+      yaw: 0
+    cartStop: 
+    pinned: 0
+  - id: Crypts
+    kind: 5
+    footprint: 3
+    outline:
+    - {x: -24, y: -12}
+    - {x: -24, y: 12}
+    - {x: -34, y: 15}
+    - {x: -94, y: 15}
+    - {x: -94, y: -15}
+    - {x: -34, y: -15}
+    floorY: 0
+    gate: {x: -24, y: 0, z: 0}
+    gateYaw: 90
+    landmark: {x: -59, y: 0, z: 0}
+    plots:
+    - position: {x: -32, y: 0, z: 7}
+      yaw: 180
+    - position: {x: -37, y: 0, z: -7}
+      yaw: 0
+    - position: {x: -42, y: 0, z: 7}
+      yaw: 180
+    - position: {x: -47, y: 0, z: -7}
+      yaw: 0
+    - position: {x: -52, y: 0, z: 7}
+      yaw: 180
+    - position: {x: -57, y: 0, z: -7}
+      yaw: 0
+    - position: {x: -62, y: 0, z: 7}
+      yaw: 180
+    - position: {x: -67, y: 0, z: -7}
+      yaw: 0
+    - position: {x: -72, y: 0, z: 7}
+      yaw: 180
+    - position: {x: -77, y: 0, z: -7}
+      yaw: 0
+    - position: {x: -82, y: 0, z: 7}
+      yaw: 180
+    - position: {x: -87, y: 0, z: -7}
+      yaw: 0
+    nodeSpots: []
+    stations: []
+    cartStop: Row
+    pinned: 0
+  - id: Mausoleums
+    kind: 5
+    footprint: 4
+    outline:
+    - {x: -94, y: -15}
+    - {x: -94, y: 15}
+    - {x: -148, y: 15}
+    - {x: -164, y: 6}
+    - {x: -164, y: -6}
+    - {x: -148, y: -15}
+    floorY: 0
+    gate: {x: -94, y: 0, z: 0}
+    gateYaw: 90
+    landmark: {x: -129, y: 0, z: 0}
+    plots:
+    - position: {x: -103, y: 0, z: 8.5}
+      yaw: 180
+    - position: {x: -103, y: 0, z: -8.5}
+      yaw: 0
+    - position: {x: -118, y: 0, z: 8.5}
+      yaw: 180
+    - position: {x: -118, y: 0, z: -8.5}
+      yaw: 0
+    - position: {x: -133, y: 0, z: 8.5}
+      yaw: 180
+    - position: {x: -133, y: 0, z: -8.5}
+      yaw: 0
+    - position: {x: -148, y: 0, z: 8.5}
+      yaw: 180
+    - position: {x: -148, y: 0, z: -8.5}
+      yaw: 0
+    nodeSpots: []
+    stations: []
+    cartStop: Row
+    pinned: 0
+  stops:
+  - id: NorthGraves
+    position: {x: -36, y: 0, z: 24}
+    yaw: 180
+    destination: 0
+    track:
+    - {x: -36, y: 0, z: 24}
+    - {x: -36, y: 0, z: 18}
+    - {x: -9, y: 0, z: 18}
+    - {x: -9, y: 0, z: 11}
+    - {x: -14, y: 0, z: 8}
+    - {x: -14.2, y: 0, z: 1}
+    earlyTrack: []
+    serves:
+    - OverflowRows
+    - WaitingList
+    - OssuaryGarden
+    pinned: 0
+  - id: SouthGraves
+    position: {x: -36, y: 0, z: -24}
+    yaw: 0
+    destination: 0
+    track:
+    - {x: -36, y: 0, z: -24}
+    - {x: -36, y: 0, z: -18}
+    - {x: -10, y: 0, z: -18}
+    - {x: -10, y: 0, z: -11}
+    - {x: -14, y: 0, z: -8}
+    - {x: -14.2, y: 0, z: -1}
+    earlyTrack: []
+    serves:
+    - PottersField
+    - ChapelRuin
+    - FamilyTerraces
+    pinned: 0
+  - id: Row
+    position: {x: -64, y: 0, z: -1.5}
+    yaw: 90
+    destination: 0
+    track:
+    - {x: -64, y: 0, z: -1.5}
+    - {x: -20.6, y: 0, z: -1.5}
+    - {x: -20.6, y: 0, z: -9}
+    - {x: -16, y: 0, z: -9}
+    - {x: -15.6, y: 0, z: -1.2}
+    earlyTrack: []
+    serves:
+    - Crypts
+    - Mausoleums
+    pinned: 0
+  - id: Forest
+    position: {x: 75, y: 0, z: 0}
+    yaw: -90
+    destination: 1
+    track:
+    - {x: 75, y: 0, z: 0}
+    - {x: 28, y: 0, z: 0}
+    - {x: 28, y: 0, z: 4}
+    - {x: 25, y: 0, z: 10}
+    - {x: 33, y: 0, z: 10}
+    earlyTrack:
+    - {x: 75, y: 0, z: 0}
+    - {x: 28, y: 0, z: 0}
+    - {x: 28, y: 0, z: 4.5}
+    - {x: 25.5, y: 0, z: 5.2}
+    - {x: 21.5, y: 0, z: 9.5}
+    serves:
+    - DeadwoodThicket
+    - HollowGrove
+    pinned: 0
+  - id: Mine
+    position: {x: 124, y: 0, z: 0}
+    yaw: -90
+    destination: 1
+    track:
+    - {x: 124, y: 0, z: 0}
+    - {x: 75, y: 0, z: 0}
+    - {x: 28, y: 0, z: 0}
+    - {x: 28, y: 0, z: 4}
+    - {x: 25, y: 0, z: 10}
+    - {x: 33, y: 0, z: 10}
+    earlyTrack:
+    - {x: 124, y: 0, z: 0}
+    - {x: 75, y: 0, z: 0}
+    - {x: 28, y: 0, z: 0}
+    - {x: 28, y: 0, z: 4.5}
+    - {x: 25.5, y: 0, z: 5.2}
+    - {x: 21.5, y: 0, z: 9.5}
+    serves:
+    - OpenQuarry
+    - OldMineEntrance
+    pinned: 0
+  sites:
+  - id: Portal
+    position: {x: -15, y: 0, z: 0}
+    yaw: 90
+    size: {x: 6, y: 4}
+    pinned: 0
+  - id: PortalFrame
+    position: {x: -18.5, y: 0, z: 0}
+    yaw: 90
+    size: {x: 10, y: 2}
+    pinned: 0
+  - id: WestGateNorth
+    position: {x: -18, y: 0, z: 9}
+    yaw: 90
+    size: {x: 4, y: 1}
+    pinned: 0
+  - id: WestGateSouth
+    position: {x: -18, y: 0, z: -9}
+    yaw: 90
+    size: {x: 4, y: 1}
+    pinned: 0
+  - id: Forecourt
+    position: {x: -21.75, y: 0, z: 0}
+    yaw: 90
+    size: {x: 26, y: 4.5}
+    pinned: 0
+  - id: Crypt
+    position: {x: 17, y: 0, z: 0}
+    yaw: 270
+    size: {x: 7, y: 10}
+    pinned: 0
+  - id: Depot
+    position: {x: 35, y: 0, z: 10}
+    yaw: 180
+    size: {x: 8, y: 6}
+    pinned: 0
+  - id: EastDrop
+    position: {x: 21.5, y: 0, z: 10}
+    yaw: 90
+    size: {x: 4, y: 4}
+    pinned: 0
+  - id: RowLane
+    position: {x: -94, y: 0, z: 0}
+    yaw: 90
+    size: {x: 8, y: 140}
+    pinned: 0
+  - id: YardTree
+    position: {x: -6, y: 0, z: 9}
+    yaw: 0
+    size: {x: 1, y: 1}
+    pinned: 0

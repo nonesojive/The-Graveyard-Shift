@@ -26,9 +26,8 @@ MonoBehaviour:
   rank: 2
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: d9c06bf5109af74408b3ea6b2744d299, type: 2}
-  - {fileID: 11400000, guid: 17db16ce13479544b88eb10eb25e89eb, type: 2}
-  - {fileID: 11400000, guid: e8f3d26f10689e64cbcf3d7e29ee58c8, type: 2}
+  - {fileID: 11400000, guid: d753bd7e4be2de24083c38299a360c23, type: 2}
+  - {fileID: 11400000, guid: cde98bc1045de4948a93d81e970a5cb2, type: 2}
   treePosition: {x: -184, y: -736}
   area: 3
   family: upgrade.portalpull.name

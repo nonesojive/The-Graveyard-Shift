@@ -26,8 +26,17 @@ namespace GraveyardShift.Data
         [Tooltip("Seconds to dig at DigSpeed 1.")]
         [Min(0.1f)] public float digTime = 2f;
 
-        [Header("Remains (always exactly one)")]
+        [Header("Structure (crypts and mausoleums)")]
+        [Tooltip("A building, not a pit: its stone door is broken with the pick (WorkKind.Metal) instead of the grave being dug. " +
+                 "It has no marker, and its loot is thrown out of the doorway when the door goes.")]
+        public bool structure;
+        [Tooltip("Seconds of work to break the door at speed 1 (structures only; digTime is the dig's).")]
+        [Min(0f)] public float breakWork;
+
+        [Header("Remains (exactly one set, or remainsRolls sets)")]
         public LootEntry[] remainsTable = Array.Empty<LootEntry>();
+        [Tooltip("How many times the remains table is rolled (a mausoleum holds three bodies).")]
+        [Min(1)] public int remainsRolls = 1;
 
         [Header("Grave goods (optional)")]
         [Min(0)] public int goodsRolls = 1;

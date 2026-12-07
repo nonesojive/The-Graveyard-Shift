@@ -28,8 +28,9 @@ MonoBehaviour:
   rank: 1
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 77473fe725b0c084780e137516966d4e, type: 2}
-  treePosition: {x: -368, y: 92}
+  - {fileID: 11400000, guid: f39732625efb51542abd5063a1de93b1, type: 2}
+  - {fileID: 11400000, guid: b194f4ad5f36c9d47bfe34f42c596c57, type: 2}
+  treePosition: {x: -460, y: -92}
   area: 10
   family: upgrade.spectralshovelstrength.name
   big: 0

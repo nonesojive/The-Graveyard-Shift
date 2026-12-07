@@ -29,10 +29,10 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 94a82c506d437d545bab35062ba0837b, type: 2}
+  - {fileID: 11400000, guid: 6ef0abffd877c9b479d82cf30e1dddfa, type: 2}
   - {fileID: 11400000, guid: a758e6b296fce9743b5ae590b1415500, type: 2}
   - {fileID: 11400000, guid: b05d5f2d986b51345a23269715cba933, type: 2}
-  - {fileID: 11400000, guid: 7f7d2cda9e144d446a03bf7a0fab5b6e, type: 2}
-  treePosition: {x: 460, y: 184}
+  treePosition: {x: 460, y: 92}
   area: 9
   family: upgrade.keendiggers.name
   big: 0

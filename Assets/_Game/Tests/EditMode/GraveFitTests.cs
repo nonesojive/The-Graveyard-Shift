@@ -130,7 +130,7 @@ namespace GraveyardShift.Tests
         {
             var types = AssetDatabase.FindAssets("t:GraveTypeDef")
                 .Select(g => AssetDatabase.LoadAssetAtPath<GraveTypeDef>(AssetDatabase.GUIDToAssetPath(g)))
-                .Where(t => t != null && t.prefab != null).ToArray();
+                .Where(t => t != null && t.prefab != null && !t.structure).ToArray(); // a structure's loot spills out of its door: no pit to fit
             Assert.IsNotEmpty(types);
             var placed = new List<LootPlacement>();
             foreach (var type in types)

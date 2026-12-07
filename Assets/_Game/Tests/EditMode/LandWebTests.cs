@@ -1,0 +1,239 @@
+using System.Collections.Generic;
+using System.Linq;
+using GraveyardShift.Core.Economy;
+using GraveyardShift.Core.Stats;
+using GraveyardShift.Data;
+using GraveyardShift.EditorTools;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace GraveyardShift.Tests
+{
+    /// <summary>
+    /// The Land area of the upgrade web (piece 4, the map rebuild): a district's Open node, its More Plots chain, Older Dead,
+    /// More Trees and Richer Veins, plus the Carts chains and the gates the districts put on Raise Dead, the tools and the
+    /// station Build nodes. Numbers are the map spec's table; the nodes are built by CoreLoopContent.
+    /// </summary>
+    public class LandWebTests
+    {
+        GameConfig _config;
+        UpgradeDef[] _all;
+        Dictionary<string, UpgradeDef> _byName;
+
+        // id, open rank, plots on unlock, plots per node, plot nodes (the spec's table).
+        static readonly (string id, int rank, int first, int per, int nodes)[] Graves =
+        {
+            ("OverflowRows", 0, 3, 3, 2), ("PottersField", 1, 3, 3, 3), ("WaitingList", 1, 3, 3, 3), ("ChapelRuin", 2, 3, 3, 3),
+            ("OssuaryGarden", 3, 3, 3, 4), ("FamilyTerraces", 3, 3, 3, 4), ("Crypts", 4, 3, 3, 3), ("Mausoleums", 5, 2, 2, 3),
+        };
+
+        static readonly (string id, int rank)[] OpenRanks =
+        {
+            ("OverflowRows", 0), ("PottersField", 1), ("DeadwoodThicket", 1), ("OpenQuarry", 1), ("WaitingList", 1), ("ProductionYard", 2),
+            ("HollowGrove", 2), ("OldMineEntrance", 2), ("ChapelRuin", 2), ("OssuaryGarden", 3), ("FamilyTerraces", 3), ("WorkshopRow", 4),
+            ("Crypts", 4), ("Mausoleums", 5),
+        };
+
+        [SetUp]
+        public void SetUp()
+        {
+            _config = AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/_Game/Data/GameConfig.asset");
+            Assert.IsNotNull(_config, "Create Default Content first");
+            _all = _config.upgrades.Where(u => u != null).ToArray();
+            _byName = _all.ToDictionary(u => u.name, u => u);
+        }
+
+        UpgradeDef Node(string name)
+        {
+            Assert.IsTrue(_byName.TryGetValue(name, out var d), name + " exists");
+            return d;
+        }
+
+        static string[] Hard(UpgradeDef d) => d.prerequisites.Select(p => p.upgrade.name).ToArray();
+
+        string[] DistrictOrder() => _config.districts.Select(d => d.name.Replace("District_", "")).ToArray();
+
+        [Test]
+        public void OpenNodes_FollowTheUnlockOrder()
+        {
+            string[] order = DistrictOrder().Where(id => id != "StartYard").ToArray();
+            Assert.AreEqual(14, order.Length);
+            for (int i = 0; i < order.Length; i++)
+            {
+                var open = Node("Upgrade_Open" + order[i]);
+                Assert.AreEqual(DistrictUpgrade.Unlock, open.districtEffect, open.name);
+                Assert.AreEqual(order[i], open.district.name.Replace("District_", ""), open.name);
+                Assert.AreEqual(TreeArea.Land, open.area, open.name);
+                Assert.IsTrue(open.big, open.name + " is a diamond");
+                if (i == 0) CollectionAssert.DoesNotContain(Hard(open).Select(h => h.StartsWith("Upgrade_Open")).ToArray(), true, "Overflow Rows needs no district");
+                else CollectionAssert.Contains(Hard(open), "Upgrade_Open" + order[i - 1], open.name);
+            }
+        }
+
+        [Test]
+        public void OpenNodes_FirstPlotsAreThePlotsTreesVeinsOrStations()
+        {
+            foreach (var d in _config.districts.Where(d => d.name != "District_StartYard"))
+            {
+                var open = Node("Upgrade_Open" + d.name.Replace("District_", ""));
+                int expected = d.kind switch
+                {
+                    DistrictKind.Graves or DistrictKind.Row => d.name == "District_Mausoleums" ? 2 : 3,
+                    DistrictKind.Forest or DistrictKind.Mine => 6,
+                    _ => 1,
+                };
+                Assert.AreEqual(expected, open.districtAmount, open.name);
+            }
+        }
+
+        [Test]
+        public void OpenRanks_MatchTheStages()
+        {
+            foreach (var (id, rank) in OpenRanks)
+            {
+                Assert.AreEqual(rank, Node("Upgrade_Open" + id).rank, id);
+                Assert.AreEqual(rank, _config.districts.Single(d => d.name == "District_" + id).openRank, id + " def");
+                Assert.AreEqual(1, Node("Upgrade_Open" + id).maxLevel, id + " is single-buy");
+                Assert.AreEqual(Resource.Power, Node("Upgrade_Open" + id).costResource);
+                Assert.AreEqual(CoreLoopContent.Price(rank), Node("Upgrade_Open" + id).baseCost, id + " price on the ladder");
+            }
+        }
+
+        [Test]
+        public void PlotsChains_AddUpToEachDistrictsMaximum()
+        {
+            foreach (var (id, openRank, first, per, count) in Graves)
+            {
+                var def = _config.districts.Single(d => d.name == "District_" + id);
+                int total = Node("Upgrade_Open" + id).districtAmount;
+                UpgradeDef before = null;
+                for (int k = 1; k <= count; k++)
+                {
+                    var n = Node("Upgrade_" + id + "Plots" + (k == 1 ? "" : "_" + k));
+                    Assert.AreEqual(DistrictUpgrade.Plots, n.districtEffect, n.name);
+                    Assert.AreEqual(per, n.districtAmount, n.name);
+                    Assert.AreEqual(def, n.district, n.name);
+                    Assert.AreEqual(Mathf.Min(5, openRank + k), n.rank, n.name);
+                    CollectionAssert.Contains(Hard(n), "Upgrade_Open" + id, n.name);
+                    if (before != null) CollectionAssert.Contains(Hard(n), before.name, n.name + " needs the plots node before it");
+                    total += n.districtAmount;
+                    before = n;
+                }
+                Assert.AreEqual(def.plotCount, total, id + " plots on unlock + nodes = its maximum");
+                Assert.IsFalse(_byName.ContainsKey("Upgrade_" + id + "Plots_" + (count + 1)), id + " has no extra plots node");
+            }
+        }
+
+        [Test]
+        public void OlderDead_OnlyOnLiftableDistricts()
+        {
+            var tiers = _all.Where(u => u.districtEffect == DistrictUpgrade.Tier).ToArray();
+            var liftable = _config.districts.Where(d => d.baseGrave != null && d.liftedGrave != null).Select(d => d.name).ToArray();
+            CollectionAssert.AreEquivalent(liftable, tiers.Select(t => t.district.name), "one Older Dead node per lifted district");
+            Assert.AreEqual(5, tiers.Length);
+            foreach (var t in tiers)
+            {
+                string id = t.district.name.Replace("District_", "");
+                Assert.AreEqual("Upgrade_" + id + "OlderDead", t.name);
+                Assert.AreEqual(1, t.districtAmount, t.name);
+                Assert.AreEqual(t.district.baseGrave.name == "Grave_Shallow" ? 3 : 4, t.rank, t.name);
+                CollectionAssert.Contains(Hard(t), "Upgrade_Open" + id, t.name);
+            }
+        }
+
+        [Test]
+        public void MoreTreesAndRicherVeins_AddThreeNodesAtTheOpenRankPlusOne()
+        {
+            foreach (var (file, id, open) in new[] { ("DeadwoodThicketMoreTrees", "DeadwoodThicket", 1), ("HollowGroveMoreTrees", "HollowGrove", 2),
+                         ("OpenQuarryRicherVeins", "OpenQuarry", 1), ("OldMineEntranceRicherVeins", "OldMineEntrance", 2) })
+            {
+                var n = Node("Upgrade_" + file);
+                Assert.AreEqual(DistrictUpgrade.Nodes, n.districtEffect, n.name);
+                Assert.AreEqual(3, n.districtAmount, n.name);
+                Assert.AreEqual(open + 1, n.rank, n.name);
+                CollectionAssert.Contains(Hard(n), "Upgrade_Open" + id, n.name);
+                var def = _config.districts.Single(d => d.name == "District_" + id);
+                Assert.AreEqual(def.nodeCount, Node("Upgrade_Open" + id).districtAmount + n.districtAmount, id + ": unlock + more = its maximum");
+            }
+        }
+
+        [Test]
+        public void RaiseDead_NeedsOpenOverflowRows() => CollectionAssert.Contains(Hard(Node("Upgrade_RaiseDead")), "Upgrade_OpenOverflowRows");
+
+        [Test]
+        public void ToolGates_Hatchet_OldPick_IronPick()
+        {
+            CollectionAssert.Contains(Hard(Node("Upgrade_OpenDeadwoodThicket")), "Upgrade_Axe");
+            CollectionAssert.Contains(Hard(Node("Upgrade_OpenOpenQuarry")), "Upgrade_Pickaxe");
+            CollectionAssert.Contains(Hard(Node("Upgrade_OpenCrypts")), "Upgrade_Pickaxe_2");
+        }
+
+        [Test]
+        public void StationBuildNodes_NeedTheirDistrict_KilnAndSmelterAtRank2()
+        {
+            foreach (var n in new[] { "Upgrade_BuildKiln", "Upgrade_BuildSawmill", "Upgrade_BuildSmelter" })
+                CollectionAssert.Contains(Hard(Node(n)), "Upgrade_OpenProductionYard", n);
+            foreach (var n in new[] { "Upgrade_BuildNailPress", "Upgrade_CoffinBench" })
+                CollectionAssert.Contains(Hard(Node(n)), "Upgrade_OpenWorkshopRow", n);
+            Assert.AreEqual(2, Node("Upgrade_BuildKiln").rank);
+            Assert.AreEqual(2, Node("Upgrade_BuildSmelter").rank);
+        }
+
+        [Test]
+        public void CartChains_AddTheSpecAmounts()
+        {
+            foreach (var (file, stat, amount, first) in new[] { ("BiggerCarts", StatId.CartCapacity, 6f, 12f), ("FasterCarts", StatId.CartSpeed, 2f, 6f) })
+            {
+                float sum = first;
+                for (int k = 1; k <= 3; k++)
+                {
+                    var n = Node("Upgrade_" + file + (k == 1 ? "" : "_" + k));
+                    Assert.AreEqual(TreeArea.Portal, n.area, n.name);
+                    Assert.AreEqual(k, n.rank, n.name);
+                    Assert.AreEqual(1, n.modifiersPerLevel.Length, n.name);
+                    Assert.AreEqual(stat, n.modifiersPerLevel[0].stat, n.name);
+                    Assert.AreEqual(StatOp.Add, n.modifiersPerLevel[0].op, n.name);
+                    sum += n.modifiersPerLevel[0].valuePerLevel;
+                    CollectionAssert.Contains(Hard(n), "Upgrade_OpenOverflowRows", n.name);
+                }
+                Assert.AreEqual(first + 3 * amount, sum, 1e-4f, file);
+                Assert.IsFalse(_byName.ContainsKey("Upgrade_" + file + "_4"));
+            }
+            var bases = _config.baseStats.ToDictionary(b => b.stat, b => b.value);
+            Assert.AreEqual(12f, bases[StatId.CartCapacity]);
+            Assert.AreEqual(6f, bases[StatId.CartSpeed]);
+            Assert.AreEqual(138, (int)StatId.CartCapacity);
+            Assert.AreEqual(139, (int)StatId.CartSpeed);
+            Assert.AreEqual(13, (int)TreeArea.Land);
+        }
+
+        [Test]
+        public void TheWeb_Has369Nodes_AllPlaced_NoRejectedPins()
+        {
+            Assert.AreEqual(369, _all.Length, "315 nodes before the map (283 powers + the 32 station nodes of piece 3) + 54 Land and Carts nodes");
+            var layout = AssetDatabase.LoadAssetAtPath<TreeLayout>(GreyboxSetup.TreeLayoutPath);
+            Assert.IsNotNull(layout);
+            var cells = new Dictionary<string, Vector2Int>();
+            foreach (var e in layout.entries) cells.Add(e.id, e.cell); // throws on a duplicate id
+            foreach (var u in _all)
+            {
+                Assert.IsTrue(cells.TryGetValue(u.name, out var c), u.name + " has a cell");
+                Assert.AreEqual(c.x * GreyboxSetup.CellSize, u.treePosition.x, 0.01f, u.name);
+                Assert.AreEqual(c.y * GreyboxSetup.CellSize, u.treePosition.y, 0.01f, u.name);
+            }
+            Assert.AreEqual(_all.Length, cells.Count, "no entry for a node that is gone");
+            Assert.AreEqual(_all.Length, cells.Values.Distinct().Count(), "two nodes on one cell");
+            // Every pinned entry sits where it was pinned (a rejected pin is moved and unpinned by the build).
+            foreach (var e in layout.entries.Where(e => e.pinned)) Assert.AreEqual(e.cell, cells[e.id], e.id);
+            // The Land area sits as one block at rank 0 beside Production: its nodes are a connected set that touches the
+            // web only through the Open Overflow Rows node's neighbours and the area's own links.
+            var land = _all.Where(u => u.area == TreeArea.Land).ToArray();
+            Assert.AreEqual(48, land.Length, "14 Open + 25 Plots + 5 Older Dead + 4 More");
+            var seen = new HashSet<UpgradeDef> { land[0] };
+            var stack = new Stack<UpgradeDef>(); stack.Push(land[0]);
+            while (stack.Count > 0) foreach (var l in stack.Pop().links) if (l.area == TreeArea.Land && seen.Add(l)) stack.Push(l);
+            Assert.AreEqual(land.Length, seen.Count, "the Land area is one connected block");
+        }
+    }
+}

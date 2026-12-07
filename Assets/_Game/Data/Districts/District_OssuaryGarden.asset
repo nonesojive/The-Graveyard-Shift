@@ -12,19 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5719eb50106fffd4d87ca07d40280921, type: 3}
   m_Name: District_OssuaryGarden
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.DistrictDef
-  displayName: The Ossuary Garden
+  displayName: Ossuary Garden
   kind: 1
   description: Every bone in its place, and a place for every bone. The skulls on
     the walls are decor. Please stop.
-  footprint: {x: 1, y: 2}
-  ring: 2
-  prefab: {fileID: 6482008787141894395, guid: 00998d3921ae95a4d8eec036b1231ebb, type: 3}
+  nameKey: district.OssuaryGarden.name
+  openRank: 3
   plotCount: 15
-  graveTypes:
-  - type: {fileID: 11400000, guid: 55d6ea461c7f27b4ca75171092974c14, type: 2}
-    weight: 3
-  - type: {fileID: 11400000, guid: 3bdaddb021ecf4040ba85e4a39657677, type: 2}
-    weight: 4
+  baseGrave: {fileID: 11400000, guid: 55d6ea461c7f27b4ca75171092974c14, type: 2}
+  liftedGrave: {fileID: 11400000, guid: 3bdaddb021ecf4040ba85e4a39657677, type: 2}
   nodeCount: 0
   nodes: []
   portalDistance: 70.22998

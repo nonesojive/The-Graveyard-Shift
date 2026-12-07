@@ -69,6 +69,7 @@ namespace GraveyardShift.Gameplay.Dev
         NightController _night;
         PlayerVerbs _verbs;
         FirstPersonMotor _player;
+        Districts.DistrictMap _districtMap;
         CarryStack _playerStack;
         UI.UpgradeTreeView _tree;
         UI.ReportPaper _paper;
@@ -248,6 +249,7 @@ namespace GraveyardShift.Gameplay.Dev
             _night = FindFirstObjectByType<NightController>();
             _verbs = FindFirstObjectByType<PlayerVerbs>();
             _player = FindFirstObjectByType<FirstPersonMotor>();
+            _districtMap = FindFirstObjectByType<Districts.DistrictMap>();
             _playerStack = _player != null ? _player.GetComponentInChildren<CarryStack>() : null;
             _tree = FindFirstObjectByType<UI.UpgradeTreeView>();
             _paper = FindFirstObjectByType<UI.ReportPaper>();
@@ -507,8 +509,8 @@ namespace GraveyardShift.Gameplay.Dev
         {
             if (_player == null) return "-";
             var p = _player.transform.position;
-            if (p.y < -1.5f) return "workshop";
-            return Mathf.Abs(p.x) <= 15f && p.z >= -20f && p.z <= 20f ? "yard" : "district";
+            if (p.y < -1.5f) return "workshop"; // loc-ok: telemetry label or code identifier, not player text
+            return Districts.DistrictMap.InYard(_districtMap, p) ? "yard" : "district"; // loc-ok: telemetry label
         }
 
         string OpenScreen()

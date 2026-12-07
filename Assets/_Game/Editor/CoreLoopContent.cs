@@ -19,7 +19,7 @@ namespace GraveyardShift.EditorTools
         /// <summary>Clockwise from north: the seals first (a gold spine up the middle of the north), then the areas.</summary>
         static readonly TreeArea[] AreaOrder =
         {
-            TreeArea.Promotion, TreeArea.Mana, TreeArea.Grasp, TreeArea.RaiseDead, TreeArea.Production, TreeArea.Tools,
+            TreeArea.Promotion, TreeArea.Mana, TreeArea.Grasp, TreeArea.RaiseDead, TreeArea.Production, TreeArea.Land, TreeArea.Tools,
             TreeArea.Spectral, TreeArea.Portal,
         };
 
@@ -64,6 +64,7 @@ namespace GraveyardShift.EditorTools
                 TreeArea.RaiseDead => UpgradeBranch.Minions,
                 TreeArea.Tools or TreeArea.Spectral or TreeArea.Production => UpgradeBranch.Tools,
                 TreeArea.Portal => UpgradeBranch.Portal,
+                TreeArea.Land => UpgradeBranch.Graveyard,
                 _ => UpgradeBranch.Night,
             };
             void Look(UpgradeDef[] chain, TreeArea area, string icon, NodeBadge badge, bool big)
@@ -145,25 +146,25 @@ namespace GraveyardShift.EditorTools
             // ── Production (the five stations: kiln, smelter, sawmill, nail press, coffin bench; in Power) ──
             const TreeArea P = TreeArea.Production;
             // Each station: a build diamond, a speed chain, an extra slot or work spot, and a keep node (stock stays overnight).
-            var buildKiln = One("BuildKiln", "buildkiln", P, "Kiln", NodeBadge.None, 1, 0, true, (StatId.KilnBuilt, Add, 1f));
-            var kilnSpeed = C("KilnSpeed", "kilnspeed", P, "Kiln", NodeBadge.Swing, new[] { 1, 2, 3 }, 0.1, (StatId.KilnSpeed, Pct, 0.35f));
+            var buildKiln = One("BuildKiln", "buildkiln", P, "Kiln", NodeBadge.None, 2, 0, true, (StatId.KilnBuilt, Add, 1f));
+            var kilnSpeed = C("KilnSpeed", "kilnspeed", P, "Kiln", NodeBadge.Swing, new[] { 2, 3, 3 }, 0.1, (StatId.KilnSpeed, Pct, 0.35f));
             var kilnSlots = C("KilnSlots", "kilnslots", P, "Kiln", NodeBadge.Plus, new[] { 2 }, 0, (StatId.KilnSlots, Add, 1f));
             var kilnKeep = C("KilnKeep", "kilnkeep", P, "Kiln", NodeBadge.None, new[] { 2 }, 0.2, (StatId.KilnKeep, Add, 1f));
             var buildSawmill = One("BuildSawmill", "buildsawmill", P, "Sawmill", NodeBadge.None, 2, 0, true, (StatId.SawmillBuilt, Add, 1f));
             var sawmillSpeed = C("SawmillSpeed", "sawmillspeed", P, "Sawmill", NodeBadge.Speed, new[] { 2, 3, 4 }, 0.1, (StatId.SawmillSpeed, Pct, 0.30f));
             var sawmillSpots = C("SawmillSpots", "sawmillspots", P, "Sawmill", NodeBadge.Plus, new[] { 3 }, 0, (StatId.SawmillSpots, Add, 1f));
             var sawmillKeep = C("SawmillKeep", "sawmillkeep", P, "Sawmill", NodeBadge.None, new[] { 3 }, 0.2, (StatId.SawmillKeep, Add, 1f));
-            var buildPress = One("BuildNailPress", "buildnailpress", P, "NailPress", NodeBadge.None, 3, 0, true, (StatId.NailPressBuilt, Add, 1f));
-            var pressSpeed = C("NailPressSpeed", "nailpressspeed", P, "NailPress", NodeBadge.Speed, new[] { 3, 4, 4 }, 0.1, (StatId.NailPressSpeed, Pct, 0.30f));
+            var buildPress = One("BuildNailPress", "buildnailpress", P, "NailPress", NodeBadge.None, 4, 0, true, (StatId.NailPressBuilt, Add, 1f));
+            var pressSpeed = C("NailPressSpeed", "nailpressspeed", P, "NailPress", NodeBadge.Speed, new[] { 4, 4, 5 }, 0.1, (StatId.NailPressSpeed, Pct, 0.30f));
             var pressSpots = C("NailPressSpots", "nailpressspots", P, "NailPress", NodeBadge.Plus, new[] { 4 }, 0, (StatId.NailPressSpots, Add, 1f));
             var pressKeep = C("NailPressKeep", "nailpresskeep", P, "NailPress", NodeBadge.None, new[] { 4 }, 0.2, (StatId.NailPressKeep, Add, 1f));
-            var buildSmelter = One("BuildSmelter", "buildsmelter", P, "Smelter", NodeBadge.None, 1, 0, true, (StatId.SmelterBuilt, Add, 1f));
+            var buildSmelter = One("BuildSmelter", "buildsmelter", P, "Smelter", NodeBadge.None, 2, 0, true, (StatId.SmelterBuilt, Add, 1f));
             var bankedCoals = C("BankedCoals", "bankedcoals", P, "IronIngot", NodeBadge.None, new[] { 2 }, 0.2, (StatId.SmelterKeep, Add, 1f));
-            var bellows = C("Bellows", "bellows", P, "Smelter", NodeBadge.Swing, new[] { 1, 2, 3 }, 0.2, (StatId.SmeltSpeed, Pct, 0.35f));
+            var bellows = C("Bellows", "bellows", P, "Smelter", NodeBadge.Swing, new[] { 2, 3, 3 }, 0.2, (StatId.SmeltSpeed, Pct, 0.35f));
             var crucible = C("SecondCrucible", "secondcrucible", P, "IronIngot", NodeBadge.Plus, new[] { 3 }, 0, (StatId.SmelterCrucibles, Add, 1f));
-            var bench = One("CoffinBench", "buildbench", P, "CoffinBench", NodeBadge.None, 3, 0, true, (StatId.CoffinBenchBuilt, Add, 1f));
-            var saws = C("SharperSaws", "sharpersaws", P, "CoffinBench", NodeBadge.Speed, new[] { 3, 4, 4, 5, 5 }, 0.1, (StatId.CraftSpeed, Pct, 0.3f));
-            var mass = C("MassProduction", "massproduction", P, "CoffinCrate", NodeBadge.Plus, new[] { 3, 4, 4, 5, 5 }, 0.2, (StatId.CoffinsPerCraft, Add, 1f));
+            var bench = One("CoffinBench", "buildbench", P, "CoffinBench", NodeBadge.None, 4, 0, true, (StatId.CoffinBenchBuilt, Add, 1f));
+            var saws = C("SharperSaws", "sharpersaws", P, "CoffinBench", NodeBadge.Speed, new[] { 4, 4, 4, 5, 5 }, 0.1, (StatId.CraftSpeed, Pct, 0.3f));
+            var mass = C("MassProduction", "massproduction", P, "CoffinCrate", NodeBadge.Plus, new[] { 4, 4, 5, 5, 5 }, 0.2, (StatId.CoffinsPerCraft, Add, 1f));
             var amounts = GreyboxSetup.MassProductionAmounts;
             for (int k = 0; k < mass.Length; k++)
                 mass[k].modifiersPerLevel = new[] { new StatModifierSpec { stat = StatId.CoffinsPerCraft, op = Add, valuePerLevel = amounts[k] } };
@@ -213,7 +214,7 @@ namespace GraveyardShift.EditorTools
                 "BriskLoggers", "briskloggers", StatId.LoggerMoveSpeed, "KeenLoggers", "keenloggers", StatId.LoggerChopSpeed);
             var miner = Raised("SkeletonMiner", "skeletonminer", "Miner", StatId.RaiseMiners, 2,
                 "BriskMiners", "briskminers", StatId.MinerMoveSpeed, "KeenMiners", "keenminers", StatId.MinerSwingSpeed);
-            var carpenter = Raised("Carpenter", "skeletoncarpenter", "Carpenter", StatId.RaiseCarpenters, 3,
+            var carpenter = Raised("Carpenter", "skeletoncarpenter", "Carpenter", StatId.RaiseCarpenters, 4,
                 "BriskCarpenters", "briskcarpenters", StatId.CarpenterMoveSpeed, "SteadyHands", "steadyhands", StatId.CarpenterWorkSpeed);
             // A carpenter works the bench: it waits for it (the in-area need listed last anchors it on the web).
             GreyboxSetup.Requires(carpenter.type, (bench, 1), (raise, 1));
@@ -221,7 +222,7 @@ namespace GraveyardShift.EditorTools
             var sawyer = Raised("SkeletonSawyer", "skeletonsawyer", "Sawyer", StatId.RaiseSawyers, 2,
                 "BriskSawyers", "brisksawyers", StatId.SawyerMoveSpeed, "SteadySaws", "steadysaws", StatId.SawyerWorkSpeed);
             GreyboxSetup.Requires(sawyer.type, (buildSawmill, 1), (raise, 1));
-            var smith = Raised("SkeletonSmith", "skeletonsmith", "Smith", StatId.RaiseSmiths, 3,
+            var smith = Raised("SkeletonSmith", "skeletonsmith", "Smith", StatId.RaiseSmiths, 4,
                 "BriskSmiths", "brisksmiths", StatId.SmithMoveSpeed, "SteadyForge", "steadyforge", StatId.SmithWorkSpeed);
             GreyboxSetup.Requires(smith.type, (buildPress, 1), (raise, 1));
             // The Skeleton Intern comes last (owner): every other type and the first two nodes of each type's chains.
@@ -293,13 +294,90 @@ namespace GraveyardShift.EditorTools
             var slowDawn = C("LongerNight", "slowdawn", N, "glyph:moon", NodeBadge.Time, new[] { 0, 1, 2, 3 }, 0, (StatId.NightLength, Add, 15f));
             One("NightWatchmansLedger", "ledger", N, "Lantern", NodeBadge.None, 4, 0.3, true, (StatId.LootPersists, Add, 1f));
 
+            // ── Land (piece 4, the map): each district's Open node, its More Plots chain, Older Dead, and More Trees / Richer
+            // Veins. Open nodes run in the unlock order, each needing the one before; the tools gate the forest, the first
+            // quarry and the crypts. The Raise Dead, Carts and station Build nodes wait on the districts they serve. ──
+            const TreeArea L = TreeArea.Land;
+            DistrictDef District(string id)
+            {
+                var def = AssetDatabase.LoadAssetAtPath<DistrictDef>($"Assets/_Game/Data/Districts/District_{id}.asset");
+                if (def == null) throw new InvalidOperationException($"District_{id}.asset is missing: run Create Default Content once more"); // loc-ok
+                return def;
+            }
+            // id, icon, open rank, plots on unlock, plot nodes, plots per node, Older Dead rank (0 = none), More amount (0 = none).
+            var districts = new (string id, string icon, int rank, int first, int plotNodes, int per, int older, int more)[]
+            {
+                ("OverflowRows", "Gravestone", 0, 3, 2, 3, 3, 0),
+                ("PottersField", "Gravestone", 1, 3, 3, 3, 3, 0),
+                ("DeadwoodThicket", "Tree_Dead_Large", 1, 6, 0, 0, 0, 3),
+                ("OpenQuarry", "Node_IronVein", 1, 6, 0, 0, 0, 3),
+                ("WaitingList", "Gravestone", 1, 3, 3, 3, 4, 0),
+                ("ProductionYard", "Kiln", 2, 1, 0, 0, 0, 0),
+                ("HollowGrove", "Tree_Dead_Large", 2, 6, 0, 0, 0, 3),
+                ("OldMineEntrance", "Node_IronVein", 2, 6, 0, 0, 0, 3),
+                ("ChapelRuin", "Gravestone", 2, 3, 3, 3, 4, 0),
+                ("OssuaryGarden", "GraveMarker_A", 3, 3, 4, 3, 4, 0),
+                ("FamilyTerraces", "GraveMarker_A", 3, 3, 4, 3, 0, 0),
+                ("WorkshopRow", "NailPress", 4, 1, 0, 0, 0, 0),
+                ("Crypts", "Coffin", 4, 3, 3, 3, 0, 0),
+                ("Mausoleums", "Coffin", 5, 2, 3, 2, 0, 0),
+            };
+            var opens = new Dictionary<string, UpgradeDef>();
+            UpgradeDef previousOpen = null;
+            foreach (var (id, icon, rank, first, plotNodes, per, older, more) in districts)
+            {
+                string key = id.ToLowerInvariant();
+                var def = District(id);
+                var open = One("Open" + id, "open" + key, L, icon, NodeBadge.None, rank, 0, true);
+                open.district = def; open.districtEffect = DistrictUpgrade.Unlock; open.districtAmount = first;
+                if (previousOpen != null) Needs(new[] { open }, previousOpen);
+                opens[id] = open;
+                previousOpen = open;
+                if (plotNodes > 0)
+                {
+                    var ranks = new int[plotNodes];
+                    for (int k = 0; k < plotNodes; k++) ranks[k] = Math.Min(5, rank + k + 1);
+                    var plots = C(id + "Plots", key + "plots", L, icon, NodeBadge.Plus, ranks, 0);
+                    for (int k = 0; k < plots.Length; k++)
+                    {
+                        plots[k].district = def; plots[k].districtEffect = DistrictUpgrade.Plots; plots[k].districtAmount = per;
+                        if (k == 0) Needs(new[] { plots[k] }, open); else Needs(new[] { plots[k] }, open, plots[k - 1]);
+                    }
+                }
+                if (older > 0)
+                {
+                    var tier = One(id + "OlderDead", key + "olderdead", L, icon, NodeBadge.None, older, 0, false);
+                    tier.district = def; tier.districtEffect = DistrictUpgrade.Tier; tier.districtAmount = 1;
+                    Needs(new[] { tier }, open);
+                }
+                if (more > 0)
+                {
+                    bool forest = def.kind == DistrictKind.Forest;
+                    string file = id + (forest ? "MoreTrees" : "RicherVeins");
+                    var extra = One(file, key + (forest ? "moretrees" : "richerveins"), L, icon, NodeBadge.Plus, rank + 1, 0, false);
+                    extra.district = def; extra.districtEffect = DistrictUpgrade.Nodes; extra.districtAmount = more;
+                    Needs(new[] { extra }, open);
+                }
+            }
+            // The tools gate the districts that need them: the hatchet the first forest, the old pick the first quarry, the iron pick the crypts.
+            GreyboxSetup.AlsoRequires(opens["DeadwoodThicket"], (axe[0], 1));
+            GreyboxSetup.AlsoRequires(opens["OpenQuarry"], (pick[0], 1));
+            GreyboxSetup.AlsoRequires(opens["Crypts"], (pick[1], 1));
+            // Raise Dead wants the first graveyard district open; the stations want theirs.
+            GreyboxSetup.AlsoRequires(raise, (opens["OverflowRows"], 1));
+            foreach (var station in new[] { buildKiln, buildSawmill, buildSmelter }) GreyboxSetup.AlsoRequires(station, (opens["ProductionYard"], 1));
+            foreach (var station in new[] { buildPress, bench }) GreyboxSetup.AlsoRequires(station, (opens["WorkshopRow"], 1));
+            // The carts (Portal area): capacity and speed, three nodes each, once Overflow Rows is open.
+            Needs(C("BiggerCarts", "biggercarts", O, "CoffinCrate", NodeBadge.Plus, new[] { 1, 2, 3 }, 0, (StatId.CartCapacity, Add, 6f)), opens["OverflowRows"]);
+            Needs(C("FasterCarts", "fastercarts", O, "glyph:boot", NodeBadge.Speed, new[] { 1, 2, 3 }, 0, (StatId.CartSpeed, Add, 2f)), opens["OverflowRows"]);
+
             foreach (var d in all) EditorUtility.SetDirty(d);
 
             // ── The web ──
             GreyboxSetup.WireTheWeb(apprenticeship, all, AreaOrder,
                 minRing: new Dictionary<TreeArea, int> { [TreeArea.Production] = 3, [TreeArea.Spectral] = 3 },
                 familyWeight: null,
-                gates: new Dictionary<TreeArea, UpgradeDef> { [TreeArea.Production] = pick[0], [TreeArea.Spectral] = spade[1] },
+                gates: new Dictionary<TreeArea, UpgradeDef> { [TreeArea.Production] = opens["ProductionYard"], [TreeArea.Spectral] = spade[1] },
                 // Night (five nodes) is too thin for a sector of its own: it shares the Portal's and keeps its colour.
                 layoutArea: new Dictionary<TreeArea, TreeArea> { [TreeArea.Night] = TreeArea.Portal });
             return all;

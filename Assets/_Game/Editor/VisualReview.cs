@@ -82,15 +82,7 @@ namespace GraveyardShift.EditorTools
                 Object.DestroyImmediate(tex);
             }
             var root = map.transform;
-            Vector3 W(float x, float y, float z) => root.TransformPoint(new Vector3(x, y, z));
-            float o = Gameplay.Districts.DistrictMap.DefaultBesideOffset;
-            // From the yard, walking south toward each passage beside the crypt.
-            Shot("10_passage_crypt_west", W(-o + 2.5f, 1.7f, -11f), W(-o, 1.0f, -26f));
-            Shot("10_passage_crypt_east", W(o - 2.5f, 1.7f, -11f), W(o, 1.0f, -26f));
-            // From the Potter's Field, back toward the crypt with both passages either side of it.
-            Shot("10_passage_crypt_from_potters", W(0f, 3.2f, -36f), W(0f, 1.5f, -18f));
-            // From above: the crypt, the stairwell, the two gaps and the paths into the Potter's Field.
-            Shot("10_passage_crypt_high", W(0f, 26f, -44f), W(0f, 0f, -20f));
+            // The jam map's passages beside the crypt are gone with the grid (piece 4, Task 9): the map shots are Review/map/.
 
             // The headstones: a plain grave's whole, then broken (the cracked stump left, the stone gone).
             Grave plain = null;
@@ -204,28 +196,16 @@ namespace GraveyardShift.EditorTools
                 for (int i = 0; i < places.Count; i++)
                     if (places[i]?.def != null) lockedMap.SetUnlocked(places[i].def, i % 2 == 0);
                 lockedMap.ApplyActive();
-                bool fence = false;
-                for (int i = 0; i < places.Count && !fence; i += 2)
-                for (int j = 1; j < places.Count && !fence; j += 2)
-                    foreach (var a in Gameplay.Districts.DistrictMap.CellsOf(places[i]))
-                    {
-                        foreach (var b in Gameplay.Districts.DistrictMap.CellsOf(places[j]))
-                        {
-                            if (System.Math.Abs(a.X - b.X) + System.Math.Abs(a.Z - b.Z) != 1) continue;
-                            var (ax, az) = Core.Map.DistrictGrid.Centre(a);
-                            var (bx, bz) = Core.Map.DistrictGrid.Centre(b);
-                            var ca = lockedMap.transform.TransformPoint(new Vector3(ax, 0f, az));
-                            var cb = lockedMap.transform.TransformPoint(new Vector3(bx, 0f, bz));
-                            var edge = (ca + cb) * 0.5f;
-                            var into = (cb - ca).normalized;
-                            var side = Vector3.Cross(Vector3.up, into);
-                            Shot("13_fence_open_locked", edge - into * 7f + side * 6f + Vector3.up * 3.2f, edge + into * 6f - side * 2f);
-                            Debug.Log($"[VisualReview] 13_fence_open_locked: open {places[i].def.name} {a} looking into locked {places[j].def.name} {b}");
-                            fence = true;
-                            break;
-                        }
-                        if (fence) break;
-                    }
+                // An open district's fence beside a locked one's gate (piece 4: gates on the layout's outlines).
+                for (int i = 1; i < places.Count; i += 2)
+                {
+                    var gate = places[i]?.gate;
+                    if (gate == null) continue;
+                    var g = gate.transform;
+                    Shot("13_fence_open_locked", g.position + g.forward * 7f + g.right * 3f + Vector3.up * 3.2f, g.position + Vector3.up * 1.2f);
+                    Debug.Log($"[VisualReview] 13_fence_open_locked: the locked {places[i].def.name}'s gate");
+                    break;
+                }
                 Shot("13b_map_mixed", new Vector3(0f, 40f, -55f), new Vector3(0f, 0f, -10f));
             }
             // 8 With every district open: the map from the yard's edge.

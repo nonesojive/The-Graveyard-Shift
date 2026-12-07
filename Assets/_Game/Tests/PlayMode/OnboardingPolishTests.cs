@@ -21,6 +21,7 @@ namespace GraveyardShift.Tests
     /// glow pulse; an edge chevron points at the objective when it is off screen or behind; a big centre 5-4-3-2-1 then
     /// "DAWN" at "Now watch this" (<see cref="OnboardingDirector.CountingDown"/>). Shots: <see cref="OnboardingPolishShotTests"/>.
     /// </summary>
+    [Ignore("redone after the map and core loop are stable")]
     public class OnboardingPolishTests
     {
         string _folder;

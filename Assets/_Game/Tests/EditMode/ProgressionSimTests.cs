@@ -117,6 +117,7 @@ namespace GraveyardShift.Tests
                 var kept = new List<UpgradeDef>();
                 foreach (var u in real.upgrades) if (u != null && u.district == null) kept.Add(u);
                 config.upgrades = kept.ToArray();
+                config.startYardPlotCap = 8; // the yard this test was written for (PlotCount's old base of 8; the yard now digs its whole cap)
 
                 for (ulong seed = 1; seed <= 3; seed++)
                 {

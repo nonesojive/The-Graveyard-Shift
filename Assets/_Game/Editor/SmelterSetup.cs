@@ -30,14 +30,6 @@ namespace GraveyardShift.EditorTools
         const string IngotPath = "Assets/_Game/Data/Loot/Loot_IronIngot.asset";
         const string DefPath = "Assets/_Game/Data/Stations/Station_Smelter.asset";
 
-        /// <summary>
-        /// Yard-local spot of the pad's centre: east of the portal, outside its 5 m clear radius, by the north wall.
-        /// Critic pass 16 (furnace 0.8 -> 1.1): the pad grew west (toward the portal, x 4.98..7.9) and south (z
-        /// 12.6..16.9) so the bigger furnace and its hearth fit; its east and north edges stayed where they were. The
-        /// grown box (+ decorClearance, 0.9 m) still misses every yard plot: 0.05 m from the grave at (9.9, 14) on
-        /// the east and from the one at (6.6, 10) on the south, so the plot list is unchanged.
-        /// </summary>
-        public static readonly Vector3 PadPosition = new(6.44f, 0f, 14.75f);
         public static readonly Vector3 PadSize = new(2.92f, 0.16f, 4.3f);
         const float PadTop = 0.12f;
         // Where the hearth sits (its ring overlaps the porch by 0.35 m at this radius; unchanged since critic pass 16).
@@ -80,12 +72,15 @@ namespace GraveyardShift.EditorTools
 
         const int Glow = 6; // palette swatch (8 x 4, left to right, bottom row first): the lantern glow
 
-        public static Smelter Build(Transform yard, Transform decor, Transform portal)
+        /// <summary>
+        /// The smelter's pad on its layout spot (piece 4 map, Task 9: the production yard, facing the road): world
+        /// <paramref name="position"/>, its mouth (pad-local +Z) facing <paramref name="yaw"/>, under <paramref name="parent"/>.
+        /// </summary>
+        public static Smelter Build(Vector3 position, float yaw, Transform parent)
         {
             var pad = new GameObject("SmelterPad");
-            pad.transform.SetParent(decor, false);
-            pad.transform.localPosition = PadPosition;
-            pad.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            pad.transform.SetParent(parent, false);
+            pad.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             var col = pad.AddComponent<BoxCollider>();
             col.center = new Vector3(0f, PadTop - PadSize.y * 0.5f, 0f);
             col.size = PadSize;

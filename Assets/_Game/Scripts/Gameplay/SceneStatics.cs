@@ -29,6 +29,8 @@ namespace GraveyardShift.Gameplay
             Smelter.ResetStatics();
             Coffins.CoffinBench.ResetStatics();
             Stations.Station.ResetStatics();
+            Carts.CartStop.ResetStatics();
+            Carts.Depot.ResetStatics();
             OvertimePrompt.ResetStatics();
             GameSession.ResetEvents();
         }

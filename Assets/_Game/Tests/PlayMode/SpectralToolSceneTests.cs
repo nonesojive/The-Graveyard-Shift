@@ -66,7 +66,8 @@ namespace GraveyardShift.Tests
             LateGameSetup.LongNight(_s);
             void Add(StatId id, float v) => _s.Stats.AddModifier(new StatModifier(id, StatOp.Add, v, _s));
             Add(StatId.ManaMax, 2000f);
-            Add(StatId.GraveTier, 2);
+            // The yard is six Shallow graves since piece 4 (GraveTier is retired): Overflow Rows, its graves lifted by Older Dead, holds the plain ones.
+            StationDistricts.Open("Upgrade_OpenOverflowRows", "Upgrade_OverflowRowsPlots", "Upgrade_OverflowRowsOlderDead");
             Add(StatId.ShovelOwned, 1); Add(StatId.AxeOwned, 1); Add(StatId.PickOwned, 1);
             Add(StatId.ShovelMaxTargets, maxTargets); Add(StatId.AxeMaxTargets, maxTargets); Add(StatId.PickMaxTargets, maxTargets);
             Add(StatId.ToolTier, 1); Add(StatId.AxeTier, 1); Add(StatId.PickTier, 1);

@@ -204,6 +204,9 @@ namespace GraveyardShift.Gameplay
             {
                 var p = loose[i];
                 if (p.ClaimedBy != null && !ReferenceEquals(p.ClaimedBy, this)) continue;
+                // The depot's stock is taken only on purpose (final review I3): a carrier walking past the pad leaves it
+                // unless it claimed the piece (MinionBrain.NearestFreeLoot only claims one the order still needs).
+                if (p.OnDepot && !ReferenceEquals(p.ClaimedBy, this)) continue;
                 // Distance first (Task 4: 23 minions x ~250 loose items a frame; the base and hearth checks cost more
                 // and only matter for loot in reach). Same rule as before: all four must hold.
                 var at = p.transform.position;
@@ -211,6 +214,7 @@ namespace GraveyardShift.Gameplay
                 if (dx * dx + dz * dz > r2) continue;
                 if (Portal.Active != null && Portal.Active.IsOnBase(at)) continue; // delivered
                 if (Stations.Station.AnyHolds(p)) continue; // a station's intake, the hearth and the bench's table too (taken in or waiting for room)
+                if (Carts.CartStop.InAnyBin(at)) continue; // set in a ghost cart's bin: the cart's
                 TryAdd(p);
             }
         }
