@@ -290,6 +290,65 @@ namespace GraveyardShift.Tests
             Assert.Greater(LootPickup.Loose.Count, before, "the crypt spilled its loot out of the doorway");
         }
 
+        /// <summary>
+        /// Owner, 2026-12-07: an opened gate can be walked through. With every district open, the player's real
+        /// CharacterController starts 3 m outside each gate, facing in, holds forward, and must reach 3 m inside (ramps,
+        /// pillars and the swung leaves included).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Player_WalksThroughEveryOpenGate()
+        {
+            var edition = Edition.Current;
+            Edition.Current = EditionKind.Full;
+            var capture = Time.captureDeltaTime;
+            try
+            {
+                yield return LoadScene();
+                var s = GameSession.Current;
+                LateGameSetup.BuyEverything(s);
+                var map = Object.FindFirstObjectByType<DistrictMap>();
+                map.SyncWith(s.Districts);
+                for (int i = 0; i < 40; i++) yield return null; // the leaves finish their swing
+                var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+                Assert.IsNotNull(player, "the player");
+                Time.captureDeltaTime = 1f / 30f;
+                var failures = new List<string>();
+                int gates = 0;
+                foreach (var e in Layout().districts)
+                {
+                    if (e.id == "StartYard") continue;
+                    gates++;
+                    var placed = Placement(map, e.id);
+                    if (placed.gate == null || !placed.gate.IsOpen) { failures.Add($"{e.id}: gate not open"); continue; }
+                    var outward = Quaternion.Euler(0f, e.gateYaw, 0f) * Vector3.forward;
+                    var from = e.gate + outward * 3f;
+                    var to = e.gate - outward * 3f;
+                    if (!Physics.Raycast(from + Vector3.up * 20f, Vector3.down, out var hit, 40f, ~0, QueryTriggerInteraction.Ignore))
+                    { failures.Add($"{e.id}: no ground 3 m outside"); continue; }
+                    player.Teleport(hit.point + Vector3.up * 0.05f, Quaternion.LookRotation(-outward));
+                    yield return null;
+                    for (float t = 0f; t < 4f && Flat(player.transform.position, to) > 1f; t += Time.deltaTime)
+                    {
+                        // Steer straight at the target (a person holding W and aiming at the gap).
+                        var d = to - player.transform.position; d.y = 0f;
+                        if (d.sqrMagnitude > 0.01f) player.transform.rotation = Quaternion.LookRotation(d.normalized);
+                        player.SetMoveInput(Vector2.up, false);
+                        yield return null;
+                    }
+                    player.SetMoveInput(Vector2.zero, false);
+                    float left = Flat(player.transform.position, to);
+                    if (left > 1f) failures.Add($"{e.id}: stopped {left:0.0} m short, at {player.transform.position}");
+                }
+                Assert.Greater(gates, 10, "every district's gate was tried");
+                Assert.IsEmpty(failures, $"{failures.Count} of {gates} gates could not be walked through:\n" + string.Join("\n", failures));
+            }
+            finally
+            {
+                Time.captureDeltaTime = capture;
+                Edition.Current = edition;
+            }
+        }
+
         [UnityTest]
         public IEnumerator EverythingOpen_EverySpotIsReachableFromThePortal()
         {

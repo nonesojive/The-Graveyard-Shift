@@ -119,7 +119,8 @@ namespace GraveyardShift.Gameplay.Player
         public static int LastEndFrame { get; private set; } = -1;
 
         /// <summary>True on the frame a rebind ends and while one waits: the menu ignores Pause then.</summary>
-        public static bool EscIsSpoken => InProgress || LastEndFrame == UnityEngine.Time.frameCount;
+        public static bool EscIsSpoken => InProgress || LastEndFrame == UnityEngine.Time.frameCount
+            || InputGate.DevOverlay || InputGate.DevOverlayClosedFrame >= UnityEngine.Time.frameCount - 1;
 
         /// <summary>Cancels a rebind that is waiting (no change, nothing saved).</summary>
         public static void Cancel() => s_op?.Cancel();

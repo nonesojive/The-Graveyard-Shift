@@ -45,14 +45,15 @@ namespace GraveyardShift.EditorTools
         // ───────────── cart tracks (track[0] is the stop) ─────────────
         // Task 10: a cart never runs through a fence, a wall or an open gate's leaf (MapSceneBuildTests). A track leaves a
         // district through the middle of its gate, square to the fence for 2-3 m either side, so the cart clears the
-        // leaves, which swing 100 degrees outward and stand just past the gap's ends.
+        // leaves (they swing 100 degrees inward, into the district, since 2026-12-07) and the pillars either side of the gap.
         // Through Overflow Rows' gate (x -9), then across the yard's north-west corner and down beside the portal.
         static readonly Vector3[] NorthTrack = { new(-36, 0, 24), new(-36, 0, 18), new(-9, 0, 18), new(-9, 0, 11), new(-14, 0, 8), new(-14.2f, 0, 1f) };
         // Through Potter's Field's gate (x -10), the same way on the south side.
         static readonly Vector3[] SouthTrack = { new(-36, 0, -24), new(-36, 0, -18), new(-10, 0, -18), new(-10, 0, -11), new(-14, 0, -8), new(-14.2f, 0, -1f) };
-        // Down the lane, out through the Crypts' gate (x -24, z -1.5: inside its 5 m gap), east past the open leaves, south
+        // Down the lane, out through the Crypts' gate (x -24, z -1: 1.2 m clear of its pillars, whose inner faces stand at
+        // z +-2.2; the leaves swing in, 2026-12-07), east, south
         // down the forecourt (clear of the frame at x -19.5), then through the wall's south opening onto the base.
-        static readonly Vector3[] RowTrack = { new(-64, 0, -1.5f), new(-20.6f, 0, -1.5f), new(-20.6f, 0, -9), new(-16, 0, -9), new(-15.6f, 0, -1.2f) };
+        static readonly Vector3[] RowTrack = { new(-64, 0, -1f), new(-20.6f, 0, -1f), new(-20.6f, 0, -9), new(-16, 0, -9), new(-15.6f, 0, -1.2f) };
         // Down the middle of the road (z 0: the gates either side swing their leaves to |z| 1.5), round the east end of the
         // breakroom crypt (its body runs to x 26.7, z ±3.65), then into the Production Yard square through its west gate
         // (30, 10) onto the depot pad's west end, clear of the gate's leaves.

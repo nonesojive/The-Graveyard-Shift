@@ -794,7 +794,7 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>A darkened, non-glowing copy of a palette material (one per name).</summary>
-        static Material DarkCopy(Material source, string name, Color tint)
+        internal static Material DarkCopy(Material source, string name, Color tint)
         {
             string path = $"{Dir}/{name}.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -2087,7 +2087,7 @@ namespace GraveyardShift.EditorTools
 
         // ───────────────────────────── helpers ─────────────────────────────
 
-        static Material LoadOrCreateMaterial(string name, string shader)
+        internal static Material LoadOrCreateMaterial(string name, string shader)
         {
             var path = $"{Dir}/{name}.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);

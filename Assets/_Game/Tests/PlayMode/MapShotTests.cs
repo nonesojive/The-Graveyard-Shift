@@ -112,11 +112,11 @@ namespace GraveyardShift.Tests
         }
 
         /// <summary>The shot, then the concept (letterboxed in 1920x1080) and the shot blitted side by side into one 3840x1080 PNG. Destroys <paramref name="shot"/>.</summary>
-        static void Write(string name, Texture2D shot, string conceptFile)
+        static void Write(string name, Texture2D shot, string conceptFile, string conceptFolder = "map-piece4")
         {
             string folder = Folder();
             File.WriteAllBytes(Path.Combine(folder, name + ".png"), shot.EncodeToPNG());
-            string conceptPath = Path.Combine(ProjectRoot(), "Docs", "concepts", "map-piece4", conceptFile);
+            string conceptPath = Path.Combine(ProjectRoot(), "Docs", "concepts", conceptFolder, conceptFile);
             Assert.IsTrue(File.Exists(conceptPath), conceptPath);
             var concept = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             Assert.IsTrue(ImageConversion.LoadImage(concept, File.ReadAllBytes(conceptPath)), "concept image loads");
@@ -172,6 +172,39 @@ namespace GraveyardShift.Tests
             RenderSettings.fogStartDistance = fogStart; RenderSettings.fogEndDistance = fogEnd;
             if (cull != null) { cull.enabled = false; cull.enabled = true; }
             Write("overview_south", shot, "01-whole-map-overview.png");
+        }
+
+        /// <summary>
+        /// Concept 12 (map-rework): the Overflow Rows gate from player height 7 m out, locked; then opened (the leaves swung
+        /// in, the seal gone); then from 1.5 m out, walking in. Writes gate_locked, gate_open, gate_walk (+ _vs_concept).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator GateShots()
+        {
+            LogAssert.ignoreFailingMessages = true; // the first render in a batch run can log a URP editor shader import error, not ours
+            yield return Prepare();
+            var s = GameSession.Current;
+            var map = Object.FindFirstObjectByType<DistrictMap>();
+            var e = Layout().District("OverflowRows");
+            var outward = Quaternion.Euler(0f, e.gateYaw, 0f) * Vector3.forward;
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            Vector3 Ground(Vector3 at) =>
+                Physics.Raycast(at + Vector3.up * 20f, Vector3.down, out var hit, 40f, ~0, QueryTriggerInteraction.Ignore) ? hit.point : at;
+
+            Settle(player, Ground(e.gate + outward * 7f) + Vector3.up * 0.05f, -outward);
+            for (int i = 0; i < 40; i++) yield return null;
+            Write("gate_locked", Render(player.Camera), "12-locked-district-gate.png", "map-rework");
+
+            UpgradeDef node = null;
+            foreach (var u in s.Config.upgrades) if (u != null && u.name == "Upgrade_OpenOverflowRows") node = u;
+            s.Upgrades.SetLevel(node, 1);
+            map.SyncWith(s.Districts);
+            for (int i = 0; i < 60; i++) yield return null;
+            Write("gate_open", Render(player.Camera), "12-locked-district-gate.png", "map-rework");
+
+            Settle(player, Ground(e.gate + outward * 1.5f) + Vector3.up * 0.05f, -outward);
+            for (int i = 0; i < 20; i++) yield return null;
+            Write("gate_walk", Render(player.Camera), "12-locked-district-gate.png", "map-rework");
         }
 
         /// <summary>Concept 03: player height at the crypt stairs' top, looking west over the yard at the portal gate.</summary>

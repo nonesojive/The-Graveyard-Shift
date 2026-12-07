@@ -279,6 +279,18 @@ namespace GraveyardShift.Gameplay.Player
     {
         public static bool Blocked { get; set; }
 
+        /// <summary>
+        /// A dev tool's own screen is up (the map survey's note box, GS_SURVEY builds only): the HUD folds it into
+        /// <see cref="Blocked"/> every frame, and Esc belongs to it (see <see cref="Rebinding.EscIsSpoken"/>).
+        /// </summary>
+        public static bool DevOverlay { get; set; }
+
+        /// <summary>The frame the dev overlay last closed: the Esc that closed it must not also open the Esc menu.</summary>
+        public static int DevOverlayClosedFrame { get; set; } = -1;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetDevOverlay() { DevOverlay = false; DevOverlayClosedFrame = -1; }
+
         static CursorLockLogic s_logic = new();
 
         /// <summary>The lock is wanted only when no screen needs the pointer and the window has focus.</summary>

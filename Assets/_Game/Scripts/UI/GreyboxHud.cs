@@ -501,7 +501,7 @@ namespace GraveyardShift.UI
             // it on, the HUD made ~3 KB of garbage a frame in the Windows bench (Task 4, the 60 fps floor), ~1.9 KB with it
             // off; the rest is IMGUI's own (the bench's HUD-off window allocates nothing).
             useGUILayout = phase != NightPhase.Running && phase != NightPhase.Overtime && phase != NightPhase.Generate;
-            InputGate.Blocked = Paused || _shopOpen || (night != null && night.ReportOpen) || (nameSticker != null && nameSticker.IsOpen);
+            InputGate.Blocked = Paused || _shopOpen || (night != null && night.ReportOpen) || (nameSticker != null && nameSticker.IsOpen) || InputGate.DevOverlay;
             // Browsers (and the editor's Game view after losing focus) only grant pointer lock on a click,
             // so re-request it on any mouse button.
             var mouse = Mouse.current;

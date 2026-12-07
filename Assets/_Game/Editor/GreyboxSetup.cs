@@ -422,20 +422,58 @@ namespace GraveyardShift.EditorTools
             map.EnsureInstances();
             map.ApplyActive();
             map.RebuildBoundary();
-            // Each gate's seal is the rune circle and it bursts green when it opens (NecroVfx is editor-only, so wired here).
-            var seal = NecroVfx.GateSeal();
+            // Every gate gets the concept-12 look (stone, iron, glow, swirl, rune, lanterns, banners) and bursts green when it
+            // opens (NecroVfx is editor-only, so wired here). The map keeps the look for a gate made in play.
+            var look = GateLook();
+            map.gateLook = look;
             foreach (var p in map.Placements)
             {
                 if (p?.gate == null) continue;
                 var gso = new SerializedObject(p.gate);
-                gso.FindProperty("sealMaterial").objectReferenceValue = seal;
                 gso.FindProperty("openBurst").objectReferenceValue = NecroVfx.GateBurst(p.gate.transform);
                 gso.ApplyModifiedPropertiesWithoutUndo();
-                var sealT = p.gate.transform.Find(DistrictGate.SealName);
-                if (sealT != null && seal != null) sealT.GetComponent<Renderer>().sharedMaterial = seal;
+                p.gate.SetLook(look);
             }
             EditorUtility.SetDirty(map);
             return map;
+        }
+
+        /// <summary>The district gates' look (owner's concept 12, 2026-12-07): toon stone and iron, the glow, swirl and rune materials, the KayKit hanging lantern and green banner.</summary>
+        internal static DistrictGate.Look GateLook()
+        {
+            var banner = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Prefabs/PF_Dungeon_Banner_Green.prefab");
+            Material bannerMat = null;
+            var br = banner != null ? banner.GetComponentInChildren<Renderer>() : null;
+            if (br != null && br.sharedMaterial != null)
+                bannerMat = Atmosphere.DarkCopy(br.sharedMaterial, "M_Toon_Palette_GateBanner", new Color(0.95f, 0.86f, 0.9f));
+            // Critics, round 1: the stone read as black silhouettes and the iron as voids: lit purple-grey stone, a cool iron rim.
+            var stone = Atmosphere.StoneMaterial("M_Toon_GateStone", "#5E5986");
+            stone.SetFloat("_ShadowFloor", 0.85f);
+            var trim = Atmosphere.StoneMaterial("M_Toon_GateTrim", "#7E79A8");
+            trim.SetFloat("_ShadowFloor", 0.85f);
+            var iron = Atmosphere.StoneMaterial("M_Toon_GateIron", "#36324A");
+            iron.SetColor("_RimColor", new Color(0.36f, 0.36f, 0.6f));
+            iron.SetFloat("_RimStrength", 0.4f);
+            var wash = Atmosphere.LoadOrCreateMaterial("M_GlowWash_GateLantern", "GraveyardShift/GlowDecal");
+            wash.SetColor("_Color", new Color(1f, 0.7f, 0.36f, 0.2f));
+            wash.SetFloat("_Falloff", 1.8f);
+            wash.SetFloat("_Wobble", 0.06f);
+            EditorUtility.SetDirty(wash);
+            return new DistrictGate.Look
+            {
+                stone = stone,
+                trim = trim,
+                iron = iron,
+                glow = NecroVfx.GateGlow(),
+                swirl = NecroVfx.GateSwirl(),
+                rune = NecroVfx.GateRune(),
+                eye = NecroVfx.GateEye(),
+                halo = NecroVfx.GateHalo(),
+                wash = wash,
+                banner = bannerMat,
+                lanternPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Prefabs/PF_Lantern_Hanging.prefab"),
+                bannerPrefab = banner,
+            };
         }
 
         /// <summary>The kiln, sawmill, smelter, nail press and coffin bench on their layout spots (station districts).</summary>

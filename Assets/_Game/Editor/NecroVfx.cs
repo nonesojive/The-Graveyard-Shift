@@ -525,29 +525,119 @@ namespace GraveyardShift.EditorTools
         /// <summary>A locked district gate's seal (piece 4, concept a1-gate): the portal's rune circle with the Necromancer's eye.</summary>
         public static Material GateSeal() => RuneMaterial();
 
+        /// <summary>A district gate's chains, studs and glow line (owner's concept 12): solid unlit necro green, bright enough for bloom.</summary>
+        public static Material GateGlow()
+        {
+            var m = Particle("M_Vfx_GateGlow", additive: false, null);
+            m.SetColor("_BaseColor", new Color(0.16f, 1.05f, 0.24f, 1f)); // lime-emerald just over the bloom threshold (owner's survey, 2026-12-07: 2.6 was "too bright")
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>The ground rune in front of a locked gate: the portal's plain rune circle, additive green.</summary>
+        public static Material GateRune()
+        {
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Dir}/T_RuneCircle.png");
+            var m = Particle("M_Vfx_GateRune", additive: true, tex);
+            m.SetColor("_BaseColor", new Color(0.3f, 1.6f, 0.42f, 1f));
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>The keystone eye over a district gate: the eye rune circle in the gate's lime green (its own copy: the dais keeps its pale one).</summary>
+        public static Material GateEye()
+        {
+            RuneMaterial(); // makes T_RuneCircle_Eye.png if it is missing
+            var m = Particle("M_Vfx_GateEye", additive: true, AssetDatabase.LoadAssetAtPath<Texture2D>($"{Dir}/T_RuneCircle_Eye.png"));
+            m.SetColor("_BaseColor", new Color(0.35f, 2.4f, 0.5f, 1f));
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>A soft green halo behind a locked gate's seal (additive soft dot; no light).</summary>
+        public static Material GateHalo()
+        {
+            var m = Particle("M_Vfx_GateHalo", additive: true, SoftDot());
+            m.SetColor("_BaseColor", new Color(0.25f, 1.1f, 0.35f, 0.12f)); // faint: the halo blew the seal out (owner's survey)
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>The swirl in a locked gate's seal: <see cref="GateSwirlTexture"/>, additive green (it turns in play).</summary>
+        public static Material GateSwirl()
+        {
+            var m = Particle("M_Vfx_GateSwirl", additive: true, GateSwirlTexture());
+            m.SetColor("_BaseColor", new Color(0.14f, 1.5f, 0.24f, 1f)); // saturated and under the blow-out, so the arms read as they turn (owner's survey, 2026-12-07)
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>
+        /// <c>T_GateSwirl.png</c>: three spiral arms winding into a bright core, inside a soft disc, fading at the rim. Made here
+        /// every build (the same pixels each time); white, the colour is the material's.
+        /// </summary>
+        static Texture2D GateSwirlTexture()
+        {
+            string path = $"{Dir}/T_GateSwirl.png";
+            Directory.CreateDirectory(Dir);
+            const int n = 256;
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+                float r = Mathf.Sqrt(dx * dx + dy * dy);
+                float ang = Mathf.Atan2(dy, dx);
+                // Three arms: the angle wound by the radius; a band where the wound angle is near an arm.
+                float wound = ang + r * 7.5f;
+                float arm = Mathf.Cos(wound * 3f) * 0.5f + 0.5f;
+                float a = Mathf.Pow(arm, 3f) * Mathf.Clamp01(1f - r) * 1.1f;
+                a = Mathf.Max(a, Mathf.Clamp01(1f - r / 0.22f) * 0.95f);          // the core
+                a = Mathf.Max(a, Mathf.Clamp01(1f - r / 0.95f) * 0.18f);          // the soft disc, a dim green fill so the arms stand out
+                a *= Mathf.Clamp01((1f - r) * 10f);
+                t.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(a)));
+            }
+            File.WriteAllBytes(path, t.EncodeToPNG());
+            Object.DestroyImmediate(t);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.alphaIsTransparency = true;
+            imp.mipmapEnabled = true;
+            imp.wrapMode = TextureWrapMode.Clamp;
+            imp.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
         /// <summary>
         /// The green burst when a district gate breaks open (piece 4): necro motes and a few rune sparks flung out of the
         /// gap, played once by <c>DistrictGate</c> (Play: one burst, no loop). World space, under 60 particles, no light.
         /// </summary>
         public static ParticleSystem GateBurst(Transform gate)
         {
-            var burst = NewSystem("OpenBurst", gate, new Vector3(0f, 1.2f, 0.3f), Glow(), world: true);
+            var old = gate.Find("OpenBurst");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var burst = NewSystem("OpenBurst", gate, new Vector3(0f, 1.8f, 0.3f), Hot(), world: true);
             var main = burst.main;
             main.loop = false;
             main.playOnAwake = false;
             main.duration = 0.4f;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.3f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 4f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.25f, 0.6f);
-            main.startColor = new ParticleSystem.MinMaxGradient(NecroGreen, new Color(0.7f, 1f, 0.5f, 1f));
-            main.gravityModifier = -0.15f;
-            main.maxParticles = 60;
+            // Fine sparks streaking out of the seal (critics, round 1: big soft blobs read as a smudge).
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 1.1f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(2.5f, 6f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.14f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.36f, 1f, 0.48f, 1f), new Color(0.12f, 0.66f, 0.29f, 1f));
+            main.gravityModifier = 0.25f;
+            main.maxParticles = 120;
             var em = burst.emission;
             em.rateOverTime = 0f;
-            em.SetBursts(new[] { new ParticleSystem.Burst(0f, 45) });
+            em.SetBursts(new[] { new ParticleSystem.Burst(0f, 110) });
+            var pr = burst.GetComponent<ParticleSystemRenderer>();
+            pr.renderMode = ParticleSystemRenderMode.Stretch;
+            pr.velocityScale = 0.06f;
+            pr.lengthScale = 1.5f;
             var shape = burst.shape;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(4.5f, 2f, 0.3f);
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.9f;
             var col = burst.colorOverLifetime;
             col.enabled = true;
             col.color = Fade(NecroGreen, new Color(0.2f, 0.8f, 0.4f, 1f));

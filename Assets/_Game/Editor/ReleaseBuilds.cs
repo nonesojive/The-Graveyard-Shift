@@ -322,6 +322,37 @@ namespace GraveyardShift.EditorTools
             if (Application.isBatchMode && !ok) EditorApplication.Exit(1);
         }
 
+        public const string SurveyDefine = "GS_SURVEY";
+
+        /// <summary>
+        /// The map survey build (owner, 2026-12-07): the full Windows game plus GS_SURVEY, which boots
+        /// Gameplay/Dev/MapSurvey: straight into the Graveyard, flying (V), no timer, T writes a note with the place, the
+        /// view, what the crosshair is on and a screenshot. Output Surveys/&lt;time&gt;/ next to the exe.
+        /// Batch: -executeMethod GraveyardShift.EditorTools.ReleaseBuilds.BuildWindowsSurvey -quit.
+        /// Output Builds/Windows_Survey/TheGraveyardShift.exe.
+        /// </summary>
+        [MenuItem("Graveyard Shift/Release/Build Windows Map Survey (notes)", priority = 215)]
+        public static void BuildWindowsSurvey()
+        {
+            var target = UnityEditor.Build.NamedBuildTarget.Standalone;
+            string before = PlayerSettings.GetScriptingDefineSymbols(target);
+            bool ok = false;
+            try
+            {
+                var defines = before.Split(';').Select(d => d.Trim()).Where(d => d.Length > 0).ToList();
+                if (!defines.Contains(SurveyDefine)) defines.Add(SurveyDefine);
+                PlayerSettings.SetScriptingDefineSymbols(target, string.Join(";", defines));
+                ok = BuildOnly(BuildTarget.StandaloneWindows64, "Builds/Windows_Survey/TheGraveyardShift.exe", BuildTargetGroup.Standalone);
+            }
+            finally
+            {
+                PlayerSettings.SetScriptingDefineSymbols(target, before);
+                AssetDatabase.SaveAssets();
+                Debug.Log($"[Release] scripting defines for Standalone restored: \"{before}\"");
+            }
+            if (Application.isBatchMode && !ok) EditorApplication.Exit(1);
+        }
+
         /// <summary>
         /// The browser demo shows the painted still, never the drift video (title/save/options Task 6), so a WebGL build
         /// drops <c>StreamingAssets/title_drift.mp4</c> from its output (Unity copies StreamingAssets wholesale). True if

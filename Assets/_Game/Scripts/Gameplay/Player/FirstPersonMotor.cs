@@ -35,6 +35,32 @@ namespace GraveyardShift.Gameplay.Player
         bool _jumpQueued;
 
         PlayerVerbs _verbs; // owns the stamina (same GameObject), cached
+        float _flyVertical;
+
+        /// <summary>Fly speed (m/s) for <see cref="Flying"/>; Sprint multiplies it by <see cref="FlySprintMultiplier"/>.</summary>
+        public const float FlySpeed = 10f, FlySprintMultiplier = 3.5f;
+
+        /// <summary>
+        /// Noclip flight (the map survey build, GS_SURVEY): no gravity, no collision (the CharacterController is off),
+        /// move along the camera's look, <see cref="SetFlyVertical"/> straight up or down. No stamina is spent.
+        /// </summary>
+        public bool Flying
+        {
+            get => _flying;
+            set
+            {
+                if (_flying == value) return;
+                _flying = value;
+                if (_cc != null) _cc.enabled = !value;
+                _planarVelocity = Vector3.zero;
+                _verticalVelocity = 0f;
+                _flyVertical = 0f;
+            }
+        }
+        bool _flying;
+
+        /// <summary>While <see cref="Flying"/>: -1 down .. 1 up this frame.</summary>
+        public void SetFlyVertical(float v) => _flyVertical = Mathf.Clamp(v, -1f, 1f);
 
         public Camera Camera => cam;
         public Vector3 Velocity => _cc != null ? _cc.velocity : Vector3.zero;
@@ -118,6 +144,16 @@ namespace GraveyardShift.Gameplay.Player
                 _kick += _kickVelocity * dt;
                 if (Mathf.Abs(_kick) < 0.001f && Mathf.Abs(_kickVelocity) < 0.01f) _kick = _kickVelocity = 0f;
                 ApplyPitch();
+            }
+            if (_flying)
+            {
+                IsSprinting = false;
+                var look = cam != null ? cam.transform : transform;
+                var dir = look.forward * _moveInput.y + look.right * _moveInput.x + Vector3.up * _flyVertical;
+                float fly = FlySpeed * (_sprint ? FlySprintMultiplier : 1f);
+                transform.position += Vector3.ClampMagnitude(dir, 1f) * fly * dt;
+                _jumpQueued = false;
+                return;
             }
             var s = GameSession.Current;
             float speed = s != null && s.Stats != null ? s.Stats.Get(StatId.MoveSpeed) : fallbackMoveSpeed;

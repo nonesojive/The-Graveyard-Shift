@@ -67,6 +67,8 @@ namespace GraveyardShift.Gameplay.Districts
         [Tooltip("Invisible wall on every fenced side, so nobody hops over (jump height is ~1.2 m).")]
         [SerializeField, Min(1f)] float blockerHeight = 6f;
         [SerializeField, Min(0.1f)] float blockerThickness = 0.6f;
+        [Tooltip("The gates' materials and prefabs (wired by the scene build); a gate made in play gets them.")]
+        public DistrictGate.Look gateLook;
         [Tooltip("Width of the passage that opens in the middle of a side two open areas share.")]
         [SerializeField, Min(1f)] float passageWidth = OutlineFences.PassageWidth;
         [SerializeField] Color greyboxFenceColor = new(0.3f, 0.29f, 0.36f);
@@ -386,6 +388,7 @@ namespace GraveyardShift.Gameplay.Districts
                 var go = new GameObject($"Gate_{e.id}");
                 go.transform.SetParent(gates, false);
                 p.gate = go.AddComponent<DistrictGate>();
+                if (gateLook != null) p.gate.SetLook(gateLook);
                 p.gate.SetOpen(open, false);
             }
             p.gate.transform.SetLocalPositionAndRotation(e.gate, Quaternion.Euler(0f, e.gateYaw, 0f));

@@ -596,12 +596,12 @@ MonoBehaviour:
     - FamilyTerraces
     pinned: 0
   - id: Row
-    position: {x: -64, y: 0, z: -1.5}
+    position: {x: -64, y: 0, z: -1}
     yaw: 90
     destination: 0
     track:
-    - {x: -64, y: 0, z: -1.5}
-    - {x: -20.6, y: 0, z: -1.5}
+    - {x: -64, y: 0, z: -1}
+    - {x: -20.6, y: 0, z: -1}
     - {x: -20.6, y: 0, z: -9}
     - {x: -16, y: 0, z: -9}
     - {x: -15.6, y: 0, z: -1.2}

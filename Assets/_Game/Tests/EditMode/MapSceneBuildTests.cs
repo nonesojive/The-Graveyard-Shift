@@ -299,8 +299,16 @@ namespace GraveyardShift.Tests
             foreach (var gate in Object.FindObjectsByType<DistrictGate>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 gate.SetOpen(true, false);
-                foreach (var t in gate.GetComponentsInChildren<Transform>(true))
-                    if (t.name == "Plank") { AddBox("open leaf " + Path(t), t, Vector3.zero, Vector3.one); leaves++; }
+                // Each open leaf is one combined "Bars" mesh in its hinge's space; each pillar has a "PillarCollider".
+                foreach (var f in gate.GetComponentsInChildren<MeshFilter>(true))
+                    if (f.name == "Bars" && f.sharedMesh != null)
+                    {
+                        var bounds = f.sharedMesh.bounds;
+                        AddBox("open leaf " + Path(f.transform), f.transform, bounds.center, bounds.size);
+                        leaves++;
+                    }
+                foreach (var b in gate.GetComponentsInChildren<BoxCollider>(true))
+                    if (b.name == "PillarCollider") AddBox("gate pillar " + Path(b), b.transform, b.center, b.size);
             }
             Assert.Greater(leaves, 10, "gate leaves were found");
 
