@@ -521,7 +521,6 @@ namespace GraveyardShift.EditorTools
 
         static readonly Dictionary<string, (string prefab, float scale)> Landmarks = new()
         {
-            { "PottersField", ("PF_Tree_Dead_Large_Decorated", 1.3f) },
             { "SouthField", ("PF_Shrine_Candles", 1.4f) },
             { "WaitingList", ("PF_Gravestone", 2.6f) },      // stands in for the mourning angel
             { "ChapelRuin", ("PF_Dungeon_Pillar", 1.4f) },   // the ruin's last pillar
@@ -543,7 +542,8 @@ namespace GraveyardShift.EditorTools
             var dressing = new GameObject("Dressing").transform;
             dressing.SetParent(go.transform, false);
             d.dressing = dressing;
-            if (e.kind == DistrictKind.Graves && Landmarks.TryGetValue(e.id, out var lm))
+            if (e.id == "PottersField") FieldDressing.Dress(dressing, e); // its tree on a rise, lanterns, puddles, urns
+            else if (e.kind == DistrictKind.Graves && Landmarks.TryGetValue(e.id, out var lm))
             {
                 var mark = YardDressing.Nest(lm.prefab, dressing, e.landmark, Hash(e.id) * 360f, Vector3.one * lm.scale, "Landmark");
                 YardDressing.AddBox(mark);

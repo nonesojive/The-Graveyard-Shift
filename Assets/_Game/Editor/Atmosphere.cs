@@ -1338,6 +1338,25 @@ namespace GraveyardShift.EditorTools
                         var skirt = MapBuilder.BoxBounds(p.position, size + new Vector2(0.7f, 0.7f), p.yaw);
                         Fill(skirt, (x, z, c) => new Color32(0, 255, c.b, c.a));
                     }
+                    // A grave field's mud paths and the mud round its puddles (map rework, piece 1): packed path, so no
+                    // grass grows there (DistrictGrass skips path).
+                    foreach (var mud in e.paths)
+                        for (int k = 1; k < mud.points.Count; k++)
+                        {
+                            Vector2 pa = mud.points[k - 1], pb = mud.points[k];
+                            float hw = mud.width * 0.5f;
+                            var box = Rect.MinMaxRect(Mathf.Min(pa.x, pb.x) - hw - 1f, Mathf.Min(pa.y, pb.y) - hw - 1f,
+                                Mathf.Max(pa.x, pb.x) + hw + 1f, Mathf.Max(pa.y, pb.y) + hw + 1f);
+                            Fill(box, (x, z, c) => Core.Map.FieldLayout.DistanceToSegment(new Vector2(x, z), pa, pb) < hw
+                                ? new Color32(230, c.g, 0, c.a) : c);
+                        }
+                    foreach (var pd in e.puddles)
+                    {
+                        var at = new Vector2(pd.x, pd.z);
+                        float rr = pd.w + 0.5f;
+                        Fill(new Rect(at.x - rr, at.y - rr, rr * 2f, rr * 2f), (x, z, c) => Vector2.Distance(new Vector2(x, z), at) < rr
+                            ? new Color32((byte)Mathf.Max(c.r, 200), c.g, 0, c.a) : c);
+                    }
                 }
             }
             var tex = new Texture2D(sizeX, sizeZ, TextureFormat.RGBA32, false, true);

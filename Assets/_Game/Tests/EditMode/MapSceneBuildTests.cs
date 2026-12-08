@@ -488,6 +488,73 @@ namespace GraveyardShift.Tests
             Assert.GreaterOrEqual(count, 10, "the field is fenced");
         }
 
+        const string FieldDressingPath = "Graveyard/Map/Districts/District_PottersField/Dressing";
+
+        static int CountNamed(Transform root, string name)
+        {
+            int n = 0;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name == name) n++;
+            return n;
+        }
+
+        [Test]
+        public void PottersField_IsDressed()
+        {
+            Physics.SyncTransforms();
+            var dressing = GameObject.Find(FieldDressingPath);
+            Assert.IsNotNull(dressing, FieldDressingPath);
+            var d = Layout().District("PottersField");
+            var rise = dressing.transform.Find("Rise");
+            Assert.IsNotNull(rise, "the tree's rise");
+            Assert.IsNotNull(rise.GetComponent<Collider>(), "the rise is solid ground");
+            var tree = dressing.transform.Find("Landmark");
+            Assert.IsNotNull(tree, "the great tree");
+            Assert.IsNotEmpty(tree.GetComponentsInChildren<Collider>(true), "its trunk is solid");
+            Assert.IsEmpty(tree.GetComponentsInChildren<Breakable>(true), "the landmark is never felled");
+            Assert.Less(Vector2.Distance(new Vector2(tree.position.x, tree.position.z), d.rise), 0.5f, "the tree stands on the rise");
+            Assert.GreaterOrEqual(CountNamed(dressing.transform, "Lantern"), 3, "lanterns hung in its branches");
+            Assert.That(CountNamed(dressing.transform, "Puddle"), Is.InRange(5, 8), "puddles");
+            Assert.GreaterOrEqual(CountNamed(dressing.transform, "Candle") + CountNamed(dressing.transform, "Urn"), 10, "urns and candles by the graves");
+            Assert.GreaterOrEqual(CountNamed(dressing.transform, "Mushroom"), 8, "glowing mushrooms at its roots");
+            Assert.IsEmpty(dressing.GetComponentsInChildren<Light>(true), "no lights: emission and glow pools only");
+
+            var size = Footprints.Of(d.footprint);
+            var mine = new HashSet<Collider>(dressing.GetComponentsInChildren<Collider>(true));
+            foreach (var plot in d.plots)
+            {
+                var rot = Quaternion.Euler(0f, plot.yaw, 0f);
+                for (int i = -1; i <= 1; i++)
+                    for (int j = -1; j <= 1; j++)
+                    {
+                        var at = plot.position + rot * new Vector3(i * size.x * 0.45f, 0.3f, j * size.y * 0.45f);
+                        foreach (var c in Physics.OverlapSphere(at, 0.05f, ~0, QueryTriggerInteraction.Ignore))
+                            Assert.IsFalse(mine.Contains(c), $"dressing ({c.name}) on the plot at {plot.position}");
+                    }
+            }
+        }
+
+        [Test]
+        public void PottersField_PathsArePainted()
+        {
+            var map = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Art/Atmosphere/T_GroundMap.png");
+            Assert.IsNotNull(map);
+            var ground = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/M_Toon_Ground.mat");
+            var rect = ground.GetVector("_GroundMapRect");
+            Color At(Vector2 p) => map.GetPixelBilinear((p.x - rect.x) / rect.z, (p.y - rect.y) / rect.w);
+            var d = Layout().District("PottersField");
+            foreach (var path in d.paths)
+                for (int i = 1; i < path.points.Count; i++)
+                {
+                    var mid = (path.points[i - 1] + path.points[i]) * 0.5f;
+                    Assert.Greater(At(mid).r, 0.5f, $"the path at {mid} is painted mud");
+                }
+            foreach (var plot in d.plots)
+            {
+                var c = new Vector2(plot.position.x, plot.position.z);
+                Assert.Less(At(c).r, 0.25f, $"the grave at {c} is not on a path");
+            }
+        }
+
         static bool OnSegment(Vector2 p, Vector2 a, Vector2 b, float tolerance)
         {
             var d = b - a;

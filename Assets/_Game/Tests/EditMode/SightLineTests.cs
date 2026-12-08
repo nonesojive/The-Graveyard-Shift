@@ -133,6 +133,29 @@ namespace GraveyardShift.Tests
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
 
+        /// <summary>Map rework, piece 1: the Potter's Field's great tree stands past the 68 m cull from the stair top, so it is a silhouette, and nothing hides its crown from there.</summary>
+        [Test]
+        public void PottersFieldTree_ShowsFromTheYard()
+        {
+            Physics.SyncTransforms();
+            var dressing = GameObject.Find("Graveyard/Map/Districts/District_PottersField/Dressing");
+            Assert.IsNotNull(dressing);
+            var tree = dressing.transform.Find("Landmark");
+            Assert.IsNotNull(tree, "the field's tree");
+            Renderer crown = null;
+            foreach (var r in dressing.GetComponentsInChildren<MeshRenderer>(true))
+                if (r.enabled && r.gameObject.layer == SilhouetteLayer) { crown = r; break; }
+            Assert.IsNotNull(crown, "the tree draws on the Silhouette layer");
+            var stair = GameObject.Find("StairTop");
+            Assert.IsNotNull(stair);
+            var eye = stair.transform.position + Vector3.up * 1.7f;
+            var target = tree.position + Vector3.up * (crown.bounds.max.y - tree.position.y) * 0.6f;
+            var to = target - eye;
+            foreach (var h in Physics.RaycastAll(eye, to.normalized, to.magnitude - 1f, ~0, QueryTriggerInteraction.Ignore))
+                if (h.collider.GetComponentInChildren<Renderer>() != null) // invisible blockers (the fences' 3 m walls) hide nothing
+                    Assert.IsTrue(h.collider.transform.IsChildOf(tree), $"{h.collider.name} at {h.point} hides the tree from the stair top");
+        }
+
         [Test]
         public void TheSkylineHasItsSilhouettes()
         {
