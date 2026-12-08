@@ -40,8 +40,9 @@ drawn at 60 fps.
 - **Any other piece.** The portal tomb, the breakroom crypt's east side, the mountain and mine, the south district
   (note 8's gate move) and every other district wait for their own rounds. The only change outside this field is the
   rename of today's south district (below) and whatever the field's new edges force on its neighbours.
-- Final art. The tree, mushrooms and urns may be stand-ins built from owned assets (below); a hero tree is a later art
-  task (AssetForge, no paid generation without the owner's yes).
+- Final art for the small dressing: mushrooms and urns may be stand-ins built from owned assets (below). The **tree** gets
+  a hero model: the owner has Tripo available for it (2026-12-07), made through AssetForge with the owner approving its
+  style sheet; the stand-in carries the field until then.
 
 ## Anti-goals
 
