@@ -19,8 +19,8 @@ namespace GraveyardShift.Tests
         static readonly (string id, DistrictKind kind, string baseGrave, string lifted, int plots, int rank)[] Table =
         {
             ("StartYard", DistrictKind.Start, "Shallow", null, 6, 0),
-            ("OverflowRows", DistrictKind.Graves, "Shallow", "Plain", 9, 0),
-            ("PottersField", DistrictKind.Graves, "Shallow", "Plain", 12, 1),
+            ("PottersField", DistrictKind.Graves, "Shallow", "Plain", 9, 0),
+            ("SouthField", DistrictKind.Graves, "Shallow", "Plain", 12, 1),
             ("DeadwoodThicket", DistrictKind.Forest, null, null, 0, 1),
             ("OpenQuarry", DistrictKind.Mine, null, null, 0, 1),
             ("WaitingList", DistrictKind.Graves, "Plain", "FamilyPlot", 12, 1),

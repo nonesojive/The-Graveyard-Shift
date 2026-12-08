@@ -175,8 +175,8 @@ namespace GraveyardShift.Tests
             // keep up with, all within a round trip before the overtime cap.
             "Upgrade_District_WaitingList", "Upgrade_District_WaitingList_Plots_1", "Upgrade_District_WaitingList_Plots_2",
             "Upgrade_District_WaitingList_Plots_3", "Upgrade_District_WaitingList_Plots_4",
-            "Upgrade_District_OverflowRows", "Upgrade_District_OverflowRows_Plots_1", "Upgrade_District_OverflowRows_Plots_2",
-            "Upgrade_District_OverflowRows_Plots_3", "Upgrade_District_OverflowRows_Plots_4",
+            "Upgrade_District_PottersField", "Upgrade_District_PottersField_Plots_1", "Upgrade_District_PottersField_Plots_2",
+            "Upgrade_District_PottersField_Plots_3", "Upgrade_District_PottersField_Plots_4",
             "Upgrade_LongerNight", "Upgrade_LongerNight_2", "Upgrade_LongerNight_3",
         };
 

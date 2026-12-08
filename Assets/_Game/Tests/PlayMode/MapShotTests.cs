@@ -175,7 +175,7 @@ namespace GraveyardShift.Tests
         }
 
         /// <summary>
-        /// Concept 12 (map-rework): the Overflow Rows gate from player height 7 m out, locked; then opened (the leaves swung
+        /// Concept 12 (map-rework): the Potter's Field gate from player height 7 m out, locked; then opened (the leaves swung
         /// in, the seal gone); then from 1.5 m out, walking in. Writes gate_locked, gate_open, gate_walk (+ _vs_concept).
         /// </summary>
         [UnityTest]
@@ -185,7 +185,7 @@ namespace GraveyardShift.Tests
             yield return Prepare();
             var s = GameSession.Current;
             var map = Object.FindFirstObjectByType<DistrictMap>();
-            var e = Layout().District("OverflowRows");
+            var e = Layout().District("PottersField");
             var outward = Quaternion.Euler(0f, e.gateYaw, 0f) * Vector3.forward;
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
             Vector3 Ground(Vector3 at) =>
@@ -196,7 +196,7 @@ namespace GraveyardShift.Tests
             Write("gate_locked", Render(player.Camera), "12-locked-district-gate.png", "map-rework");
 
             UpgradeDef node = null;
-            foreach (var u in s.Config.upgrades) if (u != null && u.name == "Upgrade_OpenOverflowRows") node = u;
+            foreach (var u in s.Config.upgrades) if (u != null && u.name == "Upgrade_OpenPottersField") node = u;
             s.Upgrades.SetLevel(node, 1);
             map.SyncWith(s.Districts);
             for (int i = 0; i < 60; i++) yield return null;
@@ -224,7 +224,7 @@ namespace GraveyardShift.Tests
         [UnityTest]
         public IEnumerator CartStop()
         {
-            yield return Prepare("OverflowRows", "WaitingList");
+            yield return Prepare("PottersField", "WaitingList");
             var layout = Layout();
             var stop = layout.Stop("NorthGraves");
             var along = stop.track[stop.track.Count - 1] - stop.track[0];

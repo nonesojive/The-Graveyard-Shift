@@ -375,8 +375,8 @@ namespace GraveyardShift.EditorTools
 
         static readonly Dictionary<string, (string prefab, float scale)> Landmarks = new()
         {
-            { "OverflowRows", ("PF_Tree_Dead_Large_Decorated", 1.3f) },
-            { "PottersField", ("PF_Shrine_Candles", 1.4f) },
+            { "PottersField", ("PF_Tree_Dead_Large_Decorated", 1.3f) },
+            { "SouthField", ("PF_Shrine_Candles", 1.4f) },
             { "WaitingList", ("PF_Gravestone", 2.6f) },      // stands in for the mourning angel
             { "ChapelRuin", ("PF_Dungeon_Pillar", 1.4f) },   // the ruin's last pillar
             { "OssuaryGarden", ("PF_Shrine_Candles", 1.6f) },

@@ -74,7 +74,7 @@ namespace GraveyardShift.Tests
             _s.Stats.AddModifier(new StatModifier(StatId.ShovelOwned, StatOp.Add, 1, _s));
             _s.Stats.AddModifier(new StatModifier(StatId.ShovelMaxTargets, StatOp.Add, 4, _s));
             _s.Stats.AddModifier(new StatModifier(StatId.ToolTier, StatOp.Add, 1, _s));
-            StationDistricts.Open("Upgrade_OpenOverflowRows", "Upgrade_OverflowRowsPlots", "Upgrade_OverflowRowsPlots_2"); // the yard has six plots (piece 4): a cluster needs a district
+            StationDistricts.Open("Upgrade_OpenPottersField", "Upgrade_PottersFieldPlots", "Upgrade_PottersFieldPlots_2"); // the yard has six plots (piece 4): a cluster needs a district
             var night = Object.FindFirstObjectByType<NightController>();
             night.BeginNight();
             yield return night.UntilNightReady();

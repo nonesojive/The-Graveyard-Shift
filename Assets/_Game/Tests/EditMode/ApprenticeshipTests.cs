@@ -198,7 +198,7 @@ namespace GraveyardShift.Tests
         [Test]
         public void Content_TheFiveRootsStayRoots()
         {
-            // The web (core-loop rebuild, 2026-12-04): five powers area roots and the Land area's root (Open Overflow Rows) link to the centre, none with a hard requirement;
+            // The web (core-loop rebuild, 2026-12-04): five powers area roots and the Land area's root (Open Potter's Field) link to the centre, none with a hard requirement;
             // Your Apprenticeship has no links of its own (always open). The first promotion seal also links to the
             // centre, but it is a seal (it needs the centre and the marks), not an area root.
             var config = Config();
@@ -210,10 +210,10 @@ namespace GraveyardShift.Tests
                 {
                     roots.Add(u.name);
                     // Raise Dead is a root that waits for the first graveyard district (the map, piece 4); no other root needs anything.
-                    if (u.name == "Upgrade_RaiseDead") CollectionAssert.AreEqual(new[] { "Upgrade_OpenOverflowRows" }, System.Array.ConvertAll(u.prerequisites, p => p.upgrade.name));
+                    if (u.name == "Upgrade_RaiseDead") CollectionAssert.AreEqual(new[] { "Upgrade_OpenPottersField" }, System.Array.ConvertAll(u.prerequisites, p => p.upgrade.name));
                     else Assert.IsEmpty(u.prerequisites, u.name);
                 }
-            Assert.AreEqual(6, roots.Count, string.Join(", ", roots)); // the five powers areas and the Land area (Open Overflow Rows)
+            Assert.AreEqual(6, roots.Count, string.Join(", ", roots)); // the five powers areas and the Land area (Open Potter's Field)
         }
 
         [Test]

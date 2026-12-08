@@ -14,9 +14,9 @@ namespace GraveyardShift.EditorTools
     ///   yard:  x -18..18, z -15..15 (corners cut), the portal frame in the middle of its west edge, the crypt on its east
     ///          edge. Two 4 m openings in the west edge (z +-9) lead to a forecourt behind the frame (x -24..-19.5).
     ///   row:   the lane runs west from the forecourt, x -24..-164 along z 0: Crypts (-24..-94), Mausoleums (-94..-164).
-    ///   north: terraces step west and up along the row: Overflow Rows (next to the yard, y 0), Waiting List (y 1.5),
+    ///   north: terraces step west and up along the row: Potter's Field (next to the yard, y 0), Waiting List (y 1.5),
     ///          Ossuary Garden (beside the Mausoleums half, y 3).
-    ///   south: Potter's Field (y 0), Chapel Ruin (y 1.5), Family Terraces (y 3), each its own shape.
+    ///   south: South Field (y 0), Chapel Ruin (y 1.5), Family Terraces (y 3), each its own shape.
     ///   east:  a road z -4..4 from the yard's east gate to x 128 (no district; every east gate is on it). North of it the
     ///          Production Yard (x 25..75) and Deadwood Thicket; south Hollow Grove and Workshop Row (x 75..115); at its end
     ///          the Open Quarry and, up a terrace, the Old Mine Entrance.
@@ -46,9 +46,9 @@ namespace GraveyardShift.EditorTools
         // Task 10: a cart never runs through a fence, a wall or an open gate's leaf (MapSceneBuildTests). A track leaves a
         // district through the middle of its gate, square to the fence for 2-3 m either side, so the cart clears the
         // leaves (they swing 100 degrees inward, into the district, since 2026-12-07) and the pillars either side of the gap.
-        // Through Overflow Rows' gate (x -9), then across the yard's north-west corner and down beside the portal.
+        // Through the Potter's Field's gate (x -9), then across the yard's north-west corner and down beside the portal.
         static readonly Vector3[] NorthTrack = { new(-36, 0, 24), new(-36, 0, 18), new(-9, 0, 18), new(-9, 0, 11), new(-14, 0, 8), new(-14.2f, 0, 1f) };
-        // Through Potter's Field's gate (x -10), the same way on the south side.
+        // Through South Field's gate (x -10), the same way on the south side.
         static readonly Vector3[] SouthTrack = { new(-36, 0, -24), new(-36, 0, -18), new(-10, 0, -18), new(-10, 0, -11), new(-14, 0, -8), new(-14.2f, 0, -1f) };
         // Down the lane, out through the Crypts' gate (x -24, z -1: 1.2 m clear of its pillars, whose inner faces stand at
         // z +-2.2; the leaves swing in, 2026-12-07), east, south
@@ -71,8 +71,8 @@ namespace GraveyardShift.EditorTools
 
             // Unlock order (Global Constraints).
             m.districts.Add(Yard());
-            m.districts.Add(OverflowRows());
             m.districts.Add(PottersField());
+            m.districts.Add(SouthField());
             m.districts.Add(Nodes("DeadwoodThicket", DistrictKind.Forest, 0f, new(80, 0, 4),
                 P(75, 4, 110, 4, 114, 18, 104, 40, 84, 44, 75, 22)));
             m.districts.Add(Nodes("OpenQuarry", DistrictKind.Mine, 0f, new(128, 0, 0),
@@ -145,9 +145,9 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>Next to the yard's north edge: rows turned 20 degrees, a clearing round a lone dead tree at the back.</summary>
-        static MapLayout.DistrictEntry OverflowRows()
+        static MapLayout.DistrictEntry PottersField()
         {
-            var d = District("OverflowRows", DistrictKind.Graves, Footprint.Plain, 0f, new(-9, 0, 15),
+            var d = District("PottersField", DistrictKind.Graves, Footprint.Plain, 0f, new(-9, 0, 15),
                 P(-4, 15, 3, 25, -2, 39, -18, 45, -36, 42, -40, 28, -38, 15));
             d.landmark = new Vector3(-26, 0, 37);
             Fill(d, 9, Lattice(new Vector2(-18, 28), 200f, d.footprint), clearing: 4f);
@@ -155,16 +155,16 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>Next to the yard's south edge: the paupers' field, ragged staggered rows.</summary>
-        static MapLayout.DistrictEntry PottersField()
+        static MapLayout.DistrictEntry SouthField()
         {
-            var d = District("PottersField", DistrictKind.Graves, Footprint.Plain, 0f, new(-10, 0, -15),
+            var d = District("SouthField", DistrictKind.Graves, Footprint.Plain, 0f, new(-10, 0, -15),
                 P(-6, -15, 0, -22, -4, -36, -20, -44, -34, -40, -42, -26, -38, -15));
             d.landmark = new Vector3(-22, 0, -38);
             Fill(d, 12, Lattice(new Vector2(-20, -28), 348f, d.footprint, stagger: true), clearing: 3f);
             return d;
         }
 
-        /// <summary>West of Overflow Rows, a step up: two rings of family plots round a mourning angel.</summary>
+        /// <summary>West of Potter's Field, a step up: two rings of family plots round a mourning angel.</summary>
         static MapLayout.DistrictEntry WaitingList()
         {
             var d = District("WaitingList", DistrictKind.Graves, Footprint.Family, 1.5f, new(-38, 1.5f, 35),
@@ -174,7 +174,7 @@ namespace GraveyardShift.EditorTools
             return d;
         }
 
-        /// <summary>West of Potter's Field, a step up: rows turned 30 degrees round the ruined chapel's clearing.</summary>
+        /// <summary>West of South Field, a step up: rows turned 30 degrees round the ruined chapel's clearing.</summary>
         static MapLayout.DistrictEntry ChapelRuin()
         {
             var d = District("ChapelRuin", DistrictKind.Graves, Footprint.Family, 1.5f, new(-38, 1.5f, -33),
@@ -413,8 +413,8 @@ namespace GraveyardShift.EditorTools
         /// </summary>
         static void Stops(MapLayout m)
         {
-            m.stops.Add(Stop(m, "NorthGraves", CartDestination.Portal, new[] { "OverflowRows", "WaitingList", "OssuaryGarden" }, NorthTrack));
-            m.stops.Add(Stop(m, "SouthGraves", CartDestination.Portal, new[] { "PottersField", "ChapelRuin", "FamilyTerraces" }, SouthTrack));
+            m.stops.Add(Stop(m, "NorthGraves", CartDestination.Portal, new[] { "PottersField", "WaitingList", "OssuaryGarden" }, NorthTrack));
+            m.stops.Add(Stop(m, "SouthGraves", CartDestination.Portal, new[] { "SouthField", "ChapelRuin", "FamilyTerraces" }, SouthTrack));
             m.stops.Add(Stop(m, "Row", CartDestination.Portal, new[] { "Crypts", "Mausoleums" }, RowTrack));
 
             var forest = Stop(m, "Forest", CartDestination.Depot, new[] { "DeadwoodThicket", "HollowGrove" }, Concat(new[] { ForestStop }, RoadToDepot));

@@ -44,7 +44,7 @@ namespace GraveyardShift.Tests
             _shallow = Make<GraveTypeDef>(); _shallow.name = "Grave_Shallow";
             _plain = Make<GraveTypeDef>(); _plain.name = "Grave_Plain";
             _district = Make<DistrictDef>();
-            _district.name = "District_OverflowRows";
+            _district.name = "District_PottersField";
             _district.plotCount = 9;
             _district.baseGrave = _shallow;
             _district.liftedGrave = _plain;
@@ -135,10 +135,10 @@ namespace GraveyardShift.Tests
         public void IsUnlocked_ById_MatchesTheDefName()
         {
             var p = new DistrictProgress(_svc, _nodes);
-            Assert.IsFalse(p.IsUnlocked("OverflowRows"));
-            _svc.SetLevel(_open, 1);
-            Assert.IsTrue(p.IsUnlocked("OverflowRows"));
             Assert.IsFalse(p.IsUnlocked("PottersField"));
+            _svc.SetLevel(_open, 1);
+            Assert.IsTrue(p.IsUnlocked("PottersField"));
+            Assert.IsFalse(p.IsUnlocked("SouthField"));
             Assert.IsFalse(p.IsUnlocked("DeadwoodThicket"));
         }
 

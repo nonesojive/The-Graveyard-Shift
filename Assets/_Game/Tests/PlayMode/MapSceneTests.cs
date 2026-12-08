@@ -189,15 +189,15 @@ namespace GraveyardShift.Tests
             var s = GameSession.Current;
             LateGameSetup.LongNight(s);
             var map = Object.FindFirstObjectByType<DistrictMap>();
-            var rows = Placement(map, "OverflowRows");
-            Assert.IsNotNull(rows.gate, "Overflow Rows has a gate");
+            var rows = Placement(map, "PottersField");
+            Assert.IsNotNull(rows.gate, "Potter's Field has a gate");
             Assert.IsFalse(rows.gate.IsOpen, "locked: its gate is shut");
 
             // Buying the Open node opens the district on the map at once (GameSession's Purchased hook calls SyncWith).
-            Grant(s, "Upgrade_OpenOverflowRows");
+            Grant(s, "Upgrade_OpenPottersField");
             map.SyncWith(s.Districts);
             Assert.IsTrue(rows.gate.IsOpen, "the gate breaks open as soon as the node is bought");
-            var e = Layout().District("OverflowRows");
+            var e = Layout().District("PottersField");
             Assert.AreEqual(0, GravesIn(e).Count, "no graves by day");
 
             yield return Nightfall();
@@ -227,12 +227,12 @@ namespace GraveyardShift.Tests
             var s = GameSession.Current;
             LateGameSetup.LongNight(s);
             var map = Object.FindFirstObjectByType<DistrictMap>();
-            var rows = Placement(map, "OverflowRows");
-            Grant(s, "Upgrade_OpenOverflowRows", "Upgrade_OverflowRowsPlots", "Upgrade_OverflowRowsOlderDead");
+            var rows = Placement(map, "PottersField");
+            Grant(s, "Upgrade_OpenPottersField", "Upgrade_PottersFieldPlots", "Upgrade_PottersFieldOlderDead");
             map.SyncWith(s.Districts);
-            Assert.IsNotNull(rows.def.liftedGrave, "Overflow Rows has a lift");
+            Assert.IsNotNull(rows.def.liftedGrave, "Potter's Field has a lift");
             yield return Nightfall();
-            var graves = GravesIn(Layout().District("OverflowRows"));
+            var graves = GravesIn(Layout().District("PottersField"));
             Assert.AreEqual(s.Districts.OpenPlots(rows.def), graves.Count);
             foreach (var g in graves) Assert.AreSame(rows.def.liftedGrave, g.Type, $"{g.name} is lifted");
         }

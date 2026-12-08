@@ -23,19 +23,21 @@ MonoBehaviour:
   costsEverythingHeld: 0
   levelNames: []
   prerequisites:
-  - upgrade: {fileID: 11400000, guid: f84123e531b8dc14e8c98dc9d330583b, type: 2}
+  - upgrade: {fileID: 11400000, guid: 15d1f6364d56d3941926df2d19c6de13, type: 2}
     minLevel: 1
   rank: 3
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 96aa801595e26c041bb2fa63ea24b09d, type: 2}
-  treePosition: {x: -460, y: 736}
+  - {fileID: 11400000, guid: d0eb8194bd334f446b57f623f7136e53, type: 2}
+  - {fileID: 11400000, guid: 0c34a2ac97705ef4780efb53f598f4d1, type: 2}
+  - {fileID: 11400000, guid: 55c43e21aacb266449fe5d1c2582a10e, type: 2}
+  treePosition: {x: 0, y: 828}
   area: 13
   family: 
   big: 0
   icon: Gravestone
   badge: 0
   modifiersPerLevel: []
-  district: {fileID: 11400000, guid: 1cd4ed4e6ba7a2845add68695b84e08b, type: 2}
+  district: {fileID: 11400000, guid: 58106931b44387647b85e81be24fe6b4, type: 2}
   districtEffect: 3
   districtAmount: 1

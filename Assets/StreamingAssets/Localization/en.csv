@@ -431,8 +431,8 @@ loot.charcoal.name,Charcoal,"Name of the charcoal item a kiln makes, in carry an
 loot.planks.name,Bundle of Planks,"Name of the plank bundle a sawmill makes (3 planks), in carry and order text. Short, a name only."
 loot.nails.name,Keg of Nails,"Name of the keg of nails a nail press makes (4 nails), in carry and order text. Short, a name only."
 district.StartYard.name,The Start Yard,"Name of the map district: the yard where the night shift starts. Shown on the upgrade tree and map. Short, a name only."
-district.OverflowRows.name,Overflow Rows,"Name of the map district: a graveyard district of cheap rows. Shown on the upgrade tree and map. Short, a name only."
-district.PottersField.name,Potter's Field,"Name of the map district: a graveyard district of unmarked pauper graves. Shown on the upgrade tree and map. Short, a name only."
+district.PottersField.name,Potter's Field,"Name of the map district: a sunken, muddy graveyard district of pauper graves. Shown on the upgrade tree and map. Short, a name only."
+district.SouthField.name,South Field,"Name of the map district: a graveyard district south of the start yard, behind the crypt. Shown on the upgrade tree and map. Short, a name only."
 district.DeadwoodThicket.name,Deadwood Thicket,"Name of the map district: a forest district of dead trees. Shown on the upgrade tree and map. Short, a name only."
 district.OpenQuarry.name,Open Quarry,"Name of the map district: a quarry district where iron ore is mined. Shown on the upgrade tree and map. Short, a name only."
 district.WaitingList.name,Waiting List,"Name of the map district: a graveyard district of reserved plots. Shown on the upgrade tree and map. Short, a name only."
@@ -445,18 +445,18 @@ district.FamilyTerraces.name,Family Terraces,"Name of the map district: a gravey
 district.WorkshopRow.name,Workshop Row,"Name of the map district: a district holding the nail press and coffin bench. Shown on the upgrade tree and map. Short, a name only."
 district.Crypts.name,Crypts,"Name of the map district: a row of crypts. Shown on the upgrade tree and map. Short, a name only."
 district.Mausoleums.name,Mausoleums,"Name of the map district: a row of mausoleums. Shown on the upgrade tree and map. Short, a name only."
-upgrade.openoverflowrows.name,Open Overflow Rows,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.openoverflowrows.desc,"Opens Overflow Rows, a graveyard with 3 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
-upgrade.overflowrowsplots.name,Overflow Rows: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
-upgrade.overflowrowsplots.desc,Overflow Rows gets 3 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
-upgrade.overflowrowsolderdead.name,Overflow Rows: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
-upgrade.overflowrowsolderdead.desc,"The graves of Overflow Rows are plain ones, not shallow.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.openpottersfield.name,Open Potter's Field,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
 upgrade.openpottersfield.desc,"Opens Potter's Field, a graveyard with 3 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.pottersfieldplots.name,Potter's Field: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
 upgrade.pottersfieldplots.desc,Potter's Field gets 3 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.pottersfieldolderdead.name,Potter's Field: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.pottersfieldolderdead.desc,"The graves of Potter's Field are plain ones, not shallow.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.opensouthfield.name,Open South Field,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
+upgrade.opensouthfield.desc,"Opens South Field, a graveyard with 3 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.southfieldplots.name,South Field: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
+upgrade.southfieldplots.desc,South Field gets 3 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.southfieldolderdead.name,South Field: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
+upgrade.southfieldolderdead.desc,"The graves of South Field are plain ones, not shallow.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.opendeadwoodthicket.name,Open Deadwood Thicket,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
 upgrade.opendeadwoodthicket.desc,"Opens Deadwood Thicket, a forest with 6 trees to chop.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.openopenquarry.name,Open the Quarry,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.

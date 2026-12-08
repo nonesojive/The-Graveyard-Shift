@@ -23,7 +23,7 @@ namespace GraveyardShift.Tests
 
         static readonly string[] UnlockOrder =
         {
-            "StartYard", "OverflowRows", "PottersField", "DeadwoodThicket", "OpenQuarry", "WaitingList", "ProductionYard",
+            "StartYard", "PottersField", "SouthField", "DeadwoodThicket", "OpenQuarry", "WaitingList", "ProductionYard",
             "HollowGrove", "OldMineEntrance", "ChapelRuin", "OssuaryGarden", "FamilyTerraces", "WorkshopRow", "Crypts", "Mausoleums",
         };
 
@@ -40,7 +40,7 @@ namespace GraveyardShift.Tests
         {
             var expected = new Dictionary<string, int>
             {
-                ["StartYard"] = 6, ["OverflowRows"] = 9, ["PottersField"] = 12, ["WaitingList"] = 12, ["ChapelRuin"] = 12,
+                ["StartYard"] = 6, ["PottersField"] = 9, ["SouthField"] = 12, ["WaitingList"] = 12, ["ChapelRuin"] = 12,
                 ["OssuaryGarden"] = 15, ["FamilyTerraces"] = 15, ["Crypts"] = 12, ["Mausoleums"] = 8,
             };
             foreach (var d in _layout.districts)
@@ -54,8 +54,8 @@ namespace GraveyardShift.Tests
         public void Plots_UseTheFootprintOfTheTierTheirDistrictReaches()
         {
             Assert.AreEqual(Footprint.Shallow, _layout.District("StartYard").footprint);
-            Assert.AreEqual(Footprint.Plain, _layout.District("OverflowRows").footprint);
             Assert.AreEqual(Footprint.Plain, _layout.District("PottersField").footprint);
+            Assert.AreEqual(Footprint.Plain, _layout.District("SouthField").footprint);
             foreach (var id in new[] { "WaitingList", "ChapelRuin", "OssuaryGarden", "FamilyTerraces" })
                 Assert.AreEqual(Footprint.Family, _layout.District(id).footprint, id);
             Assert.AreEqual(Footprint.Crypt, _layout.District("Crypts").footprint);
@@ -116,8 +116,8 @@ namespace GraveyardShift.Tests
             var drop = _layout.Site("EastDrop");
             var serves = new Dictionary<string, string[]>
             {
-                ["NorthGraves"] = new[] { "OverflowRows", "WaitingList", "OssuaryGarden" },
-                ["SouthGraves"] = new[] { "PottersField", "ChapelRuin", "FamilyTerraces" },
+                ["NorthGraves"] = new[] { "PottersField", "WaitingList", "OssuaryGarden" },
+                ["SouthGraves"] = new[] { "SouthField", "ChapelRuin", "FamilyTerraces" },
                 ["Row"] = new[] { "Crypts", "Mausoleums" },
                 ["Forest"] = new[] { "DeadwoodThicket", "HollowGrove" },
                 ["Mine"] = new[] { "OpenQuarry", "OldMineEntrance" },
@@ -246,7 +246,7 @@ namespace GraveyardShift.Tests
                 }
                 Assert.IsTrue(angled, $"{d.id} has an angled edge");
             }
-            var graves = new[] { "OverflowRows", "PottersField", "WaitingList", "ChapelRuin", "OssuaryGarden", "FamilyTerraces" };
+            var graves = new[] { "PottersField", "SouthField", "WaitingList", "ChapelRuin", "OssuaryGarden", "FamilyTerraces" };
             var shapes = new HashSet<string>();
             var patterns = new HashSet<string>();
             foreach (var id in graves)
@@ -261,7 +261,7 @@ namespace GraveyardShift.Tests
         public void GraveTerraces_StepWestAndUpAlongTheRow_EarlyOnesNextToTheYard()
         {
             var yard = _layout.District("StartYard");
-            foreach (var side in new[] { new[] { "OverflowRows", "WaitingList", "OssuaryGarden" }, new[] { "PottersField", "ChapelRuin", "FamilyTerraces" } })
+            foreach (var side in new[] { new[] { "PottersField", "WaitingList", "OssuaryGarden" }, new[] { "SouthField", "ChapelRuin", "FamilyTerraces" } })
             {
                 Assert.IsTrue(Touches(_layout.District(side[0]), yard), $"{side[0]} opens off the yard");
                 for (int i = 1; i < side.Length; i++)
@@ -296,16 +296,16 @@ namespace GraveyardShift.Tests
                 saved.Merge(first, out _);
                 Object.DestroyImmediate(first);
                 var moved = new List<Vector2> { new(200, 200), new(240, 200), new(240, 230), new(200, 230) };
-                saved.District("OverflowRows").outline = moved;
-                saved.District("OverflowRows").pinned = true;
+                saved.District("PottersField").outline = moved;
+                saved.District("PottersField").pinned = true;
 
                 var regenerated = MapLayoutDefaults.Generate();
                 saved.Merge(regenerated, out var orphans);
                 Object.DestroyImmediate(regenerated);
 
                 CollectionAssert.IsEmpty(orphans);
-                CollectionAssert.AreEqual(moved, saved.District("OverflowRows").outline, "the pinned outline is kept");
-                Assert.AreEqual(_layout.District("PottersField").outline.Count, saved.District("PottersField").outline.Count);
+                CollectionAssert.AreEqual(moved, saved.District("PottersField").outline, "the pinned outline is kept");
+                Assert.AreEqual(_layout.District("SouthField").outline.Count, saved.District("SouthField").outline.Count);
             }
             finally { Object.DestroyImmediate(saved); }
         }

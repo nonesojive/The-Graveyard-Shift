@@ -34,9 +34,9 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>
-        /// The two passages beside the crypt into the Potter's Field and the breakable headstones (owner's playtest,
+        /// The two passages beside the crypt into the South Field and the breakable headstones (owner's playtest,
         /// 2026-11-27): -executeMethod GraveyardShift.EditorTools.VisualReview.BatchPassageShots -quit renders
-        /// Review/passages/ from the built scene (no rebuild), with only the Potter's Field open and a tier-2 night.
+        /// Review/passages/ from the built scene (no rebuild), with only the South Field open and a tier-2 night.
         /// </summary>
         public static void BatchPassageShots() => CapturePassages("passages");
 
@@ -53,7 +53,7 @@ namespace GraveyardShift.EditorTools
             var generator = Object.FindFirstObjectByType<GraveyardGenerator>();
             var map = generator.GetComponent<Gameplay.Districts.DistrictMap>();
             DistrictDef potters = null;
-            foreach (var p in map.Placements) if (p?.def != null && p.def.name == "District_PottersField") potters = p.def;
+            foreach (var p in map.Placements) if (p?.def != null && p.def.name == "District_SouthField") potters = p.def;
             map.SetUnlocked(potters, true);
             map.ApplyActive();
             generator.Generate(config, stats, new RunRng(12345).ForNight(1));

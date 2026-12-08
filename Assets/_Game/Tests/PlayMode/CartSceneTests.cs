@@ -163,11 +163,11 @@ namespace GraveyardShift.Tests
         [UnityTest, Timeout(180000)]
         public IEnumerator GraveCart_FillsRunsTipsIntoThePortal_AndIsPaid()
         {
-            yield return Night("Upgrade_OpenOverflowRows");
+            yield return Night("Upgrade_OpenPottersField");
             var s = GameSession.Current;
             s.Order = null;
             var stop = Stop("NorthGraves");
-            Assert.IsTrue(stop.Open, "the north graves' stop is open with the Overflow Rows");
+            Assert.IsTrue(stop.Open, "the north graves' stop is open with the Potter's Field");
             Assert.IsTrue(stop.Accepting, "its cart waits at the stop");
             var bones = Loot("Loot_Bones");
             double before = Power, value = 12 * ValueOf(bones);
@@ -294,7 +294,7 @@ namespace GraveyardShift.Tests
         [UnityTest, Timeout(180000)]
         public IEnumerator ClockOff_PaysGraveCartsAndStocksTheDepot()
         {
-            yield return Night("Upgrade_OpenOverflowRows", "Upgrade_OpenDeadwoodThicket", "Upgrade_OpenProductionYard");
+            yield return Night("Upgrade_OpenPottersField", "Upgrade_OpenDeadwoodThicket", "Upgrade_OpenProductionYard");
             var s = GameSession.Current;
             s.Order = null;
             var north = Stop("NorthGraves");
@@ -393,7 +393,7 @@ namespace GraveyardShift.Tests
         [UnityTest, Timeout(240000)]
         public IEnumerator Hauler_UsesAStop_OnlyWhenItIsTheShorterWalk()
         {
-            yield return Night("Upgrade_OpenOverflowRows");
+            yield return Night("Upgrade_OpenPottersField");
             var s = GameSession.Current;
             s.Order = null;
             var stop = Stop("NorthGraves");
@@ -447,7 +447,7 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(CartState.Waiting, stop.Cart.Core.State, "it stays at its stop");
             Assert.IsTrue(bone.IsCollectable, "the bone still lies there");
 
-            OpenDistricts("Upgrade_OpenOverflowRows");
+            OpenDistricts("Upgrade_OpenPottersField");
             foreach (var r in stop.Rails) Assert.AreSame(stop.OpenRailMaterial, r.sharedMaterial, "open, its rails are metal again");
             yield return null;
             yield return null;

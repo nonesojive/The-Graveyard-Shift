@@ -30,19 +30,19 @@ namespace GraveyardShift.Tests
         [Test]
         public void MovingAPlot_PinsItsDistrict()
         {
-            var d = _layout.District("OverflowRows");
+            var d = _layout.District("PottersField");
             Assert.IsFalse(d.pinned);
             var yaw = d.plots[1].yaw;
             var other = d.plots[0].position;
             var to = new Vector3(12.5f, 1f, -7.25f);
 
-            MapLayoutEditor.MoveMarker(_layout, new MarkerRef(MarkerKind.Plot, "OverflowRows", 1), to);
+            MapLayoutEditor.MoveMarker(_layout, new MarkerRef(MarkerKind.Plot, "PottersField", 1), to);
 
             Assert.IsTrue(d.pinned);
             Assert.AreEqual(to, d.plots[1].position);
             Assert.AreEqual(yaw, d.plots[1].yaw, "only the position moves");
             Assert.AreEqual(other, d.plots[0].position);
-            Assert.IsFalse(_layout.District("PottersField").pinned);
+            Assert.IsFalse(_layout.District("SouthField").pinned);
         }
 
         [Test]
@@ -66,7 +66,7 @@ namespace GraveyardShift.Tests
         [Test]
         public void MovingAnOutlineVertex_MovesXZOnly_KeepsFloorY()
         {
-            var d = _layout.District("OverflowRows");
+            var d = _layout.District("PottersField");
             var floor = d.floorY;
             MapLayoutEditor.MoveMarker(_layout, new MarkerRef(MarkerKind.OutlineVertex, d.id, 0), new Vector3(5f, 9f, 6f));
             Assert.AreEqual(new Vector2(5f, 6f), d.outline[0]);
@@ -124,7 +124,7 @@ namespace GraveyardShift.Tests
         {
             var to = new Vector3(40.5f, 0f, 41.5f);
             var asset = MapLayoutDefaults.Write(TempPath);
-            MapLayoutEditor.MoveMarker(asset, new MarkerRef(MarkerKind.Plot, "OverflowRows", 0), to);
+            MapLayoutEditor.MoveMarker(asset, new MarkerRef(MarkerKind.Plot, "PottersField", 0), to);
             MapLayoutEditor.MoveMarker(asset, new MarkerRef(MarkerKind.StopPosition, asset.stops[0].id, -1), to);
             var stopId = asset.stops[0].id;
             EditorUtility.SetDirty(asset);
@@ -132,9 +132,9 @@ namespace GraveyardShift.Tests
 
             var again = MapLayoutDefaults.Write(TempPath);
 
-            Assert.AreEqual(to, again.District("OverflowRows").plots[0].position);
+            Assert.AreEqual(to, again.District("PottersField").plots[0].position);
             Assert.AreEqual(to, again.Stop(stopId).position);
-            Assert.IsTrue(again.District("OverflowRows").pinned);
+            Assert.IsTrue(again.District("PottersField").pinned);
         }
     }
 }

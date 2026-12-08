@@ -10,17 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5719eb50106fffd4d87ca07d40280921, type: 3}
-  m_Name: District_OverflowRows
+  m_Name: District_SouthField
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.DistrictDef
-  displayName: Overflow Rows
+  displayName: South Field
   kind: 1
-  description: When the yard ran out of room, somebody just kept digging. Neat rows,
-    cheap plots, no refunds.
-  nameKey: district.OverflowRows.name
-  openRank: 0
-  plotCount: 9
+  description: Unmarked, unloved and extremely diggable. Mind the puddles and the
+    pots.
+  nameKey: district.SouthField.name
+  openRank: 1
+  plotCount: 12
   baseGrave: {fileID: 11400000, guid: 04676ccba92375e40a40a40afc4e7896, type: 2}
   liftedGrave: {fileID: 11400000, guid: 55d6ea461c7f27b4ca75171092974c14, type: 2}
   nodeCount: 0
   nodes: []
-  portalDistance: 34.238136
+  portalDistance: 48.859493

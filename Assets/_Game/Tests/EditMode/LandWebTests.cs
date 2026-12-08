@@ -24,13 +24,13 @@ namespace GraveyardShift.Tests
         // id, open rank, plots on unlock, plots per node, plot nodes (the spec's table).
         static readonly (string id, int rank, int first, int per, int nodes)[] Graves =
         {
-            ("OverflowRows", 0, 3, 3, 2), ("PottersField", 1, 3, 3, 3), ("WaitingList", 1, 3, 3, 3), ("ChapelRuin", 2, 3, 3, 3),
+            ("PottersField", 0, 3, 3, 2), ("SouthField", 1, 3, 3, 3), ("WaitingList", 1, 3, 3, 3), ("ChapelRuin", 2, 3, 3, 3),
             ("OssuaryGarden", 3, 3, 3, 4), ("FamilyTerraces", 3, 3, 3, 4), ("Crypts", 4, 3, 3, 3), ("Mausoleums", 5, 2, 2, 3),
         };
 
         static readonly (string id, int rank)[] OpenRanks =
         {
-            ("OverflowRows", 0), ("PottersField", 1), ("DeadwoodThicket", 1), ("OpenQuarry", 1), ("WaitingList", 1), ("ProductionYard", 2),
+            ("PottersField", 0), ("SouthField", 1), ("DeadwoodThicket", 1), ("OpenQuarry", 1), ("WaitingList", 1), ("ProductionYard", 2),
             ("HollowGrove", 2), ("OldMineEntrance", 2), ("ChapelRuin", 2), ("OssuaryGarden", 3), ("FamilyTerraces", 3), ("WorkshopRow", 4),
             ("Crypts", 4), ("Mausoleums", 5),
         };
@@ -66,7 +66,7 @@ namespace GraveyardShift.Tests
                 Assert.AreEqual(order[i], open.district.name.Replace("District_", ""), open.name);
                 Assert.AreEqual(TreeArea.Land, open.area, open.name);
                 Assert.IsTrue(open.big, open.name + " is a diamond");
-                if (i == 0) CollectionAssert.DoesNotContain(Hard(open).Select(h => h.StartsWith("Upgrade_Open")).ToArray(), true, "Overflow Rows needs no district");
+                if (i == 0) CollectionAssert.DoesNotContain(Hard(open).Select(h => h.StartsWith("Upgrade_Open")).ToArray(), true, "Potter's Field needs no district");
                 else CollectionAssert.Contains(Hard(open), "Upgrade_Open" + order[i - 1], open.name);
             }
         }
@@ -159,7 +159,7 @@ namespace GraveyardShift.Tests
         }
 
         [Test]
-        public void RaiseDead_NeedsOpenOverflowRows() => CollectionAssert.Contains(Hard(Node("Upgrade_RaiseDead")), "Upgrade_OpenOverflowRows");
+        public void RaiseDead_NeedsOpenPottersField() => CollectionAssert.Contains(Hard(Node("Upgrade_RaiseDead")), "Upgrade_OpenPottersField");
 
         [Test]
         public void ToolGates_Hatchet_OldPick_IronPick()
@@ -195,7 +195,7 @@ namespace GraveyardShift.Tests
                     Assert.AreEqual(stat, n.modifiersPerLevel[0].stat, n.name);
                     Assert.AreEqual(StatOp.Add, n.modifiersPerLevel[0].op, n.name);
                     sum += n.modifiersPerLevel[0].valuePerLevel;
-                    CollectionAssert.Contains(Hard(n), "Upgrade_OpenOverflowRows", n.name);
+                    CollectionAssert.Contains(Hard(n), "Upgrade_OpenPottersField", n.name);
                 }
                 Assert.AreEqual(first + 3 * amount, sum, 1e-4f, file);
                 Assert.IsFalse(_byName.ContainsKey("Upgrade_" + file + "_4"));
@@ -227,7 +227,7 @@ namespace GraveyardShift.Tests
             // Every pinned entry sits where it was pinned (a rejected pin is moved and unpinned by the build).
             foreach (var e in layout.entries.Where(e => e.pinned)) Assert.AreEqual(e.cell, cells[e.id], e.id);
             // The Land area sits as one block at rank 0 beside Production: its nodes are a connected set that touches the
-            // web only through the Open Overflow Rows node's neighbours and the area's own links.
+            // web only through the Open Potter's Field node's neighbours and the area's own links.
             var land = _all.Where(u => u.area == TreeArea.Land).ToArray();
             Assert.AreEqual(48, land.Length, "14 Open + 25 Plots + 5 Older Dead + 4 More");
             var seen = new HashSet<UpgradeDef> { land[0] };

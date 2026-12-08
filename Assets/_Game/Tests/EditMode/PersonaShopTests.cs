@@ -183,7 +183,7 @@ namespace GraveyardShift.Tests
             var config = Config();
             var helpers = RunSim(config, "helpersFirst", new[] { "minions" }, "haulThenLeave", 8);
             var cheap = RunSim(config, "cheapest", null, "haulThenLeave", 8);
-            // Raise Dead waits for Open Overflow Rows (the map), which the cheapest shopper also buys first on a price tie, so
+            // Raise Dead waits for Open Potter's Field (the map), which the cheapest shopper also buys first on a price tie, so
             // the minion-first and cheapest shoppers now buy alike: the shopping policy is told apart from the hands-on one.
             var hands = RunSim(config, "handsFirst", null, "haulThenLeave", 8);
             bool Minion(string id) => config.upgrades.Any(u => u != null && u.name == id && PersonaShop.BranchOf(u) == "minions");

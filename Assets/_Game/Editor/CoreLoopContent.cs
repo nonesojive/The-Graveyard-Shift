@@ -307,8 +307,8 @@ namespace GraveyardShift.EditorTools
             // id, icon, open rank, plots on unlock, plot nodes, plots per node, Older Dead rank (0 = none), More amount (0 = none).
             var districts = new (string id, string icon, int rank, int first, int plotNodes, int per, int older, int more)[]
             {
-                ("OverflowRows", "Gravestone", 0, 3, 2, 3, 3, 0),
-                ("PottersField", "Gravestone", 1, 3, 3, 3, 3, 0),
+                ("PottersField", "Gravestone", 0, 3, 2, 3, 3, 0),
+                ("SouthField", "Gravestone", 1, 3, 3, 3, 3, 0),
                 ("DeadwoodThicket", "Tree_Dead_Large", 1, 6, 0, 0, 0, 3),
                 ("OpenQuarry", "Node_IronVein", 1, 6, 0, 0, 0, 3),
                 ("WaitingList", "Gravestone", 1, 3, 3, 3, 4, 0),
@@ -364,12 +364,12 @@ namespace GraveyardShift.EditorTools
             GreyboxSetup.AlsoRequires(opens["OpenQuarry"], (pick[0], 1));
             GreyboxSetup.AlsoRequires(opens["Crypts"], (pick[1], 1));
             // Raise Dead wants the first graveyard district open; the stations want theirs.
-            GreyboxSetup.AlsoRequires(raise, (opens["OverflowRows"], 1));
+            GreyboxSetup.AlsoRequires(raise, (opens["PottersField"], 1));
             foreach (var station in new[] { buildKiln, buildSawmill, buildSmelter }) GreyboxSetup.AlsoRequires(station, (opens["ProductionYard"], 1));
             foreach (var station in new[] { buildPress, bench }) GreyboxSetup.AlsoRequires(station, (opens["WorkshopRow"], 1));
-            // The carts (Portal area): capacity and speed, three nodes each, once Overflow Rows is open.
-            Needs(C("BiggerCarts", "biggercarts", O, "CoffinCrate", NodeBadge.Plus, new[] { 1, 2, 3 }, 0, (StatId.CartCapacity, Add, 6f)), opens["OverflowRows"]);
-            Needs(C("FasterCarts", "fastercarts", O, "glyph:boot", NodeBadge.Speed, new[] { 1, 2, 3 }, 0, (StatId.CartSpeed, Add, 2f)), opens["OverflowRows"]);
+            // The carts (Portal area): capacity and speed, three nodes each, once Potter's Field is open.
+            Needs(C("BiggerCarts", "biggercarts", O, "CoffinCrate", NodeBadge.Plus, new[] { 1, 2, 3 }, 0, (StatId.CartCapacity, Add, 6f)), opens["PottersField"]);
+            Needs(C("FasterCarts", "fastercarts", O, "glyph:boot", NodeBadge.Speed, new[] { 1, 2, 3 }, 0, (StatId.CartSpeed, Add, 2f)), opens["PottersField"]);
 
             foreach (var d in all) EditorUtility.SetDirty(d);
 
