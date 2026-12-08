@@ -55,6 +55,10 @@ textures_dir = "Assets/_Game/Art/Models/Textures"
 # (KayKit Skeletons, CC0, in ArtSource/KayKit_Skeletons).
 [concept]
 prompt_block = "Chunky low-poly toy-like 3D game character, flat colours with soft gradient shading, no fine texture detail, thick simple shapes, rounded edges. Slightly cute and friendly with grim undertones: dead but harmless-looking, no gore, no blood."
+# Props and scenery (the Potter's Field tree, 2026-12-07): the same look without the character wording.
+prop_prompt_block = "Chunky low-poly toy-like 3D game prop, flat colours with soft gradient shading, no fine texture detail, thick simple shapes, rounded edges. Slightly cute with grim undertones, no gore, no blood."
+# The owner agreed to Codex drawing concept sheets (2026-12-07).
+drawer = "codex"
 # Measured on the KayKit minion: skull plus jaw is about 45% of total height.
 proportions = "Very large head, nearly half of total height, with big round eye sockets. Small torso, short thick limbs, oversized hands and feet."
 

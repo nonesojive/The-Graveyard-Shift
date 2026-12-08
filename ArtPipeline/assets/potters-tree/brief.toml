@@ -1,0 +1,8 @@
+id = "potters-tree"
+name = "SM_HollowOak"
+class = "landmark"
+route = "tripo"
+kind = "prop"
+height_m = 16.0
+description = "one enormous ancient gnarled dead oak tree for a paupers' graveyard: a thick twisted hollow trunk, huge exposed roots gripping a small mound, and wide crooked leafless branches reaching out sideways low enough to hang lanterns from; dark grey-brown bark, no leaves, no lanterns, no ground plane"
+views = ["front", "right", "back"]

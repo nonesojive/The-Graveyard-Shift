@@ -349,6 +349,77 @@ namespace GraveyardShift.Tests
             }
         }
 
+        static readonly string[] FieldNodes =
+        {
+            "Upgrade_OpenPottersField", "Upgrade_PottersFieldPlots", "Upgrade_PottersFieldPlots_2", "Upgrade_PottersFieldPlots_3", "Upgrade_PottersFieldPlots_4",
+        };
+
+        /// <summary>Map rework, piece 1: the sunken Potter's Field with its whole Plots chain brings up 40 graves, each reachable from the portal (down the ramp).</summary>
+        [UnityTest]
+        public IEnumerator PottersField_AllFortyPlots_AreDugAndReachable()
+        {
+            yield return LoadScene();
+            var s = GameSession.Current;
+            LateGameSetup.LongNight(s);
+            var map = Object.FindFirstObjectByType<DistrictMap>();
+            Grant(s, FieldNodes);
+            map.SyncWith(s.Districts);
+            yield return Nightfall();
+            var e = Layout().District("PottersField");
+            var graves = GravesIn(e);
+            Assert.AreEqual(40, graves.Count, "all 40 plots are up");
+            foreach (var g in graves)
+            {
+                bool onSpot = false;
+                foreach (var sp in e.plots)
+                    if (new Vector2(sp.position.x - g.transform.position.x, sp.position.z - g.transform.position.z).magnitude < 0.05f) onSpot = true;
+                Assert.IsTrue(onSpot, $"{g.name} stands on a layout spot");
+                Assert.AreEqual(-1f, g.transform.position.y, 0.05f, $"{g.name} is on the sunken floor");
+            }
+            Assert.IsTrue(NavMesh.SamplePosition(Portal.Active.BaseCentre, out var from, 3f, NavMesh.AllAreas), "NavMesh at the portal");
+            var path = new NavMeshPath();
+            var failures = new List<string>();
+            foreach (var g in graves)
+            {
+                if (!NavMesh.SamplePosition(g.WorkPoint, out var hit, 2f, NavMesh.AllAreas)) { failures.Add($"{g.name}: no NavMesh within 2 m"); continue; }
+                NavMesh.CalculatePath(from.position, hit.position, NavMesh.AllAreas, path);
+                if (path.status != NavMeshPathStatus.PathComplete) failures.Add($"{g.name}: no path from the portal ({path.status})");
+            }
+            Assert.IsEmpty(failures, $"{failures.Count} of {graves.Count} graves unreachable:\n" + string.Join("\n", failures));
+        }
+
+        /// <summary>Map rework, piece 1: a grave in the sunken field digs out to a real pit below the field's floor, its loot lying in it.</summary>
+        [UnityTest]
+        public IEnumerator PottersField_ADigOpensAVisiblePit()
+        {
+            yield return LoadScene();
+            var s = GameSession.Current;
+            LateGameSetup.LongNight(s);
+            var map = Object.FindFirstObjectByType<DistrictMap>();
+            Grant(s, FieldNodes[0]);
+            map.SyncWith(s.Districts);
+            yield return Nightfall();
+            var graves = GravesIn(Layout().District("PottersField"));
+            Assert.IsNotEmpty(graves);
+            var g = graves[0];
+            Assert.IsTrue(g.ApplyDig(1000f, 1f), "dug out");
+            yield return null;
+            var opening = g.transform.Find("Plot/Opening");
+            Assert.IsNotNull(opening, "the grave cuts the floor");
+            Assert.IsTrue(opening.gameObject.activeInHierarchy && opening.GetComponent<Renderer>().enabled, "its opening is drawn");
+            var mound = g.transform.Find("Mound");
+            if (mound != null)
+                foreach (var r in mound.GetComponentsInChildren<Renderer>()) Assert.IsFalse(r.enabled, $"{r.name}: the mound is gone");
+            int lying = 0;
+            foreach (var p in LootPickup.Loose)
+                if (p != null && Flat(p.transform.position, g.transform.position) < 1.5f)
+                {
+                    lying++;
+                    Assert.Less(p.transform.position.y, -1f, $"{p.name} lies down in the pit, below the field's floor");
+                }
+            Assert.Greater(lying, 0, "its loot lies in the pit");
+        }
+
         [UnityTest]
         public IEnumerator EverythingOpen_EverySpotIsReachableFromThePortal()
         {

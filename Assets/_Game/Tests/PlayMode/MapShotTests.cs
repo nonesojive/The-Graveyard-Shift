@@ -63,6 +63,14 @@ namespace GraveyardShift.Tests
         /// <summary>Loads the scene, owns each district's Open node and opens it on the map, then starts a night so carts and plots are live.</summary>
         static IEnumerator Prepare(params string[] districtIds)
         {
+            var nodes = new string[districtIds.Length];
+            for (int i = 0; i < districtIds.Length; i++) nodes[i] = "Upgrade_Open" + districtIds[i];
+            yield return PrepareNodes(nodes);
+        }
+
+        /// <summary><see cref="Prepare"/> with the upgrade nodes named outright (an Open node and its Plots chain, say).</summary>
+        static IEnumerator PrepareNodes(params string[] nodeIds)
+        {
 #if UNITY_EDITOR
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(Scene, new LoadSceneParameters(LoadSceneMode.Single));
 #else
@@ -71,11 +79,11 @@ namespace GraveyardShift.Tests
             yield return null;
             var s = GameSession.Current;
             Assert.IsNotNull(s, "a session");
-            foreach (var id in districtIds)
+            foreach (var id in nodeIds)
             {
                 UpgradeDef node = null;
-                foreach (var u in s.Config.upgrades) if (u != null && u.name == "Upgrade_Open" + id) node = u;
-                Assert.IsNotNull(node, $"Upgrade_Open{id} is in the config");
+                foreach (var u in s.Config.upgrades) if (u != null && u.name == id) node = u;
+                Assert.IsNotNull(node, $"{id} is in the config");
                 s.Upgrades.SetLevel(node, 1);
             }
             Object.FindFirstObjectByType<DistrictMap>().SyncWith(s.Districts);
@@ -205,6 +213,50 @@ namespace GraveyardShift.Tests
             Settle(player, Ground(e.gate + outward * 1.5f) + Vector3.up * 0.05f, -outward);
             for (int i = 0; i < 20; i++) yield return null;
             Write("gate_walk", Render(player.Camera), "12-locked-district-gate.png", "map-rework");
+        }
+
+        /// <summary>
+        /// Concept 06 (map-rework): the sunken Potter's Field with all 40 plots up: from the gate at player height, from
+        /// above over the whole field, and from the paths at the great tree on its rise. Writes potters_field_{gate,above,tree}
+        /// (+ _vs_concept).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator PottersFieldShots()
+        {
+            LogAssert.ignoreFailingMessages = true; // the first render in a batch run can log a URP editor shader import error, not ours
+            yield return PrepareNodes("Upgrade_OpenPottersField", "Upgrade_PottersFieldPlots", "Upgrade_PottersFieldPlots_2",
+                "Upgrade_PottersFieldPlots_3", "Upgrade_PottersFieldPlots_4");
+            var e = Layout().District("PottersField");
+            var outward = Quaternion.Euler(0f, e.gateYaw, 0f) * Vector3.forward;
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var cam = player.Camera;
+            Vector3 Ground(Vector3 at) =>
+                Physics.Raycast(at + Vector3.up * 20f, Vector3.down, out var hit, 40f, ~0, QueryTriggerInteraction.Ignore) ? hit.point : at;
+
+            Settle(player, Ground(e.gate + outward * 3f) + Vector3.up * 0.05f, -outward);
+            for (int i = 0; i < 20; i++) yield return null;
+            Write("potters_field_gate", Render(cam), "06-potters-field.png", "map-rework");
+
+            Settle(player, Ground(new Vector3(e.rise.x, 0f, e.rise.y - 16f)) + Vector3.up * 0.05f, Vector3.forward);
+            for (int i = 0; i < 20; i++) yield return null;
+            Write("potters_field_tree", Render(cam), "06-potters-field.png", "map-rework");
+
+            Vector2 min = e.outline[0], max = e.outline[0];
+            foreach (var v in e.outline) { min = Vector2.Min(min, v); max = Vector2.Max(max, v); }
+            var centre = new Vector3((min.x + max.x) * 0.5f, e.floorY, (min.y + max.y) * 0.5f);
+            var pos = centre + new Vector3(0f, 32f, -(max.y - min.y) * 0.75f);
+            float fogStart = RenderSettings.fogStartDistance, fogEnd = RenderSettings.fogEndDistance;
+            var cull = cam.GetComponent<LayerCullDistances>();
+            var tr = cam.transform; var p0 = tr.position; var r0 = tr.rotation;
+            if (cull != null) cull.enabled = false;
+            cam.layerCullDistances = new float[32];
+            RenderSettings.fogStartDistance = 60f; RenderSettings.fogEndDistance = 200f;
+            tr.SetPositionAndRotation(pos, Quaternion.LookRotation(centre - pos));
+            var above = Render(cam);
+            tr.SetPositionAndRotation(p0, r0);
+            RenderSettings.fogStartDistance = fogStart; RenderSettings.fogEndDistance = fogEnd;
+            if (cull != null) { cull.enabled = false; cull.enabled = true; }
+            Write("potters_field_above", above, "06-potters-field.png", "map-rework");
         }
 
         /// <summary>Concept 03: player height at the crypt stairs' top, looking west over the yard at the portal gate.</summary>

@@ -1,0 +1,8 @@
+id = "potters-tree-b"
+name = "SM_PottersTree"
+class = "landmark"
+route = "tripo"
+kind = "prop"
+height_m = 16.0
+description = "one enormous ancient gnarled dead oak tree for a paupers' graveyard: a thick twisted trunk, huge exposed roots spreading out on every side, and a very full, wide crown of many crooked leafless branches reaching out in all directions (front, back and both sides, not flat like a fan), several long low limbs reaching far out sideways where lanterns could hang; dark grey-brown bark, no leaves, no lanterns, no mound, no ground plane"
+views = ["front", "right", "back"]
