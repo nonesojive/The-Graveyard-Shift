@@ -47,6 +47,8 @@ namespace GraveyardShift.EditorTools
         public const float SunkenRampRun = 7f;
         /// <summary>The graves' scatter keeps this much between neighbouring footprints (room for a minion beside each).</summary>
         public const float FieldGap = 0.8f;
+        /// <summary>How far the great tree's roots reach from its trunk on the field floor (PF_PottersTree as FieldDressing places it, measured 8.5 m; MapSceneBuildTests.PottersField_NoPlotUnderTheTreesRoots).</summary>
+        public const float HeroRootSpread = 8.5f;
         const float FieldPathWidth = 2.2f;
         const uint FieldSeed = 7;
 
@@ -203,7 +205,7 @@ namespace GraveyardShift.EditorTools
             var wlOut = new Vector2(14, -4).normalized; // out of the Waiting List through its east edge
             keepOff.Add((wlGate, wlGate + wlOut * 8f, 2.6f));
             for (int i = 1; i < 4; i++) keepOff.Add((Flat(NorthTrack[i - 1]), Flat(NorthTrack[i]), 1.5f));
-            var discs = new List<(Vector2 c, float r)> { (d.rise, d.riseRadius), (Flat(NorthTrack[0]), 2.5f) };
+            var discs = new List<(Vector2 c, float r)> { (d.rise, Mathf.Max(d.riseRadius, HeroRootSpread + 0.5f)), (Flat(NorthTrack[0]), 2.5f) };
             foreach (var pd in d.puddles) discs.Add((new Vector2(pd.x, pd.z), pd.w));
 
             var spots = FieldLayout.Scatter(d.outline, Footprints.Of(d.footprint), FieldGap, 40, keepOff, discs, FieldSeed);

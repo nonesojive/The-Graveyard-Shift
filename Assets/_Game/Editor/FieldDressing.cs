@@ -97,7 +97,7 @@ namespace GraveyardShift.EditorTools
             go.transform.position = new Vector3(e.rise.x, e.floorY, e.rise.y);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/M_Toon_Ground.mat");
+            mr.sharedMaterial = GroundCutout.FloorGround(AssetDatabase.LoadAssetAtPath<Material>("Assets/_Game/Art/Materials/M_Toon_Ground.mat"), e.floorY);
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
             GroundCutout.MarkGround(go);
 

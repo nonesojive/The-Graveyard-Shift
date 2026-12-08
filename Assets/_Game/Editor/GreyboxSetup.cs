@@ -1118,6 +1118,8 @@ namespace GraveyardShift.EditorTools
             SetRef(generator, "portal", portalGo.transform);
             SetRef(generator, "navSurface", surface);
             SetRef(generator, "summonMaterial", SummonMaterial());
+            SetRef(generator, "sunkenOpening", GroundCutout.OpeningMaterial(GraveyardShift.Core.Map.GroundStencil.Sunken));
+            SetRef(generator, "raisedOpening", GroundCutout.OpeningMaterial(GraveyardShift.Core.Map.GroundStencil.Raised));
             var yardEntry = layout != null ? layout.District("StartYard") : null;
             generator.SetYardPlots(yardEntry != null ? yardEntry.plots : null);
             EditorUtility.SetDirty(generator);

@@ -407,6 +407,8 @@ namespace GraveyardShift.Tests
             var opening = g.transform.Find("Plot/Opening");
             Assert.IsNotNull(opening, "the grave cuts the floor");
             Assert.IsTrue(opening.gameObject.activeInHierarchy && opening.GetComponent<Renderer>().enabled, "its opening is drawn");
+            Assert.AreEqual(GraveyardShift.Core.Map.GroundStencil.Sunken, (int)opening.GetComponent<Renderer>().sharedMaterial.GetFloat("_StencilRef"),
+                "a sunken grave's opening cuts only the sunken floor, never the yard's ground in front of it");
             var mound = g.transform.Find("Mound");
             if (mound != null)
                 foreach (var r in mound.GetComponentsInChildren<Renderer>()) Assert.IsFalse(r.enabled, $"{r.name}: the mound is gone");

@@ -1,8 +1,13 @@
 // The mouth of an open grave. Draws nothing visible: before any opaque geometry it marks its pixels in the
-// stencil buffer (Ref 1), and ground materials (Toon with Stencil Comp = NotEqual) skip those pixels, so the
+// stencil buffer (Ref _StencilRef: 1 at yard level, GroundStencil per floor), and ground materials (Toon with Stencil Comp = NotEqual) skip those pixels, so the
 // pit modelled under the ground shows through. Nothing else reads the stencil.
 Shader "GraveyardShift/GraveOpening"
 {
+    Properties
+    {
+        // GroundStencil.ForFloor: 1 yard level, 2 sunken, 3 raised. Ground on a floor skips only its own floor's openings.
+        [IntRange] _StencilRef ("Stencil Ref", Range(0,255)) = 1
+    }
     SubShader
     {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry-10" }
@@ -15,7 +20,7 @@ Shader "GraveyardShift/GraveOpening"
             ZWrite Off
             ZTest Always
             Cull Off
-            Stencil { Ref 1 Comp Always Pass Replace }
+            Stencil { Ref [_StencilRef] Comp Always Pass Replace }
 
             HLSLPROGRAM
             #pragma target 2.0

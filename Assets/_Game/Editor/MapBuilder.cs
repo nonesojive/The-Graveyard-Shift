@@ -173,7 +173,7 @@ namespace GraveyardShift.EditorTools
                 var e = layout.districts[i];
                 if (e.id == "StartYard" || e.outline == null || e.outline.Count < 3) continue;
                 var mat = e.kind == DistrictKind.Forest ? mats.forest : e.kind == DistrictKind.Mine ? mats.mine : toonGround;
-                Slab(ground, "Slab_" + e.id, e.outline, e.floorY, mat);
+                Slab(ground, "Slab_" + e.id, e.outline, e.floorY, GroundCutout.FloorGround(mat, e.floorY));
                 if (e.floorY > 0.01f) TerraceSides(terraces, layout, e, terraceStone);
                 if (e.floorY > 0.01f) Ramp(terraces, layout, e, terraceStone);
                 if (e.floorY < -0.01f) Banks(terraces, layout, e, terraceStone);

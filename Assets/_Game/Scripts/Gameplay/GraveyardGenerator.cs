@@ -4,6 +4,7 @@ using GraveyardShift.Core.Stats;
 using GraveyardShift.Data;
 using GraveyardShift.Gameplay.Districts;
 using Unity.AI.Navigation;
+using GraveyardShift.Core.Map;
 using UnityEngine;
 
 namespace GraveyardShift.Gameplay
@@ -26,6 +27,31 @@ namespace GraveyardShift.Gameplay
         [SerializeField] Material summonMaterial;
         /// <summary>The summon / banish magic (MinionSpawner borrows it when it has none of its own).</summary>
         public Material SummonMaterial => summonMaterial;
+
+        [Tooltip("The grave opening for districts below the yard: writes GroundStencil.Sunken (2), so their pits never cut the yard's ground.")]
+        [SerializeField] Material sunkenOpening;
+        [Tooltip("The grave opening for raised districts: writes GroundStencil.Raised (3).")]
+        [SerializeField] Material raisedOpening;
+
+        /// <summary>The opening material for a grave on a floor at <paramref name="floorY"/>; null at yard level (the prefab's own, stencil 1).</summary>
+        public Material OpeningFor(float floorY)
+        {
+            switch (GroundStencil.ForFloor(floorY))
+            {
+                case GroundStencil.Sunken: return sunkenOpening;
+                case GroundStencil.Raised: return raisedOpening;
+                default: return null;
+            }
+        }
+
+        /// <summary>Gives a grave on a sunken or raised floor that floor's opening, so its pit cuts only its own floor's ground.</summary>
+        void UseFloorOpening(Grave grave, float floorY)
+        {
+            var op = OpeningFor(floorY);
+            if (op == null) return;
+            var opening = grave.transform.Find("Plot/Opening");
+            if (opening != null && opening.TryGetComponent<Renderer>(out var r)) r.sharedMaterial = op;
+        }
         [Tooltip("Seconds of delay per metre from the portal, so graves arrive and leave in a wave.")]
         [SerializeField, Min(0f)] float summonWave = 0.05f;
 
@@ -329,6 +355,7 @@ namespace GraveyardShift.Gameplay
                     var spot = district.plots[i];
                     var grave = SpawnGrave(districtGrave, spot.position, GraveRotation(spot.yaw), nightRng.Loot);
                     _spawned.Add(grave);
+                    UseFloorOpening(grave, spot.position.y);
                     if (Application.isPlaying && summonMaterial != null)
                         _summons.Add((grave.gameObject, WaveDelay(spot.position)));
                 }

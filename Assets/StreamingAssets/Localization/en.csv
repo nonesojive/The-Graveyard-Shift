@@ -446,9 +446,9 @@ district.WorkshopRow.name,Workshop Row,"Name of the map district: a district hol
 district.Crypts.name,Crypts,"Name of the map district: a row of crypts. Shown on the upgrade tree and map. Short, a name only."
 district.Mausoleums.name,Mausoleums,"Name of the map district: a row of mausoleums. Shown on the upgrade tree and map. Short, a name only."
 upgrade.openpottersfield.name,Open Potter's Field,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.openpottersfield.desc,"Opens Potter's Field, a graveyard with 3 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openpottersfield.desc,"Opens Potter's Field, a graveyard with 12 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.pottersfieldplots.name,Potter's Field: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
-upgrade.pottersfieldplots.desc,Potter's Field gets 3 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.pottersfieldplots.desc,Potter's Field gets 7 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.pottersfieldolderdead.name,Potter's Field: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.pottersfieldolderdead.desc,"The graves of Potter's Field are plain ones, not shallow.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.opensouthfield.name,Open South Field,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.

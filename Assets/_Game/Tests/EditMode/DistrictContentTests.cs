@@ -77,6 +77,22 @@ namespace GraveyardShift.Tests
             Assert.AreEqual("The Start Yard", Loc.Get("district.StartYard.name"));
         }
 
+        /// <summary>A grave district's Open and More Plots cards say how many graves they give (final review, 2026-12-08: the Potter's Field said 3 for 12 and 7).</summary>
+        [Test]
+        public void GraveDistrictCards_SayHowManyGravesTheyGive()
+        {
+            var problems = new System.Collections.Generic.List<string>();
+            foreach (var u in Config().upgrades)
+            {
+                if (u == null || u.district == null || u.district.kind != DistrictKind.Graves) continue;
+                if (u.districtEffect != DistrictUpgrade.Unlock && u.districtEffect != DistrictUpgrade.Plots) continue;
+                string shown = GraveyardShift.Gameplay.Progression.UpgradeTree.Shown(u.description);
+                if (!System.Text.RegularExpressions.Regex.IsMatch(shown, $@"\b{u.districtAmount}\b"))
+                    problems.Add($"{u.name} gives {u.districtAmount}: \"{shown}\"");
+            }
+            Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
         [Test]
         public void NoStrayDistrictAssets()
         {

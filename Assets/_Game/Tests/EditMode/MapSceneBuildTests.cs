@@ -541,6 +541,41 @@ namespace GraveyardShift.Tests
             }
         }
 
+        /// <summary>
+        /// No grave lies under the great tree's roots (final review, 2026-12-08: the plots kept off the 5 m rise, but the
+        /// roots spread about twice as far). Root = any vertex within 0.6 m of the field floor; no plot's footprint
+        /// comes nearer the trunk than the furthest one.
+        /// </summary>
+        [Test]
+        public void PottersField_NoPlotUnderTheTreesRoots()
+        {
+            var dressing = GameObject.Find(FieldDressingPath);
+            Assert.IsNotNull(dressing, FieldDressingPath);
+            var d = Layout().District("PottersField");
+            var tree = dressing.transform.Find("Landmark");
+            Assert.IsNotNull(tree, "the great tree");
+            var centre = new Vector2(tree.position.x, tree.position.z);
+            float reach = 0f;
+            foreach (var mf in tree.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                foreach (var v in mf.sharedMesh.vertices)
+                {
+                    var w = mf.transform.TransformPoint(v);
+                    if (w.y <= d.floorY + 0.6f) reach = Mathf.Max(reach, Vector2.Distance(new Vector2(w.x, w.z), centre));
+                }
+            }
+            Assert.Greater(reach, 0f, "the tree has roots on the floor");
+            var size = Footprints.Of(d.footprint);
+            var problems = new List<string>();
+            foreach (var plot in d.plots)
+            {
+                float near = FieldLayout.DistanceToBox(centre, new Vector2(plot.position.x, plot.position.z), size, plot.yaw);
+                if (near < reach) problems.Add($"plot at {plot.position} reaches {near:0.0} m from the trunk, roots spread {reach:0.0} m");
+            }
+            Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
         [Test]
         public void PottersField_PathsArePainted()
         {
@@ -572,6 +607,40 @@ namespace GraveyardShift.Tests
             float t = Vector2.Dot(p - a, d);
             if (t < -tolerance || t > len + tolerance) return false;
             return Mathf.Abs(d.x * (p.y - a.y) - d.y * (p.x - a.x)) <= tolerance;
+        }
+
+        /// <summary>
+        /// Map rework, piece 1 (final review): a grave opening marks the stencil with no depth test, so every floor level
+        /// has its own value. A pit in the sunken field must not cut holes in the yard ground in front of it: each
+        /// district's floor (and the field's rise) skips only openings on its own floor, and the generator hands each
+        /// floor's graves an opening that writes that floor's value.
+        /// </summary>
+        [Test]
+        public void EachFloorLevel_HasItsOwnGroundStencil()
+        {
+            var problems = new List<string>();
+            foreach (var e in Layout().districts)
+            {
+                if (e.id == "StartYard" || e.outline == null || e.outline.Count < 3) continue;
+                var slab = GameObject.Find("Graveyard/Map/Ground/Slab_" + e.id);
+                if (slab == null) { problems.Add($"{e.id}: no slab"); continue; }
+                var mat = slab.GetComponent<Renderer>().sharedMaterial;
+                int want = GroundStencil.ForFloor(e.floorY);
+                if ((int)mat.GetFloat("_StencilRef") != want) problems.Add($"{e.id} (floor {e.floorY}): slab {mat.name} skips stencil {mat.GetFloat("_StencilRef")}, not {want}");
+            }
+            var rise = GameObject.Find(FieldDressingPath + "/Rise");
+            Assert.IsNotNull(rise, "the field's rise");
+            Assert.AreEqual(GroundStencil.Sunken, (int)rise.GetComponent<Renderer>().sharedMaterial.GetFloat("_StencilRef"), "the rise is the sunken floor's ground");
+            var gen = Object.FindFirstObjectByType<GraveyardGenerator>();
+            foreach (var y in new[] { -1f, 1.5f })
+            {
+                var op = gen.OpeningFor(y);
+                if (op == null) { problems.Add($"no grave opening for floor {y}"); continue; }
+                if ((int)op.GetFloat("_StencilRef") != GroundStencil.ForFloor(y)) problems.Add($"floor {y}: opening {op.name} writes {op.GetFloat("_StencilRef")}");
+            }
+            Assert.IsNull(gen.OpeningFor(0f), "yard-level graves keep their prefab's opening (stencil 1)");
+            Assert.AreNotEqual(GroundStencil.Level, GroundStencil.Sunken);
+            Assert.IsEmpty(problems, string.Join("\n", problems));
         }
     }
 }

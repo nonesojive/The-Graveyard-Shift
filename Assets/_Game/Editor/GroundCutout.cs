@@ -1,6 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using GraveyardShift.Core.Map;
 
 namespace GraveyardShift.EditorTools
 {
@@ -23,10 +24,13 @@ namespace GraveyardShift.EditorTools
         /// every pit, and its depth hid the pit walls, floor and loot behind it (playtest, 2026-11-20: "pitch black").
         /// Ground has no outline anyway (width 0).
         /// </summary>
-        public static void MarkGround(Material m)
+        public static void MarkGround(Material m) => MarkGround(m, GroundStencil.Level);
+
+        /// <summary><see cref="MarkGround(Material)"/> for ground on a floor whose openings write <paramref name="stencilRef"/> (<see cref="GroundStencil"/>).</summary>
+        public static void MarkGround(Material m, int stencilRef)
         {
             if (m == null || !m.HasProperty("_StencilComp")) return;
-            m.SetFloat("_StencilRef", 1f);
+            m.SetFloat("_StencilRef", stencilRef);
             m.SetFloat("_StencilComp", (float)CompareFunction.NotEqual);
             m.SetShaderPassEnabled(OutlinePass, false);
             EditorUtility.SetDirty(m);
@@ -94,12 +98,39 @@ namespace GraveyardShift.EditorTools
             return mesh;
         }
 
-        public static Material OpeningMaterial()
+        public static Material OpeningMaterial() => OpeningMaterial(GroundStencil.Level);
+
+        /// <summary>The grave opening that writes <paramref name="stencilRef"/>: M_GraveOpening at yard level, M_GraveOpening_Sunken / _Raised for the other floors.</summary>
+        public static Material OpeningMaterial(int stencilRef)
         {
-            var m = AssetDatabase.LoadAssetAtPath<Material>(OpeningMaterialPath);
-            if (m != null) return m;
-            m = new Material(Shader.Find("GraveyardShift/GraveOpening"));
-            AssetDatabase.CreateAsset(m, OpeningMaterialPath);
+            string path = stencilRef == GroundStencil.Level ? OpeningMaterialPath
+                : OpeningMaterialPath.Replace(".mat", stencilRef == GroundStencil.Sunken ? "_Sunken.mat" : "_Raised.mat");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(Shader.Find("GraveyardShift/GraveOpening"));
+                AssetDatabase.CreateAsset(m, path);
+            }
+            if (!Mathf.Approximately(m.GetFloat("_StencilRef"), stencilRef)) { m.SetFloat("_StencilRef", stencilRef); EditorUtility.SetDirty(m); }
+            return m;
+        }
+
+        /// <summary>
+        /// The ground material for a floor at <paramref name="floorY"/>: <paramref name="src"/> itself at yard level, else a
+        /// copy beside it (<c>_Sunken</c> / <c>_Raised</c>) that skips only that floor's openings, so a pit on one floor
+        /// never cuts the ground of another floor drawn in front of it (an opening marks the stencil with no depth test).
+        /// </summary>
+        public static Material FloorGround(Material src, float floorY)
+        {
+            int stencil = GroundStencil.ForFloor(floorY);
+            if (src == null || stencil == GroundStencil.Level) { MarkGround(src); return src; }
+            string srcPath = AssetDatabase.GetAssetPath(src);
+            string dir = srcPath.Substring(0, srcPath.LastIndexOf('/'));
+            string path = $"{dir}/{src.name}{(stencil == GroundStencil.Sunken ? "_Sunken" : "_Raised")}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, path); }
+            else m.CopyPropertiesFromMaterial(src);
+            MarkGround(m, stencil);
             return m;
         }
     }

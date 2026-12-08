@@ -446,9 +446,9 @@ district.WorkshopRow.name,[Wörkshöp Röw~~~~~],"Name of the map district: a di
 district.Crypts.name,[Çrýpts~~~],"Name of the map district: a row of crypts. Shown on the upgrade tree and map. Short, a name only."
 district.Mausoleums.name,[Máüsöléüms~~~~],"Name of the map district: a row of mausoleums. Shown on the upgrade tree and map. Short, a name only."
 upgrade.openpottersfield.name,[Öpéñ Pöttér's Fíéld~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.openpottersfield.desc,"[Öpéñs Pöttér's Fíéld, á grávéýárd wíth 3 grávés tö díg.~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openpottersfield.desc,"[Öpéñs Pöttér's Fíéld, á grávéýárd wíth 12 grávés tö díg.~~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.pottersfieldplots.name,[Pöttér's Fíéld: Möré Plöts~~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
-upgrade.pottersfieldplots.desc,[Pöttér's Fíéld géts 3 möré grávés éáçh ñíght.~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.pottersfieldplots.desc,[Pöttér's Fíéld géts 7 möré grávés éáçh ñíght.~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.pottersfieldolderdead.name,[Pöttér's Fíéld: Öldér Déád~~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.pottersfieldolderdead.desc,"[Thé grávés öf Pöttér's Fíéld áré pláíñ öñés, ñöt shállöw.~~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.opensouthfield.name,[Öpéñ Söüth Fíéld~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
