@@ -30,9 +30,13 @@ MonoBehaviour:
   rank: 2
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 061be190e9048204ba5f3838af9c0f0f, type: 2}
-  - {fileID: 11400000, guid: 73aa5aaf0175fe94c8e527b4a12c617e, type: 2}
-  treePosition: {x: -276, y: 644}
+  - {fileID: 11400000, guid: d0eb8194bd334f446b57f623f7136e53, type: 2}
+  - {fileID: 11400000, guid: a2babec9b1f715f4781cfc8de7115e91, type: 2}
+  - {fileID: 11400000, guid: b0ee996e42c71024491b9c2e6197c984, type: 2}
+  - {fileID: 11400000, guid: dee74a710f31eb44db9e444143f62bc5, type: 2}
+  - {fileID: 11400000, guid: 138b444921701904cbe8f9a98be5eab0, type: 2}
+  - {fileID: 11400000, guid: f46ce944e28c152428bf6a8172450f97, type: 2}
+  treePosition: {x: -92, y: 644}
   area: 13
   family: upgrade.pottersfieldplots.name
   big: 0
@@ -41,4 +45,4 @@ MonoBehaviour:
   modifiersPerLevel: []
   district: {fileID: 11400000, guid: 58106931b44387647b85e81be24fe6b4, type: 2}
   districtEffect: 2
-  districtAmount: 3
+  districtAmount: 7

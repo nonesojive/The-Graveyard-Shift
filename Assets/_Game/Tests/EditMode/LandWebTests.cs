@@ -24,7 +24,7 @@ namespace GraveyardShift.Tests
         // id, open rank, plots on unlock, plots per node, plot nodes (the spec's table).
         static readonly (string id, int rank, int first, int per, int nodes)[] Graves =
         {
-            ("PottersField", 0, 3, 3, 2), ("SouthField", 1, 3, 3, 3), ("WaitingList", 1, 3, 3, 3), ("ChapelRuin", 2, 3, 3, 3),
+            ("PottersField", 0, 12, 7, 4), ("SouthField", 1, 3, 3, 3), ("WaitingList", 1, 3, 3, 3), ("ChapelRuin", 2, 3, 3, 3),
             ("OssuaryGarden", 3, 3, 3, 4), ("FamilyTerraces", 3, 3, 3, 4), ("Crypts", 4, 3, 3, 3), ("Mausoleums", 5, 2, 2, 3),
         };
 
@@ -79,7 +79,7 @@ namespace GraveyardShift.Tests
                 var open = Node("Upgrade_Open" + d.name.Replace("District_", ""));
                 int expected = d.kind switch
                 {
-                    DistrictKind.Graves or DistrictKind.Row => d.name == "District_Mausoleums" ? 2 : 3,
+                    DistrictKind.Graves or DistrictKind.Row => d.name == "District_Mausoleums" ? 2 : d.name == "District_PottersField" ? 12 : 3, // the 40-plot field opens 12 (map rework, piece 1)
                     DistrictKind.Forest or DistrictKind.Mine => 6,
                     _ => 1,
                 };
@@ -209,9 +209,9 @@ namespace GraveyardShift.Tests
         }
 
         [Test]
-        public void TheWeb_Has369Nodes_AllPlaced_NoRejectedPins()
+        public void TheWeb_Has371Nodes_AllPlaced_NoRejectedPins()
         {
-            Assert.AreEqual(369, _all.Length, "315 nodes before the map (283 powers + the 32 station nodes of piece 3) + 54 Land and Carts nodes");
+            Assert.AreEqual(371, _all.Length, "315 nodes before the map (283 powers + the 32 station nodes of piece 3) + 56 Land and Carts nodes (the Potter's Field's four Plots nodes, 2026-12-07)");
             var layout = AssetDatabase.LoadAssetAtPath<TreeLayout>(GreyboxSetup.TreeLayoutPath);
             Assert.IsNotNull(layout);
             var cells = new Dictionary<string, Vector2Int>();
@@ -229,7 +229,7 @@ namespace GraveyardShift.Tests
             // The Land area sits as one block at rank 0 beside Production: its nodes are a connected set that touches the
             // web only through the Open Potter's Field node's neighbours and the area's own links.
             var land = _all.Where(u => u.area == TreeArea.Land).ToArray();
-            Assert.AreEqual(48, land.Length, "14 Open + 25 Plots + 5 Older Dead + 4 More");
+            Assert.AreEqual(50, land.Length, "14 Open + 27 Plots + 5 Older Dead + 4 More");
             var seen = new HashSet<UpgradeDef> { land[0] };
             var stack = new Stack<UpgradeDef>(); stack.Push(land[0]);
             while (stack.Count > 0) foreach (var l in stack.Pop().links) if (l.area == TreeArea.Land && seen.Add(l)) stack.Push(l);

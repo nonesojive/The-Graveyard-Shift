@@ -40,7 +40,7 @@ namespace GraveyardShift.Tests
         {
             var expected = new Dictionary<string, int>
             {
-                ["StartYard"] = 6, ["PottersField"] = 9, ["SouthField"] = 12, ["WaitingList"] = 12, ["ChapelRuin"] = 12,
+                ["StartYard"] = 6, ["PottersField"] = 40, ["SouthField"] = 12, ["WaitingList"] = 12, ["ChapelRuin"] = 12,
                 ["OssuaryGarden"] = 15, ["FamilyTerraces"] = 15, ["Crypts"] = 12, ["Mausoleums"] = 8,
             };
             foreach (var d in _layout.districts)
@@ -237,7 +237,7 @@ namespace GraveyardShift.Tests
         {
             foreach (var d in _layout.districts)
             {
-                Assert.That(d.outline.Count, Is.InRange(5, 9), $"{d.id} has a free outline, not a box");
+                Assert.That(d.outline.Count, Is.InRange(5, 12), $"{d.id} has a free outline, not a box");
                 bool angled = false;
                 for (int i = 0, j = d.outline.Count - 1; i < d.outline.Count; j = i++)
                 {
@@ -274,6 +274,47 @@ namespace GraveyardShift.Tests
                 }
                 Assert.Less(Bounds(_layout.District(side[2]).outline).xMin, -94f, $"{side[2]} reaches beside the Mausoleums half");
             }
+        }
+
+        [Test]
+        public void PottersField_HasItsShape()
+        {
+            var d = _layout.District("PottersField");
+            Assert.AreEqual(-1f, d.floorY, 1e-4f, "sunken a metre below the yard");
+            Assert.AreEqual(new Vector3(-9, 0, 15), d.gate, "the gate stays on the yard's north fence");
+            Assert.AreEqual(40, d.plots.Count);
+            foreach (var p in d.plots) Assert.AreEqual(-1f, p.position.y, 1e-4f, "plots sit on the sunken floor");
+            Assert.Less(Vector2.Distance(d.rise, new Vector2(-17, 66)), 2f, "the tree's rise at the back");
+            Assert.Greater(d.riseRadius, 0f);
+            Assert.That(d.paths.Count, Is.InRange(2, 4), "two to four mud paths");
+            foreach (var path in d.paths) Assert.That(path.width, Is.InRange(2f, 2.5f), "a path is 2-2.5 m wide");
+            Assert.That(d.puddles.Count, Is.InRange(5, 8), "five to eight puddles");
+            float maxZ = float.MinValue;
+            foreach (var v in d.outline) maxZ = Mathf.Max(maxZ, v.y);
+            Assert.That(maxZ, Is.InRange(68f, 76f), "it runs north to about z 72");
+            Assert.IsTrue(HasEdge(d.outline, new Vector2(-40, 28), new Vector2(-36, 42)), "it keeps the shared edge with the Waiting List");
+
+            // Clear of every path (its half-width + 0.5 m), every puddle and the rise.
+            var size = Footprints.Of(Footprint.Plain);
+            foreach (var plot in d.plots)
+            {
+                var at = new Vector2(plot.position.x, plot.position.z);
+                foreach (var path in d.paths)
+                    for (int i = 1; i < path.points.Count; i++)
+                        for (int k = 0; k <= 10; k++)
+                            Assert.GreaterOrEqual(FieldLayout.DistanceToBox(Vector2.Lerp(path.points[i - 1], path.points[i], k / 10f), at, size, plot.yaw),
+                                path.width * 0.5f + 0.5f - 1e-3f, $"the plot at {at} keeps off the path");
+                foreach (var pd in d.puddles)
+                    Assert.GreaterOrEqual(FieldLayout.DistanceToBox(new Vector2(pd.x, pd.z), at, size, plot.yaw), pd.w - 1e-3f, $"the plot at {at} keeps out of the puddle");
+                Assert.GreaterOrEqual(FieldLayout.DistanceToBox(d.rise, at, size, plot.yaw), d.riseRadius - 1e-3f, $"the plot at {at} keeps off the rise");
+            }
+        }
+
+        static bool HasEdge(List<Vector2> outline, Vector2 a, Vector2 b)
+        {
+            for (int i = 0, j = outline.Count - 1; i < outline.Count; j = i++)
+                if ((outline[j] == a && outline[i] == b) || (outline[j] == b && outline[i] == a)) return true;
+            return false;
         }
 
         [Test]

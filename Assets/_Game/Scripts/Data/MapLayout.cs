@@ -47,6 +47,14 @@ namespace GraveyardShift.Data
             public float yaw;
         }
 
+        /// <summary>A mud path through a grave field: a polyline on its floor and its width.</summary>
+        [Serializable]
+        public class PathEntry
+        {
+            public List<Vector2> points = new();
+            public float width;
+        }
+
         [Serializable]
         public class DistrictEntry
         {
@@ -62,6 +70,13 @@ namespace GraveyardShift.Data
             public List<Vector3> nodeSpots = new();
             public List<StationSpot> stations = new();
             public string cartStop;
+            /// <summary>Mud paths (grave fields; painted into the ground map).</summary>
+            public List<PathEntry> paths = new();
+            /// <summary>Puddles: (x, floor y, z, radius).</summary>
+            public List<Vector4> puddles = new();
+            /// <summary>A raised mound for the landmark (x, z) and its radius; 0 = none.</summary>
+            public Vector2 rise;
+            public float riseRadius;
             public bool pinned;
         }
 

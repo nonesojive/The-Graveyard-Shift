@@ -14,7 +14,7 @@ namespace GraveyardShift.EditorTools
     ///   yard:  x -18..18, z -15..15 (corners cut), the portal frame in the middle of its west edge, the crypt on its east
     ///          edge. Two 4 m openings in the west edge (z +-9) lead to a forecourt behind the frame (x -24..-19.5).
     ///   row:   the lane runs west from the forecourt, x -24..-164 along z 0: Crypts (-24..-94), Mausoleums (-94..-164).
-    ///   north: terraces step west and up along the row: Potter's Field (next to the yard, y 0), Waiting List (y 1.5),
+    ///   north: terraces step west and up along the row: Potter's Field (next to the yard, sunken to y -1), Waiting List (y 1.5),
     ///          Ossuary Garden (beside the Mausoleums half, y 3).
     ///   south: South Field (y 0), Chapel Ruin (y 1.5), Family Terraces (y 3), each its own shape.
     ///   east:  a road z -4..4 from the yard's east gate to x 128 (no district; every east gate is on it). North of it the
@@ -39,6 +39,17 @@ namespace GraveyardShift.EditorTools
         static readonly Vector3 EastDropAt = new(21.5f, 0, 10); // just outside the yard's east gate
         const float LaneEastX = -24f, LaneWestX = -164f;
 
+        // ───────────── the Potter's Field (map rework, piece 1) ─────────────
+        /// <summary>The Potter's Field's sunken floor.</summary>
+        const float FieldFloor = -1f;
+        const float FieldGateZ = 15f;
+        /// <summary>A sunken district's ramp runs this far in from its gate, down to its floor (MapBuilder builds it).</summary>
+        public const float SunkenRampRun = 7f;
+        /// <summary>The graves' scatter keeps this much between neighbouring footprints (room for a minion beside each).</summary>
+        public const float FieldGap = 0.8f;
+        const float FieldPathWidth = 2.2f;
+        const uint FieldSeed = 7;
+
         /// <summary>Plots in a grave district: the gap across (between graves in a row) and the walking lane between rows, on top of the footprint.</summary>
         const float PlotGap = 1.2f, RowLane = 2f;
 
@@ -46,8 +57,14 @@ namespace GraveyardShift.EditorTools
         // Task 10: a cart never runs through a fence, a wall or an open gate's leaf (MapSceneBuildTests). A track leaves a
         // district through the middle of its gate, square to the fence for 2-3 m either side, so the cart clears the
         // leaves (they swing 100 degrees inward, into the district, since 2026-12-07) and the pillars either side of the gap.
-        // Through the Potter's Field's gate (x -9), then across the yard's north-west corner and down beside the portal.
-        static readonly Vector3[] NorthTrack = { new(-36, 0, 24), new(-36, 0, 18), new(-9, 0, 18), new(-9, 0, 11), new(-14, 0, 8), new(-14.2f, 0, 1f) };
+        // From the stop on the sunken Potter's Field's floor, east of the ramp foot, up the ramp (the track follows its
+        // surface: GhostCart.Pose reads the y values) and out through the gate (x -9), then across the yard's north-west
+        // corner and down beside the portal.
+        static readonly Vector3[] NorthTrack =
+        {
+            new(-3.5f, FieldFloor, 24.5f), new(-9, FieldFloor, FieldGateZ + SunkenRampRun + 0.5f), new(-9, 0, FieldGateZ),
+            new(-9, 0, 11), new(-14, 0, 8), new(-14.2f, 0, 1f),
+        };
         // Through South Field's gate (x -10), the same way on the south side.
         static readonly Vector3[] SouthTrack = { new(-36, 0, -24), new(-36, 0, -18), new(-10, 0, -18), new(-10, 0, -11), new(-14, 0, -8), new(-14.2f, 0, -1f) };
         // Down the lane, out through the Crypts' gate (x -24, z -1: 1.2 m clear of its pillars, whose inner faces stand at
@@ -144,13 +161,55 @@ namespace GraveyardShift.EditorTools
             return d;
         }
 
-        /// <summary>Next to the yard's north edge: rows turned 20 degrees, a clearing round a lone dead tree at the back.</summary>
+        /// <summary>
+        /// North of the yard: the Potter's Field, sunken a metre, entered down a ramp from the gate. Mud paths wind from the
+        /// ramp foot to the tree's rise at the back and to the far corners; 40 graves are scattered in the grass between them
+        /// (spaced for plain graves, the field's one-tier lift), with puddles along the paths.
+        /// </summary>
         static MapLayout.DistrictEntry PottersField()
         {
-            var d = District("PottersField", DistrictKind.Graves, Footprint.Plain, 0f, new(-9, 0, 15),
-                P(-4, 15, 3, 25, -2, 39, -18, 45, -36, 42, -40, 28, -38, 15));
-            d.landmark = new Vector3(-26, 0, 37);
-            Fill(d, 9, Lattice(new Vector2(-18, 28), 200f, d.footprint), clearing: 4f);
+            var gate = new Vector3(-9, 0, FieldGateZ);
+            var d = District("PottersField", DistrictKind.Graves, Footprint.Plain, FieldFloor, gate,
+                P(-38, 15, -4, 15, 5, 22, 9, 42, 6, 60, -6, 73, -26, 75, -42, 71, -42, 58, -36, 42, -40, 28));
+            d.rise = new Vector2(-17, 66);
+            d.riseRadius = 5f;
+            d.landmark = new Vector3(d.rise.x, FieldFloor + 1.5f, d.rise.y); // the tree on top of the rise
+
+            var foot = new Vector2(gate.x, gate.z + SunkenRampRun + 0.5f);
+            var ends = new List<Vector2> { d.rise, new(4, 56), new(-34, 52) };
+            foreach (var line in FieldLayout.Paths(d.outline, foot, ends, FieldSeed))
+                d.paths.Add(new MapLayout.PathEntry { points = line, width = FieldPathWidth });
+
+            // Puddles beside the paths, part way along (hashed: which path, where, which side, how big).
+            for (int k = 0; k < 7; k++)
+            {
+                var line = d.paths[k % d.paths.Count].points;
+                int i = 2 + Mathf.FloorToInt(FieldLayout.Hash01(FieldSeed, k, 11) * (line.Count - 4));
+                var a = line[i - 1];
+                var b = line[i];
+                var n = new Vector2(-(b - a).y, (b - a).x).normalized * (FieldLayout.Hash01(FieldSeed, k, 12) < 0.5f ? 1f : -1f);
+                float r = 0.8f + 0.7f * FieldLayout.Hash01(FieldSeed, k, 13);
+                var c = b + n * (FieldPathWidth * 0.5f);
+                d.puddles.Add(new Vector4(c.x, FieldFloor, c.y, r));
+            }
+
+            // What the graves keep off: the paths, the ramp down from the gate, the Waiting List's ramp down into the field
+            // (a 2.5 m drop at 20 degrees from its gate), the cart track and its stop.
+            var keepOff = new List<(Vector2 a, Vector2 b, float halfWidth)>();
+            foreach (var path in d.paths)
+                for (int i = 1; i < path.points.Count; i++) keepOff.Add((path.points[i - 1], path.points[i], path.width * 0.5f));
+            keepOff.Add((Flat(gate), foot, 2.6f));
+            var wlGate = new Vector2(-38, 35);
+            var wlOut = new Vector2(14, -4).normalized; // out of the Waiting List through its east edge
+            keepOff.Add((wlGate, wlGate + wlOut * 8f, 2.6f));
+            for (int i = 1; i < 3; i++) keepOff.Add((Flat(NorthTrack[i - 1]), Flat(NorthTrack[i]), 1.5f));
+            var discs = new List<(Vector2 c, float r)> { (d.rise, d.riseRadius), (Flat(NorthTrack[0]), 2.5f) };
+            foreach (var pd in d.puddles) discs.Add((new Vector2(pd.x, pd.z), pd.w));
+
+            var spots = FieldLayout.Scatter(d.outline, Footprints.Of(d.footprint), FieldGap, 40, keepOff, discs, FieldSeed);
+            var cells = new List<MapLayout.PlotSpot>(spots.Count);
+            foreach (var (at, yaw) in spots) cells.Add(new MapLayout.PlotSpot { position = new Vector3(at.x, FieldFloor, at.y), yaw = yaw });
+            d.plots.AddRange(NearestFirst(cells, gate, cells.Count));
             return d;
         }
 

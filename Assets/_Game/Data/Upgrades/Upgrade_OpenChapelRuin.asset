@@ -29,10 +29,9 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 33da59b1bec10dc41a2f37bff121b51c, type: 2}
-  - {fileID: 11400000, guid: 826648d2d9964a84083f6f9b4509046a, type: 2}
+  - {fileID: 11400000, guid: 0cfe77b71fba10c46a141c542522a381, type: 2}
   - {fileID: 11400000, guid: 1e7efc97f9f957e46bf07ef4b7ac8135, type: 2}
   - {fileID: 11400000, guid: d0eb8194bd334f446b57f623f7136e53, type: 2}
-  - {fileID: 11400000, guid: 5b75661503ae7754092fece7a190167f, type: 2}
   - {fileID: 11400000, guid: 738fcca7c5c01e4498d997a8b9d4ea3f, type: 2}
   treePosition: {x: -276, y: 552}
   area: 13

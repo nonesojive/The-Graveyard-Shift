@@ -33,7 +33,7 @@ namespace GraveyardShift.EditorTools
         static readonly Row[] Rows =
         {
             R("StartYard", "The Start Yard", DistrictKind.Start, "Shallow", null, 6, 0, 0),
-            R("PottersField", "Potter's Field", DistrictKind.Graves, "Shallow", "Plain", 9, 0, 0),
+            R("PottersField", "Potter's Field", DistrictKind.Graves, "Shallow", "Plain", 40, 0, 0),
             R("SouthField", "South Field", DistrictKind.Graves, "Shallow", "Plain", 12, 0, 1),
             N("DeadwoodThicket", "Deadwood Thicket", DistrictKind.Forest, 1, new[] { ("DeadSapling", 3f), ("DeadTreeMedium", 2f), ("DeadTree", 1f), ("AutumnPine", 1f) }),
             N("OpenQuarry", "Open Quarry", DistrictKind.Mine, 1, new[] { ("IronVein", 1f) }),

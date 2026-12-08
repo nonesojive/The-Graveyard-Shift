@@ -307,7 +307,7 @@ namespace GraveyardShift.EditorTools
             // id, icon, open rank, plots on unlock, plot nodes, plots per node, Older Dead rank (0 = none), More amount (0 = none).
             var districts = new (string id, string icon, int rank, int first, int plotNodes, int per, int older, int more)[]
             {
-                ("PottersField", "Gravestone", 0, 3, 2, 3, 3, 0),
+                ("PottersField", "Gravestone", 0, 12, 4, 7, 3, 0), // 40 plots: 12 open, four nodes of +7 (placeholders until the upgrade redo)
                 ("SouthField", "Gravestone", 1, 3, 3, 3, 3, 0),
                 ("DeadwoodThicket", "Tree_Dead_Large", 1, 6, 0, 0, 0, 3),
                 ("OpenQuarry", "Node_IronVein", 1, 6, 0, 0, 0, 3),
