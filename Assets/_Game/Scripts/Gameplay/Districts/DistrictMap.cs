@@ -342,7 +342,8 @@ namespace GraveyardShift.Gameplay.Districts
                     foreach (var shared in OutlineFences.SharedEdges(e.outline, entries[j].outline))
                     {
                         if (!FencesShared(entries, openEntry, i, j, shared)) { skips.Add(shared); continue; }
-                        if (openEntry[i] && openEntry[j]) passages.Add(shared);
+                        // Never a passage between floors (a raised or sunken district): it would open onto a drop.
+                        if (openEntry[i] && openEntry[j] && Mathf.Abs(e.floorY - entries[j].floorY) < 0.05f) passages.Add(shared);
                     }
                 }
 
@@ -352,7 +353,7 @@ namespace GraveyardShift.Gameplay.Districts
                 foreach (var (a, b, gap) in OutlineFences.Runs(e.outline, gate2, OutlineFences.GateWidth, passages, passageWidth, skips))
                 {
                     if (gap) continue; // the gate's leaves, a passage's open ground, a side the neighbour fences
-                    BuildFence(new Vector3(a.x, e.floorY, a.y), new Vector3(b.x, e.floorY, b.y), pillars);
+                    BuildFence(new Vector3(a.x, Mathf.Max(e.floorY, 0f), a.y), new Vector3(b.x, Mathf.Max(e.floorY, 0f), b.y), pillars); // a sunken district's fence stands on its bank top
                 }
                 if (gateOf[i] != null) PlaceGate(gateOf[i], e, openEntry[i]);
             }

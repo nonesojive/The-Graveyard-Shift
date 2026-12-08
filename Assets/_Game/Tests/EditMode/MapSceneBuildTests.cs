@@ -233,23 +233,20 @@ namespace GraveyardShift.Tests
                     var b = all[j];
                     if (a.outline == null || b.outline == null || a.outline.Count < 3 || b.outline.Count < 3) continue;
                     if (Mathf.Abs(a.floorY - b.floorY) < 0.05f) continue;
-                    var high = a.floorY > b.floorY ? a : b;
-                    var landing = GameObject.Find("Graveyard/Map/Terraces/RampLanding_" + high.id);
                     foreach (var shared in OutlineFences.SharedEdges(a.outline, b.outline))
                     {
-                        var gaps = new List<(Vector2 at, string what)> { (OutlineFences.PassageOn(shared), "the passage") };
+                        // No passage opens between floors (DistrictMap), so the only gaps are gates: each has its own
+                        // district's ramp (a raised one's runs down out of it, a sunken one's down into it).
                         foreach (var e in new[] { a, b })
                         {
                             var g = new Vector2(e.gate.x, e.gate.z);
-                            if (OnSegment(g, shared.a, shared.b, 0.5f)) gaps.Add((g, e.id + "'s gate"));
-                        }
-                        foreach (var (at, what) in gaps)
-                        {
+                            if (!OnSegment(g, shared.a, shared.b, 0.5f)) continue;
                             checkedGaps++;
-                            string where = $"{a.id} ({a.floorY}) | {b.id} ({b.floorY}): {what} at {at}";
-                            if (landing == null) { problems.Add($"{where}: {high.id} has no ramp"); continue; }
+                            string where = $"{a.id} ({a.floorY}) | {b.id} ({b.floorY}): {e.id}'s gate at {g}";
+                            var landing = GameObject.Find("Graveyard/Map/Terraces/RampLanding_" + e.id);
+                            if (landing == null) { problems.Add($"{where}: {e.id} has no ramp"); continue; }
                             var l = landing.transform.position;
-                            float d = Vector2.Distance(new Vector2(l.x, l.z), at);
+                            float d = Vector2.Distance(new Vector2(l.x, l.z), g);
                             if (d > 0.6f) problems.Add($"{where}: the ramp landing is {d:0.0} m away, at {l}");
                         }
                     }
@@ -366,6 +363,129 @@ namespace GraveyardShift.Tests
                 Assert.AreEqual(e.destination, found.Destination, e.id);
             }
             Assert.IsNotNull(Object.FindFirstObjectByType<Gameplay.Carts.Depot>(), "a depot on the depot pad");
+        }
+
+        // ───────────── the sunken Potter's Field (map rework, piece 1) ─────────────
+
+        static List<RaycastHit> HitsDown(Vector2 at)
+        {
+            var hits = new List<RaycastHit>(Physics.RaycastAll(new Vector3(at.x, 20f, at.y), Vector3.down, 40f, ~0, QueryTriggerInteraction.Ignore));
+            hits.Sort((x, y) => y.point.y.CompareTo(x.point.y));
+            return hits;
+        }
+
+        static float DistanceToOutline(List<Vector2> o, Vector2 p)
+        {
+            float best = float.MaxValue;
+            for (int i = 0, j = o.Count - 1; i < o.Count; j = i++)
+            {
+                var ab = o[i] - o[j];
+                float t = Mathf.Clamp01(Vector2.Dot(p - o[j], ab) / ab.sqrMagnitude);
+                best = Mathf.Min(best, Vector2.Distance(p, o[j] + ab * t));
+            }
+            return best;
+        }
+
+        [Test]
+        public void SunkenField_FloorBanksAndRamp()
+        {
+            Physics.SyncTransforms();
+            var d = Layout().District("PottersField");
+            var b = new Rect(d.outline[0], Vector2.zero);
+            foreach (var v in d.outline) b = Rect.MinMaxRect(Mathf.Min(b.xMin, v.x), Mathf.Min(b.yMin, v.y), Mathf.Max(b.xMax, v.x), Mathf.Max(b.yMax, v.y));
+            var gate = new Vector2(d.gate.x, d.gate.z);
+            int probes = 0;
+            for (float x = b.xMin + 2f; x < b.xMax; x += 5f)
+                for (float z = b.yMin + 2f; z < b.yMax; z += 5f)
+                {
+                    var p = new Vector2(x, z);
+                    if (!Outline.Contains(d.outline, p) || DistanceToOutline(d.outline, p) < 1.5f) continue;
+                    if (Vector2.Distance(p, d.rise) < d.riseRadius + 1f || Vector2.Distance(p, gate) < 10f) continue;
+                    probes++;
+                    bool floor = false;
+                    foreach (var h in HitsDown(p))
+                        if (h.collider.name == "Slab_PottersField" && Mathf.Abs(h.point.y - d.floorY) < 0.05f) floor = true;
+                    Assert.IsTrue(floor, $"the field's floor at {p} is at y {d.floorY}");
+                }
+            Assert.GreaterOrEqual(probes, 20, "probed enough of the field");
+
+            Assert.IsNotNull(GameObject.Find("Graveyard/Map/Terraces/Bank_PottersField"), "stone banks round the field");
+            var ramp = GameObject.Find("Graveyard/Map/Terraces/Ramp_PottersField");
+            Assert.IsNotNull(ramp, "a ramp down from the gate");
+            var rb = ramp.GetComponent<Collider>().bounds;
+            Assert.AreEqual(0f, rb.max.y, 0.1f, "the ramp's top is level with the gate");
+            Assert.AreEqual(d.floorY, rb.min.y, 0.1f, "its foot is on the floor");
+            Assert.Less(Vector2.Distance(new Vector2(rb.center.x, rb.center.z), gate), 6f, "it starts at the gate");
+            Assert.IsTrue(Outline.Contains(d.outline, new Vector2(rb.center.x, rb.center.z)), "it runs inward, inside the field");
+            float run = Mathf.Max(rb.size.x, rb.size.z);
+            Assert.LessOrEqual(Mathf.Atan2(rb.size.y, run) * Mathf.Rad2Deg, 20f, "walkable: 20 degrees at most");
+        }
+
+        [Test]
+        public void SunkenField_NoHoleAndNoRoof()
+        {
+            Physics.SyncTransforms();
+            var layout = Layout();
+            var d = layout.District("PottersField");
+            int outside = 0;
+            for (int i = 0; i < d.outline.Count; i++)
+            {
+                var a = d.outline[i];
+                var c = d.outline[(i + 1) % d.outline.Count];
+                for (int k = 1; k <= 3; k++)
+                {
+                    var on = Vector2.Lerp(a, c, k / 4f);
+                    var n = new Vector2(c.y - a.y, -(c.x - a.x)).normalized;
+                    if (Outline.Contains(d.outline, on + n)) n = -n;
+                    var p = on + n;
+                    bool inOther = false;
+                    foreach (var e in layout.districts)
+                        if (e != d && e.id != "StartYard" && Outline.Contains(e.outline, p)) inOther = true;
+                    if (inOther || Mathf.Abs(p.y) < 16f && Mathf.Abs(p.x) < 19f) continue; // another district, or the yard core
+                    outside++;
+                    bool ground = false;
+                    foreach (var h in HitsDown(p)) if (Mathf.Abs(h.point.y) <= 0.15f) ground = true;
+                    Assert.IsTrue(ground, $"ground at yard level just outside the field at {p}");
+                }
+            }
+            Assert.GreaterOrEqual(outside, 12, "probed enough of the land round the field");
+
+            var at = new Vector2(-20, 45);
+            Assert.IsTrue(Outline.Contains(d.outline, at));
+            foreach (var h in HitsDown(at))
+                Assert.IsFalse(h.collider.transform.parent != null && h.collider.transform.parent.name == "OuterGround" && h.point.y > -0.9f,
+                    $"the outer ground ({h.collider.name}) roofs the sunken field at {at}");
+        }
+
+        [Test]
+        public void WaitingList_TerraceSide_ReachesTheSunkenField()
+        {
+            var side = GameObject.Find("Graveyard/Map/Terraces/Terrace_WaitingList");
+            Assert.IsNotNull(side);
+            float lowest = float.MaxValue;
+            foreach (var v in side.GetComponent<MeshFilter>().sharedMesh.vertices) lowest = Mathf.Min(lowest, side.transform.TransformPoint(v).y);
+            Assert.LessOrEqual(lowest, -1f, "the Waiting List's stone side reaches down to the field's floor");
+        }
+
+        [Test]
+        public void SunkenField_FenceStandsAtYardLevel()
+        {
+            var layout = Layout();
+            var d = layout.District("PottersField");
+            int count = 0;
+            foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (t.name != "FencePillar") continue;
+                var p = new Vector2(t.position.x, t.position.z);
+                if (DistanceToOutline(d.outline, p) > 0.3f) continue;
+                bool shared = false;
+                foreach (var e in layout.districts)
+                    if (e != d && e.id != "StartYard" && DistanceToOutline(e.outline, p) < 0.5f) shared = true;
+                if (shared) continue;
+                count++;
+                Assert.AreEqual(0f, t.position.y, 0.1f, $"the pillar at {p} stands on the bank top");
+            }
+            Assert.GreaterOrEqual(count, 10, "the field is fenced");
         }
 
         static bool OnSegment(Vector2 p, Vector2 a, Vector2 b, float tolerance)

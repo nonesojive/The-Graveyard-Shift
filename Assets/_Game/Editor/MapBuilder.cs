@@ -174,8 +174,10 @@ namespace GraveyardShift.EditorTools
                 if (e.id == "StartYard" || e.outline == null || e.outline.Count < 3) continue;
                 var mat = e.kind == DistrictKind.Forest ? mats.forest : e.kind == DistrictKind.Mine ? mats.mine : toonGround;
                 Slab(ground, "Slab_" + e.id, e.outline, e.floorY, mat);
-                if (e.floorY > 0.01f) TerraceSides(terraces, e, terraceStone);
+                if (e.floorY > 0.01f) TerraceSides(terraces, layout, e, terraceStone);
                 if (e.floorY > 0.01f) Ramp(terraces, layout, e, terraceStone);
+                if (e.floorY < -0.01f) Banks(terraces, layout, e, terraceStone);
+                if (e.floorY < -0.01f) SunkenRamp(terraces, e, terraceStone);
                 result.ById[e.id] = DistrictRoot(districts, e);
             }
             foreach (var (name, rect, _, slab) in Walkways(layout))
@@ -296,9 +298,11 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>The stone sides of a raised district, from its floor down below the land round it (one mesh, no collider: the fence's blockers stand on the edge).</summary>
-        static void TerraceSides(Transform parent, MapLayout.DistrictEntry e, Material stone)
+        static void TerraceSides(Transform parent, MapLayout layout, MapLayout.DistrictEntry e, Material stone)
         {
             var o = e.outline;
+            // Down to below the lowest floor beside it (a sunken neighbour's too), so no gap shows under the stone.
+            float bottom = LowestNeighbourFloor(layout, e) - 0.3f;
             var verts = new List<Vector3>();
             var tris = new List<int>();
             var centre = Vector2.zero;
@@ -310,8 +314,8 @@ namespace GraveyardShift.EditorTools
                 int v = verts.Count;
                 verts.Add(new Vector3(a.x, e.floorY, a.y));
                 verts.Add(new Vector3(b.x, e.floorY, b.y));
-                verts.Add(new Vector3(b.x, -0.3f, b.y));
-                verts.Add(new Vector3(a.x, -0.3f, a.y));
+                verts.Add(new Vector3(b.x, bottom, b.y));
+                verts.Add(new Vector3(a.x, bottom, a.y));
                 // Face away from the district's inside.
                 var mid = (a + b) * 0.5f;
                 var n = new Vector2(b.y - a.y, -(b.x - a.x));
@@ -332,6 +336,148 @@ namespace GraveyardShift.EditorTools
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = stone;
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
+        }
+
+        /// <summary>The lowest floor among the districts that share an edge with <paramref name="e"/>, and the land (0).</summary>
+        static float LowestNeighbourFloor(MapLayout layout, MapLayout.DistrictEntry e)
+        {
+            float lowest = 0f;
+            foreach (var d in layout.districts)
+                if (d != e && d.outline != null && d.outline.Count >= 3 && OutlineFences.SharedEdges(e.outline, d.outline).Count > 0)
+                    lowest = Mathf.Min(lowest, d.floorY);
+            return lowest;
+        }
+
+        /// <summary>The gate's gap in a sunken district's bank: the ramp's width, centred on the gate.</summary>
+        static float GateGap => DistrictGate.Width + 0.4f;
+
+        /// <summary>
+        /// A sunken district's stone banks (map rework, piece 1): a face from its floor up to the land (y 0) along every
+        /// outline edge, facing in, with a mesh collider. It skips the gate's gap (the ramp comes down there) and any edge a
+        /// raised neighbour shares (that neighbour's terrace side already reaches down past this floor).
+        /// </summary>
+        static void Banks(Transform parent, MapLayout layout, MapLayout.DistrictEntry e, Material stone)
+        {
+            var o = e.outline;
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            var gate = new Vector2(e.gate.x, e.gate.z);
+            for (int i = 0; i < o.Count; i++)
+            {
+                Vector2 a = o[i], b = o[(i + 1) % o.Count];
+                if (SharedWithRaised(layout, e, (a + b) * 0.5f)) continue;
+                var ab = b - a;
+                float len = ab.magnitude;
+                if (len < 1e-3f) continue;
+                var dir = ab / len;
+                float t = Vector2.Dot(gate - a, dir);
+                bool gateHere = Mathf.Abs(dir.x * (gate.y - a.y) - dir.y * (gate.x - a.x)) < 0.5f && t > -0.5f && t < len + 0.5f;
+                if (gateHere)
+                {
+                    float g0 = Mathf.Clamp(t - GateGap * 0.5f, 0f, len), g1 = Mathf.Clamp(t + GateGap * 0.5f, 0f, len);
+                    BankQuad(a, a + dir * g0);
+                    BankQuad(a + dir * g1, b);
+                }
+                else BankQuad(a, b);
+            }
+            var mesh = new Mesh { name = "SM_Bank_" + e.id };
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            mesh = SaveMesh(mesh);
+            var go = new GameObject("Bank_" + e.id);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = stone;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
+
+            void BankQuad(Vector2 a, Vector2 b)
+            {
+                if ((b - a).sqrMagnitude < 1e-4f) return;
+                int v = verts.Count;
+                verts.Add(new Vector3(a.x, 0f, a.y));
+                verts.Add(new Vector3(b.x, 0f, b.y));
+                verts.Add(new Vector3(b.x, e.floorY - 0.05f, b.y));
+                verts.Add(new Vector3(a.x, e.floorY - 0.05f, a.y));
+                var n = new Vector2(b.y - a.y, -(b.x - a.x)).normalized;
+                if (!Outline.Contains(o, (a + b) * 0.5f + n * 0.2f)) n = -n; // face into the district
+                var faceN = Vector3.Cross(verts[v + 1] - verts[v], verts[v + 2] - verts[v]);
+                if (Vector3.Dot(faceN, new Vector3(n.x, 0f, n.y)) >= 0f) tris.AddRange(new[] { v, v + 1, v + 2, v, v + 2, v + 3 });
+                else tris.AddRange(new[] { v, v + 2, v + 1, v, v + 3, v + 2 });
+            }
+        }
+
+        static bool SharedWithRaised(MapLayout layout, MapLayout.DistrictEntry e, Vector2 mid)
+        {
+            foreach (var d in layout.districts)
+            {
+                if (d == e || d.floorY <= 0.01f || d.outline == null || d.outline.Count < 3) continue;
+                for (int i = 0, j = d.outline.Count - 1; i < d.outline.Count; j = i++)
+                {
+                    var ab = d.outline[i] - d.outline[j];
+                    float t = Mathf.Clamp01(Vector2.Dot(mid - d.outline[j], ab) / Mathf.Max(ab.sqrMagnitude, 1e-6f));
+                    if (Vector2.Distance(mid, d.outline[j] + ab * t) < 0.3f) return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// A sunken district's ramp: a solid stone wedge from its gate (at the land's height, y 0) down into the district
+        /// to its floor, <see cref="MapLayoutDefaults.SunkenRampRun"/> long (about 8 degrees for a metre), as wide as the
+        /// gate's gap, with a mesh collider; a landing across the gate as a raised district's has.
+        /// </summary>
+        static void SunkenRamp(Transform parent, MapLayout.DistrictEntry e, Material stone)
+        {
+            var rot = Quaternion.Euler(0f, e.gateYaw, 0f);
+            var inward = rot * Vector3.back;
+            var right = rot * Vector3.right;
+            var top = new Vector3(e.gate.x, 0f, e.gate.z) + inward * 0.5f;
+            var foot = new Vector3(top.x, e.floorY, top.z) + inward * MapLayoutDefaults.SunkenRampRun;
+            float hw = GateGap * 0.5f;
+            Vector3 tl = top - right * hw, tr = top + right * hw, bl = foot - right * hw, br = foot + right * hw;
+            Vector3 sl = new(tl.x, e.floorY, tl.z), sr = new(tr.x, e.floorY, tr.z);
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            void Face(params Vector3[] p)
+            {
+                int v = verts.Count;
+                verts.AddRange(p);
+                for (int k = 1; k + 1 < p.Length; k++) tris.AddRange(new[] { v, v + k, v + k + 1 });
+            }
+            Face(tl, tr, br, bl);  // the slope (wound to face up)
+            Face(tl, bl, sl);      // the sides
+            Face(tr, sr, br);
+            Face(tl, sl, sr, tr);  // the front, under the landing
+            // Wind every face outward: away from the wedge's centre.
+            var centre = (tl + tr + bl + br + sl + sr) / 6f;
+            for (int t = 0; t < tris.Count; t += 3)
+            {
+                Vector3 a = verts[tris[t]], b = verts[tris[t + 1]], c = verts[tris[t + 2]];
+                if (Vector3.Dot(Vector3.Cross(b - a, c - a), (a + b + c) / 3f - centre) < 0f) (tris[t + 1], tris[t + 2]) = (tris[t + 2], tris[t + 1]);
+            }
+            var mesh = new Mesh { name = "SM_Ramp_" + e.id };
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            mesh = SaveMesh(mesh);
+            var go = new GameObject("Ramp_" + e.id);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = stone;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
+
+            const float thick = 0.3f;
+            var landing = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            landing.name = "RampLanding_" + e.id;
+            landing.transform.SetParent(parent, false);
+            landing.transform.SetPositionAndRotation(new Vector3(e.gate.x, -thick * 0.5f, e.gate.z), rot);
+            landing.transform.localScale = new Vector3(GateGap, thick, 1.2f);
+            landing.GetComponent<MeshRenderer>().sharedMaterial = stone;
         }
 
         /// <summary>The floor height just outside a raised district's gate: the district it opens into, else the land (0).</summary>
@@ -680,11 +826,110 @@ namespace GraveyardShift.EditorTools
                 g.GetComponent<Renderer>().sharedMaterial = toonGround;
                 GroundCutout.MarkGround(g);
             }
-            // Four slabs framing the yard core, never one under it (it would roof the crypt stair).
-            Outer("OuterNorth", mx0, mx1, yard.yMax, mz1);
-            Outer("OuterSouth", mx0, mx1, mz0, yard.yMin);
-            Outer("OuterWest", mx0, yard.xMin, yard.yMin, yard.yMax);
-            Outer("OuterEast", yard.xMax, mx1, yard.yMin, yard.yMax);
+            // Four slabs framing the yard core, never one under it (it would roof the crypt stair), each cut round every
+            // sunken district (it would roof its floor): the slab is split round the district's bounds, and the land
+            // between those bounds and its outline is filled with a flat mesh.
+            var holes = new List<(Rect box, List<Vector2> outline, string id)>();
+            foreach (var e in layout.districts)
+                if (e.floorY < -0.01f && e.outline != null && e.outline.Count >= 3) holes.Add((BoundsOf(e.outline), e.outline, e.id));
+            void Cut(string name, float ax, float bx, float az, float bz)
+            {
+                var pieces = new List<Rect> { Rect.MinMaxRect(ax, az, bx, bz) };
+                foreach (var (box, _, _) in holes)
+                {
+                    var next = new List<Rect>();
+                    foreach (var r in pieces) next.AddRange(Subtract(r, box));
+                    pieces = next;
+                }
+                for (int k = 0; k < pieces.Count; k++)
+                    Outer(k == 0 ? name : name + "_" + k, pieces[k].xMin, pieces[k].xMax, pieces[k].yMin, pieces[k].yMax);
+            }
+            Cut("OuterNorth", mx0, mx1, yard.yMax, mz1);
+            Cut("OuterSouth", mx0, mx1, mz0, yard.yMin);
+            Cut("OuterWest", mx0, yard.xMin, yard.yMin, yard.yMax);
+            Cut("OuterEast", yard.xMax, mx1, yard.yMin, yard.yMax);
+            foreach (var (box, outline, id) in holes) OuterFill(outer, "OuterFill_" + id, box, outline, toonGround);
+        }
+
+        /// <summary><paramref name="r"/> less <paramref name="hole"/>, as up to four rectangles (south, north, then west and east between them).</summary>
+        public static List<Rect> Subtract(Rect r, Rect hole)
+        {
+            var result = new List<Rect>();
+            if (!r.Overlaps(hole)) { result.Add(r); return result; }
+            float hx0 = Mathf.Max(r.xMin, hole.xMin), hx1 = Mathf.Min(r.xMax, hole.xMax);
+            float hz0 = Mathf.Max(r.yMin, hole.yMin), hz1 = Mathf.Min(r.yMax, hole.yMax);
+            void Add(float x0, float z0, float x1, float z1) { if (x1 - x0 > 1e-3f && z1 - z0 > 1e-3f) result.Add(Rect.MinMaxRect(x0, z0, x1, z1)); }
+            Add(r.xMin, r.yMin, r.xMax, hz0);
+            Add(r.xMin, hz1, r.xMax, r.yMax);
+            Add(r.xMin, hz0, hx0, hz1);
+            Add(hx1, hz0, r.xMax, hz1);
+            return result;
+        }
+
+        /// <summary>
+        /// The part of <paramref name="box"/> outside the simple polygon <paramref name="outline"/> (which lies inside the box),
+        /// as quads: the box is cut into vertical strips at every outline vertex's x; inside a strip the edges crossing it
+        /// are straight and never cross, so between them inside and outside alternate.
+        /// </summary>
+        public static List<Vector2[]> OutsideOf(Rect box, IReadOnlyList<Vector2> outline)
+        {
+            var xs = new List<float> { box.xMin, box.xMax };
+            foreach (var p in outline) if (p.x > box.xMin && p.x < box.xMax) xs.Add(p.x);
+            xs.Sort();
+            var quads = new List<Vector2[]>();
+            var cross = new List<(float z0, float z1)>();
+            for (int s = 0; s + 1 < xs.Count; s++)
+            {
+                float x0 = xs[s], x1 = xs[s + 1];
+                if (x1 - x0 < 1e-4f) continue;
+                cross.Clear();
+                for (int i = 0, j = outline.Count - 1; i < outline.Count; j = i++)
+                {
+                    Vector2 a = outline[j], b = outline[i];
+                    if (Mathf.Min(a.x, b.x) > x0 + 1e-4f || Mathf.Max(a.x, b.x) < x1 - 1e-4f || Mathf.Abs(b.x - a.x) < 1e-5f) continue;
+                    float ZAt(float x) => a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
+                    cross.Add((ZAt(x0), ZAt(x1)));
+                }
+                cross.Sort((p, q) => (p.z0 + p.z1).CompareTo(q.z0 + q.z1));
+                float lo0 = box.yMin, lo1 = box.yMin;
+                for (int k = 0; k <= cross.Count; k += 2)
+                {
+                    float hi0 = k < cross.Count ? cross[k].z0 : box.yMax, hi1 = k < cross.Count ? cross[k].z1 : box.yMax;
+                    if (hi0 - lo0 > 1e-4f || hi1 - lo1 > 1e-4f)
+                        quads.Add(new[] { new Vector2(x0, lo0), new Vector2(x1, lo1), new Vector2(x1, hi1), new Vector2(x0, hi0) });
+                    if (k + 1 < cross.Count) { lo0 = cross[k + 1].z0; lo1 = cross[k + 1].z1; }
+                }
+            }
+            return quads;
+        }
+
+        /// <summary>The outer ground between a sunken district's bounds and its outline: one flat mesh at the outer slabs' top, marked ground, with a collider.</summary>
+        static void OuterFill(Transform parent, string name, Rect box, IReadOnlyList<Vector2> outline, Material toonGround)
+        {
+            const float y = -0.03f; // the outer slabs' top (-0.13 + 0.2 / 2)
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            foreach (var q in OutsideOf(box, outline))
+            {
+                int v = verts.Count;
+                foreach (var p in q) { verts.Add(new Vector3(p.x, y, p.y)); uvs.Add(p); }
+                // Counter-clockwise in XZ seen from above faces down in Unity: wind 0, 2, 1 to face up.
+                tris.AddRange(new[] { v, v + 2, v + 1, v, v + 3, v + 2 });
+            }
+            var mesh = new Mesh { name = "SM_" + name };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            mesh = SaveMesh(mesh);
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = toonGround;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            GroundCutout.MarkGround(go);
         }
 
         // ── The forest backdrop
