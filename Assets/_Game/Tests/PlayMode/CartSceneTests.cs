@@ -183,6 +183,51 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(before + value, Power, 1e-6, $"the wallet rose by the bones' value within {budget:0.0} s (waited {t:0.0} s)");
         }
 
+        /// <summary>
+        /// Map rework, piece 1: the north stop stands on the sunken Potter's Field's floor beside the ramp foot; its cart
+        /// climbs the ramp, never floating above or sinking into the ground under it, and reaches the portal.
+        /// </summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator NorthCart_FromTheSunkenField_ReachesThePortal()
+        {
+            yield return Night("Upgrade_OpenPottersField");
+            var s = GameSession.Current;
+            s.Order = null;
+            var stop = Stop("NorthGraves");
+            Assert.AreEqual(-1f, stop.transform.position.y, 0.05f, "the stop stands on the field's floor");
+            var bones = Loot("Loot_Bones");
+            double before = Power, value = 12 * ValueOf(bones);
+            FillBin(stop, bones, 12);
+            yield return null;
+            yield return null;
+            Assert.AreNotEqual(CartState.Waiting, stop.Cart.Core.State, "a full cart leaves at once");
+            float budget = 1.5f * stop.Cart.Core.TrackLength / Mathf.Max(GhostCart.MinSpeed, s.Stats.Get(StatId.CartSpeed)) + 5f;
+            float t = 0f, worst = 0f;
+            var cart = stop.Cart.transform;
+            string worstAt = "";
+            while (Power < before + value - 1e-6 && t < budget)
+            {
+                // In the field and on its ramp (north of the yard's fence at z 15); at the portal end every grave cart
+                // has always run through the base's 0.3 m slab, which is not this piece's.
+                if (stop.Cart.Core.State != CartState.Tipping && cart.position.z > 14f)
+                {
+                    var at = cart.position;
+                    float ground = float.NegativeInfinity;
+                    foreach (var h in Physics.RaycastAll(at + Vector3.up * 1.5f, Vector3.down, 4f, ~0, QueryTriggerInteraction.Ignore))
+                        if (!h.collider.transform.IsChildOf(cart) && h.collider.GetComponentInParent<LootPickup>() == null) ground = Mathf.Max(ground, h.point.y);
+                    if (!float.IsNegativeInfinity(ground))
+                    {
+                        float off = at.y - ground;
+                        if (Mathf.Abs(off) > Mathf.Abs(worst)) { worst = off; worstAt = at.ToString(); }
+                    }
+                }
+                t += Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(before + value, Power, 1e-6, $"the cart reached the portal within {budget:0.0} s (waited {t:0.0} s)");
+            Assert.That(worst, Is.InRange(-0.05f, 0.2f), $"the cart kept to the ground under it (worst {worst:0.00} m at {worstAt})");
+        }
+
         [UnityTest, Timeout(300000)]
         public IEnumerator ForestCart_ReachesTheDepot_AndAHaulerTakesTheWoodToTheKiln()
         {

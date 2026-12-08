@@ -62,7 +62,7 @@ namespace GraveyardShift.EditorTools
         // corner and down beside the portal.
         static readonly Vector3[] NorthTrack =
         {
-            new(-3.5f, FieldFloor, 24.5f), new(-9, FieldFloor, FieldGateZ + SunkenRampRun + 0.5f), new(-9, 0, FieldGateZ),
+            new(-3.5f, FieldFloor, 24.5f), new(-9, FieldFloor, FieldGateZ + SunkenRampRun + 0.5f), new(-9, 0, FieldGateZ + 0.5f), new(-9, 0, FieldGateZ),
             new(-9, 0, 11), new(-14, 0, 8), new(-14.2f, 0, 1f),
         };
         // Through South Field's gate (x -10), the same way on the south side.
@@ -202,7 +202,7 @@ namespace GraveyardShift.EditorTools
             var wlGate = new Vector2(-38, 35);
             var wlOut = new Vector2(14, -4).normalized; // out of the Waiting List through its east edge
             keepOff.Add((wlGate, wlGate + wlOut * 8f, 2.6f));
-            for (int i = 1; i < 3; i++) keepOff.Add((Flat(NorthTrack[i - 1]), Flat(NorthTrack[i]), 1.5f));
+            for (int i = 1; i < 4; i++) keepOff.Add((Flat(NorthTrack[i - 1]), Flat(NorthTrack[i]), 1.5f));
             var discs = new List<(Vector2 c, float r)> { (d.rise, d.riseRadius), (Flat(NorthTrack[0]), 2.5f) };
             foreach (var pd in d.puddles) discs.Add((new Vector2(pd.x, pd.z), pd.w));
 
