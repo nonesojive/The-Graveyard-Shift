@@ -22,6 +22,8 @@ namespace GraveyardShift.EditorTools
         const float RiseTop = 1.2f;
         /// <summary>The stand-in tree's scale (the forest backdrop's tree at about four times its size).</summary>
         const float StandInScale = 4f;
+        /// <summary>How far above the field floor the hero tree's base (its root ends) stands.</summary>
+        const float HeroFootAbove = 0.15f;
         const string HeroTree = "Assets/_Game/Art/Prefabs/PF_PottersTree.prefab";
         const string StandInTree = "PF_Dressing_ForestTree";
 
@@ -129,7 +131,10 @@ namespace GraveyardShift.EditorTools
             {
                 tree = (GameObject)PrefabUtility.InstantiatePrefab(hero, parent);
                 tree.name = "Landmark";
-                tree.transform.SetPositionAndRotation(top, Quaternion.Euler(0f, yaw, 0f));
+                // Its roots spread far past the rise's flat top: stand it on the field floor so the root ends meet the
+                // ground and the mound fills its root base, rather than on the top with the root ends in the air.
+                var foot = new Vector3(top.x, e.floorY + HeroFootAbove, top.z);
+                tree.transform.SetPositionAndRotation(foot, Quaternion.Euler(0f, yaw, 0f));
             }
             else
             {
@@ -257,7 +262,7 @@ namespace GraveyardShift.EditorTools
             for (int c = 0; c < 4; c++)
             {
                 float a0 = (c + 0.35f * Hash(e.id, c, 20)) * Mathf.PI * 0.5f;
-                float r0 = 1.4f + 1.2f * Hash(e.id, c, 21);
+                float r0 = 3.2f + 1.6f * Hash(e.id, c, 21); // among the root ends, out on the rise's slope
                 for (int k = 0; k < 4; k++)
                 {
                     float a = a0 + (Hash(e.id, c * 7 + k, 22) - 0.5f) * 0.5f;

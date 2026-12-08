@@ -512,6 +512,14 @@ namespace GraveyardShift.Tests
             Assert.IsNotEmpty(tree.GetComponentsInChildren<Collider>(true), "its trunk is solid");
             Assert.IsEmpty(tree.GetComponentsInChildren<Breakable>(true), "the landmark is never felled");
             Assert.Less(Vector2.Distance(new Vector2(tree.position.x, tree.position.z), d.rise), 0.5f, "the tree stands on the rise");
+            // Its roots spread far past the rise's flat top: the root ends meet the field floor, never hang over the slope.
+            float lowest = float.MaxValue;
+            foreach (var mf in tree.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                foreach (var v in mf.sharedMesh.vertices) lowest = Mathf.Min(lowest, mf.transform.TransformPoint(v).y);
+            }
+            Assert.LessOrEqual(lowest, d.floorY + 0.3f, "the tree's root ends reach the field floor");
             Assert.GreaterOrEqual(CountNamed(dressing.transform, "Lantern"), 3, "lanterns hung in its branches");
             Assert.That(CountNamed(dressing.transform, "Puddle"), Is.InRange(5, 8), "puddles");
             Assert.GreaterOrEqual(CountNamed(dressing.transform, "Candle") + CountNamed(dressing.transform, "Urn"), 10, "urns and candles by the graves");
