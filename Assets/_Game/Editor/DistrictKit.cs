@@ -33,14 +33,14 @@ namespace GraveyardShift.EditorTools
         // ───────────────────────────── Nodes and ore ─────────────────────────────
 
         /// <summary>
-        /// Makes sure the six <c>Node_*.asset</c> exist (run by <c>CreateDefaultContent</c> before <see cref="DistrictContent"/>,
+        /// Makes sure the seven <c>Node_*.asset</c> exist (run by <c>CreateDefaultContent</c> before <see cref="DistrictContent"/>,
         /// which lists them in the forests' and mines' defs, so a clean project needs one pass, not two). Builds them
         /// with the kit's materials and prefabs only when one is missing.
         /// </summary>
         public static void EnsureNodeAssets()
         {
             bool missing = false;
-            foreach (var n in new[] { "DeadSapling", "DeadTreeMedium", "DeadTree", "AutumnPine", "IronVein", "RichIronVein" })
+            foreach (var n in new[] { "DeadSapling", "DeadTreeMedium", "DeadTree", "GreatDeadTree", "AutumnPine", "IronVein", "RichIronVein" })
                 if (AssetDatabase.LoadAssetAtPath<ResourceNodeDef>($"{NodeDataDir}/Node_{n}.asset") == null) missing = true;
             if (missing)
             {
@@ -95,6 +95,9 @@ namespace GraveyardShift.EditorTools
                 TreeNode("PF_Node_DeadSapling", "PF_Tree_Dead_Small", 1.8f, 0.16f));
             d["DeadTree"] = NodeDef("DeadTree", "Dead Tree", WorkKind.Wood, 6f, 1.5f, new[] { branch, branch, branch },
                 TreeNode("PF_Node_DeadTree", "PF_Tree_Dead_Large", 1.7f, 0.2f));
+            // The Hollow Grove's great tree (map rework, piece 3, 2026-12-09): the dead tree at 1.6x, twice the work and the wood.
+            d["GreatDeadTree"] = NodeDef("GreatDeadTree", "Great Dead Tree", WorkKind.Wood, 12f, 2f, new[] { branch, branch, branch, branch, branch, branch },
+                TreeNode("PF_Node_GreatDeadTree", "PF_Tree_Dead_Large", 1.7f * 1.6f, 0.2f * 1.6f));
             // KayKit forest wave (2026-11-17): a middle dead tree, and a living autumn pine for the outer forests
             // (more wood, more work).
             d["DeadTreeMedium"] = NodeDef("DeadTreeMedium", "Dead Tree", WorkKind.Wood, 5f, 1.4f, new[] { branch, branch },

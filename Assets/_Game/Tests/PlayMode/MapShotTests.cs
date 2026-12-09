@@ -259,17 +259,24 @@ namespace GraveyardShift.Tests
             Write("potters_field_above", above, "06-potters-field.png", "map-rework");
         }
 
-        /// <summary>
-        /// Map rework, piece 2 (greybox): the Deadwood Thicket from the spur looking in through its gate, from its path toward
-        /// the hollow tree, and from high over its slot; writes <c>Review/map/deadwood_{gate,hollow,above}.png</c> (+ _vs_concept).
-        /// </summary>
+        /// <summary>Map rework, piece 2 (greybox): the Deadwood Thicket (<c>Review/map/deadwood_{gate,hollow,above}.png</c>, + _vs_concept).</summary>
         [UnityTest]
-        public IEnumerator DeadwoodThicketShots()
+        public IEnumerator DeadwoodThicketShots() => ForestShots("DeadwoodThicket", "deadwood", "hollow", "07-deadwood-thicket.png",
+            "Upgrade_OpenDeadwoodThicket", "Upgrade_DeadwoodThicketMoreTrees", "Upgrade_DeadwoodThicketMoreTrees_2",
+            "Upgrade_DeadwoodThicketMoreTrees_3", "Upgrade_DeadwoodThicketMoreTrees_4");
+
+        /// <summary>Map rework, piece 3 (greybox): the Hollow Grove (<c>Review/map/grove_{gate,giants,above}.png</c>; beside the thicket's concept, the Grove has none), the Production Yard open across the road.</summary>
+        [UnityTest]
+        public IEnumerator HollowGroveShots() => ForestShots("HollowGrove", "grove", "giants", "07-deadwood-thicket.png",
+            "Upgrade_OpenHollowGrove", "Upgrade_OpenProductionYard", "Upgrade_HollowGroveMoreTrees", "Upgrade_HollowGroveMoreTrees_2",
+            "Upgrade_HollowGroveMoreTrees_3", "Upgrade_HollowGroveMoreTrees_4");
+
+        /// <summary>A forest from outside its gate, from half way up its path toward its landmark, and from high over its slot.</summary>
+        IEnumerator ForestShots(string district, string prefix, string backName, string concept, params string[] nodes)
         {
             LogAssert.ignoreFailingMessages = true; // the first render in a batch run can log a URP editor shader import error, not ours
-            yield return PrepareNodes("Upgrade_OpenDeadwoodThicket", "Upgrade_DeadwoodThicketMoreTrees", "Upgrade_DeadwoodThicketMoreTrees_2",
-                "Upgrade_DeadwoodThicketMoreTrees_3", "Upgrade_DeadwoodThicketMoreTrees_4");
-            var e = Layout().District("DeadwoodThicket");
+            yield return PrepareNodes(nodes);
+            var e = Layout().District(district);
             var outward = Quaternion.Euler(0f, e.gateYaw, 0f) * Vector3.forward;
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
             var cam = player.Camera;
@@ -278,14 +285,14 @@ namespace GraveyardShift.Tests
 
             Settle(player, Ground(e.gate + outward * 4f) + Vector3.up * 0.05f, -outward);
             for (int i = 0; i < 20; i++) yield return null;
-            Write("deadwood_gate", Render(cam), "07-deadwood-thicket.png", "map-rework");
+            Write(prefix + "_gate", Render(cam), concept, "map-rework");
 
             var path = e.paths[0].points;
             var mid = path[path.Count / 2];
             var look = new Vector3(e.landmark.x - mid.x, 0f, e.landmark.z - mid.y).normalized;
             Settle(player, Ground(new Vector3(mid.x, 0f, mid.y)) + Vector3.up * 0.05f, look);
             for (int i = 0; i < 20; i++) yield return null;
-            Write("deadwood_hollow", Render(cam), "07-deadwood-thicket.png", "map-rework");
+            Write(prefix + "_" + backName, Render(cam), concept, "map-rework");
 
             Vector2 min = e.outline[0], max = e.outline[0];
             foreach (var v in e.outline) { min = Vector2.Min(min, v); max = Vector2.Max(max, v); }
@@ -302,7 +309,7 @@ namespace GraveyardShift.Tests
             tr.SetPositionAndRotation(p0, r0);
             RenderSettings.fogStartDistance = fogStart; RenderSettings.fogEndDistance = fogEnd;
             if (cull != null) { cull.enabled = false; cull.enabled = true; }
-            Write("deadwood_above", above, "07-deadwood-thicket.png", "map-rework");
+            Write(prefix + "_above", above, concept, "map-rework");
         }
 
         /// <summary>Concept 03: player height at the crypt stairs' top, looking west over the yard at the portal gate.</summary>
@@ -337,18 +344,14 @@ namespace GraveyardShift.Tests
             Write("cart_stop", Render(player.Camera), "04-ghost-cart-stop.png");
         }
 
-        /// <summary>Concept 05: in the production yard at the depot, looking at its pad from the portal side.</summary>
+        /// <summary>Concept 05: in the production yard at the depot, looking at its pad from the road.</summary>
         [UnityTest]
         public IEnumerator Depot()
         {
             yield return Prepare("ProductionYard", "WorkshopRow", "DeadwoodThicket", "OpenQuarry");
             var layout = Layout();
             var depot = layout.Site("Depot").position;
-            var portal = layout.Site("Portal").position;
-            var toPortal = portal - depot;
-            toPortal.y = 0f;
-            toPortal.Normalize();
-            var pos = depot + toPortal * 10f + Vector3.up * 0.1f;
+            var pos = depot + Quaternion.Euler(0f, layout.Site("Depot").yaw, 0f) * Vector3.forward * 10f + Vector3.up * 0.1f;
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
             Settle(player, pos, depot - pos);
             for (int i = 0; i < 40; i++) yield return null;

@@ -29,9 +29,9 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: a84618f270d8fd144b2eb006c4d2a996, type: 2}
-  - {fileID: 11400000, guid: d6416b84b1ef120458d48fae203cbf04, type: 2}
+  - {fileID: 11400000, guid: ab65132f5889d1e48b96040fecf99c34, type: 2}
   - {fileID: 11400000, guid: 760b47ced9aeb9645a5dcc3ac315fd3e, type: 2}
-  treePosition: {x: 920, y: 644}
+  treePosition: {x: 920, y: -552}
   area: 9
   family: upgrade.brisksmiths.name
   big: 0

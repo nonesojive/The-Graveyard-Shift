@@ -28,11 +28,11 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: 5b68ab6f77c68034384860dec768e922, type: 2}
   - {fileID: 11400000, guid: 1200ddde3fce92049957057210377673, type: 2}
   - {fileID: 11400000, guid: 41a0fea81e2d6ab4cb25e4acb6b96d83, type: 2}
-  - {fileID: 11400000, guid: 751b088f08bda43429d93ca996c529be, type: 2}
-  - {fileID: 11400000, guid: 0c2b68d1b4bbab245869961bd8fc06ec, type: 2}
-  treePosition: {x: 828, y: 184}
+  - {fileID: 11400000, guid: 29c5416d067908c458ce9b3ad8aada78, type: 2}
+  treePosition: {x: 828, y: 0}
   area: 9
   family: upgrade.briskdiggers.name
   big: 0

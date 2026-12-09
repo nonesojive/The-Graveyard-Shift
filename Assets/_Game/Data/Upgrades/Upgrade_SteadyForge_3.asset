@@ -28,8 +28,8 @@ MonoBehaviour:
   rank: 5
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: ec1108a79e3e36f439635746ab8a035d, type: 2}
-  treePosition: {x: 1104, y: 552}
+  - {fileID: 11400000, guid: 60cbca37f87bf3b4ba96fe5136e24a57, type: 2}
+  treePosition: {x: 1104, y: -276}
   area: 9
   family: upgrade.steadyforge.name
   big: 0

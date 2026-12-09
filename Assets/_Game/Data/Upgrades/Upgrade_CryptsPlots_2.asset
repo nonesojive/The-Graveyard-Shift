@@ -33,9 +33,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e9feaf568b0047b46845d3d9ecb2e42d, type: 2}
   - {fileID: 11400000, guid: 82d87ae250b208b41bf61b73e296319a, type: 2}
   - {fileID: 11400000, guid: 0b6201618d674d54886e7186336f1acc, type: 2}
-  - {fileID: 11400000, guid: 9ed50650f9ca66347a82f7c38865e901, type: 2}
-  - {fileID: 11400000, guid: 0c34a2ac97705ef4780efb53f598f4d1, type: 2}
-  treePosition: {x: -92, y: 1104}
+  treePosition: {x: 0, y: 1196}
   area: 13
   family: upgrade.cryptsplots.name
   big: 0

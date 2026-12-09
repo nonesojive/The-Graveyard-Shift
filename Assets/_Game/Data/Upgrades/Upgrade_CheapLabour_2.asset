@@ -30,9 +30,10 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: 87540a40ccba8f34b8db27b74776153c, type: 2}
   - {fileID: 11400000, guid: aa408ee89f1df7d48a7af6a00233142e, type: 2}
-  - {fileID: 11400000, guid: 29c5416d067908c458ce9b3ad8aada78, type: 2}
+  - {fileID: 11400000, guid: 606a841f9c2b92e48a50e3ed726a1ff3, type: 2}
+  - {fileID: 11400000, guid: 019e2c43ae300de49ba8db54b1bd2a60, type: 2}
   - {fileID: 11400000, guid: 903067e6445beed468b329ba7c750661, type: 2}
-  treePosition: {x: 644, y: 460}
+  treePosition: {x: 644, y: 276}
   area: 9
   family: upgrade.cheaplabour.name
   big: 0

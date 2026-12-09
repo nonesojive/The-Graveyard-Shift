@@ -30,11 +30,11 @@ MonoBehaviour:
   rank: 2
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: db4ed54206f93cb4abaa01fa06379669, type: 2}
   - {fileID: 11400000, guid: 45fdb8db267ed0e41bfa0f0552b59d94, type: 2}
-  - {fileID: 11400000, guid: 1bcdebd0768187d458130b14d51a7dc4, type: 2}
-  - {fileID: 11400000, guid: b194f4ad5f36c9d47bfe34f42c596c57, type: 2}
+  - {fileID: 11400000, guid: 27182376bffe2b142a15db3954999e5b, type: 2}
   - {fileID: 11400000, guid: 4e6ab41af6cfc084ea5f20a1f823e1c0, type: 2}
-  treePosition: {x: -552, y: 0}
+  treePosition: {x: -644, y: 92}
   area: 10
   family: 
   big: 1

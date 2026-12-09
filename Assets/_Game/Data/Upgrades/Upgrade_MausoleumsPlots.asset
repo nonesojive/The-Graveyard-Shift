@@ -28,9 +28,12 @@ MonoBehaviour:
   rank: 5
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: 239f8a8733d5171469045d497488b933, type: 2}
+  - {fileID: 11400000, guid: 459313f5b91c32f499c0600a2b53ddea, type: 2}
   - {fileID: 11400000, guid: d2683761d7685764b90ba22cb1a8e0ca, type: 2}
   - {fileID: 11400000, guid: d30e8ba9c0ebc6a48a64a90b0a12735d, type: 2}
-  treePosition: {x: 0, y: 1104}
+  - {fileID: 11400000, guid: 18157cbd9f532304cb5b6fdf6213f845, type: 2}
+  treePosition: {x: -184, y: 1104}
   area: 13
   family: upgrade.mausoleumsplots.name
   big: 0

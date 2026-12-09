@@ -30,8 +30,8 @@ MonoBehaviour:
   rank: 5
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: d986168cdfdc8cc4cb40afd18d24a557, type: 2}
-  treePosition: {x: -368, y: 1104}
+  - {fileID: 11400000, guid: f5af79952a90cda40b2ba6e89eb65b74, type: 2}
+  treePosition: {x: 184, y: 1196}
   area: 13
   family: upgrade.familyterracesplots.name
   big: 0

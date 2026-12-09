@@ -29,9 +29,10 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 7e4215e11876fd9459741db8d71fbe3b, type: 2}
+  - {fileID: 11400000, guid: 606a841f9c2b92e48a50e3ed726a1ff3, type: 2}
   - {fileID: 11400000, guid: 73e4f669a6a479f4fb4da231933a628c, type: 2}
-  - {fileID: 11400000, guid: a5f5d37861cae6848b81f10ea7ca7c39, type: 2}
-  treePosition: {x: 552, y: 368}
+  - {fileID: 11400000, guid: 903067e6445beed468b329ba7c750661, type: 2}
+  treePosition: {x: 552, y: 184}
   area: 9
   family: upgrade.brisksawyers.name
   big: 0

@@ -28,8 +28,9 @@ MonoBehaviour:
   rank: 4
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: 7775994af4cd749439fb3b530e79b53f, type: 2}
   - {fileID: 11400000, guid: 76d9c0e05ddc03749857ca28d2ff5d6d, type: 2}
-  treePosition: {x: -920, y: 460}
+  treePosition: {x: -920, y: 552}
   area: 6
   family: upgrade.keeneredge.name
   big: 0

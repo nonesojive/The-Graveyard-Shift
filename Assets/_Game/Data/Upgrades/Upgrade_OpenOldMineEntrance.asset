@@ -29,6 +29,7 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 579da64424cfdab488109b40d83605c9, type: 2}
+  - {fileID: 11400000, guid: 2b7d8217f17ee1444b4e4a5684be3edd, type: 2}
   - {fileID: 11400000, guid: 061be190e9048204ba5f3838af9c0f0f, type: 2}
   - {fileID: 11400000, guid: a2babec9b1f715f4781cfc8de7115e91, type: 2}
   - {fileID: 11400000, guid: 0cfe77b71fba10c46a141c542522a381, type: 2}

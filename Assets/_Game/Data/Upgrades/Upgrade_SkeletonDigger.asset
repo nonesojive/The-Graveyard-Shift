@@ -36,7 +36,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
   - {fileID: 11400000, guid: 290125a31e2646642aa2637c6f8944aa, type: 2}
   - {fileID: 11400000, guid: a3b64b2d3c84b944cb3ba76704f493b6, type: 2}
-  treePosition: {x: 368, y: 184}
+  treePosition: {x: 368, y: -92}
   area: 9
   family: 
   big: 1

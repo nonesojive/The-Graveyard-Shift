@@ -31,7 +31,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d4d17f0e2a2899344bc4b019503d3592, type: 2}
   - {fileID: 11400000, guid: 873cd72e9211c884ea747159a3291795, type: 2}
   - {fileID: 11400000, guid: bb01b4bfe5a609f499d0f6e76c4d2b9d, type: 2}
-  treePosition: {x: -828, y: 184}
+  - {fileID: 11400000, guid: 12302b7a9d01bd442b8b278a6b75f10a, type: 2}
+  - {fileID: 11400000, guid: da696f689aa7a054e980722426de290b, type: 2}
+  treePosition: {x: -644, y: 460}
   area: 6
   family: upgrade.sharpershovel.name
   big: 0

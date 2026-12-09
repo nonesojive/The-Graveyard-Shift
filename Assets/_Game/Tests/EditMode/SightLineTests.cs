@@ -25,14 +25,13 @@ namespace GraveyardShift.Tests
         /// <summary>The style profile's <c>landmark</c> budget (3,000): the Potter's Field tree is an AssetForge landmark on this layer (it was 2,000 for the stand-ins).</summary>
         const int MaxSilhouetteTriangles = 3000;
 
-        /// <summary>The skyline's stand-ins, by name (the spec's list: headframe, chimneys, bell tower, hollow tree, domes, ridge, crown line).</summary>
+        /// <summary>The skyline's stand-ins, by name (the spec's list: headframe, chimneys, bell tower, domes, ridge, crown line).</summary>
         static readonly string[] Skyline =
         {
             "Silhouette_Headframe",
             "Silhouette_KilnChimney",
             "Silhouette_SmelterChimney",
             "Silhouette_BellTower",
-            "Silhouette_HollowTree",
             "Silhouette_MausoleumDomes",
             "Silhouette_MountainRidge",
             "Silhouette_ForestCrowns",

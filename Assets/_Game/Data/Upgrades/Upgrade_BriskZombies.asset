@@ -33,7 +33,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
   - {fileID: 11400000, guid: 2f2ad5082e7f325479483a8c4219feab, type: 2}
   - {fileID: 11400000, guid: 4ced55fcfa9cba24db402a39e3070783, type: 2}
-  treePosition: {x: 276, y: 92}
+  treePosition: {x: 276, y: 0}
   area: 9
   family: upgrade.briskzombies.name
   big: 0

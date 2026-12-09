@@ -56,12 +56,20 @@ namespace GraveyardShift.Tests
                 Assert.AreEqual("district." + t.id + ".name", d.nameKey, t.id + " name key");
                 if (d.kind == DistrictKind.Forest || d.kind == DistrictKind.Mine)
                 {
-                    Assert.AreEqual(t.id == "DeadwoodThicket" ? 40 : 9, d.nodeCount, t.id + " nodes (6 on unlock + 3 from More Trees / Richer Veins; the thicket 12 + 4 x 7 since its round, 2026-12-08)");
+                    Assert.AreEqual(t.id == "DeadwoodThicket" ? 40 : t.id == "HollowGrove" ? 24 : 9, d.nodeCount, t.id + " nodes (6 on unlock + 3 from More Trees / Richer Veins; the thicket 12 + 4 x 7 since its round, 2026-12-08)");
                     Assert.IsNotEmpty(d.nodes, t.id + " node list");
                     foreach (var n in d.nodes) Assert.IsNotNull(n.node, t.id + " node asset");
                 }
             }
             Assert.AreEqual(4, districts[3].nodes.Length, "the forest's four trees");
+            // The Grove's own tree (map rework, piece 3): the large dead tree's twice-over, and most of what grows there.
+            var grove = districts[7].nodes;
+            Assert.AreEqual("Node_GreatDeadTree", grove[0].node.name);
+            Assert.AreEqual(12f, grove[0].node.work, 0.01f, "twice the large dead tree's work");
+            Assert.AreEqual(6, grove[0].node.drops.Length, "and twice its wood");
+            float all = 0f;
+            foreach (var n in grove) all += n.weight;
+            Assert.GreaterOrEqual(grove[0].weight / all, 0.6f, "most of the Grove's trees are great ones");
             Assert.AreEqual("Node_IronVein", districts[4].nodes[0].node.name);
             Assert.AreEqual(2, districts[8].nodes.Length, "the old mine has Iron and Rich Iron Veins");
         }

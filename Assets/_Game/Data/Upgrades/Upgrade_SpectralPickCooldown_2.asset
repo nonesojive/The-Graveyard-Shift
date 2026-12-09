@@ -28,10 +28,10 @@ MonoBehaviour:
   rank: 4
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 2909b8bc9f4692e469dccc891d6faedb, type: 2}
-  - {fileID: 11400000, guid: 6ff641b0289b1b14d9b98a01dc645caa, type: 2}
-  - {fileID: 11400000, guid: 9d3d5395833439e4e89899d9a9b7da4d, type: 2}
-  treePosition: {x: -1104, y: -184}
+  - {fileID: 11400000, guid: e9f63c174b9651d45b2f49dbbafc84dd, type: 2}
+  - {fileID: 11400000, guid: 35cdba444aa79f342925f42265deb038, type: 2}
+  - {fileID: 11400000, guid: 76ba714d5013e2c4ebe49a4ae8b0d45c, type: 2}
+  treePosition: {x: -1196, y: 92}
   area: 10
   family: upgrade.spectralpickcooldown.name
   big: 0

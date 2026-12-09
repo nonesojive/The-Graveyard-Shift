@@ -29,6 +29,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a8594c6c4924c33468f087c6c1e43c1e, type: 2}
   - {fileID: 11400000, guid: 264cd376d4ce5eb42b3e91edec480dc8, type: 2}
   - {fileID: 11400000, guid: 73558ff3aa275ee41ab877dce3f70915, type: 2}
+  - {fileID: 11400000, guid: e2f05047c3080d94f994d74961c97bd1, type: 2}
+  - {fileID: 11400000, guid: 26a6f951ba699bf408ff1d49c7ef664c, type: 2}
   treePosition: {x: -460, y: 184}
   area: 6
   family: upgrade.graverobberboots.name

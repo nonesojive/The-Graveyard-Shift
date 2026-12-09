@@ -305,6 +305,23 @@ namespace GraveyardShift.Tests
             Assert.IsTrue(kilnFed, $"the surplus wood reached the kiln (waited {t:0} s)");
         }
 
+        /// <summary>Map rework, piece 3: the Grove's own cart runs out of its gate, along the road and into the Production Yard's road gate.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator GroveCart_ReachesTheDepot()
+        {
+            yield return Night("Upgrade_OpenHollowGrove", "Upgrade_OpenProductionYard");
+            var s = GameSession.Current;
+            s.Order = null;
+            var stop = Stop("Grove");
+            Assert.IsTrue(stop.Open, "the Grove's stop is open");
+            Assert.AreSame(stop.Track, stop.ActiveTrack, "it runs to the depot");
+            FillBin(stop, Loot("Loot_DeadBranch"), 12);
+            float budget = Core.Map.Outline.Length(stop.Track) / Mathf.Max(GhostCart.MinSpeed, s.Stats.Get(StatId.CartSpeed)) + 5f;
+            float t = 0f;
+            while (Depot.Active.Stock + Depot.Active.Presented.Count < 12 && t < budget) { t += Time.deltaTime; yield return null; }
+            Assert.AreEqual(12, Depot.Active.Stock + Depot.Active.Presented.Count, $"the 12 branches reached the depot within {budget:0.0} s");
+        }
+
         [UnityTest, Timeout(180000)]
         public IEnumerator ForestCart_BeforeProductionYard_PaysAtTheEastDrop()
         {

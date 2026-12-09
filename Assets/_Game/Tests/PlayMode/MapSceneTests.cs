@@ -394,23 +394,55 @@ namespace GraveyardShift.Tests
             "Upgrade_DeadwoodThicketMoreTrees_3", "Upgrade_DeadwoodThicketMoreTrees_4",
         };
 
+        static readonly string[] GroveNodes =
+        {
+            "Upgrade_OpenHollowGrove", "Upgrade_HollowGroveMoreTrees", "Upgrade_HollowGroveMoreTrees_2", "Upgrade_HollowGroveMoreTrees_3", "Upgrade_HollowGroveMoreTrees_4",
+        };
+
         /// <summary>Map rework, piece 2 (greybox): the thicket with its whole More Trees chain brings up 40 trees on its layout spots, each reachable from the portal (through its gate on the spur).</summary>
         [UnityTest]
-        public IEnumerator DeadwoodThicket_AllFortyTrees_SpawnAndAreReachable()
+        public IEnumerator DeadwoodThicket_AllFortyTrees_SpawnAndAreReachable() => ForestTrees("DeadwoodThicket", ThicketNodes, 40);
+
+        /// <summary>Map rework, piece 3 (greybox): the Grove with its whole More Trees chain brings up its 24 trees, each reachable from the portal through its gate on the road.</summary>
+        [UnityTest]
+        public IEnumerator HollowGrove_AllTrees_SpawnAndAreReachable() => ForestTrees("HollowGrove", GroveNodes, 24);
+
+        /// <summary>With the thicket and the Grove both open, their shared fence has a way through: the short walk from one to the other stays off the road.</summary>
+        [UnityTest]
+        public IEnumerator ThicketAndGrove_BothOpen_JoinThroughAPassage()
         {
             yield return LoadScene();
             var s = GameSession.Current;
             LateGameSetup.LongNight(s);
             var map = Object.FindFirstObjectByType<DistrictMap>();
-            Grant(s, ThicketNodes);
+            Grant(s, "Upgrade_OpenDeadwoodThicket", "Upgrade_OpenHollowGrove");
             map.SyncWith(s.Districts);
             yield return Nightfall();
-            var e = Layout().District("DeadwoodThicket");
+            Assert.IsTrue(NavMesh.SamplePosition(new Vector3(33f, 0f, 39f), out var a, 3f, NavMesh.AllAreas));
+            Assert.IsTrue(NavMesh.SamplePosition(new Vector3(39f, 0f, 39f), out var b, 3f, NavMesh.AllAreas));
+            var path = new NavMeshPath();
+            NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, path);
+            Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status);
+            float length = 0f;
+            for (int i = 1; i < path.corners.Length; i++) length += Vector3.Distance(path.corners[i - 1], path.corners[i]);
+            Assert.Less(length, 15f, "through the passage, not round by the gates");
+        }
+
+        static IEnumerator ForestTrees(string district, string[] nodes, int count)
+        {
+            yield return LoadScene();
+            var s = GameSession.Current;
+            LateGameSetup.LongNight(s);
+            var map = Object.FindFirstObjectByType<DistrictMap>();
+            Grant(s, nodes);
+            map.SyncWith(s.Districts);
+            yield return Nightfall();
+            var e = Layout().District(district);
             var trees = new List<Breakable>();
             foreach (var b in Object.FindObjectsByType<Breakable>(FindObjectsSortMode.None))
                 if (b.Kind == WorkKind.Wood && !b.OnGrave && Core.Map.Outline.Contains(e.outline, new Vector2(b.transform.position.x, b.transform.position.z)))
                     trees.Add(b);
-            Assert.AreEqual(40, trees.Count, "all 40 trees are up");
+            Assert.AreEqual(count, trees.Count, $"all {count} trees are up");
             foreach (var t in trees)
             {
                 bool onSpot = false;

@@ -30,10 +30,10 @@ MonoBehaviour:
   rank: 5
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 239f8a8733d5171469045d497488b933, type: 2}
-  - {fileID: 11400000, guid: f5af79952a90cda40b2ba6e89eb65b74, type: 2}
-  - {fileID: 11400000, guid: 18157cbd9f532304cb5b6fdf6213f845, type: 2}
+  - {fileID: 11400000, guid: 459313f5b91c32f499c0600a2b53ddea, type: 2}
+  - {fileID: 11400000, guid: 32ced3b08042c534a96c3abce67d895b, type: 2}
   - {fileID: 11400000, guid: d986168cdfdc8cc4cb40afd18d24a557, type: 2}
+  - {fileID: 11400000, guid: 18157cbd9f532304cb5b6fdf6213f845, type: 2}
   treePosition: {x: -276, y: 1012}
   area: 13
   family: upgrade.ossuarygardenplots.name

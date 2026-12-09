@@ -13,29 +13,42 @@ namespace GraveyardShift.EditorTools
     {
         const string MatDir = "Assets/_Game/Art/Materials/Greybox";
 
-        /// <summary>Builds <paramref name="e"/>'s blocks under a <c>Greybox</c> child of <paramref name="dressing"/>. Today only the Deadwood Thicket has any.</summary>
+        /// <summary>Builds <paramref name="e"/>'s blocks under a <c>Greybox</c> child of <paramref name="dressing"/> (the Deadwood Thicket's and the Hollow Grove's today).</summary>
         public static void Build(Transform dressing, MapLayout layout, MapLayout.DistrictEntry e)
         {
-            if (e.id != "DeadwoodThicket") return;
+            if (e.id != "DeadwoodThicket" && e.id != "HollowGrove") return;
             var root = new GameObject("Greybox").transform;
             root.SetParent(dressing, false);
+            var hollow = Mat("M_Greybox_HollowTree", new Color(0.30f, 0.20f, 0.36f));
+            if (e.id == "HollowGrove")
+            {
+                foreach (var letter in new[] { "A", "B", "C" })
+                {
+                    var site = layout.Site("GroveGiant" + letter);
+                    Trunk(root, "GiantTree_" + letter, site.position, site.size.x, 14f, hollow);
+                }
+                return;
+            }
             var wood = Mat("M_Greybox_ShackWood", new Color(0.42f, 0.30f, 0.20f));
             var logs = Mat("M_Greybox_LogStack", new Color(0.62f, 0.45f, 0.28f));
-            var hollow = Mat("M_Greybox_HollowTree", new Color(0.30f, 0.20f, 0.36f));
 
             Block(root, "Shack_A", layout.Site("ThicketShackA"), 3f, wood);
             Block(root, "Shack_B", layout.Site("ThicketShackB"), 3f, wood);
             Block(root, "LogStack_A", layout.Site("ThicketLogsA"), 1.2f, logs);
             Block(root, "LogStack_B", layout.Site("ThicketLogsB"), 1.2f, logs);
 
-            const float height = 12f;
-            float width = 2f * MapLayoutDefaults.HollowTreeRadius;
+            Trunk(root, "HollowTree", e.landmark, 2f * MapLayoutDefaults.HollowTreeRadius, 12f, hollow);
+        }
+
+        /// <summary>A giant tree's stand-in: an upright cylinder on the ground.</summary>
+        static void Trunk(Transform root, string name, Vector3 foot, float width, float height, Material mat)
+        {
             var tree = GameObject.CreatePrimitive(PrimitiveType.Cylinder); // a capsule collider, height 2 x scale y
-            tree.name = "HollowTree";
+            tree.name = name;
             tree.transform.SetParent(root, false);
-            tree.transform.position = e.landmark + Vector3.up * (height * 0.5f);
+            tree.transform.position = foot + Vector3.up * (height * 0.5f);
             tree.transform.localScale = new Vector3(width, height * 0.5f, width);
-            tree.GetComponent<MeshRenderer>().sharedMaterial = hollow;
+            tree.GetComponent<MeshRenderer>().sharedMaterial = mat;
             GameObjectUtility.SetStaticEditorFlags(tree, StaticEditorFlags.BatchingStatic | StaticEditorFlags.NavigationStatic);
         }
 

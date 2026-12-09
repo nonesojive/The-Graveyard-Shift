@@ -32,6 +32,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b0ee996e42c71024491b9c2e6197c984, type: 2}
   - {fileID: 11400000, guid: 0cfe77b71fba10c46a141c542522a381, type: 2}
   - {fileID: 11400000, guid: f46ce944e28c152428bf6a8172450f97, type: 2}
+  - {fileID: 11400000, guid: 2b7d8217f17ee1444b4e4a5684be3edd, type: 2}
   treePosition: {x: -92, y: 552}
   area: 13
   family: 
@@ -41,4 +42,4 @@ MonoBehaviour:
   modifiersPerLevel: []
   district: {fileID: 11400000, guid: 2b25a516e77aab7448c4f0f7c781311a, type: 2}
   districtEffect: 1
-  districtAmount: 6
+  districtAmount: 8

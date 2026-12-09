@@ -31,12 +31,14 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 87540a40ccba8f34b8db27b74776153c, type: 2}
-  - {fileID: 11400000, guid: 7f7d2cda9e144d446a03bf7a0fab5b6e, type: 2}
-  - {fileID: 11400000, guid: 903067e6445beed468b329ba7c750661, type: 2}
+  - {fileID: 11400000, guid: a3b64b2d3c84b944cb3ba76704f493b6, type: 2}
+  - {fileID: 11400000, guid: a758e6b296fce9743b5ae590b1415500, type: 2}
+  - {fileID: 11400000, guid: b43170ea768909847969d6072d496a18, type: 2}
   - {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
   - {fileID: 11400000, guid: fe90dffc1f8ffe14bbbee6c0fe84b052, type: 2}
+  - {fileID: 11400000, guid: 903067e6445beed468b329ba7c750661, type: 2}
   - {fileID: 11400000, guid: 46325cbdbc2cad645bebcbade509a2d9, type: 2}
-  treePosition: {x: 552, y: 276}
+  treePosition: {x: 552, y: 92}
   area: 9
   family: 
   big: 1

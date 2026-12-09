@@ -17,8 +17,8 @@ namespace GraveyardShift.EditorTools
     ///   north: terraces step west and up along the row: Potter's Field (next to the yard, sunken to y -1), Waiting List (y 1.5),
     ///          Ossuary Garden (beside the Mausoleums half, y 3).
     ///   south: South Field (y 0), Chapel Ruin (y 1.5), Family Terraces (y 3), each its own shape.
-    ///   east:  a road z -4..4 from the yard's east gate to x 128 (no district; every east gate is on it). North of it the
-    ///          Production Yard (x 25..75) and Deadwood Thicket; south Hollow Grove and Workshop Row (x 75..115); at its end
+    ///   east:  a road z -4..4 from the yard's east gate to x 128 (no district; every east gate is on it). North of it
+    ///          Deadwood Thicket and Hollow Grove (x 34..72); south the Production Yard (x 30..75) and Workshop Row (x 75..115); at its end
     ///          the Open Quarry and, up a terrace, the Old Mine Entrance.
     /// </code>
     /// Each grave district has its own outline and plot pattern (angled rows, staggered rows, echelon steps, rings round a
@@ -34,7 +34,7 @@ namespace GraveyardShift.EditorTools
         // core's crypt and stairwell built as before; the crypt body reaches x 26.7, so the production yard starts at x 30).
         static readonly Vector3 CryptAt = new(17, 0, 0);
         static readonly Vector3 TreeAt = new(-6, 0, 9);
-        static readonly Vector3 DepotAt = new(35, 0, 10);
+        static readonly Vector3 DepotAt = new(36, 0, -11); // inside the Production Yard's road gate
         static readonly Vector3 YardEastGate = new(18, 0, 9);  // beside the crypt, toward the road
         static readonly Vector3 EastDropAt = new(21.5f, 0, 10); // just outside the yard's east gate
         const float LaneEastX = -24f, LaneWestX = -164f;
@@ -63,11 +63,25 @@ namespace GraveyardShift.EditorTools
         static readonly Vector3 ThicketHollowTree = new(22, 0, 65);
         /// <summary>The hollow tree stand-in's radius (MapBuilder's greybox cylinder is this wide).</summary>
         public const float HollowTreeRadius = 2.5f;
-        // From the stop just inside the gate, out through it (x 24), down the spur and into the Production Yard's west gate onto
-        // the depot pad on RoadToDepot's own last leg; the early branch leaves the spur for the east drop. Shared stretches use the
-        // same points (the drop branch's (24, 14), RoadToDepot's (25, 10)), so MapBuilder.Rails draws them once (final review I2).
-        static readonly Vector3[] ThicketToDepot = { new(17, 0, 25), new(24, 0, 23), new(24, 0, 14), new(24, 0, 12), new(25, 0, 10), new(33, 0, 10) };
+        // From the stop just inside the gate, out through it (x 24), down the spur, round the crypt's east end to the road and
+        // along it to the Production Yard's gate (RoadToDepot); the early branch leaves the spur for the east drop. Shared
+        // stretches use the same points (RoadToDrop's (28, 4.5) and (28, 0)), so MapBuilder.Rails draws them once (final review I2).
+        static readonly Vector3[] ThicketToDepot = { new(17, 0, 25), new(24, 0, 23), new(24, 0, 14), new(28, 0, 4.5f), new(28, 0, 0), new(36, 0, 0), new(36, 0, -9) };
         static readonly Vector3[] ThicketToDrop = { new(17, 0, 25), new(24, 0, 23), new(24, 0, 14), new(21.5f, 0, 9.5f) };
+
+        // ───────────── Hollow Grove (map rework, piece 3: greybox) ─────────────
+        /// <summary>The Grove's tree spots: 8 open with the district, four More Trees nodes of +4 (placeholders until playtesting).</summary>
+        public const int GroveTrees = 24;
+        /// <summary>A great tree's keep-clear box and the gap between neighbours' boxes (so trees stand at least 5 m apart).</summary>
+        static readonly Vector2 GroveTreeFootprint = new(3f, 3f);
+        const float GroveGap = 2f, GrovePathWidth = 2.5f;
+        const uint GroveSeed = 23;
+        static readonly Vector3 GroveGate = new(52, 0, 4);
+        /// <summary>The middle of the giants' ring at the back, the ring's radius and a giant's width.</summary>
+        static readonly Vector3 GroveRing = new(54, 0, 42);
+        const float GroveRingRadius = 5.5f, GiantWidth = 3.6f;
+        // From the stop just inside the gate, out through it (x 52) to the middle of the road.
+        static readonly Vector3[] GroveToRoad = { new(45, 0, 9), new(52, 0, 7), new(52, 0, 0) };
 
         /// <summary>Plots in a grave district: the gap across (between graves in a row) and the walking lane between rows, on top of the footprint.</summary>
         const float PlotGap = 1.2f, RowLane = 2f;
@@ -90,14 +104,11 @@ namespace GraveyardShift.EditorTools
         // z +-2.2; the leaves swing in, 2026-12-07), east, south
         // down the forecourt (clear of the frame at x -19.5), then through the wall's south opening onto the base.
         static readonly Vector3[] RowTrack = { new(-64, 0, -1f), new(-20.6f, 0, -1f), new(-20.6f, 0, -9), new(-16, 0, -9), new(-15.6f, 0, -1.2f) };
-        // Down the middle of the road (z 0: the gates either side swing their leaves to |z| 1.5), round the east end of the
-        // breakroom crypt (its body runs to x 26.7, z ±3.65), then into the Production Yard square through its west gate
-        // (30, 10) onto the depot pad's west end, clear of the gate's leaves.
-        static readonly Vector3[] RoadToDepot = { new(28, 0, 0), new(28, 0, 4), new(25, 0, 10), new(33, 0, 10) };
-        // The early branch to the east drop keeps south of z 5.2 until x 25.5: the Production Yard gate's open leaves swing out
-        // west of x 30 round z 7.5 (Task 10's NoRail build test), and the crypt's body ends at x 26.7, z 3.65.
-        static readonly Vector3[] RoadToDrop = { new(28, 0, 0), new(28, 0, 4.5f), new(25.5f, 0, 5.2f), new(21.5f, 0, 9.5f) };
-        static readonly Vector3 ForestStop = new(75, 0, 0), MineStop = new(124, 0, 0);
+        // Down the middle of the road, then square through the Production Yard's road gate (36, -4) onto the near edge of the depot's pad.
+        static readonly Vector3[] RoadToDepot = { new(36, 0, 0), new(36, 0, -9) };
+        // The early branch goes on along the road and round the crypt's east end (its body ends at x 26.7, z 3.65) to the east drop.
+        static readonly Vector3[] RoadToDrop = { new(36, 0, 0), new(28, 0, 0), new(28, 0, 4.5f), new(25.5f, 0, 5.2f), new(21.5f, 0, 9.5f) };
+        static readonly Vector3 MineStop = new(124, 0, 0), RoadMiddle = new(75, 0, 0); // a track point at least every 60 m or so (LayoutChecks.BrokenTracks)
 
         /// <summary>Builds a fresh, unsaved layout (pure data; the caller destroys it).</summary>
         public static MapLayout Generate()
@@ -114,8 +125,7 @@ namespace GraveyardShift.EditorTools
                 P(128, -14, 128, 8, 140, 16, 162, 14, 168, -4, 156, -22, 138, -24)));
             m.districts.Add(WaitingList());
             m.districts.Add(ProductionYard());
-            m.districts.Add(Nodes("HollowGrove", DistrictKind.Forest, 0f, new(40, 0, -4),
-                P(35, -4, 75, -4, 75, -24, 66, -40, 44, -42, 32, -22)));
+            m.districts.Add(HollowGrove(m));
             m.districts.Add(Nodes("OldMineEntrance", DistrictKind.Mine, 1.5f, new(151, 1.5f, 15),
                 P(140, 16, 162, 14, 170, 30, 160, 46, 140, 48, 134, 30)));
             m.districts.Add(ChapelRuin());
@@ -158,7 +168,7 @@ namespace GraveyardShift.EditorTools
             m.sites.Add(Site("WestGateSouth", new Vector3(-18, 0, -9), 90, new Vector2(4, 1))); // edge, either side of the frame
             m.sites.Add(Site("Forecourt", new Vector3(-21.75f, 0, 0), 90, new Vector2(26, 4.5f))); // x -24..-19.5, z -13..13
             m.sites.Add(Site("Crypt", CryptAt, 270, new Vector2(7, 10)));          // faces west
-            m.sites.Add(Site("Depot", DepotAt, 180, new Vector2(8, 6)));           // faces the road
+            m.sites.Add(Site("Depot", DepotAt, 0, new Vector2(8, 6)));           // faces the road
             m.sites.Add(Site("EastDrop", EastDropAt, 90, new Vector2(4, 4)));
             m.sites.Add(Site("RowLane", new Vector3((LaneEastX + LaneWestX) / 2, 0, 0), 90, new Vector2(8, LaneEastX - LaneWestX)));
             m.sites.Add(Site("YardTree", TreeAt, 0, Vector2.one));
@@ -274,6 +284,37 @@ namespace GraveyardShift.EditorTools
             return d;
         }
 
+        /// <summary>
+        /// Hollow Grove (map rework, piece 3, greybox): slot 7, right of the thicket and sharing its east edge (the passage),
+        /// its gate on the road; fewer, bigger trees, and three giants in a ring at the back where the path ends.
+        /// </summary>
+        static MapLayout.DistrictEntry HollowGrove(MapLayout m)
+        {
+            var d = District("HollowGrove", DistrictKind.Forest, Footprint.Shallow, 0f, GroveGate,
+                P(34, 4, 66, 4, 72, 14, 72, 42, 62, 53, 46, 53, 36, 48, 36, 30));
+            d.landmark = GroveRing;
+            var line = FieldLayout.Paths(d.outline, Flat(GroveGate) + new Vector2(0, 2f), new List<Vector2> { Flat(GroveRing) + new Vector2(0, -1f) }, GroveSeed)[0];
+            d.paths.Add(new MapLayout.PathEntry { points = line, width = GrovePathWidth });
+
+            var keepOff = new List<(Vector2 a, Vector2 b, float halfWidth)>();
+            for (int i = 1; i < line.Count; i++) keepOff.Add((line[i - 1], line[i], GrovePathWidth * 0.5f));
+            for (int i = 1; i < GroveToRoad.Length; i++) keepOff.Add((Flat(GroveToRoad[i - 1]), Flat(GroveToRoad[i]), 1.5f));
+            var discs = new List<(Vector2 c, float r)> { (Flat(GroveGate), 3f), (Flat(GroveRing), GroveRingRadius) }; // the ring stays open
+            // The thicket's passage opens in the middle of the shared edge.
+            foreach (var edge in OutlineFences.SharedEdges(d.outline, m.District("DeadwoodThicket").outline)) discs.Add((OutlineFences.PassageOn(edge), 3f));
+            // The ring's open side faces the way in (south): one giant behind, two in front either side of the path.
+            (string id, float bearing)[] giants = { ("GroveGiantA", 0f), ("GroveGiantB", 120f), ("GroveGiantC", 240f) };
+            foreach (var (id, bearing) in giants)
+            {
+                var at = GroveRing + Quaternion.Euler(0f, bearing, 0f) * Vector3.forward * GroveRingRadius;
+                m.sites.Add(Site(id, at, 0f, new Vector2(GiantWidth, GiantWidth)));
+                discs.Add((Flat(at), GiantWidth * 0.5f + 1f));
+            }
+            foreach (var (at, _) in FieldLayout.Scatter(d.outline, GroveTreeFootprint, GroveGap, GroveTrees, keepOff, discs, GroveSeed))
+                d.nodeSpots.Add(new Vector3(at.x, 0, at.y));
+            return d;
+        }
+
         /// <summary>Next to the yard's south edge: the paupers' field, ragged staggered rows.</summary>
         static MapLayout.DistrictEntry SouthField()
         {
@@ -356,14 +397,14 @@ namespace GraveyardShift.EditorTools
 
         // ───────────── the production quarter, forests and mines ─────────────
 
-        /// <summary>The west half of the quarter, north of the road: the depot at its west end, then the kiln, sawmill and smelter facing the road.</summary>
+        /// <summary>The west half of the quarter, south of the road (swapped with the Hollow Grove, 2026-12-09; its own greybox round is still to come): the depot inside its road gate, then the kiln, sawmill and smelter facing the road.</summary>
         static MapLayout.DistrictEntry ProductionYard()
         {
-            var d = District("ProductionYard", DistrictKind.Stations, Footprint.Shallow, 0f, new(30, 0, 10),
-                P(30, 4, 75, 4, 75, 22, 64, 30, 40, 30, 30, 20));
-            d.stations.Add(Station("kiln", 46, 14, 180));
-            d.stations.Add(Station("sawmill", 57, 14, 180));
-            d.stations.Add(Station("smelter", 68, 14, 180));
+            var d = District("ProductionYard", DistrictKind.Stations, Footprint.Shallow, 0f, new(DepotAt.x, 0, -4),
+                P(30, -4, 75, -4, 75, -22, 64, -30, 40, -30, 30, -20));
+            d.stations.Add(Station("kiln", 46, -14, 0));
+            d.stations.Add(Station("sawmill", 57, -14, 0));
+            d.stations.Add(Station("smelter", 68, -14, 0));
             d.landmark = DepotAt;
             return d;
         }
@@ -526,9 +567,9 @@ namespace GraveyardShift.EditorTools
         // ───────────── cart stops ─────────────
 
         /// <summary>
-        /// The five stops. Portal tracks end on the portal's base, within 1.5 m of the deposit point: the graves' from the
+        /// The six stops. Portal tracks end on the portal's base, within 1.5 m of the deposit point: the graves' from the
         /// north and south through their districts' gates, the row's along the lane, out of its gate, down the forecourt
-        /// and through the south opening. Depot tracks run along the road (z 0) and through the Production Yard's west
+        /// and through the south opening. Depot tracks run along the road (z 0) and through the Production Yard's road
         /// gate onto the depot's pad; their early branch leaves the road for the east drop's pad.
         /// </summary>
         static void Stops(MapLayout m)
@@ -540,11 +581,11 @@ namespace GraveyardShift.EditorTools
             var forest = Stop(m, "Forest", CartDestination.Depot, new[] { "DeadwoodThicket" }, ThicketToDepot);
             forest.earlyTrack.AddRange(ThicketToDrop);
             m.stops.Add(forest);
-            var grove = Stop(m, "Grove", CartDestination.Depot, new[] { "HollowGrove" }, Concat(new[] { ForestStop }, RoadToDepot));
-            grove.earlyTrack.AddRange(Concat(new[] { ForestStop }, RoadToDrop));
+            var grove = Stop(m, "Grove", CartDestination.Depot, new[] { "HollowGrove" }, Concat(GroveToRoad, RoadToDepot));
+            grove.earlyTrack.AddRange(Concat(GroveToRoad, RoadToDrop));
             m.stops.Add(grove);
-            var mine = Stop(m, "Mine", CartDestination.Depot, new[] { "OpenQuarry", "OldMineEntrance" }, Concat(new[] { MineStop, ForestStop }, RoadToDepot));
-            mine.earlyTrack.AddRange(Concat(new[] { MineStop, ForestStop }, RoadToDrop));
+            var mine = Stop(m, "Mine", CartDestination.Depot, new[] { "OpenQuarry", "OldMineEntrance" }, Concat(new[] { MineStop, RoadMiddle, GroveToRoad[2] }, RoadToDepot));
+            mine.earlyTrack.AddRange(Concat(new[] { MineStop, RoadMiddle, GroveToRoad[2] }, RoadToDrop));
             m.stops.Add(mine);
         }
 

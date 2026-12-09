@@ -527,6 +527,32 @@ namespace GraveyardShift.Tests
             Assert.IsEmpty(greybox.GetComponentsInChildren<Light>(true), "no lights");
         }
 
+        /// <summary>Map rework, piece 3 (2026-12-09): the Grove's three giants stand on their sites, solid and huge, none on a tree spot, and the old hollow-tree silhouette is gone (the hollow tree is the thicket's).</summary>
+        [Test]
+        public void HollowGrove_GreyboxIsBuilt()
+        {
+            Physics.SyncTransforms();
+            var greybox = GameObject.Find("Graveyard/Map/Districts/District_HollowGrove/Dressing/Greybox");
+            Assert.IsNotNull(greybox, "the Grove's greybox");
+            var layout = Layout();
+            foreach (var (block, site) in new[] { ("GiantTree_A", "GroveGiantA"), ("GiantTree_B", "GroveGiantB"), ("GiantTree_C", "GroveGiantC") })
+            {
+                var t = greybox.transform.Find(block);
+                Assert.IsNotNull(t, block);
+                Assert.IsNotNull(t.GetComponent<Collider>(), block + " is solid");
+                var b = t.GetComponent<Renderer>().bounds;
+                Assert.GreaterOrEqual(b.size.y, 13f, block + " is a giant");
+                var at = layout.Site(site).position;
+                Assert.Less(Vector2.Distance(new Vector2(b.center.x, b.center.z), new Vector2(at.x, at.z)), 0.1f, block + " stands on its site");
+            }
+            var mine = new HashSet<Collider>(greybox.GetComponentsInChildren<Collider>(true));
+            foreach (var spot in layout.District("HollowGrove").nodeSpots)
+                foreach (var c in Physics.OverlapBox(spot + Vector3.up, new Vector3(1.5f, 0.9f, 1.5f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+                    Assert.IsFalse(mine.Contains(c), $"{c.name} stands on the tree spot at {spot}");
+            Assert.IsEmpty(greybox.GetComponentsInChildren<Light>(true), "no lights");
+            Assert.IsNull(GameObject.Find("Silhouette_HollowTree"), "one hollow tree on the map: the thicket's");
+        }
+
         static int CountNamed(Transform root, string name)
         {
             int n = 0;

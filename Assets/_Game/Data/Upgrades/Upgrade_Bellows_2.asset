@@ -30,7 +30,8 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: 8852aad769acccf4296daaabcd868c1b, type: 2}
   - {fileID: 11400000, guid: aad8a5a8a76b249499c1950f969b5fd0, type: 2}
-  treePosition: {x: 460, y: 736}
+  - {fileID: 11400000, guid: e25856d789587104fb3ddd4f57b74635, type: 2}
+  treePosition: {x: 276, y: 828}
   area: 11
   family: upgrade.bellows.name
   big: 0

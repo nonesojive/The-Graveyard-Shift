@@ -437,7 +437,7 @@ district.DeadwoodThicket.name,Deadwood Thicket,"Name of the map district: a fore
 district.OpenQuarry.name,Open Quarry,"Name of the map district: a quarry district where iron ore is mined. Shown on the upgrade tree and map. Short, a name only."
 district.WaitingList.name,Waiting List,"Name of the map district: a graveyard district of reserved plots. Shown on the upgrade tree and map. Short, a name only."
 district.ProductionYard.name,Production Yard,"Name of the map district: a district holding the kiln, sawmill and smelter. Shown on the upgrade tree and map. Short, a name only."
-district.HollowGrove.name,Hollow Grove,"Name of the map district: a forest district around a hollow tree. Shown on the upgrade tree and map. Short, a name only."
+district.HollowGrove.name,Hollow Grove,"Name of the map district: a forest district of huge dead trees. Shown on the upgrade tree and map. Short, a name only."
 district.OldMineEntrance.name,Old Mine Entrance,"Name of the map district: a mine district at an abandoned mine. Shown on the upgrade tree and map. Short, a name only."
 district.ChapelRuin.name,Chapel Ruin,"Name of the map district: a graveyard district around a ruined chapel. Shown on the upgrade tree and map. Short, a name only."
 district.OssuaryGarden.name,Ossuary Garden,"Name of the map district: a graveyard district of bone-decorated plots. Shown on the upgrade tree and map. Short, a name only."
@@ -470,7 +470,7 @@ upgrade.waitinglistolderdead.desc,"The graves of Waiting List are family ones, n
 upgrade.openproductionyard.name,Open Production Yard,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
 upgrade.openproductionyard.desc,"Opens the Production Yard, home of the kiln, sawmill and smelter.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.openhollowgrove.name,Open Hollow Grove,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.openhollowgrove.desc,"Opens Hollow Grove, a forest with 6 trees to chop.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openhollowgrove.desc,"Opens Hollow Grove, a forest with 8 huge trees to chop.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.openoldmineentrance.name,Open Old Mine Entrance,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
 upgrade.openoldmineentrance.desc,"Opens Old Mine Entrance, a quarry with 6 iron veins to mine.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.openchapelruin.name,Open Chapel Ruin,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
@@ -501,8 +501,8 @@ upgrade.mausoleumsplots.name,Mausoleums: More Plots,Upgrade name in the upgrade 
 upgrade.mausoleumsplots.desc,Mausoleums gets 2 more to break into each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.deadwoodthicketmoretrees.name,Deadwood Thicket: More Trees,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
 upgrade.deadwoodthicketmoretrees.desc,Deadwood Thicket grows 7 more trees each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
-upgrade.hollowgrovemoretrees.name,Hollow Grove: More Trees,Upgrade name in the upgrade tree's popup (Land area). One node.
-upgrade.hollowgrovemoretrees.desc,Hollow Grove grows 3 more trees each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.hollowgrovemoretrees.name,Hollow Grove: More Trees,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
+upgrade.hollowgrovemoretrees.desc,Hollow Grove grows 4 more trees each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.openquarryricherveins.name,Open Quarry: Richer Veins,Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.openquarryricherveins.desc,Open Quarry shows 3 more iron veins each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.oldmineentrancericherveins.name,Old Mine Entrance: Richer Veins,Upgrade name in the upgrade tree's popup (Land area). One node.

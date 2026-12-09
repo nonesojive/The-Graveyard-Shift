@@ -687,7 +687,7 @@ namespace GraveyardShift.Tests
             var bench = Worked("bench");
             var s = GameSession.Current;
 
-            // On the road between them (piece 4): 3 m north of the midpoint is inside the Deadwood Thicket, locked here.
+            // On the road between them (piece 4): north of it is the Hollow Grove, locked here.
             var lawn = (sawmill.IntakeCentre + bench.IntakeCentre) * 0.5f;
             lawn.z = 0f;
             LayNear(Loot("Loot_DeadBranch"), lawn);

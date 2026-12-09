@@ -30,7 +30,7 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: 9bdda9f3daacd8740bcc7f5395d71035, type: 2}
   - {fileID: 11400000, guid: c49f34700d378844bb87e0e3dffb7570, type: 2}
-  treePosition: {x: -1012, y: 0}
+  treePosition: {x: -1012, y: -92}
   area: 10
   family: upgrade.spectralaxetargets.name
   big: 0

@@ -27,8 +27,8 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: cbbaeda2f54bbca47a0de816a63c7313, type: 2}
-  - {fileID: 11400000, guid: 13bb4989192ba7744a1ec894406c57ef, type: 2}
-  treePosition: {x: -920, y: 184}
+  - {fileID: 11400000, guid: 76d9c0e05ddc03749857ca28d2ff5d6d, type: 2}
+  treePosition: {x: -736, y: 460}
   area: 6
   family: upgrade.steadybreath.name
   big: 0

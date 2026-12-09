@@ -28,8 +28,9 @@ MonoBehaviour:
   rank: 5
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: 88b568d63bb8f444cad5dcbcc97588e2, type: 2}
   - {fileID: 11400000, guid: 81d41b122f17e0646820e144c7e1219b, type: 2}
-  - {fileID: 11400000, guid: f1698b0e002180b4e9f3ae0f98cf534b, type: 2}
+  - {fileID: 11400000, guid: a6d3972bb1c8d2449bf496afb1deabd6, type: 2}
   treePosition: {x: 1012, y: -276}
   area: 9
   family: upgrade.darkvigor.name

@@ -32,7 +32,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
   - {fileID: 11400000, guid: 760b47ced9aeb9645a5dcc3ac315fd3e, type: 2}
   - {fileID: 11400000, guid: 32112ec8bf9ae844fabbf9816d7acb48, type: 2}
-  treePosition: {x: 1012, y: 828}
+  treePosition: {x: 1012, y: -736}
   area: 9
   family: upgrade.steadyhands.name
   big: 0

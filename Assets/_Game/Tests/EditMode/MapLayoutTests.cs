@@ -96,7 +96,8 @@ namespace GraveyardShift.Tests
         {
             CollectionAssert.IsEmpty(LayoutChecks.SpotsOutsideOutline(_layout));
             Assert.AreEqual(40, _layout.District("DeadwoodThicket").nodeSpots.Count, "the thicket's 40 tree spots (2026-12-08)");
-            foreach (var id in new[] { "HollowGrove", "OpenQuarry", "OldMineEntrance" })
+            Assert.AreEqual(24, _layout.District("HollowGrove").nodeSpots.Count, "the Grove's 24 tree spots (2026-12-09)");
+            foreach (var id in new[] { "OpenQuarry", "OldMineEntrance" })
                 Assert.AreEqual(9, _layout.District(id).nodeSpots.Count, id);
             CollectionAssert.AreEquivalent(new[] { "kiln", "sawmill", "smelter" }, StationIds("ProductionYard"));
             CollectionAssert.AreEquivalent(new[] { "nailpress", "bench" }, StationIds("WorkshopRow"));
@@ -358,6 +359,87 @@ namespace GraveyardShift.Tests
                 for (int j = 0; j < i; j++)
                     Assert.GreaterOrEqual(Vector2.Distance(at, XZ(d.nodeSpots[j])), 3.5f - 1e-3f, $"trees at {at} and {XZ(d.nodeSpots[j])} are apart");
             }
+        }
+
+        /// <summary>Map rework, piece 3 (2026-12-09): the Production Yard swapped sides with the Hollow Grove; everything in it faces the road.</summary>
+        [Test]
+        public void ProductionYard_IsSouthOfTheRoad()
+        {
+            var d = _layout.District("ProductionYard");
+            foreach (var v in d.outline) Assert.LessOrEqual(v.y, -4f, "south of the road");
+            Assert.AreEqual(-4f, d.gate.z, 0.01f, "its gate is on the road");
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(d.gateYaw, 0f)), 1f, "opening north");
+            var depot = _layout.Site("Depot");
+            Assert.IsTrue(Outline.BoxInside(d.outline, XZ(depot.position), depot.size, depot.yaw), "the depot stands in the yard");
+            Assert.AreEqual(0f, depot.yaw, 0.01f, "the depot faces the road");
+            foreach (var st in d.stations)
+            {
+                Assert.IsTrue(Outline.Contains(d.outline, XZ(st.position)), st.stationId);
+                Assert.AreEqual(0f, st.yaw, 0.01f, st.stationId + " faces the road");
+                Assert.Greater(FieldLayout.DistanceToBox(XZ(st.position), XZ(depot.position), depot.size, depot.yaw), 4f, st.stationId + " is clear of the depot's pad");
+            }
+        }
+
+        static readonly string[] GroveGiants = { "GroveGiantA", "GroveGiantB", "GroveGiantC" };
+
+        /// <summary>Map rework, piece 3 (2026-12-09): the Grove in slot 7, right of the thicket, its gate on the road.</summary>
+        [Test]
+        public void HollowGrove_HasItsShape()
+        {
+            var d = _layout.District("HollowGrove");
+            Assert.AreEqual(0f, d.floorY, 1e-4f, "flat, at yard level");
+            var b = Bounds(d.outline);
+            Assert.AreEqual(new Vector2(34, 4), b.min, "from the road, right of the thicket");
+            Assert.AreEqual(new Vector2(72, 53), b.max, "38 x 49 m");
+            Assert.AreEqual(4f, d.gate.z, 0.01f, "the gate is on the road");
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(d.gateYaw, 180f)), 1f, "opening south");
+            float shared = 0f;
+            foreach (var (p, q) in OutlineFences.SharedEdges(d.outline, _layout.District("DeadwoodThicket").outline)) shared += Vector2.Distance(p, q);
+            Assert.GreaterOrEqual(shared, 10f, "it meets the thicket along an edge, for the passage");
+            Assert.Greater(d.landmark.z, 35f, "the giants' ring is at the back");
+            Assert.AreEqual(1, d.paths.Count, "one path");
+            var path = d.paths[0].points;
+            Assert.Less(Vector2.Distance(path[0], XZ(d.gate)), 3f, "the path starts at the gate");
+            Assert.Less(Vector2.Distance(path[path.Count - 1], XZ(d.landmark)), 2f, "and ends inside the ring");
+            foreach (var id in GroveGiants)
+            {
+                var site = _layout.Site(id);
+                Assert.IsNotNull(site, id);
+                Assert.AreEqual(5.5f, Vector2.Distance(XZ(site.position), XZ(d.landmark)), 0.1f, id + " stands on the ring");
+                Assert.IsTrue(Outline.BoxInside(d.outline, XZ(site.position), site.size, 0f), id + " is inside");
+                for (int k = 1; k < path.Count; k++)
+                    Assert.GreaterOrEqual(FieldLayout.DistanceToSegment(XZ(site.position), path[k - 1], path[k]), site.size.x * 0.5f + 1.25f, id + " keeps off the path");
+            }
+        }
+
+        [Test]
+        public void HollowGrove_TreeSpots_AreClear()
+        {
+            var d = _layout.District("HollowGrove");
+            var size = new Vector2(3f, 3f);
+            var track = _layout.Stop("Grove").track;
+            var path = d.paths[0];
+            Vector2 passage = default;
+            foreach (var edge in OutlineFences.SharedEdges(d.outline, _layout.District("DeadwoodThicket").outline)) passage = OutlineFences.PassageOn(edge);
+            Assert.AreEqual(24, d.nodeSpots.Count);
+            for (int i = 0; i < d.nodeSpots.Count; i++)
+            {
+                var at = XZ(d.nodeSpots[i]);
+                Assert.AreEqual(0f, d.nodeSpots[i].y, 1e-4f);
+                Assert.IsTrue(Outline.BoxInside(d.outline, at, size, 0f), $"the tree at {at} is inside, clear of the edge");
+                for (int k = 1; k < path.points.Count; k++)
+                    Assert.GreaterOrEqual(FieldLayout.DistanceToSegment(at, path.points[k - 1], path.points[k]), path.width * 0.5f + 1.5f - 1e-3f, $"the tree at {at} keeps off the path");
+                for (int k = 1; k < track.Count; k++)
+                    Assert.GreaterOrEqual(FieldLayout.DistanceToSegment(at, XZ(track[k - 1]), XZ(track[k])), 3f - 1e-3f, $"the tree at {at} keeps off the cart track");
+                Assert.GreaterOrEqual(Vector2.Distance(at, XZ(d.gate)), 4f, $"the tree at {at} keeps off the gate");
+                Assert.GreaterOrEqual(Vector2.Distance(at, passage), 4f, $"the tree at {at} keeps off the thicket passage");
+                foreach (var id in GroveGiants)
+                    Assert.GreaterOrEqual(Vector2.Distance(at, XZ(_layout.Site(id).position)), _layout.Site(id).size.x * 0.5f + 2f, $"the tree at {at} keeps off {id}");
+                for (int j = 0; j < i; j++)
+                    Assert.GreaterOrEqual(Vector2.Distance(at, XZ(d.nodeSpots[j])), 5f - 1e-3f, $"trees at {at} and {XZ(d.nodeSpots[j])} are apart");
+            }
+            foreach (var spot in _layout.District("DeadwoodThicket").nodeSpots)
+                Assert.GreaterOrEqual(Vector2.Distance(XZ(spot), passage), 2.5f, "and no thicket tree blocks the passage");
         }
 
         [Test]

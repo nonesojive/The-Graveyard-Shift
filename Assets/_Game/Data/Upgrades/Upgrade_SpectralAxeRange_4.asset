@@ -28,8 +28,10 @@ MonoBehaviour:
   rank: 5
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: a411909d3317d0a46a10366b2f000819, type: 2}
-  treePosition: {x: -1104, y: 184}
+  - {fileID: 11400000, guid: 158c50c4c0ed5804b85cd3255063f055, type: 2}
+  - {fileID: 11400000, guid: 79405914dcefd994c90f6f3f27a9c071, type: 2}
+  - {fileID: 11400000, guid: 53e284b63b56434469a39f35fa377d5e, type: 2}
+  treePosition: {x: -1104, y: -368}
   area: 10
   family: upgrade.spectralaxerange.name
   big: 0

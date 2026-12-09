@@ -115,7 +115,7 @@ namespace GraveyardShift.EditorTools
 
         /// <summary>
         /// The walkways at y 0 outside every district: the forecourt behind the portal (to the yard's west edge, through the
-        /// wall's openings), the east road from the yard to the quarry, its spur north to the production yard's gate, and
+        /// wall's openings), the east road from the yard to the quarry, its spur north to the thicket's gate (as far as the Hollow Grove), and
         /// the row's lane (painted as path only: the row's own slabs are its ground).
         /// </summary>
         public static List<(string name, Rect rect, bool path, bool slab)> Walkways(MapLayout layout)
@@ -128,8 +128,8 @@ namespace GraveyardShift.EditorTools
             var quarry = layout != null ? layout.District("OpenQuarry") : null;
             float roadEnd = quarry != null ? BoundsOf(quarry.outline).xMin : 128f;
             list.Add(("Road", Rect.MinMaxRect(YardEastWestEdge.y, -4f, roadEnd, 4f), true, true));
-            var prod = layout != null ? layout.District("ProductionYard") : null;
-            float spurEnd = prod != null ? BoundsOf(prod.outline).xMin : 30f;
+            var grove = layout != null ? layout.District("HollowGrove") : null;
+            float spurEnd = grove != null ? BoundsOf(grove.outline).xMin : 30f;
             list.Add(("Spur", Rect.MinMaxRect(YardEastWestEdge.y, 4f, spurEnd, 20f), false, true));
             var lane = layout != null ? layout.Site("RowLane") : null;
             if (lane != null) list.Add(("Lane", BoxBounds(lane.position, lane.size, lane.yaw), true, false));
@@ -543,7 +543,7 @@ namespace GraveyardShift.EditorTools
             dressing.SetParent(go.transform, false);
             d.dressing = dressing;
             if (e.id == "PottersField") FieldDressing.Dress(dressing, e); // its tree on a rise, lanterns, puddles, urns
-            else if (e.id == "DeadwoodThicket") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
+            else if (e.id == "DeadwoodThicket" || e.id == "HollowGrove") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
             else if (e.kind == DistrictKind.Graves && Landmarks.TryGetValue(e.id, out var lm))
             {
                 var mark = YardDressing.Nest(lm.prefab, dressing, e.landmark, Hash(e.id) * 360f, Vector3.one * lm.scale, "Landmark");
@@ -1001,7 +1001,7 @@ namespace GraveyardShift.EditorTools
 
         /// <summary>The skyline's stand-ins by name (SightLineTests.TheSkylineHasItsSilhouettes looks each one up).</summary>
         public const string Headframe = "Silhouette_Headframe", KilnChimney = "Silhouette_KilnChimney",
-            SmelterChimney = "Silhouette_SmelterChimney", BellTower = "Silhouette_BellTower", HollowTree = "Silhouette_HollowTree",
+            SmelterChimney = "Silhouette_SmelterChimney", BellTower = "Silhouette_BellTower",
             MausoleumDomes = "Silhouette_MausoleumDomes", MountainRidge = "Silhouette_MountainRidge", ForestCrowns = "Silhouette_ForestCrowns";
 
         /// <summary>
@@ -1011,8 +1011,7 @@ namespace GraveyardShift.EditorTools
         /// toon material (fog capped, so the shape reads against the sky), casting no shadow. None of these landmarks has a
         /// full model yet, so each stand-in is the landmark, near and far:
         /// <list type="bullet">
-        /// <item>the mine headframe in the Old Mine Entrance, the bell tower in the Chapel Ruin and the hollow tree in the
-        /// Hollow Grove, each on the clear spot nearest the layout's landmark in its district or on the open land beside it
+        /// <item>the mine headframe in the Old Mine Entrance and the bell tower in the Chapel Ruin, each on the clear spot nearest the layout's landmark in its district or on the open land beside it
         /// (<see cref="ClearSpot"/>), with box colliders at its foot;</item>
         /// <item>the kiln's and the smelter's chimneys, tall stacks rising from each station's own chimney (inside its body
         /// collider); the chimney smoke moves up to the stack's top;</item>
@@ -1034,7 +1033,6 @@ namespace GraveyardShift.EditorTools
             var wood = SilhouetteMaterial("M_Toon_Silhouette_Wood", "#3A302C");
             var brick = SilhouetteMaterial("M_Toon_Silhouette_Brick", "#4A3634");
             var stone = SilhouetteMaterial("M_Toon_Silhouette_Stone", "#3D3B55");
-            var bark = SilhouetteMaterial("M_Toon_Silhouette_Bark", "#2E2A2A");
             var slate = SilhouetteMaterial("M_Toon_Silhouette_Slate", "#3A3C4E");
             var rock = SilhouetteMaterial("M_Toon_Silhouette_Rock", "#2A2842");
             var pine = SilhouetteMaterial("M_Toon_Silhouette_Pine", "#1C2626");
@@ -1079,22 +1077,6 @@ namespace GraveyardShift.EditorTools
                 p.Lathe(new[] { (2.3f, 0f), (0f, 4.2f) }, 4, Matrix4x4.TRS(new Vector3(0f, 13.6f, 0f), Quaternion.Euler(0f, 45f, 0f), Vector3.one));
                 var go = p.Build(root, BellTower, at, Quaternion.Euler(0f, chapel.gateYaw, 0f), stone);
                 Foot(go, new Vector3(0f, 2f, 0f), new Vector3(3.6f, 4f, 3.6f));
-            }
-
-            // The hollow tree: a thick, split dead trunk with a few raking limbs. 12 m.
-            var grove = layout.District("HollowGrove");
-            if (grove != null)
-            {
-                var at = ClearSpot(layout, grove, 2.4f, grove.landmark, true);
-                var p = new Parts();
-                p.Lathe(new[] { (1.9f, 0f), (1.4f, 1.2f), (1.1f, 5f), (0.8f, 8.5f), (0.45f, 9.5f) }, 7, Matrix4x4.identity);
-                p.Box(new Vector3(0f, 1.4f, -1.05f), new Vector3(1.1f, 2.4f, 0.4f), Quaternion.identity); // the hollow's lip
-                p.Box(new Vector3(1.6f, 9.2f, 0f), new Vector3(0.45f, 5f, 0.45f), Quaternion.Euler(0f, 0f, -38f));
-                p.Box(new Vector3(-1.4f, 8.4f, 0.4f), new Vector3(0.4f, 4.4f, 0.4f), Quaternion.Euler(8f, 0f, 42f));
-                p.Box(new Vector3(0.2f, 10.6f, -1.1f), new Vector3(0.35f, 3.6f, 0.35f), Quaternion.Euler(-30f, 0f, 6f));
-                p.Box(new Vector3(-0.3f, 11.2f, 0.9f), new Vector3(0.3f, 3.2f, 0.3f), Quaternion.Euler(25f, 0f, -10f));
-                var go = p.Build(root, HollowTree, at, Quaternion.Euler(0f, Hash("HollowTree") * 360f, 0f), bark);
-                Foot(go, new Vector3(0f, 2f, 0f), new Vector3(2.8f, 4f, 2.8f));
             }
 
             // The mausoleum domes: a drum, a dome and a finial on the roof of each Mausoleums plot's mausoleum.
