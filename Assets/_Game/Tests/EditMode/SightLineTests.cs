@@ -232,6 +232,20 @@ namespace GraveyardShift.Tests
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
 
+        /// <summary>Final review I1 (2026-12-08): the production road view stands on the east road (z -4..4, east of the crypt), outside every district, looking east along it.</summary>
+        [Test]
+        public void ProductionRoadView_StandsOnTheEastRoad_LookingEast()
+        {
+            var layout = Object.FindFirstObjectByType<DistrictMap>().Layout;
+            var (name, pos, look) = LateGameSetup.Views()[2];
+            Assert.AreEqual("production_road_east", name);
+            Assert.That(pos.z, Is.InRange(-4f, 4f), $"on the road ({pos})");
+            Assert.Greater(pos.x, 27f, $"east of the crypt ({pos})");
+            foreach (var e in layout.districts)
+                Assert.IsFalse(GraveyardShift.Core.Map.Outline.Contains(e.outline, new Vector2(pos.x, pos.z)), $"{pos} is inside {e.id}");
+            Assert.Greater(look.x, 0.9f, $"looks east ({look})");
+        }
+
         static string Path(Transform t) => t.parent == null ? t.name : Path(t.parent) + "/" + t.name;
     }
 }

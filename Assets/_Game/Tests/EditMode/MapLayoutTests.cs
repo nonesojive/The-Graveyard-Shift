@@ -109,6 +109,37 @@ namespace GraveyardShift.Tests
             CollectionAssert.IsEmpty(LayoutChecks.BrokenTracks(_layout));
         }
 
+        /// <summary>
+        /// Final review I2 (2026-12-08): MapBuilder.Rails draws one rail set per distinct segment (keyed by rounded ends), so two
+        /// tracks running along the same line must share whole segments: a partial overlap draws two rail sets on top of each other.
+        /// </summary>
+        [Test]
+        public void Tracks_OverlapOnlyOnSharedSegments()
+        {
+            var segs = new List<(string who, Vector2 a, Vector2 b)>();
+            foreach (var stop in _layout.stops)
+                foreach (var track in new[] { stop.track, stop.earlyTrack })
+                    for (int i = 0; i + 1 < track.Count; i++)
+                        if ((track[i + 1] - track[i]).sqrMagnitude >= 0.01f) segs.Add((stop.id + "#" + i, XZ(track[i]), XZ(track[i + 1])));
+            static Vector2Int R(Vector2 v) => new(Mathf.RoundToInt(v.x), Mathf.RoundToInt(v.y));
+            var problems = new List<string>();
+            for (int i = 0; i < segs.Count; i++)
+                for (int j = i + 1; j < segs.Count; j++)
+                {
+                    var (wa, a0, a1) = segs[i];
+                    var (wb, b0, b1) = segs[j];
+                    bool same = (R(a0) == R(b0) && R(a1) == R(b1)) || (R(a0) == R(b1) && R(a1) == R(b0));
+                    if (same) continue;
+                    var d = (a1 - a0).normalized;
+                    float Off(Vector2 p) => Mathf.Abs(d.x * (p.y - a0.y) - d.y * (p.x - a0.x));
+                    if (Off(b0) > 0.05f || Off(b1) > 0.05f) continue; // not on one line
+                    float len = (a1 - a0).magnitude, t0 = Vector2.Dot(b0 - a0, d), t1 = Vector2.Dot(b1 - a0, d);
+                    float overlap = Mathf.Min(len, Mathf.Max(t0, t1)) - Mathf.Max(0f, Mathf.Min(t0, t1));
+                    if (overlap > 0.1f) problems.Add($"{wa} {a0}-{a1} and {wb} {b0}-{b1} overlap {overlap:0.0} m");
+                }
+            Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
         [Test]
         public void PortalStops_EndAtThePortalBase_DepotStops_AtTheDepotAndTheEastDrop()
         {

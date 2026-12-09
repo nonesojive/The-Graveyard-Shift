@@ -568,7 +568,8 @@ namespace GraveyardShift.Gameplay.Progression
         /// <item><c>north_terrace_at_the_row</c>: on the Waiting List's terrace, <see cref="TerraceInset"/> m in from its
         /// outline corner nearest the row lane (toward the outline's centre), at the terrace's floor, looking at the
         /// Mausoleums' landmark (the row: crypts near, the mausoleums' domes past the fog);</item>
-        /// <item><c>production_road_east</c>: on the forest cart track's road, <see cref="RoadAhead"/> m east of the corner
+        /// <item><c>production_road_east</c>: on the Hollow Grove cart track's road (the <c>Grove</c> stop: the thicket's own
+        /// <c>Forest</c> stop runs down the spur since 2026-12-08), <see cref="RoadAhead"/> m east of the corner
         /// where it turns out of the depot and <see cref="RoadAside"/> m to its right (off the rails), looking along it
         /// toward the forest stop: the stations and their chimneys, the forests and mines, the mountain ridge.</item>
         /// </list>
@@ -608,9 +609,9 @@ namespace GraveyardShift.Gameplay.Progression
 
         static (string, Vector3, Vector3) RoadView(MapLayout layout)
         {
-            // The forest stop's track runs from the stop west along the road (track[0] to track[1]), then turns up to the
+            // The Grove stop's track runs from the stop west along the road (track[0] to track[1]), then turns up to the
             // depot at track[1].
-            var track = layout.Stop("Forest").track;
+            var track = layout.Stop("Grove").track;
             var along = track[1] - track[0];
             along.y = 0f;
             var east = -along.normalized; // from the corner back toward the stop

@@ -64,8 +64,9 @@ namespace GraveyardShift.EditorTools
         /// <summary>The hollow tree stand-in's radius (MapBuilder's greybox cylinder is this wide).</summary>
         public const float HollowTreeRadius = 2.5f;
         // From the stop just inside the gate, out through it (x 24), down the spur and into the Production Yard's west gate onto
-        // the depot pad, as RoadToDepot's last leg; the early branch leaves the spur for the east drop.
-        static readonly Vector3[] ThicketToDepot = { new(17, 0, 25), new(24, 0, 23), new(24, 0, 12), new(26, 0, 10), new(33, 0, 10) };
+        // the depot pad on RoadToDepot's own last leg; the early branch leaves the spur for the east drop. Shared stretches use the
+        // same points (the drop branch's (24, 14), RoadToDepot's (25, 10)), so MapBuilder.Rails draws them once (final review I2).
+        static readonly Vector3[] ThicketToDepot = { new(17, 0, 25), new(24, 0, 23), new(24, 0, 14), new(24, 0, 12), new(25, 0, 10), new(33, 0, 10) };
         static readonly Vector3[] ThicketToDrop = { new(17, 0, 25), new(24, 0, 23), new(24, 0, 14), new(21.5f, 0, 9.5f) };
 
         /// <summary>Plots in a grave district: the gap across (between graves in a row) and the walking lane between rows, on top of the footprint.</summary>
