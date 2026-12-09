@@ -259,6 +259,52 @@ namespace GraveyardShift.Tests
             Write("potters_field_above", above, "06-potters-field.png", "map-rework");
         }
 
+        /// <summary>
+        /// Map rework, piece 2 (greybox): the Deadwood Thicket from the spur looking in through its gate, from its path toward
+        /// the hollow tree, and from high over its slot; writes <c>Review/map/deadwood_{gate,hollow,above}.png</c> (+ _vs_concept).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DeadwoodThicketShots()
+        {
+            LogAssert.ignoreFailingMessages = true; // the first render in a batch run can log a URP editor shader import error, not ours
+            yield return PrepareNodes("Upgrade_OpenDeadwoodThicket", "Upgrade_DeadwoodThicketMoreTrees", "Upgrade_DeadwoodThicketMoreTrees_2",
+                "Upgrade_DeadwoodThicketMoreTrees_3", "Upgrade_DeadwoodThicketMoreTrees_4");
+            var e = Layout().District("DeadwoodThicket");
+            var outward = Quaternion.Euler(0f, e.gateYaw, 0f) * Vector3.forward;
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var cam = player.Camera;
+            Vector3 Ground(Vector3 at) =>
+                Physics.Raycast(at + Vector3.up * 20f, Vector3.down, out var hit, 40f, ~0, QueryTriggerInteraction.Ignore) ? hit.point : at;
+
+            Settle(player, Ground(e.gate + outward * 4f) + Vector3.up * 0.05f, -outward);
+            for (int i = 0; i < 20; i++) yield return null;
+            Write("deadwood_gate", Render(cam), "07-deadwood-thicket.png", "map-rework");
+
+            var path = e.paths[0].points;
+            var mid = path[path.Count / 2];
+            var look = new Vector3(e.landmark.x - mid.x, 0f, e.landmark.z - mid.y).normalized;
+            Settle(player, Ground(new Vector3(mid.x, 0f, mid.y)) + Vector3.up * 0.05f, look);
+            for (int i = 0; i < 20; i++) yield return null;
+            Write("deadwood_hollow", Render(cam), "07-deadwood-thicket.png", "map-rework");
+
+            Vector2 min = e.outline[0], max = e.outline[0];
+            foreach (var v in e.outline) { min = Vector2.Min(min, v); max = Vector2.Max(max, v); }
+            var centre = new Vector3((min.x + max.x) * 0.5f, e.floorY, (min.y + max.y) * 0.5f);
+            var pos = centre + new Vector3(0f, 32f, -(max.y - min.y) * 0.75f);
+            float fogStart = RenderSettings.fogStartDistance, fogEnd = RenderSettings.fogEndDistance;
+            var cull = cam.GetComponent<LayerCullDistances>();
+            var tr = cam.transform; var p0 = tr.position; var r0 = tr.rotation;
+            if (cull != null) cull.enabled = false;
+            cam.layerCullDistances = new float[32];
+            RenderSettings.fogStartDistance = 60f; RenderSettings.fogEndDistance = 200f;
+            tr.SetPositionAndRotation(pos, Quaternion.LookRotation(centre - pos));
+            var above = Render(cam);
+            tr.SetPositionAndRotation(p0, r0);
+            RenderSettings.fogStartDistance = fogStart; RenderSettings.fogEndDistance = fogEnd;
+            if (cull != null) { cull.enabled = false; cull.enabled = true; }
+            Write("deadwood_above", above, "07-deadwood-thicket.png", "map-rework");
+        }
+
         /// <summary>Concept 03: player height at the crypt stairs' top, looking west over the yard at the portal gate.</summary>
         [UnityTest]
         public IEnumerator YardEye()
