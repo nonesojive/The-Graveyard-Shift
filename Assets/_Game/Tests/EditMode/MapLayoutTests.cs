@@ -486,6 +486,9 @@ namespace GraveyardShift.Tests
                     Assert.GreaterOrEqual(Vector2.Distance(at, XZ(d.nodeSpots[j])), 3.5f, $"veins at {at} and {XZ(d.nodeSpots[j])} are apart");
             }
             Assert.AreEqual(14, outside, "iron in the yard");
+            int north = 0;
+            foreach (var n in d.nodeSpots) if (n.x < 148f && n.z > 0f) north++;
+            Assert.GreaterOrEqual(north, 2, "some of it north of the track");
             Assert.AreEqual(18, inside, "rich iron in the cavern");
             Assert.Greater(_layout.Stop("Mine").position.x, 160f, "the cart waits in the cavern");
         }

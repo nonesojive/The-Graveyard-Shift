@@ -31,14 +31,14 @@ namespace GraveyardShift.EditorTools
         {
             var o = new List<Vector2>
             {
-                new(YardEast + grow, YardNorth + grow), new(YardEast + grow, TunnelHalf + grow), new(TunnelEnd, TunnelHalf + grow),
+                new(YardEast + grow, YardNorth + grow), new(YardEast + grow, TunnelHalf + grow), new(TunnelEnd - grow, TunnelHalf + grow),
             };
             for (int k = 0; k < 18; k++)
             {
                 float a = (150f - 18f * k) * Mathf.Deg2Rad;
                 o.Add(CavernCentre + new Vector2(Mathf.Cos(a) * (CavernRadius.x + grow), Mathf.Sin(a) * (CavernRadius.y + grow)));
             }
-            o.Add(new(TunnelEnd, -TunnelHalf - grow));
+            o.Add(new(TunnelEnd - grow, -TunnelHalf - grow));
             o.Add(new(YardEast + grow, -TunnelHalf - grow));
             o.Add(new(YardEast + grow, YardSouth - grow));
             return o;
@@ -55,11 +55,11 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>The rock up to the cavern's ceiling, with the yard, tunnel and cavern cut out of its west side.</summary>
-        public static List<Vector2> LowerRock()
+        public static List<Vector2> LowerRock(float grow = 0f)
         {
-            var o = new List<Vector2> { new(128f, YardNorth) };
-            o.AddRange(InnerEdge(0f));
-            o.AddRange(new Vector2[] { new(124f, YardSouth), new(130f, -46f), new(212f, -46f), new(212f, 92f), new(128f, 92f) });
+            var o = new List<Vector2> { new(128f, YardNorth + grow) };
+            o.AddRange(InnerEdge(grow));
+            o.AddRange(new Vector2[] { new(124f, YardSouth - grow), new(130f, -46f), new(212f, -46f), new(212f, 92f), new(128f, 92f) });
             return o;
         }
 
@@ -91,11 +91,18 @@ namespace GraveyardShift.EditorTools
             var upper = QuarryGreybox.Prism("SM_MineRockUpper", UpperRock(), Ceiling, Top, true);
             var solid = Rock(root, "MineRockUpper", upper, rock);
             solid.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.ShadowsOnly;
-            var drawn = new GameObject("Silhouette_MineRock") { layer = Gameplay.Rendering.LayerCullDistances.SilhouetteLayer };
+            Far(root, "Silhouette_MineRock", upper, rockFar);
+            // And the rock under it, a hand's depth inside the real face: what shows once that is past the 68 m cull.
+            Far(root, "Silhouette_MineRockLower", QuarryGreybox.Prism("SM_MineRockFar", LowerRock(0.3f), -0.5f, Ceiling), rockFar);
+        }
+
+        static void Far(Transform root, string name, Mesh mesh, Material mat)
+        {
+            var drawn = new GameObject(name) { layer = Gameplay.Rendering.LayerCullDistances.SilhouetteLayer };
             drawn.transform.SetParent(root, false);
-            drawn.AddComponent<MeshFilter>().sharedMesh = upper;
+            drawn.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = drawn.AddComponent<MeshRenderer>();
-            r.sharedMaterial = rockFar;
+            r.sharedMaterial = mat;
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
         }

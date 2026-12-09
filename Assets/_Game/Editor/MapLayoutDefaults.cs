@@ -381,7 +381,7 @@ namespace GraveyardShift.EditorTools
             d.landmark = new Vector3(130, 0, -20); // the headframe, in the yard's south-west
             d.paths.Add(new MapLayout.PathEntry { points = new List<Vector2> { new(122, 0), new(130, 0), new(140, 0), new(150, 0), new(160, 0), new(168, 0) }, width = 4f });
             var keepOff = new List<(Vector2 a, Vector2 b, float halfWidth)> { (Flat(MineGate), new Vector2(168, 0), 2f) };
-            var yard = P(121.5f, -18.5f, 121.5f, 5.5f, 145, 5.5f, 145, -25, 127, -25);
+            var yard = P(121.5f, -18.5f, 121.5f, 7.2f, 145, 7.2f, 145, -25, 127, -25);
             Veins(d, yard, new Vector2(2, 2), MineYardVeins, keepOff, new List<(Vector2 c, float r)> { (Flat(d.landmark), 6.5f), (Flat(MineGate), 4f) });
             var cavern = new List<Vector2>();
             for (int k = 0; k < 20; k++)
