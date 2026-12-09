@@ -384,7 +384,7 @@ namespace GraveyardShift.Gameplay.Player
                     snapped = true;
                 }
             }
-            if (!snapped) land = GroundLanding(aimed, 4f, 8f);
+            if (!snapped) land = GroundLanding(OnPortalBase(aimed) ? aimed : ShortOfWall(fwd), 4f, 8f);
             if (_carry.Toss(land + Vector3.up * 0.05f, 1.1f, 0.55f) == null) return false;
             GameAudio.Play(SoundId.TossWhoosh);
             return true;
@@ -392,6 +392,23 @@ namespace GraveyardShift.Gameplay.Player
 
         /// <summary>How far the crosshair may be on the furnace or its pad for a toss to go onto the hearth.</summary>
         public const float TossLookReach = 6f;
+
+        /// <summary>Where the toss's wall check runs (over headstones, ore and fences, under anything that counts as a wall), and how far short of one the loot comes down.</summary>
+        const float WallCheckHeight = 2.5f, WallGap = 0.6f;
+
+        /// <summary>
+        /// The toss's spot ahead, or short of a wall standing in the way: <see cref="GroundLanding"/> casts down from above
+        /// the spot, and behind a wall taller than that (the quarry's rock) it would find the ground inside it, where no
+        /// carrier can go (map rework, piece 4).
+        /// </summary>
+        Vector3 ShortOfWall(Vector3 fwd)
+        {
+            float reach = tossDistance;
+            int n = Physics.RaycastNonAlloc(new Ray(transform.position + Vector3.up * WallCheckHeight, fwd), s_lookHits, tossDistance + WallGap, workMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (s_lookHits[i].collider is not CharacterController) reach = Mathf.Min(reach, s_lookHits[i].distance - WallGap);
+            return transform.position + fwd * Mathf.Max(0f, reach);
+        }
 
         static bool OnPortalBase(Vector3 at) => Portal.Active != null && Portal.Active.IsOnBase(at);
 

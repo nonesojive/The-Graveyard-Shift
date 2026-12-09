@@ -114,6 +114,27 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(NightPhase.Overtime, s.Clock.Phase);
         }
 
+        /// <summary>The quarry's cut walls (map rework, piece 4) are solid rock taller than the toss's downward ray starts: a toss at one comes down in front of it, not inside.</summary>
+        [UnityTest]
+        public IEnumerator TossAtTheQuarryWall_LandsInFrontOfIt_NotInsideTheRock()
+        {
+            yield return LoadScene();
+            yield return null;
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
+            var carry = player.GetComponentInChildren<CarryStack>();
+            player.Teleport(new Vector3(111.5f, 0.1f, 20f), Quaternion.LookRotation(Vector3.right)); // the east face stands at x 114
+            yield return null;
+            yield return null;
+            var bone = Lie(Loot("Loot_Bones"), new Vector3(110f, 0f, 20f));
+            Assert.IsTrue(carry.TryAdd(bone), "the bone is in your arms");
+            Assert.IsTrue(verbs.Toss(), "tossed at the wall");
+            for (float t = 0f; t < 2f && !bone.IsCollectable; t += Time.deltaTime) yield return null;
+            Assert.IsTrue(bone.IsCollectable, "it landed and rests");
+            Assert.Less(bone.transform.position.x, 114f, $"it rests at {bone.transform.position}, on this side of the wall");
+            Assert.Greater(bone.transform.position.x, 111f, "and still ahead of you");
+        }
+
         /// <summary>
         /// The root cause: standing on the hearth side and tossing toward the furnace (its centre 3.2 m ahead, the toss
         /// distance) must not leave the branch resting up on the furnace. It lands on the ground, where a carrier can

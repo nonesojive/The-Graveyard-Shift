@@ -15,10 +15,10 @@ namespace GraveyardShift.EditorTools
         public const int Steps = 3;
         public const float StepHeight = 5f, StepDepth = 5f;
 
-        /// <summary>The peaks behind the steps: x, z, radius, height (MapBuilder.Silhouettes draws them on the skyline layer).</summary>
+        /// <summary>The peaks behind the steps: x, z, radius, height (MapBuilder.Silhouettes draws them on the skyline layer; no colliders, so within the steps' x 72..154).</summary>
         public static readonly (float x, float z, float r, float h)[] Peaks =
         {
-            (84, 84, 17, 24), (104, 88, 22, 36), (128, 82, 24, 44), (146, 60, 22, 34), (147, 36, 15, 25), (136, 44, 14, 24),
+            (90, 84, 17, 24), (104, 88, 22, 36), (128, 82, 24, 44), (138, 60, 16, 34), (140, 37, 13, 25),
         };
 
         /// <summary>
