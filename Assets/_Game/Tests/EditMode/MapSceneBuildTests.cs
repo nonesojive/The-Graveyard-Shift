@@ -489,6 +489,43 @@ namespace GraveyardShift.Tests
         }
 
         const string FieldDressingPath = "Graveyard/Map/Districts/District_PottersField/Dressing";
+        const string ThicketGreyboxPath = "Graveyard/Map/Districts/District_DeadwoodThicket/Dressing/Greybox";
+
+        /// <summary>
+        /// Map rework, piece 2 (2026-12-08): the thicket's stand-ins are plain named blocks: two shacks and two log stacks at
+        /// their layout sites and the hollow tree at the landmark, all solid (the NavMesh walks round them), none on a tree
+        /// spot, no lights.
+        /// </summary>
+        [Test]
+        public void DeadwoodThicket_GreyboxIsBuilt()
+        {
+            Physics.SyncTransforms();
+            var greybox = GameObject.Find(ThicketGreyboxPath);
+            Assert.IsNotNull(greybox, ThicketGreyboxPath);
+            var layout = Layout();
+            var d = layout.District("DeadwoodThicket");
+            foreach (var (block, site) in new[] { ("Shack_A", "ThicketShackA"), ("Shack_B", "ThicketShackB"), ("LogStack_A", "ThicketLogsA"), ("LogStack_B", "ThicketLogsB") })
+            {
+                var t = greybox.transform.Find(block);
+                Assert.IsNotNull(t, block);
+                Assert.IsNotNull(t.GetComponent<Collider>(), block + " is solid");
+                Assert.IsNotNull(t.GetComponent<Renderer>(), block + " is drawn");
+                var at = layout.Site(site).position;
+                Assert.Less(Vector2.Distance(new Vector2(t.position.x, t.position.z), new Vector2(at.x, at.z)), 0.5f, block + " stands on its site");
+            }
+            var tree = greybox.transform.Find("HollowTree");
+            Assert.IsNotNull(tree, "the hollow tree stand-in");
+            Assert.IsNotNull(tree.GetComponent<Collider>(), "the hollow tree is solid");
+            var b = tree.GetComponent<Renderer>().bounds;
+            Assert.That(b.size.x, Is.InRange(4.5f, 5.5f), "about 5 m wide");
+            Assert.GreaterOrEqual(b.size.y, 11f, "at least 11 m tall");
+            Assert.Less(Vector2.Distance(new Vector2(b.center.x, b.center.z), new Vector2(d.landmark.x, d.landmark.z)), 1f, "at the landmark");
+            var mine = new HashSet<Collider>(greybox.GetComponentsInChildren<Collider>(true));
+            foreach (var spot in d.nodeSpots)
+                foreach (var c in Physics.OverlapBox(spot + Vector3.up, new Vector3(1f, 0.9f, 1f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+                    Assert.IsFalse(mine.Contains(c), $"{c.name} stands on the tree spot at {spot}");
+            Assert.IsEmpty(greybox.GetComponentsInChildren<Light>(true), "no lights");
+        }
 
         static int CountNamed(Transform root, string name)
         {

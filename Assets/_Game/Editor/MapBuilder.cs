@@ -178,7 +178,7 @@ namespace GraveyardShift.EditorTools
                 if (e.floorY > 0.01f) Ramp(terraces, layout, e, terraceStone);
                 if (e.floorY < -0.01f) Banks(terraces, layout, e, terraceStone);
                 if (e.floorY < -0.01f) SunkenRamp(terraces, e, terraceStone);
-                result.ById[e.id] = DistrictRoot(districts, e);
+                result.ById[e.id] = DistrictRoot(districts, layout, e);
             }
             foreach (var (name, rect, _, slab) in Walkways(layout))
                 if (slab) Slab(ground, "Walk_" + name, new List<Vector2> { new(rect.xMin, rect.yMin), new(rect.xMax, rect.yMin), new(rect.xMax, rect.yMax), new(rect.xMin, rect.yMax) }, 0f, toonGround);
@@ -528,7 +528,7 @@ namespace GraveyardShift.EditorTools
             { "FamilyTerraces", ("PF_Gravestone", 2.8f) },   // stands in for the family vault
         };
 
-        static District DistrictRoot(Transform parent, MapLayout.DistrictEntry e)
+        static District DistrictRoot(Transform parent, MapLayout layout, MapLayout.DistrictEntry e)
         {
             var go = new GameObject("District_" + e.id);
             go.transform.SetParent(parent, false);
@@ -543,6 +543,7 @@ namespace GraveyardShift.EditorTools
             dressing.SetParent(go.transform, false);
             d.dressing = dressing;
             if (e.id == "PottersField") FieldDressing.Dress(dressing, e); // its tree on a rise, lanterns, puddles, urns
+            else if (e.id == "DeadwoodThicket") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
             else if (e.kind == DistrictKind.Graves && Landmarks.TryGetValue(e.id, out var lm))
             {
                 var mark = YardDressing.Nest(lm.prefab, dressing, e.landmark, Hash(e.id) * 360f, Vector3.one * lm.scale, "Landmark");
