@@ -66,7 +66,7 @@ namespace GraveyardShift.EditorTools
         // From the stop just inside the gate, out through it (x 24), down the spur, round the crypt's east end to the road and
         // along it to the Production Yard's gate (RoadToDepot); the early branch leaves the spur for the east drop. Shared
         // stretches use the same points (RoadToDrop's (28, 4.5) and (28, 0)), so MapBuilder.Rails draws them once (final review I2).
-        static readonly Vector3[] ThicketToDepot = { new(17, 0, 25), new(24, 0, 23), new(24, 0, 14), new(28, 0, 4.5f), new(28, 0, 0), new(36, 0, 0), new(36, 0, -9) };
+        static readonly Vector3[] ThicketToDepot = { new(17, 0, 25), new(24, 0, 23), new(24, 0, 14), new(28, 0, 4.5f), new(28, 0, 0), new(38, 0, 0), new(38, 0, -9) };
         static readonly Vector3[] ThicketToDrop = { new(17, 0, 25), new(24, 0, 23), new(24, 0, 14), new(21.5f, 0, 9.5f) };
 
         // ───────────── Hollow Grove (map rework, piece 3: greybox) ─────────────
@@ -104,10 +104,10 @@ namespace GraveyardShift.EditorTools
         // z +-2.2; the leaves swing in, 2026-12-07), east, south
         // down the forecourt (clear of the frame at x -19.5), then through the wall's south opening onto the base.
         static readonly Vector3[] RowTrack = { new(-64, 0, -1f), new(-20.6f, 0, -1f), new(-20.6f, 0, -9), new(-16, 0, -9), new(-15.6f, 0, -1.2f) };
-        // Down the middle of the road, then square through the Production Yard's road gate (36, -4) onto the near edge of the depot's pad.
-        static readonly Vector3[] RoadToDepot = { new(36, 0, 0), new(36, 0, -9) };
+        // Down the middle of the road, then square through the Production Yard's road gate (38, -4) onto the pad's east end, clear of the loot laid out on the rest of it (Depot.Spot).
+        static readonly Vector3[] RoadToDepot = { new(38, 0, 0), new(38, 0, -9) };
         // The early branch goes on along the road and round the crypt's east end (its body ends at x 26.7, z 3.65) to the east drop.
-        static readonly Vector3[] RoadToDrop = { new(36, 0, 0), new(28, 0, 0), new(28, 0, 4.5f), new(25.5f, 0, 5.2f), new(21.5f, 0, 9.5f) };
+        static readonly Vector3[] RoadToDrop = { new(38, 0, 0), new(28, 0, 0), new(28, 0, 4.5f), new(25.5f, 0, 5.2f), new(21.5f, 0, 9.5f) };
         static readonly Vector3 MineStop = new(124, 0, 0), RoadMiddle = new(75, 0, 0); // a track point at least every 60 m or so (LayoutChecks.BrokenTracks)
 
         /// <summary>Builds a fresh, unsaved layout (pure data; the caller destroys it).</summary>
@@ -400,7 +400,7 @@ namespace GraveyardShift.EditorTools
         /// <summary>The west half of the quarter, south of the road (swapped with the Hollow Grove, 2026-12-09; its own greybox round is still to come): the depot inside its road gate, then the kiln, sawmill and smelter facing the road.</summary>
         static MapLayout.DistrictEntry ProductionYard()
         {
-            var d = District("ProductionYard", DistrictKind.Stations, Footprint.Shallow, 0f, new(DepotAt.x, 0, -4),
+            var d = District("ProductionYard", DistrictKind.Stations, Footprint.Shallow, 0f, new(RoadToDepot[0].x, 0, -4),
                 P(30, -4, 75, -4, 75, -22, 64, -30, 40, -30, 30, -20));
             d.stations.Add(Station("kiln", 46, -14, 0));
             d.stations.Add(Station("sawmill", 57, -14, 0));

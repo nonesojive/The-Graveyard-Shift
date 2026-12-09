@@ -568,10 +568,9 @@ namespace GraveyardShift.Gameplay.Progression
         /// <item><c>north_terrace_at_the_row</c>: on the Waiting List's terrace, <see cref="TerraceInset"/> m in from its
         /// outline corner nearest the row lane (toward the outline's centre), at the terrace's floor, looking at the
         /// Mausoleums' landmark (the row: crypts near, the mausoleums' domes past the fog);</item>
-        /// <item><c>production_road_east</c>: on the Hollow Grove cart track's road (the <c>Grove</c> stop: the thicket's own
-        /// <c>Forest</c> stop runs down the spur since 2026-12-08), <see cref="RoadAhead"/> m east of the corner
-        /// where it turns out of the depot and <see cref="RoadAside"/> m to its right (off the rails), looking along it
-        /// toward the forest stop: the stations and their chimneys, the forests and mines, the mountain ridge.</item>
+        /// <item><c>production_road_east</c>: on the Mine cart track's road, <see cref="RoadAhead"/> m east of the corner
+        /// where it turns into the Production Yard and <see cref="RoadAside"/> m to its right (off the rails), looking along it
+        /// toward the mine stop: the stations and their chimneys, the forests and mines, the mountain ridge.</item>
         /// </list>
         /// </summary>
         public static IReadOnlyList<(string name, Vector3 pos, Vector3 look)> Views()

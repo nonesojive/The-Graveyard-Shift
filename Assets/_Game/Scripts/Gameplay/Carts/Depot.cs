@@ -31,7 +31,7 @@ namespace GraveyardShift.Gameplay.Carts
         readonly LootPickup[] _slots = new LootPickup[PresentMax];
         readonly List<LootPickup> _presented = new();
 
-        // A 4 x 3 grid on the pad's east part, in the depot's own frame (the carts tip at the west end).
+        // A 4 x 3 grid on the pad's -x part, in the depot's own frame (the carts tip at its +x end).
         static readonly float[] SpotX = { -3.3f, -2.0f, -0.7f, 0.6f };
         static readonly float[] SpotZ = { -1.8f, 0f, 1.8f };
         /// <summary>The pad's top above the site (MapBuilder's pad is 0.12 thick).</summary>

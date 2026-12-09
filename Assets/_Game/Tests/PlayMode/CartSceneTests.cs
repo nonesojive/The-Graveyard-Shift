@@ -320,6 +320,12 @@ namespace GraveyardShift.Tests
             float t = 0f;
             while (Depot.Active.Stock + Depot.Active.Presented.Count < 12 && t < budget) { t += Time.deltaTime; yield return null; }
             Assert.AreEqual(12, Depot.Active.Stock + Depot.Active.Presented.Count, $"the 12 branches reached the depot within {budget:0.0} s");
+            // The pad's loot lies clear of where the carts tip (they would stand in it): all 12 spots fill.
+            t = 0f;
+            while (Depot.Active.Presented.Count < 12 && t < 10f) { t += Time.deltaTime; yield return null; }
+            Assert.AreEqual(12, Depot.Active.Presented.Count, "the pad's 12 spots are full");
+            foreach (var p in Depot.Active.Presented)
+                Assert.GreaterOrEqual(Vector2.Distance(new Vector2(p.transform.position.x, p.transform.position.z), new Vector2(stop.TipPoint.x, stop.TipPoint.z)), 1.2f, $"the loot at {p.transform.position} is clear of the cart's tip at {stop.TipPoint}");
         }
 
         [UnityTest, Timeout(180000)]
