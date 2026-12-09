@@ -388,6 +388,48 @@ namespace GraveyardShift.Tests
             Assert.IsEmpty(failures, $"{failures.Count} of {graves.Count} graves unreachable:\n" + string.Join("\n", failures));
         }
 
+        static readonly string[] ThicketNodes =
+        {
+            "Upgrade_OpenDeadwoodThicket", "Upgrade_DeadwoodThicketMoreTrees", "Upgrade_DeadwoodThicketMoreTrees_2",
+            "Upgrade_DeadwoodThicketMoreTrees_3", "Upgrade_DeadwoodThicketMoreTrees_4",
+        };
+
+        /// <summary>Map rework, piece 2 (greybox): the thicket with its whole More Trees chain brings up 40 trees on its layout spots, each reachable from the portal (through its gate on the spur).</summary>
+        [UnityTest]
+        public IEnumerator DeadwoodThicket_AllFortyTrees_SpawnAndAreReachable()
+        {
+            yield return LoadScene();
+            var s = GameSession.Current;
+            LateGameSetup.LongNight(s);
+            var map = Object.FindFirstObjectByType<DistrictMap>();
+            Grant(s, ThicketNodes);
+            map.SyncWith(s.Districts);
+            yield return Nightfall();
+            var e = Layout().District("DeadwoodThicket");
+            var trees = new List<Breakable>();
+            foreach (var b in Object.FindObjectsByType<Breakable>(FindObjectsSortMode.None))
+                if (b.Kind == WorkKind.Wood && !b.OnGrave && Core.Map.Outline.Contains(e.outline, new Vector2(b.transform.position.x, b.transform.position.z)))
+                    trees.Add(b);
+            Assert.AreEqual(40, trees.Count, "all 40 trees are up");
+            foreach (var t in trees)
+            {
+                bool onSpot = false;
+                foreach (var sp in e.nodeSpots)
+                    if (new Vector2(sp.x - t.transform.position.x, sp.z - t.transform.position.z).magnitude < 0.05f) onSpot = true;
+                Assert.IsTrue(onSpot, $"{t.name} at {t.transform.position} stands on a layout spot");
+            }
+            Assert.IsTrue(NavMesh.SamplePosition(Portal.Active.BaseCentre, out var from, 3f, NavMesh.AllAreas), "NavMesh at the portal");
+            var path = new NavMeshPath();
+            var failures = new List<string>();
+            foreach (var t in trees)
+            {
+                if (!NavMesh.SamplePosition(t.transform.position, out var hit, t.Radius + 1.7f, NavMesh.AllAreas)) { failures.Add($"{t.name}: no NavMesh within reach"); continue; }
+                NavMesh.CalculatePath(from.position, hit.position, NavMesh.AllAreas, path);
+                if (path.status != NavMeshPathStatus.PathComplete) failures.Add($"{t.name} at {t.transform.position}: no path from the portal ({path.status})");
+            }
+            Assert.IsEmpty(failures, $"{failures.Count} of {trees.Count} trees unreachable:\n" + string.Join("\n", failures));
+        }
+
         /// <summary>Map rework, piece 1: a grave in the sunken field digs out to a real pit below the field's floor, its loot lying in it.</summary>
         [UnityTest]
         public IEnumerator PottersField_ADigOpensAVisiblePit()
