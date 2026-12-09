@@ -190,6 +190,7 @@ namespace GraveyardShift.EditorTools
             AddDepot(props, layout);
             Mountain(map, layout, mats);
             QuarryGreybox.Mountain(map, mats.rock, mats.rockDark);
+            MineGreybox.Mountain(map, mats.rock, SilhouetteMaterial("M_Toon_Silhouette_MineRock", "#3F3C58"));
             Edges(map, layout);
             OuterGround(layout, yardWorld, toonGround);
             Backdrop(layout, yardWorld);
@@ -544,7 +545,7 @@ namespace GraveyardShift.EditorTools
             dressing.SetParent(go.transform, false);
             d.dressing = dressing;
             if (e.id == "PottersField") FieldDressing.Dress(dressing, e); // its tree on a rise, lanterns, puddles, urns
-            else if (e.id == "DeadwoodThicket" || e.id == "HollowGrove" || e.id == "OpenQuarry") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
+            else if (e.id == "DeadwoodThicket" || e.id == "HollowGrove" || e.id == "OpenQuarry" || e.id == "OldMineEntrance") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
             else if (e.kind == DistrictKind.Graves && Landmarks.TryGetValue(e.id, out var lm))
             {
                 var mark = YardDressing.Nest(lm.prefab, dressing, e.landmark, Hash(e.id) * 360f, Vector3.one * lm.scale, "Landmark");
@@ -782,6 +783,7 @@ namespace GraveyardShift.EditorTools
                 float h = R(8f, 26f) * Mathf.InverseLerp(b.xMax, b.xMax + 46f, x + 6f) + 4f;
                 rock.transform.SetPositionAndRotation(new Vector3(x, h * 0.4f, z), Quaternion.Euler(R(-12f, 12f), R(0f, 360f), R(-12f, 12f)));
                 rock.transform.localScale = new Vector3(R(10f, 22f), h, R(10f, 22f));
+                if (Outline.Contains(MineGreybox.LowerRock(), new Vector2(x, z)) || Outline.Contains(MineGreybox.LowerRock(), new Vector2(x - 16f, z))) rock.SetActive(false); // inside the mine's mountain, or through its cavern's wall
                 rock.GetComponent<MeshRenderer>().sharedMaterial = i % 3 == 0 ? mats.rockDark : mats.rock;
             }
         }
@@ -964,6 +966,7 @@ namespace GraveyardShift.EditorTools
             const float pad = 30f, step = 7f;
             var walk = Walkways(layout);
             var cliff = QuarryGreybox.Cliff(0);
+            var mineRock = MineGreybox.LowerRock();
             var rng = new System.Random(7177);
             float R(float lo, float hi) => lo + (float)rng.NextDouble() * (hi - lo);
             bool Clear(Vector2 p)
@@ -971,6 +974,7 @@ namespace GraveyardShift.EditorTools
                 var yardPad = new Rect(yard.xMin - 4f, yard.yMin - 4f, yard.width + 8f, yard.height + 8f);
                 if (yardPad.Contains(p)) return false;
                 if (Outline.Contains(cliff, p)) return false; // inside the quarry's mountain
+                if (Outline.Contains(mineRock, p)) return false; // or the mine's
                 foreach (var e in layout.districts)
                 {
                     if (e.outline == null || e.outline.Count < 3) continue;
@@ -1005,7 +1009,7 @@ namespace GraveyardShift.EditorTools
         /// <summary>The skyline's stand-ins by name (SightLineTests.TheSkylineHasItsSilhouettes looks each one up).</summary>
         public const string Headframe = "Silhouette_Headframe", KilnChimney = "Silhouette_KilnChimney",
             SmelterChimney = "Silhouette_SmelterChimney", BellTower = "Silhouette_BellTower",
-            MausoleumDomes = "Silhouette_MausoleumDomes", MountainRidge = "Silhouette_MountainRidge", QuarryPeaks = "Silhouette_QuarryPeaks", ForestCrowns = "Silhouette_ForestCrowns";
+            MausoleumDomes = "Silhouette_MausoleumDomes", MountainRidge = "Silhouette_MountainRidge", QuarryPeaks = "Silhouette_QuarryPeaks", MinePeaks = "Silhouette_MinePeaks", Reaper = "Silhouette_Reaper", ForestCrowns = "Silhouette_ForestCrowns";
 
         /// <summary>
         /// The skyline (Task 13), under <c>Map/Silhouettes</c>: low-detail stand-ins of the map's tall landmarks, each one
@@ -1128,6 +1132,16 @@ namespace GraveyardShift.EditorTools
                 p.Build(root, QuarryPeaks, origin, Quaternion.identity, rock);
             }
 
+            // The mine's mountain: peaks standing on its top, and the reaper over the mine's entrance, straight ahead down the road.
+            {
+                var p = new Parts();
+                var origin = new Vector3(180f, MineGreybox.Top - 1f, 10f);
+                foreach (var (x, z, r, h) in MineGreybox.Peaks)
+                    p.Lathe(new[] { (r, 0f), (r * 0.5f, h * 0.65f), (0f, h) }, 6, Matrix4x4.TRS(new Vector3(x, origin.y, z) - origin, Quaternion.Euler(0f, x * 7f + z, 0f), Vector3.one));
+                p.Build(root, MinePeaks, origin, Quaternion.identity, rock);
+                ReaperStandIn(root, SilhouetteMaterial("M_Toon_Silhouette_Reaper", "#D8D2F0"));
+            }
+
             // The forest's crown line: one ring of pine crowns round the whole map, just past the forest backdrop (30 m).
             {
                 var rng = new System.Random(7181);
@@ -1153,6 +1167,34 @@ namespace GraveyardShift.EditorTools
                 p.Build(root, ForestCrowns, origin, Quaternion.identity, pine);
             }
             return root;
+        }
+
+        /// <summary>
+        /// The reaper (greybox): leaning out off the ledge over the mine's entrance (local -X is out over the yard), both hands
+        /// on a scythe whose blade is the arch round the tunnel's mouth, its tip on the ground to the south.
+        /// </summary>
+        static void ReaperStandIn(Transform root, Material stone)
+        {
+            var p = new Parts();
+            // The blade: boxes along an arch clear of the 8 x 8 m mouth, thin at the tip, heavy at the shaft.
+            const int n = 12;
+            Vector3 Arc(float t) { float a = Mathf.Lerp(186f, 28f, t) * Mathf.Deg2Rad; return new Vector3(-1.1f, 1.2f + 9.6f * Mathf.Sin(a), 8f * Mathf.Cos(a)); }
+            for (int k = 0; k < n; k++)
+            {
+                Vector3 a = Arc(k / (float)n), b = Arc((k + 1) / (float)n);
+                float deep = Mathf.Lerp(0.4f, 1.9f, Mathf.Sqrt((k + 0.5f) / n));
+                p.Box((a + b) * 0.5f, new Vector3(0.7f, deep, (b - a).magnitude + 0.25f), Quaternion.LookRotation(b - a, Vector3.Cross(b - a, Vector3.right)));
+            }
+            void Limb(Vector3 a, Vector3 b, float w) => p.Box((a + b) * 0.5f, new Vector3(w, w, (b - a).magnitude + w * 0.5f), Quaternion.LookRotation(b - a, Vector3.right));
+            Limb(Arc(1f) + new Vector3(0f, 1.5f, -1f), new Vector3(-1.4f, 0.5f, 10.5f), 0.7f); // the shaft, down to the ground on the north side
+            // The robe on the ledge, the shoulders out over the edge, the hood out further still.
+            p.Lathe(new[] { (4.6f, 0f), (3.6f, 4f), (2.6f, 6.5f) }, 7, Matrix4x4.TRS(new Vector3(2.4f, 11.5f, 4.5f), Quaternion.identity, new Vector3(0.75f, 1f, 1.15f)));
+            p.Box(new Vector3(0.6f, 16.6f, 4.5f), new Vector3(3.6f, 3.2f, 8.4f), Quaternion.Euler(0f, 0f, 18f));
+            p.Lathe(new[] { (1.9f, 0f), (2.3f, 1.6f), (1.5f, 3.4f), (0f, 4.8f) }, 6, Matrix4x4.TRS(new Vector3(-0.6f, 17.4f, 4.5f), Quaternion.Euler(0f, 0f, 22f), Vector3.one));
+            p.Box(new Vector3(-2.9f, 18.6f, 4.5f), new Vector3(1.2f, 2f, 1.5f), Quaternion.Euler(0f, 0f, 22f)); // the face under the hood
+            Limb(new Vector3(0.2f, 16.8f, 8f), new Vector3(-1.2f, 9f, 8.6f), 1.5f);
+            Limb(new Vector3(0.2f, 16.8f, 1.2f), new Vector3(-1.3f, 11.6f, 0.5f), 1.5f);
+            p.Build(root, Reaper, new Vector3(MineGreybox.YardEast, 0f, 0f), Quaternion.identity, stone);
         }
 
         /// <summary>A toon material copy in silhouette mode, its horizon colour the night sky's.</summary>

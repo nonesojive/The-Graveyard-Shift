@@ -742,6 +742,19 @@ namespace GraveyardShift.EditorTools
                 if (da != centre && !links[da].Contains(db)) links[da].Add(db);
                 if (db != centre && !links[db].Contains(da)) links[db].Add(da);
             }
+            // The generator ties a node a rank ring pushed away from its family to the nearest earlier node, even across
+            // cells (a line that can run over another node). Drop such a link when neither end needs it: each end keeps
+            // another link, and it is not a requirement link.
+            foreach (var d in all)
+                foreach (var l in links[d].ToArray())
+                {
+                    if (l == centre || links[d].Count < 2 || links[l].Count < 2) continue;
+                    var (ax, ay) = placed.Cells[d.name]; var (bx, by) = placed.Cells[l.name];
+                    if (System.Math.Max(System.Math.Abs(ax - bx), System.Math.Abs(ay - by)) <= 1) continue;
+                    bool requirement = System.Array.Exists(d.prerequisites, p => p.upgrade == l) || System.Array.Exists(l.prerequisites, p => p.upgrade == d);
+                    if (requirement) continue;
+                    links[d].Remove(l); links[l].Remove(d);
+                }
             // A gate (a node others need) shows as soon as what it needs is owned (owner's playtest, 2026-11-28: Stoker and
             // Bench Supply sat hidden behind unrelated buys). The layout puts most gates beside what they need; any that
             // still has no link to its needs gets one to its requirement, even across cells (a "requirement link").
@@ -765,19 +778,6 @@ namespace GraveyardShift.EditorTools
                 if (to == centre) continue; // the centre is always open: a link to it is in the layout already or not needed
                 links[d].Add(to); links[to].Add(d);
             }
-            // The generator ties a node a rank ring pushed away from its family to the nearest earlier node, even across
-            // cells (a line that can run over another node). Drop such a link when neither end needs it: each end keeps
-            // another link, and it is not a requirement link.
-            foreach (var d in all)
-                foreach (var l in links[d].ToArray())
-                {
-                    if (l == centre || links[d].Count < 2 || links[l].Count < 2) continue;
-                    var (ax, ay) = placed.Cells[d.name]; var (bx, by) = placed.Cells[l.name];
-                    if (System.Math.Max(System.Math.Abs(ax - bx), System.Math.Abs(ay - by)) <= 1) continue;
-                    bool requirement = System.Array.Exists(d.prerequisites, p => p.upgrade == l) || System.Array.Exists(l.prerequisites, p => p.upgrade == d);
-                    if (requirement) continue;
-                    links[d].Remove(l); links[l].Remove(d);
-                }
             foreach (var d in all)
             {
                 var (x, y) = placed.Cells[d.name];

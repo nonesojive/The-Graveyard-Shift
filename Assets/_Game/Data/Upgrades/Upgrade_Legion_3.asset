@@ -28,12 +28,11 @@ MonoBehaviour:
   rank: 2
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: b334676d289f57348b6754153e992d43, type: 2}
-  - {fileID: 11400000, guid: 290125a31e2646642aa2637c6f8944aa, type: 2}
-  - {fileID: 11400000, guid: f4e8ec65e5042eb4c973399cfc82088e, type: 2}
-  - {fileID: 11400000, guid: 39b9068b492c9534881031b77c73c3b7, type: 2}
+  - {fileID: 11400000, guid: 7e4215e11876fd9459741db8d71fbe3b, type: 2}
   - {fileID: 11400000, guid: 6899097db99e6874c82f8703ec1b233a, type: 2}
-  treePosition: {x: 736, y: -92}
+  - {fileID: 11400000, guid: a5f5d37861cae6848b81f10ea7ca7c39, type: 2}
+  - {fileID: 11400000, guid: cae272aa87f936a44ab38598652a4769, type: 2}
+  treePosition: {x: 644, y: -552}
   area: 9
   family: upgrade.legion.name
   big: 0

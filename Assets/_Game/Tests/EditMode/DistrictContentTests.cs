@@ -56,7 +56,7 @@ namespace GraveyardShift.Tests
                 Assert.AreEqual("district." + t.id + ".name", d.nameKey, t.id + " name key");
                 if (d.kind == DistrictKind.Forest || d.kind == DistrictKind.Mine)
                 {
-                    Assert.AreEqual(t.id == "DeadwoodThicket" ? 40 : t.id == "HollowGrove" ? 24 : t.id == "OpenQuarry" ? 40 : 9, d.nodeCount, t.id + " nodes (6 on unlock + 3 from More Trees / Richer Veins; the thicket 12 + 4 x 7 since its round, 2026-12-08)");
+                    Assert.AreEqual(t.id == "DeadwoodThicket" ? 40 : t.id == "HollowGrove" ? 24 : t.id == "OpenQuarry" ? 40 : t.id == "OldMineEntrance" ? 32 : 9, d.nodeCount, t.id + " nodes (6 on unlock + 3 from More Trees / Richer Veins; the thicket 12 + 4 x 7 since its round, 2026-12-08)");
                     Assert.IsNotEmpty(d.nodes, t.id + " node list");
                     foreach (var n in d.nodes) Assert.IsNotNull(n.node, t.id + " node asset");
                 }
@@ -71,7 +71,10 @@ namespace GraveyardShift.Tests
             foreach (var n in grove) all += n.weight;
             Assert.GreaterOrEqual(grove[0].weight / all, 0.6f, "most of the Grove's trees are great ones");
             Assert.AreEqual("Node_IronVein", districts[4].nodes[0].node.name);
-            Assert.AreEqual(2, districts[8].nodes.Length, "the old mine has Iron and Rich Iron Veins");
+            Assert.AreEqual("Node_IronVein", districts[8].nodes[0].node.name, "iron in the old mine's yard");
+            Assert.AreEqual("Node_RichIronVein", districts[8].deepNode.name, "rich iron in its cavern");
+            Assert.AreEqual(14, districts[8].deepFrom);
+            Assert.IsTrue(districts[4].deepNode == null, "no rich iron in the quarry");
         }
 
         [Test]

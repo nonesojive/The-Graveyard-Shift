@@ -590,6 +590,43 @@ namespace GraveyardShift.Tests
             Assert.IsEmpty(greybox.GetComponentsInChildren<Light>(true), "no lights");
         }
 
+        /// <summary>Map rework, piece 5: rock round the mine's yard, a way in through it, and a roofed cavern.</summary>
+        [Test]
+        public void OldMine_GreyboxIsBuilt()
+        {
+            Physics.SyncTransforms();
+            var mountain = GameObject.Find("Graveyard/Map/MineMountain");
+            Assert.IsNotNull(mountain, "the mine's mountain");
+            bool Rock(Vector3 from, Vector3 dir, float reach)
+            {
+                foreach (var h in Physics.RaycastAll(from, dir, reach, ~0, QueryTriggerInteraction.Ignore))
+                    if (h.collider.transform.IsChildOf(mountain.transform)) return true;
+                return false;
+            }
+            foreach (float y in new[] { 1f, 6f, 10f })
+            {
+                Assert.IsTrue(Rock(new Vector3(140f, y, -15f), Vector3.right, 9f), $"rock east of the yard, {y} m up");
+                Assert.IsTrue(Rock(new Vector3(140f, y, -15f), Vector3.back, 14f), "and south");
+                Assert.IsTrue(Rock(new Vector3(140f, y, 0f), Vector3.forward, 9f), "and north");
+                for (int k = 0; k < 24; k++)
+                    if (k * 15 < 150 || k * 15 > 210)
+                        Assert.IsTrue(Rock(new Vector3(179f, y, -3f), Quaternion.Euler(0f, -k * 15f, 0f) * Vector3.right, 24f), $"rock all round the cavern, {k * 15} degrees");
+            }
+            Assert.IsFalse(Rock(new Vector3(140f, 2f, 0f), Vector3.right, 50f), "the tunnel goes through");
+            Assert.IsTrue(Rock(new Vector3(140f, 9f, 0f), Vector3.right, 10f), "under a lintel");
+            Assert.IsTrue(Rock(new Vector3(154f, 2f, 0f), Vector3.up, 8f), "the tunnel is roofed");
+            Assert.IsTrue(Rock(new Vector3(179f, 2f, 0f), Vector3.up, 12f), "and the cavern");
+            Assert.IsFalse(Rock(new Vector3(140f, 2f, -10f), Vector3.up, 60f), "the yard is open to the sky");
+            var greybox = GameObject.Find("Graveyard/Map/Districts/District_OldMineEntrance/Dressing/Greybox");
+            Assert.IsNotNull(greybox, "the mine's greybox");
+            foreach (var name in new[] { "BurialPillar_1", "BurialPillar_4", "BurialCoffins", "SmallReaper", "MineTimber_1" }) Assert.IsNotNull(greybox.transform.Find(name), name);
+            Assert.IsEmpty(greybox.GetComponentsInChildren<Light>(true), "no lights");
+            var solid = new HashSet<Collider>(greybox.GetComponentsInChildren<Collider>(true));
+            foreach (var spot in Layout().District("OldMineEntrance").nodeSpots)
+                foreach (var c in Physics.OverlapBox(spot + Vector3.up, new Vector3(1.2f, 0.9f, 1.2f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+                    Assert.IsFalse(solid.Contains(c), $"{c.name} stands on the vein spot at {spot}");
+        }
+
         static int CountNamed(Transform root, string name)
         {
             int n = 0;

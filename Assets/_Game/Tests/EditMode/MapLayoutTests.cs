@@ -98,7 +98,7 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(40, _layout.District("DeadwoodThicket").nodeSpots.Count, "the thicket's 40 tree spots (2026-12-08)");
             Assert.AreEqual(24, _layout.District("HollowGrove").nodeSpots.Count, "the Grove's 24 tree spots (2026-12-09)");
             Assert.AreEqual(40, _layout.District("OpenQuarry").nodeSpots.Count, "the quarry's 40 vein spots (2026-12-09)");
-            Assert.AreEqual(9, _layout.District("OldMineEntrance").nodeSpots.Count, "OldMineEntrance");
+            Assert.AreEqual(32, _layout.District("OldMineEntrance").nodeSpots.Count, "the mine's 14 + 18 vein spots (2026-12-09)");
             CollectionAssert.AreEquivalent(new[] { "kiln", "sawmill", "smelter" }, StationIds("ProductionYard"));
             CollectionAssert.AreEquivalent(new[] { "nailpress", "bench" }, StationIds("WorkshopRow"));
         }
@@ -272,7 +272,7 @@ namespace GraveyardShift.Tests
         {
             foreach (var d in _layout.districts)
             {
-                Assert.That(d.outline.Count, Is.InRange(5, 12), $"{d.id} has a free outline, not a box");
+                Assert.That(d.outline.Count, Is.InRange(5, d.id == "OldMineEntrance" ? 30 : 12), $"{d.id} has a free outline, not a box");
                 bool angled = false;
                 for (int i = 0, j = d.outline.Count - 1; i < d.outline.Count; j = i++)
                 {
@@ -464,6 +464,33 @@ namespace GraveyardShift.Tests
         }
 
         [Test]
+        public void OldMine_HasItsYardAndCavern_VeinsSpreadOverBoth()
+        {
+            var d = _layout.District("OldMineEntrance");
+            Assert.AreEqual(0f, d.floorY, 1e-4f, "flat, at yard level");
+            Assert.Less(Vector3.Distance(d.gate, new Vector3(120, 0, 0)), 0.1f, "the gate is at the road's end");
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(d.gateYaw, 270f)), 1f, "opening west");
+            for (float x = 121f; x < 198f; x += 1f) Assert.IsTrue(Outline.Contains(d.outline, new Vector2(x, 0f)), $"straight in from the gate to the back of the cavern, x {x}");
+            Assert.IsFalse(Outline.Contains(d.outline, new Vector2(154f, 8f)), "rock either side of the tunnel");
+            Assert.IsFalse(Outline.Contains(d.outline, new Vector2(154f, -8f)));
+            int outside = 0, inside = 0;
+            var track = _layout.Stop("Mine").track;
+            for (int i = 0; i < d.nodeSpots.Count; i++)
+            {
+                var at = XZ(d.nodeSpots[i]);
+                Assert.IsTrue(Outline.BoxInside(d.outline, at, new Vector2(4f, 4f), 0f), $"the vein at {at} is clear of the rock");
+                if (at.x < 148f) outside++; else if (at.x > 160f) inside++;
+                for (int k = 1; k < track.Count; k++)
+                    Assert.GreaterOrEqual(FieldLayout.DistanceToSegment(at, XZ(track[k - 1]), XZ(track[k])), 2.5f, $"the vein at {at} keeps off the cart track");
+                for (int j = 0; j < i; j++)
+                    Assert.GreaterOrEqual(Vector2.Distance(at, XZ(d.nodeSpots[j])), 3.5f, $"veins at {at} and {XZ(d.nodeSpots[j])} are apart");
+            }
+            Assert.AreEqual(14, outside, "iron in the yard");
+            Assert.AreEqual(18, inside, "rich iron in the cavern");
+            Assert.Greater(_layout.Stop("Mine").position.x, 160f, "the cart waits in the cavern");
+        }
+
+        [Test]
         public void OpenQuarry_VeinSpots_AreClear_AndSpreadOverTheFloor()
         {
             var d = _layout.District("OpenQuarry");
@@ -539,7 +566,7 @@ namespace GraveyardShift.Tests
             var all = new List<Vector2>();
             foreach (var d in _layout.districts) all.AddRange(d.outline);
             var b = Bounds(all);
-            Assert.That(b.size.x, Is.InRange(300f, 360f), "east-west");
+            Assert.That(b.size.x, Is.InRange(300f, 370f), "east-west (364 with the mine's cavern, 2026-12-09)");
             Assert.That(b.size.y, Is.InRange(160f, 200f), "north-south");
         }
 

@@ -29,13 +29,13 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 9c8dbc6fd1f741a45a41f0cb2d2496f1, type: 2}
-  - {fileID: 11400000, guid: 20070f37c8d5c974f88e013fa4e2a1f1, type: 2}
+  - {fileID: 11400000, guid: 128dfec04922fee408ac45d01e0163e4, type: 2}
   - {fileID: 11400000, guid: acdc1b34bc11d9f4e816d4cad1e0093d, type: 2}
   - {fileID: 11400000, guid: 2997d2b04b57595418897e4ed3ac9c96, type: 2}
   - {fileID: 11400000, guid: b43170ea768909847969d6072d496a18, type: 2}
   - {fileID: 11400000, guid: 2f2ad5082e7f325479483a8c4219feab, type: 2}
   - {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
-  treePosition: {x: 368, y: 92}
+  treePosition: {x: 368, y: 0}
   area: 9
   family: upgrade.briskzombies.name
   big: 0

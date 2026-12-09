@@ -1603,6 +1603,7 @@ namespace GraveyardShift.EditorTools
                     }
                     // Stations and node spots are kept clear like dressing.
                     foreach (var st in e.stations) land.Blockers.Add(new Bounds(st.position, new Vector3(6f, 40f, 6f)));
+                    if (e.id == "OldMineEntrance") land.Blockers.Add(new Bounds(new Vector3(MineGreybox.CavernCentre.x, 0f, MineGreybox.CavernCentre.y), new Vector3(62f, 40f, 44f))); // no grass inside the mountain
                     foreach (var n in e.nodeSpots) land.Blockers.Add(new Bounds(n, new Vector3(2.4f, 40f, 2.4f)));
                     foreach (var c in p.instance.GetComponentsInChildren<Collider>(true))
                     {

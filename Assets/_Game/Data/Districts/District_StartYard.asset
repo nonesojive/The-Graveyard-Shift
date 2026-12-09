@@ -22,4 +22,6 @@ MonoBehaviour:
   liftedGrave: {fileID: 0}
   nodeCount: 0
   nodes: []
+  deepNode: {fileID: 0}
+  deepFrom: 0
   portalDistance: 0

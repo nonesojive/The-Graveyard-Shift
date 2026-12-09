@@ -458,6 +458,25 @@ namespace GraveyardShift.Tests
             Assert.Less(length, 15f, "through the passage, not round by the gates");
         }
 
+        static readonly string[] MineNodes =
+        {
+            "Upgrade_OpenOldMineEntrance", "Upgrade_OldMineEntranceRicherVeins", "Upgrade_OldMineEntranceRicherVeins_2", "Upgrade_OldMineEntranceRicherVeins_3", "Upgrade_OldMineEntranceRicherVeins_4",
+        };
+
+        /// <summary>Map rework, piece 5 (greybox): the mine with its whole Richer Veins chain brings up its 32 veins, each reachable from the portal; the rich ones are all in the cavern, the plain ones in the yard.</summary>
+        [UnityTest]
+        public IEnumerator OldMine_AllVeins_SpawnAndAreReachable_RichOnesInside()
+        {
+            yield return ForestTrees("OldMineEntrance", MineNodes, 32, WorkKind.Metal);
+            var e = Layout().District("OldMineEntrance");
+            foreach (var b in Object.FindObjectsByType<Breakable>(FindObjectsSortMode.None))
+            {
+                var at = b.transform.position;
+                if (b.Kind != WorkKind.Metal || b.OnGrave || !Core.Map.Outline.Contains(e.outline, new Vector2(at.x, at.z))) continue;
+                Assert.AreEqual(at.x > 150f, b.name.StartsWith("Rich"), $"{b.name} at {at}");
+            }
+        }
+
         static IEnumerator ForestTrees(string district, string[] nodes, int count, WorkKind kind = WorkKind.Wood)
         {
             yield return LoadScene();

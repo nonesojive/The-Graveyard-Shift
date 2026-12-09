@@ -29,12 +29,11 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: a84618f270d8fd144b2eb006c4d2a996, type: 2}
-  - {fileID: 11400000, guid: 81d41b122f17e0646820e144c7e1219b, type: 2}
-  - {fileID: 11400000, guid: 864bbb855c5c6bb4aaa0b85edddd07ac, type: 2}
-  - {fileID: 11400000, guid: a6e134eaafcad454fa1982c486cf6b99, type: 2}
+  - {fileID: 11400000, guid: 0b71836f54becf144a50a0b030f01e54, type: 2}
   - {fileID: 11400000, guid: 05eb2eba8e171d34b831ddbf53526ad1, type: 2}
+  - {fileID: 11400000, guid: a6d3972bb1c8d2449bf496afb1deabd6, type: 2}
   - {fileID: 11400000, guid: 760b47ced9aeb9645a5dcc3ac315fd3e, type: 2}
-  treePosition: {x: 1012, y: -460}
+  treePosition: {x: 1012, y: -552}
   area: 9
   family: upgrade.steadyforge.name
   big: 0

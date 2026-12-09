@@ -30,9 +30,8 @@ MonoBehaviour:
   rank: 5
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 39acbc00f58fe3d4cb9e8fcc903166ff, type: 2}
-  - {fileID: 11400000, guid: 892ee4380c8dd2e4ba4078759314a696, type: 2}
-  treePosition: {x: -276, y: 1104}
+  - {fileID: 11400000, guid: 725a723774d144c4a9bbcb825d292a62, type: 2}
+  treePosition: {x: -552, y: 1012}
   area: 13
   family: upgrade.deadwoodthicketmoretrees.name
   big: 0

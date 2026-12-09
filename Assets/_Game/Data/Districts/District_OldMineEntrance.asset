@@ -21,10 +21,10 @@ MonoBehaviour:
   plotCount: 0
   baseGrave: {fileID: 0}
   liftedGrave: {fileID: 0}
-  nodeCount: 9
+  nodeCount: 32
   nodes:
   - node: {fileID: 11400000, guid: d18d8a443c376e945a821cc9742ac445, type: 2}
-    weight: 2
-  - node: {fileID: 11400000, guid: 56b22b2513bad97468f2fe8287660271, type: 2}
     weight: 1
+  deepNode: {fileID: 11400000, guid: 56b22b2513bad97468f2fe8287660271, type: 2}
+  deepFrom: 14
   portalDistance: 55.3376

@@ -31,9 +31,10 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: ba43c54507fb689498f5a945d24e1997, type: 2}
+  - {fileID: 11400000, guid: 32e9604d795b8a04e8d0089376f6289b, type: 2}
   - {fileID: 11400000, guid: b5737d35733b7d542ae3cd38265afda8, type: 2}
   - {fileID: 11400000, guid: d0eb8194bd334f446b57f623f7136e53, type: 2}
-  treePosition: {x: 0, y: 920}
+  treePosition: {x: -184, y: 920}
   area: 13
   family: upgrade.chapelruinplots.name
   big: 0

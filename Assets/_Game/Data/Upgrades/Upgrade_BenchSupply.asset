@@ -30,8 +30,8 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 29c5416d067908c458ce9b3ad8aada78, type: 2}
-  treePosition: {x: 828, y: -92}
+  - {fileID: 11400000, guid: 46325cbdbc2cad645bebcbade509a2d9, type: 2}
+  treePosition: {x: 736, y: -460}
   area: 9
   family: 
   big: 0

@@ -31,7 +31,7 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: f5af79952a90cda40b2ba6e89eb65b74, type: 2}
-  treePosition: {x: 92, y: 1288}
+  treePosition: {x: -276, y: 1196}
   area: 13
   family: upgrade.familyterracesplots.name
   big: 0

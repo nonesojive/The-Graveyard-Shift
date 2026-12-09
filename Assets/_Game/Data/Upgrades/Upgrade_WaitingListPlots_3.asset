@@ -30,10 +30,8 @@ MonoBehaviour:
   rank: 4
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 239f8a8733d5171469045d497488b933, type: 2}
-  - {fileID: 11400000, guid: 7068066c2c26ce74891c8650fd4a63c0, type: 2}
-  - {fileID: 11400000, guid: 32ced3b08042c534a96c3abce67d895b, type: 2}
-  treePosition: {x: -368, y: 1012}
+  - {fileID: 11400000, guid: d30e8ba9c0ebc6a48a64a90b0a12735d, type: 2}
+  treePosition: {x: 184, y: 1196}
   area: 13
   family: upgrade.waitinglistplots.name
   big: 0

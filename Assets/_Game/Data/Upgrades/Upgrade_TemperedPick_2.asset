@@ -29,9 +29,8 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 771255f5ac543504990830bcaf234e9d, type: 2}
-  - {fileID: 11400000, guid: cbbaeda2f54bbca47a0de816a63c7313, type: 2}
   - {fileID: 11400000, guid: 58353d2dd4a0c914d92f625147275bd2, type: 2}
-  treePosition: {x: -552, y: 368}
+  treePosition: {x: -644, y: 368}
   area: 6
   family: upgrade.temperedpick.name
   big: 0

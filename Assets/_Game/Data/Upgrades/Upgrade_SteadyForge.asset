@@ -30,7 +30,7 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: bfc855505e03e8a4898a18daaec5f6aa, type: 2}
   - {fileID: 11400000, guid: 760b47ced9aeb9645a5dcc3ac315fd3e, type: 2}
-  treePosition: {x: 1012, y: -644}
+  treePosition: {x: 1012, y: -736}
   area: 9
   family: upgrade.steadyforge.name
   big: 0

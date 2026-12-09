@@ -28,11 +28,9 @@ MonoBehaviour:
   rank: 2
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 72657829d9bed1b4cbea95bc13380820, type: 2}
-  - {fileID: 11400000, guid: 26adf60f09de61d4698a87fa20555c79, type: 2}
-  - {fileID: 11400000, guid: 0e6a3bc8008db00488b992e78495c5f7, type: 2}
   - {fileID: 11400000, guid: d3db8987c9b673040b6891f827962b63, type: 2}
-  treePosition: {x: -736, y: -184}
+  - {fileID: 11400000, guid: 49256279735888e40aec0bb6d44461cd, type: 2}
+  treePosition: {x: -644, y: -368}
   area: 10
   family: upgrade.spectralshovelcooldown.name
   big: 0

@@ -28,8 +28,7 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: d523383eea619bc45bd73c153c0ece53, type: 2}
   - {fileID: 11400000, guid: 7c035feb13d14c74fb779769fac69478, type: 2}
-  - {fileID: 11400000, guid: 6022fc1c295bea446b76854bd52a8c60, type: 2}
-  treePosition: {x: 184, y: -184}
+  treePosition: {x: 92, y: -184}
   area: 8
   family: upgrade.longgrasp.name
   big: 0

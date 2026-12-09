@@ -8,7 +8,7 @@ namespace GraveyardShift.EditorTools
     /// <summary>
     /// The Open Quarry's greybox (map rework, piece 4, 2026-12-09; spec 2026-12-09-open-quarry-greybox-design.md): the
     /// mountain's three cut steps round its north and east, the headstone wall and the gallows crane, all plain blocks
-    /// until the art pass. The mountain stops at the road; the mine's round carries it south.
+    /// until the art pass. The mine's mountain (MineGreybox) carries it on south.
     /// </summary>
     public static class QuarryGreybox
     {
@@ -31,8 +31,8 @@ namespace GraveyardShift.EditorTools
             float d = k * StepDepth;
             return new List<Vector2>
             {
-                new(72f + 2f * k, 45f + d), new(78f, 51f + d), new(108.5f + d, 51f + d), new(114f + d, 45.5f + d), new(114f + d, 5f),
-                new(126f, 5f), new(134f, 22f), new(154f, 22f), new(154f, 92f), new(72f + 2f * k, 92f),
+                new(72f + 2f * k, 45f + d), new(78f, 51f + d), new(108.5f + d, 51f + d), new(114f + d, 45.5f + d), new(114f + d, MineGreybox.YardNorth),
+                new(134f, MineGreybox.YardNorth + 0.5f), new(134f, 22f), new(154f, 22f), new(154f, 92f), new(72f + 2f * k, 92f),
             };
         }
 
@@ -56,8 +56,8 @@ namespace GraveyardShift.EditorTools
             }
         }
 
-        /// <summary>A flat-shaded upright prism (sides and top) over a simple polygon.</summary>
-        static Mesh Prism(string name, List<Vector2> poly, float y0, float y1)
+        /// <summary>A flat-shaded upright prism (sides and top, and its underside when asked) over a simple polygon.</summary>
+        internal static Mesh Prism(string name, List<Vector2> poly, float y0, float y1, bool bottom = false)
         {
             var v = new List<Vector3>();
             var t = new List<int>();
@@ -85,6 +85,9 @@ namespace GraveyardShift.EditorTools
             var tris = MapBuilder.Triangulate(poly);
             Vector3 Top(int i) => new(poly[i].x, y1, poly[i].y);
             for (int k = 0; k < tris.Count; k += 3) Tri(Top(tris[k]), Top(tris[k + 1]), Top(tris[k + 2]), Vector3.up);
+            Vector3 Under(int i) => new(poly[i].x, y0, poly[i].y);
+            if (bottom)
+                for (int k = 0; k < tris.Count; k += 3) Tri(Under(tris[k]), Under(tris[k + 1]), Under(tris[k + 2]), Vector3.down);
             var mesh = new Mesh { name = name };
             mesh.SetVertices(v);
             mesh.SetTriangles(t, 0);
@@ -144,7 +147,7 @@ namespace GraveyardShift.EditorTools
             }
         }
 
-        static Transform Child(Transform parent, string name, Vector3 at, float yaw)
+        internal static Transform Child(Transform parent, string name, Vector3 at, float yaw)
         {
             var t = new GameObject(name).transform;
             t.SetParent(parent, false);
@@ -152,7 +155,7 @@ namespace GraveyardShift.EditorTools
             return t;
         }
 
-        static void Box(Transform parent, string name, Vector3 at, Vector3 size, Material mat, bool solid, Quaternion? turn = null)
+        internal static void Box(Transform parent, string name, Vector3 at, Vector3 size, Material mat, bool solid, Quaternion? turn = null)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;

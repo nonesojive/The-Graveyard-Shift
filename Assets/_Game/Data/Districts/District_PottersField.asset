@@ -23,4 +23,6 @@ MonoBehaviour:
   liftedGrave: {fileID: 11400000, guid: 55d6ea461c7f27b4ca75171092974c14, type: 2}
   nodeCount: 0
   nodes: []
+  deepNode: {fileID: 0}
+  deepFrom: 0
   portalDistance: 34.238136

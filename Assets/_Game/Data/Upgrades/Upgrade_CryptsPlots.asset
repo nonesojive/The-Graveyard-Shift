@@ -28,9 +28,11 @@ MonoBehaviour:
   rank: 5
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 39acbc00f58fe3d4cb9e8fcc903166ff, type: 2}
+  - {fileID: 11400000, guid: 1a7e00abe39f91349ad397d356934805, type: 2}
   - {fileID: 11400000, guid: cdcbbf7f3e5bfc04fb24b11db092667d, type: 2}
-  treePosition: {x: -92, y: 1012}
+  - {fileID: 11400000, guid: 18157cbd9f532304cb5b6fdf6213f845, type: 2}
+  - {fileID: 11400000, guid: 39acbc00f58fe3d4cb9e8fcc903166ff, type: 2}
+  treePosition: {x: 92, y: 1012}
   area: 13
   family: upgrade.cryptsplots.name
   big: 0

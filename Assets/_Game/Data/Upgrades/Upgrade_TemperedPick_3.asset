@@ -30,7 +30,8 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: 7022d01a4c63b4348869296af628d3bb, type: 2}
   - {fileID: 11400000, guid: cbbaeda2f54bbca47a0de816a63c7313, type: 2}
-  treePosition: {x: -644, y: 552}
+  - {fileID: 11400000, guid: 76d9c0e05ddc03749857ca28d2ff5d6d, type: 2}
+  treePosition: {x: -736, y: 552}
   area: 6
   family: upgrade.temperedpick.name
   big: 0

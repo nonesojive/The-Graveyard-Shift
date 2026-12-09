@@ -277,7 +277,37 @@ namespace GraveyardShift.Tests
             "Upgrade_OpenOpenQuarry", "Upgrade_OpenHollowGrove", "Upgrade_OpenProductionYard", "Upgrade_OpenQuarryRicherVeins", "Upgrade_OpenQuarryRicherVeins_2",
             "Upgrade_OpenQuarryRicherVeins_3", "Upgrade_OpenQuarryRicherVeins_4");
 
-        static string Folder(string district) => district == "OpenQuarry" ? "open-quarry" : "map-rework";
+        /// <summary>Map rework, piece 5 (greybox): the Old Mine (<c>Review/map/mine_{road,gate,entrance,cavern,above}.png</c>, + _vs_concept).</summary>
+        [UnityTest]
+        public IEnumerator OldMineShots()
+        {
+            LogAssert.ignoreFailingMessages = true; // the first render in a batch run can log a URP editor shader import error, not ours
+            yield return PrepareNodes("Upgrade_OpenOldMineEntrance", "Upgrade_OpenOpenQuarry", "Upgrade_OldMineEntranceRicherVeins",
+                "Upgrade_OldMineEntranceRicherVeins_2", "Upgrade_OldMineEntranceRicherVeins_3", "Upgrade_OldMineEntranceRicherVeins_4");
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var cam = player.Camera;
+            foreach (var (name, x, z, concept) in new[] { ("mine_road", 80f, 1f, "04-approach.png"), ("mine_gate", 114f, 0f, "04-approach.png"), ("mine_entrance", 122f, -2f, "05-reaper-scythe-arch.png"), ("mine_cavern", 170f, -5f, "09-inside-burial.png") })
+            {
+                Settle(player, new Vector3(x, 0.05f, z), Vector3.right);
+                for (int i = 0; i < 20; i++) yield return null;
+                var turn = cam.transform.rotation;
+                if (name == "mine_entrance") cam.transform.rotation = Quaternion.LookRotation(new Vector3(1f, 0.32f, 0.05f));
+                Write(name, Render(cam), concept, "old-mine");
+                cam.transform.rotation = turn;
+            }
+            // From over the road, down at the yard and the reaper.
+            float fogStart = RenderSettings.fogStartDistance, fogEnd = RenderSettings.fogEndDistance;
+            var cull = cam.GetComponent<LayerCullDistances>();
+            if (cull != null) cull.enabled = false;
+            cam.layerCullDistances = new float[32];
+            RenderSettings.fogStartDistance = 60f; RenderSettings.fogEndDistance = 200f;
+            cam.transform.SetPositionAndRotation(new Vector3(98f, 30f, -24f), Quaternion.LookRotation(new Vector3(140f, 4f, -4f) - new Vector3(98f, 30f, -24f)));
+            var above = Render(cam);
+            RenderSettings.fogStartDistance = fogStart; RenderSettings.fogEndDistance = fogEnd;
+            Write("mine_above", above, "01-above-one-cavern.png", "old-mine");
+        }
+
+        static string Folder(string district) =>  district == "OpenQuarry" ? "open-quarry" : "map-rework";
 
         /// <summary>A forest from outside its gate, from half way up its path toward its landmark, and from high over its slot.</summary>
         IEnumerator ForestShots(string district, string prefix, string backName, string concept, params string[] nodes)

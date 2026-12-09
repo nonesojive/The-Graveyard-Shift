@@ -27,7 +27,8 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: ea53ab970da6d534bae8ab1cbe8120f1, type: 2}
-  treePosition: {x: 92, y: -184}
+  - {fileID: 11400000, guid: 6022fc1c295bea446b76854bd52a8c60, type: 2}
+  treePosition: {x: 184, y: -276}
   area: 8
   family: upgrade.firmgrasp.name
   big: 0

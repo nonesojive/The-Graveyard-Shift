@@ -26,7 +26,8 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 7490589ea1e87854986f5355b73569b8, type: 2}
+  - {fileID: 11400000, guid: cb1cbf9099e41a44bb982cc8c3d5b4e4, type: 2}
+  - {fileID: 11400000, guid: c7da7a4c14e5a8647867d844c91a261b, type: 2}
   treePosition: {x: 644, y: -736}
   area: 8
   family: upgrade.swiftgrasp.name

@@ -30,10 +30,12 @@ MonoBehaviour:
   rank: 5
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: 39acbc00f58fe3d4cb9e8fcc903166ff, type: 2}
   - {fileID: 11400000, guid: f5af79952a90cda40b2ba6e89eb65b74, type: 2}
-  - {fileID: 11400000, guid: ffa61f9060ad3c247bc18a8143e81c88, type: 2}
+  - {fileID: 11400000, guid: 32e9604d795b8a04e8d0089376f6289b, type: 2}
+  - {fileID: 11400000, guid: 18157cbd9f532304cb5b6fdf6213f845, type: 2}
   - {fileID: 11400000, guid: 1a7e00abe39f91349ad397d356934805, type: 2}
-  treePosition: {x: 92, y: 1104}
+  treePosition: {x: -92, y: 1012}
   area: 13
   family: upgrade.familyterracesplots.name
   big: 0

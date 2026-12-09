@@ -49,6 +49,10 @@ namespace GraveyardShift.Data
         [Min(0)] public int nodeCount;
         public ResourceNodeEntry[] nodes = Array.Empty<ResourceNodeEntry>();
 
+        [Tooltip("The node on every spot from deepFrom on (spots run nearest the gate first): the mine's cavern. Null: every spot draws from nodes.")]
+        public ResourceNodeDef deepNode;
+        [Min(0)] public int deepFrom;
+
         [Header("Progression sim (jam era: no longer written since piece 4; the sim is ignored)")]
         [Tooltip("Metres from the portal's deposit point to the middle of its footprint.")]
         [Min(0)] public float portalDistance;

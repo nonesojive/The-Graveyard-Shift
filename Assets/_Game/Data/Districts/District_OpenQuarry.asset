@@ -25,4 +25,6 @@ MonoBehaviour:
   nodes:
   - node: {fileID: 11400000, guid: d18d8a443c376e945a821cc9742ac445, type: 2}
     weight: 1
+  deepNode: {fileID: 0}
+  deepFrom: 0
   portalDistance: 40.028114

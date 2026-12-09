@@ -28,10 +28,9 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: f4e8ec65e5042eb4c973399cfc82088e, type: 2}
   - {fileID: 11400000, guid: 39b9068b492c9534881031b77c73c3b7, type: 2}
   - {fileID: 11400000, guid: 7f7d2cda9e144d446a03bf7a0fab5b6e, type: 2}
-  treePosition: {x: 736, y: 0}
+  treePosition: {x: 736, y: -92}
   area: 9
   family: upgrade.briskloggers.name
   big: 0

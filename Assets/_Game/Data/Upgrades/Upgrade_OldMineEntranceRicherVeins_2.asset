@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
+  m_Name: Upgrade_OldMineEntranceRicherVeins_2
+  m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
+  id: 
+  displayName: upgrade.oldmineentrancericherveins.name
+  description: upgrade.oldmineentrancericherveins.desc
+  branch: 0
+  maxLevel: 1
+  costResource: 0
+  baseCost: 9200
+  costGrowth: 1
+  costsEverythingHeld: 0
+  levelNames: []
+  prerequisites:
+  - upgrade: {fileID: 11400000, guid: 33da59b1bec10dc41a2f37bff121b51c, type: 2}
+    minLevel: 1
+  - upgrade: {fileID: 11400000, guid: 580c5073b82be9841b697ad92bae3d26, type: 2}
+    minLevel: 1
+  rank: 4
+  isPromotion: 0
+  links:
+  - {fileID: 11400000, guid: 5b75661503ae7754092fece7a190167f, type: 2}
+  - {fileID: 11400000, guid: 9ed50650f9ca66347a82f7c38865e901, type: 2}
+  - {fileID: 11400000, guid: cf2007151d2b1ee45937b3615ecfbc1b, type: 2}
+  - {fileID: 11400000, guid: b5737d35733b7d542ae3cd38265afda8, type: 2}
+  - {fileID: 11400000, guid: 18157cbd9f532304cb5b6fdf6213f845, type: 2}
+  - {fileID: 11400000, guid: 580c5073b82be9841b697ad92bae3d26, type: 2}
+  treePosition: {x: -92, y: 920}
+  area: 13
+  family: upgrade.oldmineentrancericherveins.name
+  big: 0
+  icon: Node_IronVein
+  badge: 3
+  modifiersPerLevel: []
+  district: {fileID: 11400000, guid: 64f7c1dbdcaa3b046972e0239a7714fe, type: 2}
+  districtEffect: 4
+  districtAmount: 6

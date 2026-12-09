@@ -40,7 +40,7 @@ namespace GraveyardShift.EditorTools
             R("WaitingList", "Waiting List", DistrictKind.Graves, "Plain", "FamilyPlot", 12, 0, 1),
             R("ProductionYard", "Production Yard", DistrictKind.Stations, null, null, 0, 0, 2),
             N("HollowGrove", "Hollow Grove", DistrictKind.Forest, 2, new[] { ("GreatDeadTree", 4f), ("DeadTree", 1f), ("AutumnPine", 1f) }, MapLayoutDefaults.GroveTrees),
-            N("OldMineEntrance", "Old Mine Entrance", DistrictKind.Mine, 2, new[] { ("IronVein", 2f), ("RichIronVein", 1f) }),
+            N("OldMineEntrance", "Old Mine Entrance", DistrictKind.Mine, 2, new[] { ("IronVein", 1f) }, MapLayoutDefaults.MineYardVeins + MapLayoutDefaults.MineCavernVeins),
             R("ChapelRuin", "Chapel Ruin", DistrictKind.Graves, "Plain", "FamilyPlot", 12, 0, 2),
             R("OssuaryGarden", "Ossuary Garden", DistrictKind.Graves, "Plain", "FamilyPlot", 15, 0, 3),
             R("FamilyTerraces", "Family Terraces", DistrictKind.Graves, "FamilyPlot", null, 15, 0, 3),
@@ -57,7 +57,7 @@ namespace GraveyardShift.EditorTools
         };
 
         // Forest and mine rows: nine nodes at most (6 on unlock + 3 from More Trees / Richer Veins), unless the district's
-        // own round gave it more (the thicket's 40, the Grove's 24 and the quarry's 40, map rework pieces 2 to 4).
+        // own round gave it more (the thicket's 40, the Grove's 24 the quarry's 40 and the mine's 32, map rework pieces 2 to 5).
         static Row N(string id, string display, DistrictKind kind, int rank, (string, float)[] weights, int nodes = 9) => new Row
         {
             id = id, display = display, kind = kind, nodes = nodes, openRank = rank, nodeWeights = weights,
@@ -129,6 +129,10 @@ namespace GraveyardShift.EditorTools
                 entries[i] = new ResourceNodeEntry { node = node, weight = r.nodeWeights[i].weight };
             }
             def.nodes = entries;
+            // The mine's cavern (its spots past the yard's, nearest the gate first) holds the rich veins.
+            bool mine = r.id == "OldMineEntrance";
+            def.deepNode = mine ? AssetDatabase.LoadAssetAtPath<ResourceNodeDef>($"{NodeFolder}/Node_RichIronVein.asset") : null;
+            def.deepFrom = mine ? MapLayoutDefaults.MineYardVeins : 0;
             EditorUtility.SetDirty(def);
             return def;
         }

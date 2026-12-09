@@ -43,7 +43,7 @@ namespace GraveyardShift.Gameplay.Districts
                 if (kind < 0) break;
                 var pos = district.nodeSpots[i];
                 var rot = Quaternion.Euler(0f, rng.Range(0f, 360f), 0f);
-                var node = Create(def.nodes[kind].node, pos, rot, parent);
+                var node = Create(def.deepNode != null && i >= def.deepFrom ? def.deepNode : def.nodes[kind].node, pos, rot, parent);
                 _spawned.Add(node);
                 made.Add(node);
             }

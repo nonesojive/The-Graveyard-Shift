@@ -30,11 +30,11 @@ MonoBehaviour:
   rank: 2
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: bcb1bea41237f9c44a158763933981a8, type: 2}
-  - {fileID: 11400000, guid: 1e7efc97f9f957e46bf07ef4b7ac8135, type: 2}
+  - {fileID: 11400000, guid: 0cfe77b71fba10c46a141c542522a381, type: 2}
+  - {fileID: 11400000, guid: 138b444921701904cbe8f9a98be5eab0, type: 2}
   - {fileID: 11400000, guid: f46ce944e28c152428bf6a8172450f97, type: 2}
   - {fileID: 11400000, guid: dee74a710f31eb44db9e444143f62bc5, type: 2}
-  treePosition: {x: -276, y: 552}
+  treePosition: {x: 0, y: 552}
   area: 13
   family: upgrade.pottersfieldplots.name
   big: 0

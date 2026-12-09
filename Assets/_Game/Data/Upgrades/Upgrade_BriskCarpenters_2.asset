@@ -31,8 +31,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f9f7170ff97f5824ab568ac620c28e7a, type: 2}
   - {fileID: 11400000, guid: 80e044414e0bf2b4abe62a48561a0159, type: 2}
   - {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
-  - {fileID: 11400000, guid: 90e0ab9e8d2309242a086d36c0c2a443, type: 2}
-  treePosition: {x: 1012, y: -920}
+  treePosition: {x: 1012, y: -1012}
   area: 9
   family: upgrade.briskcarpenters.name
   big: 0

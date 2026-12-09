@@ -95,6 +95,11 @@ namespace GraveyardShift.EditorTools
         // From the stop inside the gate, out through it and down to the road, then along it with the mine's carts.
         static readonly Vector3[] QuarryToRoad = { new(90, 0, 13), new(84, 0, 8), new(84, 0, 0) };
 
+        // ───────────── Old Mine (map rework, piece 5: greybox) ─────────────
+        /// <summary>The mine's veins: iron in its yard, rich iron in its cavern; 8 open with the district, four Richer Veins nodes of +6 (placeholders until playtesting).</summary>
+        public const int MineYardVeins = 14, MineCavernVeins = 18;
+        const uint MineSeed = 43;
+
         /// <summary>Plots in a grave district: the gap across (between graves in a row) and the walking lane between rows, on top of the footprint.</summary>
         const float PlotGap = 1.2f, RowLane = 2f;
 
@@ -120,7 +125,7 @@ namespace GraveyardShift.EditorTools
         static readonly Vector3[] RoadToDepot = { new(38, 0, 0), new(38, 0, -9) };
         // The early branch goes on along the road and round the crypt's east end (its body ends at x 26.7, z 3.65) to the east drop.
         static readonly Vector3[] RoadToDrop = { new(38, 0, 0), new(28, 0, 0), new(28, 0, 4.5f), new(25.5f, 0, 5.2f), new(21.5f, 0, 9.5f) };
-        static readonly Vector3 MineStop = new(124, 0, 0), RoadMiddle = new(75, 0, 0); // a track point at least every 60 m or so (LayoutChecks.BrokenTracks)
+        static readonly Vector3 MineStop = new(166, 0, 0), MineGate = new(MineGreybox.YardWest, 0, 0), RoadMiddle = new(75, 0, 0); // a track point at least every 60 m or so (LayoutChecks.BrokenTracks)
 
         /// <summary>Builds a fresh, unsaved layout (pure data; the caller destroys it).</summary>
         public static MapLayout Generate()
@@ -137,9 +142,7 @@ namespace GraveyardShift.EditorTools
             m.districts.Add(WaitingList());
             m.districts.Add(ProductionYard());
             m.districts.Add(HollowGrove(m));
-            // A placeholder at the road's end until its own map round (its old place is the quarry's mountain now).
-            m.districts.Add(Nodes("OldMineEntrance", DistrictKind.Mine, 0f, new(128, 0, 0),
-                P(128, -14, 128, 8, 140, 16, 162, 14, 168, -4, 156, -22, 138, -24)));
+            m.districts.Add(OldMine());
             m.districts.Add(ChapelRuin());
             m.districts.Add(OssuaryGarden());
             m.districts.Add(FamilyTerraces());
@@ -367,6 +370,43 @@ namespace GraveyardShift.EditorTools
             return d;
         }
 
+        /// <summary>
+        /// Old Mine Entrance (map rework, piece 5, greybox): slot 8, the road's east end. A yard under the mountain (its gate
+        /// on the road), a tunnel straight ahead under the reaper's scythe and one big cavern (<see cref="MineGreybox"/>):
+        /// iron veins outside, rich ones inside. The stop stands in the cavern.
+        /// </summary>
+        static MapLayout.DistrictEntry OldMine()
+        {
+            var d = District("OldMineEntrance", DistrictKind.Mine, Footprint.Shallow, 0f, MineGate, MineGreybox.DistrictOutline());
+            d.landmark = new Vector3(130, 0, -20); // the headframe, in the yard's south-west
+            d.paths.Add(new MapLayout.PathEntry { points = new List<Vector2> { new(122, 0), new(130, 0), new(140, 0), new(150, 0), new(160, 0), new(168, 0) }, width = 4f });
+            var keepOff = new List<(Vector2 a, Vector2 b, float halfWidth)> { (Flat(MineGate), new Vector2(168, 0), 2f) };
+            var yard = P(121.5f, -18.5f, 121.5f, 5.5f, 145, 5.5f, 145, -25, 127, -25);
+            Veins(d, yard, new Vector2(2, 2), MineYardVeins, keepOff, new List<(Vector2 c, float r)> { (Flat(d.landmark), 6.5f), (Flat(MineGate), 4f) });
+            var cavern = new List<Vector2>();
+            for (int k = 0; k < 20; k++)
+            {
+                float a = k * 18f * Mathf.Deg2Rad;
+                cavern.Add(MineGreybox.CavernCentre + new Vector2(Mathf.Cos(a) * (MineGreybox.CavernRadius.x - 2f), Mathf.Sin(a) * (MineGreybox.CavernRadius.y - 2f)));
+            }
+            var discs = new List<(Vector2 c, float r)> { (MineGreybox.Statue, 2.5f), (Flat(MineStop), 3f) };
+            foreach (var pillar in MineGreybox.Pillars) discs.Add((pillar, 2f));
+            Veins(d, cavern, new Vector2(2.4f, 2.4f), MineCavernVeins, keepOff, discs);
+            return d;
+        }
+
+        /// <summary>Adds <paramref name="count"/> node spots over <paramref name="floor"/>, as far apart as that many fit.</summary>
+        static void Veins(MapLayout.DistrictEntry d, List<Vector2> floor, Vector2 box, int count, List<(Vector2 a, Vector2 b, float halfWidth)> keepOff, List<(Vector2 c, float r)> discs)
+        {
+            for (float gap = 6f; gap >= 1.2f; gap -= 0.2f)
+            {
+                var spots = FieldLayout.Scatter(floor, box, gap, count, keepOff, discs, MineSeed);
+                if (spots.Count < count && gap > 1.3f) continue;
+                foreach (var (at, _) in spots) d.nodeSpots.Add(new Vector3(at.x, 0, at.y));
+                return;
+            }
+        }
+
         /// <summary>Next to the yard's south edge: the paupers' field, ragged staggered rows.</summary>
         static MapLayout.DistrictEntry SouthField()
         {
@@ -472,39 +512,6 @@ namespace GraveyardShift.EditorTools
         }
 
         static MapLayout.StationSpot Station(string id, float x, float z, float yaw) => new() { stationId = id, position = new Vector3(x, 0, z), yaw = yaw };
-
-        /// <summary>A forest or mine: 9 node spots spread over the outline (3 m in from its edge), picked farthest-first from a 5 m lattice.</summary>
-        static MapLayout.DistrictEntry Nodes(string id, DistrictKind kind, float floorY, Vector3 gate, List<Vector2> outline)
-        {
-            var d = District(id, kind, Footprint.Shallow, floorY, gate, outline); // no plots: the footprint is unused
-            var r = BoundsOf(outline);
-            var candidates = new List<Vector2>();
-            for (float x = r.xMin + 3; x <= r.xMax - 3; x += 5)
-                for (float z = r.yMin + 3; z <= r.yMax - 3; z += 5)
-                {
-                    var p = new Vector2(x, z);
-                    if (Outline.BoxInside(outline, p, new Vector2(6, 6), 0f) && Vector2.Distance(p, Flat(gate)) > 6f) candidates.Add(p);
-                }
-            var picked = new List<Vector2>();
-            var centre = r.center;
-            int first = 0;
-            for (int i = 1; i < candidates.Count; i++)
-                if (Vector2.Distance(candidates[i], centre) < Vector2.Distance(candidates[first], centre)) first = i;
-            picked.Add(candidates[first]);
-            while (picked.Count < 9)
-            {
-                int best = -1; float bestGap = -1f;
-                for (int i = 0; i < candidates.Count; i++)
-                {
-                    float gap = float.MaxValue;
-                    foreach (var q in picked) gap = Mathf.Min(gap, Vector2.Distance(candidates[i], q));
-                    if (gap > bestGap) { bestGap = gap; best = i; }
-                }
-                picked.Add(candidates[best]);
-            }
-            foreach (var p in picked) d.nodeSpots.Add(new Vector3(p.x, floorY, p.y));
-            return d;
-        }
 
         static MapLayout.DistrictEntry District(string id, DistrictKind kind, Footprint fp, float floorY, Vector3 gate, List<Vector2> outline)
         {
@@ -640,7 +647,7 @@ namespace GraveyardShift.EditorTools
             var quarry = Stop(m, "Quarry", CartDestination.Depot, new[] { "OpenQuarry" }, Concat(fromQuarry, RoadToDepot));
             quarry.earlyTrack.AddRange(Concat(fromQuarry, RoadToDrop));
             m.stops.Add(quarry);
-            var fromMine = new[] { MineStop, QuarryToRoad[2], RoadMiddle };
+            var fromMine = new[] { MineStop, MineGate, QuarryToRoad[2], RoadMiddle };
             var mine = Stop(m, "Mine", CartDestination.Depot, new[] { "OldMineEntrance" }, Concat(fromMine, RoadToDepot));
             mine.earlyTrack.AddRange(Concat(fromMine, RoadToDrop));
             m.stops.Add(mine);

@@ -28,9 +28,8 @@ MonoBehaviour:
   rank: 1
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 6ef0abffd877c9b479d82cf30e1dddfa, type: 2}
-  - {fileID: 11400000, guid: 5fd104484399b764984b9c3413b7fae7, type: 2}
-  treePosition: {x: 368, y: 184}
+  - {fileID: 11400000, guid: 960045910d0178c45b54690b7d7cd3e5, type: 2}
+  treePosition: {x: 368, y: -368}
   area: 9
   family: upgrade.cheaplabour.name
   big: 0

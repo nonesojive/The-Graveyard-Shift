@@ -34,6 +34,8 @@ namespace GraveyardShift.Tests
             "Silhouette_BellTower",
             "Silhouette_MausoleumDomes",
             "Silhouette_MountainRidge",
+            "Silhouette_Reaper",
+            "Silhouette_MineRock",
             "Silhouette_ForestCrowns",
         };
 

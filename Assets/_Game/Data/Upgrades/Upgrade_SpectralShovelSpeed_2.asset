@@ -29,7 +29,7 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 83e93b28861d9454d824b5dadfc69edd, type: 2}
-  treePosition: {x: -736, y: -552}
+  treePosition: {x: -736, y: -644}
   area: 10
   family: upgrade.spectralshovelspeed.name
   big: 0

@@ -31,7 +31,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3acce2d5746c18b429ed627ea3ee310f, type: 2}
   - {fileID: 11400000, guid: 760b47ced9aeb9645a5dcc3ac315fd3e, type: 2}
   - {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
-  treePosition: {x: 920, y: -736}
+  treePosition: {x: 920, y: -828}
   area: 9
   family: upgrade.longshift.name
   big: 0

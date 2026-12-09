@@ -32,7 +32,6 @@ MonoBehaviour:
   rank: 4
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 4c84725ecee263d47931acf9785f3708, type: 2}
   - {fileID: 11400000, guid: 8e4c47f10b17bd4458cf51dfcbac0f59, type: 2}
   - {fileID: 11400000, guid: df5a7260904fa244caa5ece45ced5d71, type: 2}
   - {fileID: 11400000, guid: 51167e5e6a2e05043a1a6c6b2730242e, type: 2}

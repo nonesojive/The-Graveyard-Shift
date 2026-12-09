@@ -313,6 +313,10 @@ namespace GraveyardShift.Tests
         [UnityTest, Timeout(180000)]
         public IEnumerator QuarryCart_ReachesTheDepot() => CartReachesTheDepot("Quarry", "Upgrade_OpenOpenQuarry");
 
+        /// <summary>Map rework, piece 5: the mine's cart comes out of the cavern and all the way down the road.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator MineCart_ReachesTheDepot() => CartReachesTheDepot("Mine", "Upgrade_OpenOldMineEntrance");
+
         IEnumerator CartReachesTheDepot(string stopId, string openNode)
         {
             yield return Night(openNode, "Upgrade_OpenProductionYard");

@@ -472,7 +472,7 @@ upgrade.openproductionyard.desc,"Opens the Production Yard, home of the kiln, sa
 upgrade.openhollowgrove.name,Open Hollow Grove,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
 upgrade.openhollowgrove.desc,"Opens Hollow Grove, a forest with 8 huge trees to chop.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.openoldmineentrance.name,Open Old Mine Entrance,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.openoldmineentrance.desc,"Opens Old Mine Entrance, a quarry with 6 iron veins to mine.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openoldmineentrance.desc,"Opens Old Mine Entrance, a mine with 8 iron veins to mine.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.openchapelruin.name,Open Chapel Ruin,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
 upgrade.openchapelruin.desc,"Opens Chapel Ruin, a graveyard with 3 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.chapelruinplots.name,Chapel Ruin: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
@@ -506,7 +506,7 @@ upgrade.hollowgrovemoretrees.desc,Hollow Grove grows 4 more trees each night.,"U
 upgrade.openquarryricherveins.name,Open Quarry: Richer Veins,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
 upgrade.openquarryricherveins.desc,Open Quarry shows 7 more iron veins each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.oldmineentrancericherveins.name,Old Mine Entrance: Richer Veins,Upgrade name in the upgrade tree's popup (Land area). One node.
-upgrade.oldmineentrancericherveins.desc,Old Mine Entrance shows 3 more iron veins each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.oldmineentrancericherveins.desc,Old Mine Entrance shows 6 more iron veins each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.biggercarts.name,Bigger Carts,Upgrade name in the upgrade tree's popup (Portal area). Every node of the family shares it.
 upgrade.biggercarts.desc,Each cart carries 6 more slots of loot.,"Upgrade description in the upgrade tree's popup (Portal area), under the name. One short sentence."
 upgrade.fastercarts.name,Faster Carts,Upgrade name in the upgrade tree's popup (Portal area). Every node of the family shares it.

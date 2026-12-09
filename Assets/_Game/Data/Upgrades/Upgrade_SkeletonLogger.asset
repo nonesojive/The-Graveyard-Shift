@@ -32,11 +32,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 290125a31e2646642aa2637c6f8944aa, type: 2}
   - {fileID: 11400000, guid: 39b9068b492c9534881031b77c73c3b7, type: 2}
   - {fileID: 11400000, guid: f8a3d3343a53c854eb9e79a68ae984f7, type: 2}
-  - {fileID: 11400000, guid: cc5b15dca1b60834b967a571f21fe43a, type: 2}
+  - {fileID: 11400000, guid: 73e4f669a6a479f4fb4da231933a628c, type: 2}
   - {fileID: 11400000, guid: 49a040fc7ebf19347aa788ad4974cdd8, type: 2}
   - {fileID: 11400000, guid: 5b68ab6f77c68034384860dec768e922, type: 2}
   - {fileID: 11400000, guid: 751b088f08bda43429d93ca996c529be, type: 2}
-  treePosition: {x: 552, y: -92}
+  treePosition: {x: 552, y: -184}
   area: 9
   family: 
   big: 1
