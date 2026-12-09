@@ -458,7 +458,7 @@ upgrade.southfieldplots.desc,South Field gets 3 more graves each night.,"Upgrade
 upgrade.southfieldolderdead.name,South Field: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.southfieldolderdead.desc,"The graves of South Field are plain ones, not shallow.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.opendeadwoodthicket.name,Open Deadwood Thicket,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.opendeadwoodthicket.desc,"Opens Deadwood Thicket, a forest with 6 trees to chop.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.opendeadwoodthicket.desc,"Opens Deadwood Thicket, a forest with 12 trees to chop.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.openopenquarry.name,Open the Quarry,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
 upgrade.openopenquarry.desc,"Opens the Open Quarry, a quarry with 6 iron veins to mine.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.openwaitinglist.name,Open Waiting List,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
@@ -499,8 +499,8 @@ upgrade.openmausoleums.name,Open Mausoleums,Upgrade name in the upgrade tree's p
 upgrade.openmausoleums.desc,"Opens Mausoleums, with 2 to break into.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.mausoleumsplots.name,Mausoleums: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
 upgrade.mausoleumsplots.desc,Mausoleums gets 2 more to break into each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
-upgrade.deadwoodthicketmoretrees.name,Deadwood Thicket: More Trees,Upgrade name in the upgrade tree's popup (Land area). One node.
-upgrade.deadwoodthicketmoretrees.desc,Deadwood Thicket grows 3 more trees each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.deadwoodthicketmoretrees.name,Deadwood Thicket: More Trees,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
+upgrade.deadwoodthicketmoretrees.desc,Deadwood Thicket grows 7 more trees each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.hollowgrovemoretrees.name,Hollow Grove: More Trees,Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.hollowgrovemoretrees.desc,Hollow Grove grows 3 more trees each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.openquarryricherveins.name,Open Quarry: Richer Veins,Upgrade name in the upgrade tree's popup (Land area). One node.

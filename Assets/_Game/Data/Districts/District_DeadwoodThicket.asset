@@ -21,7 +21,7 @@ MonoBehaviour:
   plotCount: 0
   baseGrave: {fileID: 0}
   liftedGrave: {fileID: 0}
-  nodeCount: 9
+  nodeCount: 40
   nodes:
   - node: {fileID: 11400000, guid: 60a4f7ce6f744fe45a6b37fe9aee40cd, type: 2}
     weight: 3

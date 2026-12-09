@@ -28,14 +28,18 @@ MonoBehaviour:
   rank: 2
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 33da59b1bec10dc41a2f37bff121b51c, type: 2}
-  treePosition: {x: -184, y: 644}
+  - {fileID: 11400000, guid: 0cfe77b71fba10c46a141c542522a381, type: 2}
+  - {fileID: 11400000, guid: f46ce944e28c152428bf6a8172450f97, type: 2}
+  - {fileID: 11400000, guid: 826648d2d9964a84083f6f9b4509046a, type: 2}
+  - {fileID: 11400000, guid: 0e79d105f0afecc479a06fe7997cd326, type: 2}
+  - {fileID: 11400000, guid: 579da64424cfdab488109b40d83605c9, type: 2}
+  treePosition: {x: -184, y: 552}
   area: 13
-  family: 
+  family: upgrade.deadwoodthicketmoretrees.name
   big: 0
   icon: Tree_Dead_Large
   badge: 3
   modifiersPerLevel: []
   district: {fileID: 11400000, guid: d4f5ab8eabcfbdb4b82a1170d3d0697d, type: 2}
   districtEffect: 4
-  districtAmount: 3
+  districtAmount: 7

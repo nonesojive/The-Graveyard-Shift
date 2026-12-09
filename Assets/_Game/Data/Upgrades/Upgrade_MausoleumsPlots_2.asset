@@ -30,9 +30,10 @@ MonoBehaviour:
   rank: 5
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: e9feaf568b0047b46845d3d9ecb2e42d, type: 2}
   - {fileID: 11400000, guid: 157fbf1985ac11c42b8bf4cd78fe0b75, type: 2}
   - {fileID: 11400000, guid: 29569b2cdf4e8c140aaf353c2d4b8caa, type: 2}
-  treePosition: {x: -276, y: 1104}
+  treePosition: {x: 0, y: 1196}
   area: 13
   family: upgrade.mausoleumsplots.name
   big: 0

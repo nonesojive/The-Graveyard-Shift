@@ -80,7 +80,7 @@ namespace GraveyardShift.Tests
                 int expected = d.kind switch
                 {
                     DistrictKind.Graves or DistrictKind.Row => d.name == "District_Mausoleums" ? 2 : d.name == "District_PottersField" ? 12 : 3, // the 40-plot field opens 12 (map rework, piece 1)
-                    DistrictKind.Forest or DistrictKind.Mine => 6,
+                    DistrictKind.Forest or DistrictKind.Mine => open.district.name == "District_DeadwoodThicket" ? 12 : 6, // the thicket opens 12 of its 40 (2026-12-08)
                     _ => 1,
                 };
                 Assert.AreEqual(expected, open.districtAmount, open.name);
@@ -145,7 +145,23 @@ namespace GraveyardShift.Tests
         [Test]
         public void MoreTreesAndRicherVeins_AddThreeNodesAtTheOpenRankPlusOne()
         {
-            foreach (var (file, id, open) in new[] { ("DeadwoodThicketMoreTrees", "DeadwoodThicket", 1), ("HollowGroveMoreTrees", "HollowGrove", 2),
+            // The thicket (map rework, piece 2, 2026-12-08): 40 trees, 12 with the district and four More Trees nodes of +7.
+            var thicket = _config.districts.Single(d => d.name == "District_DeadwoodThicket");
+            Assert.AreEqual(40, thicket.nodeCount, "the thicket's 40 tree spots");
+            Assert.AreEqual(12, Node("Upgrade_OpenDeadwoodThicket").districtAmount, "12 trees with the district");
+            string[] more = { "Upgrade_DeadwoodThicketMoreTrees", "Upgrade_DeadwoodThicketMoreTrees_2", "Upgrade_DeadwoodThicketMoreTrees_3", "Upgrade_DeadwoodThicketMoreTrees_4" };
+            for (int k = 0; k < more.Length; k++)
+            {
+                var n = Node(more[k]);
+                Assert.AreEqual(DistrictUpgrade.Nodes, n.districtEffect, n.name);
+                Assert.AreEqual(7, n.districtAmount, n.name);
+                Assert.AreEqual(2 + k, n.rank, n.name);
+                CollectionAssert.Contains(Hard(n), "Upgrade_OpenDeadwoodThicket", n.name);
+                if (k > 0) CollectionAssert.Contains(Hard(n), more[k - 1], n.name);
+            }
+            Assert.AreEqual(thicket.nodeCount, 12 + 4 * 7, "unlock + more = its maximum");
+
+            foreach (var (file, id, open) in new[] { ("HollowGroveMoreTrees", "HollowGrove", 2),
                          ("OpenQuarryRicherVeins", "OpenQuarry", 1), ("OldMineEntranceRicherVeins", "OldMineEntrance", 2) })
             {
                 var n = Node("Upgrade_" + file);
@@ -209,9 +225,9 @@ namespace GraveyardShift.Tests
         }
 
         [Test]
-        public void TheWeb_Has371Nodes_AllPlaced_NoRejectedPins()
+        public void TheWeb_Has374Nodes_AllPlaced_NoRejectedPins()
         {
-            Assert.AreEqual(371, _all.Length, "315 nodes before the map (283 powers + the 32 station nodes of piece 3) + 56 Land and Carts nodes (the Potter's Field's four Plots nodes, 2026-12-07)");
+            Assert.AreEqual(374, _all.Length, "315 nodes before the map (283 powers + the 32 station nodes of piece 3) + 59 Land and Carts nodes (the Potter's Field's four Plots nodes, 2026-12-07; the thicket's four More Trees nodes, 2026-12-08)");
             var layout = AssetDatabase.LoadAssetAtPath<TreeLayout>(GreyboxSetup.TreeLayoutPath);
             Assert.IsNotNull(layout);
             var cells = new Dictionary<string, Vector2Int>();
@@ -229,7 +245,7 @@ namespace GraveyardShift.Tests
             // The Land area sits as one block at rank 0 beside Production: its nodes are a connected set that touches the
             // web only through the Open Potter's Field node's neighbours and the area's own links.
             var land = _all.Where(u => u.area == TreeArea.Land).ToArray();
-            Assert.AreEqual(50, land.Length, "14 Open + 27 Plots + 5 Older Dead + 4 More");
+            Assert.AreEqual(53, land.Length, "14 Open + 27 Plots + 5 Older Dead + 7 More");
             var seen = new HashSet<UpgradeDef> { land[0] };
             var stack = new Stack<UpgradeDef>(); stack.Push(land[0]);
             while (stack.Count > 0) foreach (var l in stack.Pop().links) if (l.area == TreeArea.Land && seen.Add(l)) stack.Push(l);

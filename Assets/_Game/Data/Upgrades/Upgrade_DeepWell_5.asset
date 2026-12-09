@@ -26,10 +26,8 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 1e0cfcbc7ace0524bb9172f3ef9bdbc0, type: 2}
-  - {fileID: 11400000, guid: 7cbbf4c62770f2e478bc7249ea4d9cd4, type: 2}
-  - {fileID: 11400000, guid: 2a402801fc80c0f4f8a853091503b48d, type: 2}
-  treePosition: {x: 184, y: -736}
+  - {fileID: 11400000, guid: 4ca0a3f21acd5404e913a11630038ad3, type: 2}
+  treePosition: {x: 276, y: -736}
   area: 7
   family: upgrade.deepwell.name
   big: 0

@@ -31,7 +31,8 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 39acbc00f58fe3d4cb9e8fcc903166ff, type: 2}
-  treePosition: {x: -552, y: 1104}
+  - {fileID: 11400000, guid: 0c34a2ac97705ef4780efb53f598f4d1, type: 2}
+  treePosition: {x: -184, y: 1196}
   area: 13
   family: upgrade.cryptsplots.name
   big: 0

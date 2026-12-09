@@ -29,8 +29,8 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 283d1b4ce05ec7e4f9120150b5e9dd3f, type: 2}
-  - {fileID: 11400000, guid: dc61eff980223bb4da7b3b157494c79a, type: 2}
-  treePosition: {x: 552, y: 736}
+  - {fileID: 11400000, guid: b89893de676ab6949808533fcd7fbc88, type: 2}
+  treePosition: {x: 368, y: 920}
   area: 11
   family: upgrade.kilnspeed.name
   big: 0

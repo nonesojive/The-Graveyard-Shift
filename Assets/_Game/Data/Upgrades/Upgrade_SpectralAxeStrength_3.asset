@@ -28,10 +28,9 @@ MonoBehaviour:
   rank: 4
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: 7efb5c74658bec64d8bbf2c8ca0311ec, type: 2}
   - {fileID: 11400000, guid: a411909d3317d0a46a10366b2f000819, type: 2}
-  - {fileID: 11400000, guid: 0ac9967a88a6a7f46b5e55dc5f601983, type: 2}
-  - {fileID: 11400000, guid: df45d9fac1d14ee4780e9da83374fe72, type: 2}
-  treePosition: {x: -1012, y: 184}
+  treePosition: {x: -1104, y: 92}
   area: 10
   family: upgrade.spectralaxestrength.name
   big: 0

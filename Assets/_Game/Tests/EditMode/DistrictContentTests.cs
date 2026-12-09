@@ -56,7 +56,7 @@ namespace GraveyardShift.Tests
                 Assert.AreEqual("district." + t.id + ".name", d.nameKey, t.id + " name key");
                 if (d.kind == DistrictKind.Forest || d.kind == DistrictKind.Mine)
                 {
-                    Assert.AreEqual(9, d.nodeCount, t.id + " nodes (6 on unlock + 3 from More Trees / Richer Veins)");
+                    Assert.AreEqual(t.id == "DeadwoodThicket" ? 40 : 9, d.nodeCount, t.id + " nodes (6 on unlock + 3 from More Trees / Richer Veins; the thicket 12 + 4 x 7 since its round, 2026-12-08)");
                     Assert.IsNotEmpty(d.nodes, t.id + " node list");
                     foreach (var n in d.nodes) Assert.IsNotNull(n.node, t.id + " node asset");
                 }
@@ -77,15 +77,17 @@ namespace GraveyardShift.Tests
             Assert.AreEqual("The Start Yard", Loc.Get("district.StartYard.name"));
         }
 
-        /// <summary>A grave district's Open and More Plots cards say how many graves they give (final review, 2026-12-08: the Potter's Field said 3 for 12 and 7).</summary>
+        /// <summary>A district's Open, More Plots, More Trees and Richer Veins cards say how many they give (final review, 2026-12-08: the Potter's Field said 3 for 12 and 7; forests and mines since the thicket's 40 trees).</summary>
         [Test]
-        public void GraveDistrictCards_SayHowManyGravesTheyGive()
+        public void DistrictCards_SayHowManyTheyGive()
         {
             var problems = new System.Collections.Generic.List<string>();
             foreach (var u in Config().upgrades)
             {
-                if (u == null || u.district == null || u.district.kind != DistrictKind.Graves) continue;
-                if (u.districtEffect != DistrictUpgrade.Unlock && u.districtEffect != DistrictUpgrade.Plots) continue;
+                if (u == null || u.district == null) continue;
+                var kind = u.district.kind;
+                if (kind != DistrictKind.Graves && kind != DistrictKind.Forest && kind != DistrictKind.Mine) continue;
+                if (u.districtEffect != DistrictUpgrade.Unlock && u.districtEffect != DistrictUpgrade.Plots && u.districtEffect != DistrictUpgrade.Nodes) continue;
                 string shown = GraveyardShift.Gameplay.Progression.UpgradeTree.Shown(u.description);
                 if (!System.Text.RegularExpressions.Regex.IsMatch(shown, $@"\b{u.districtAmount}\b"))
                     problems.Add($"{u.name} gives {u.districtAmount}: \"{shown}\"");

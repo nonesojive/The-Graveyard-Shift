@@ -26,11 +26,11 @@ MonoBehaviour:
   rank: 4
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 63136fa7435003842af8ab1de14d1fff, type: 2}
   - {fileID: 11400000, guid: 7cbbf4c62770f2e478bc7249ea4d9cd4, type: 2}
   - {fileID: 11400000, guid: f0a71e4801c4b9743bdf042a408d6365, type: 2}
+  - {fileID: 11400000, guid: 2a402801fc80c0f4f8a853091503b48d, type: 2}
   - {fileID: 11400000, guid: 1d81969c0358acb44858286025cda89b, type: 2}
-  treePosition: {x: 276, y: -920}
+  treePosition: {x: 184, y: -920}
   area: 7
   family: upgrade.soultithe.name
   big: 0

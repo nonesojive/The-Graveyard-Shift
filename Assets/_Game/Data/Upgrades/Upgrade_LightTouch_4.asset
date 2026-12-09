@@ -27,8 +27,7 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 2ae1e8476dd67db4387f341abd8799a7, type: 2}
-  - {fileID: 11400000, guid: b79d41980b854f148a2796da6d3004bb, type: 2}
-  treePosition: {x: 644, y: -920}
+  treePosition: {x: 552, y: -920}
   area: 8
   family: upgrade.lighttouch.name
   big: 0

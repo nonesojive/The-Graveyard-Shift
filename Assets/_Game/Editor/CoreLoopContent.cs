@@ -17,6 +17,9 @@ namespace GraveyardShift.EditorTools
     public static class CoreLoopContent
     {
         /// <summary>Clockwise from north: the seals first (a gold spine up the middle of the north), then the areas.</summary>
+        /// <summary>How many More Trees / Richer Veins nodes a forest or mine has (one unless its map round says otherwise).</summary>
+        static readonly Dictionary<string, int> MoreNodeCount = new() { ["DeadwoodThicket"] = 4 };
+
         static readonly TreeArea[] AreaOrder =
         {
             TreeArea.Promotion, TreeArea.Mana, TreeArea.Grasp, TreeArea.RaiseDead, TreeArea.Production, TreeArea.Land, TreeArea.Tools,
@@ -309,7 +312,7 @@ namespace GraveyardShift.EditorTools
             {
                 ("PottersField", "Gravestone", 0, 12, 4, 7, 3, 0), // 40 plots: 12 open, four nodes of +7 (placeholders until the upgrade redo)
                 ("SouthField", "Gravestone", 1, 3, 3, 3, 3, 0),
-                ("DeadwoodThicket", "Tree_Dead_Large", 1, 6, 0, 0, 0, 3),
+                ("DeadwoodThicket", "Tree_Dead_Large", 1, 12, 0, 0, 0, 7), // 40 trees: 12 open, four More Trees nodes of +7 (placeholders until playtesting)
                 ("OpenQuarry", "Node_IronVein", 1, 6, 0, 0, 0, 3),
                 ("WaitingList", "Gravestone", 1, 3, 3, 3, 4, 0),
                 ("ProductionYard", "Kiln", 2, 1, 0, 0, 0, 0),
@@ -354,9 +357,26 @@ namespace GraveyardShift.EditorTools
                 {
                     bool forest = def.kind == DistrictKind.Forest;
                     string file = id + (forest ? "MoreTrees" : "RicherVeins");
-                    var extra = One(file, key + (forest ? "moretrees" : "richerveins"), L, icon, NodeBadge.Plus, rank + 1, 0, false);
-                    extra.district = def; extra.districtEffect = DistrictUpgrade.Nodes; extra.districtAmount = more;
-                    Needs(new[] { extra }, open);
+                    string moreKey = key + (forest ? "moretrees" : "richerveins");
+                    int count = MoreNodeCount.TryGetValue(id, out var c) ? c : 1;
+                    if (count == 1)
+                    {
+                        var extra = One(file, moreKey, L, icon, NodeBadge.Plus, rank + 1, 0, false);
+                        extra.district = def; extra.districtEffect = DistrictUpgrade.Nodes; extra.districtAmount = more;
+                        Needs(new[] { extra }, open);
+                    }
+                    else
+                    {
+                        // A chain like the grave districts' Plots nodes, one rank apart from the next rank up (capped at 5).
+                        var ranks = new int[count];
+                        for (int k = 0; k < count; k++) ranks[k] = Math.Min(5, rank + k + 1);
+                        var extras = C(file, moreKey, L, icon, NodeBadge.Plus, ranks, 0);
+                        for (int k = 0; k < extras.Length; k++)
+                        {
+                            extras[k].district = def; extras[k].districtEffect = DistrictUpgrade.Nodes; extras[k].districtAmount = more;
+                            if (k == 0) Needs(new[] { extras[k] }, open); else Needs(new[] { extras[k] }, open, extras[k - 1]);
+                        }
+                    }
                 }
             }
             // The tools gate the districts that need them: the hatchet the first forest, the old pick the first quarry, the iron pick the crypts.

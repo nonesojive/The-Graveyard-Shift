@@ -33,8 +33,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 39acbc00f58fe3d4cb9e8fcc903166ff, type: 2}
   - {fileID: 11400000, guid: 1a7e00abe39f91349ad397d356934805, type: 2}
   - {fileID: 11400000, guid: f5af79952a90cda40b2ba6e89eb65b74, type: 2}
-  - {fileID: 11400000, guid: ffa61f9060ad3c247bc18a8143e81c88, type: 2}
-  treePosition: {x: -644, y: 1012}
+  - {fileID: 11400000, guid: 0c34a2ac97705ef4780efb53f598f4d1, type: 2}
+  treePosition: {x: -92, y: 1012}
   area: 13
   family: upgrade.familyterracesplots.name
   big: 0

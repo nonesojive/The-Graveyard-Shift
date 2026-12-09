@@ -30,7 +30,7 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: d4d17f0e2a2899344bc4b019503d3592, type: 2}
   - {fileID: 11400000, guid: 13bb4989192ba7744a1ec894406c57ef, type: 2}
-  treePosition: {x: -1012, y: 368}
+  treePosition: {x: -1012, y: 276}
   area: 6
   family: upgrade.sharpershovel.name
   big: 0

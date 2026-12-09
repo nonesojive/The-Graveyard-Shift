@@ -26,8 +26,9 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 7490589ea1e87854986f5355b73569b8, type: 2}
-  treePosition: {x: 644, y: -736}
+  - {fileID: 11400000, guid: 17c6932039d967648bf28356f5ffcd88, type: 2}
+  - {fileID: 11400000, guid: 2ae1e8476dd67db4387f341abd8799a7, type: 2}
+  treePosition: {x: 460, y: -828}
   area: 8
   family: upgrade.quickreflexes.name
   big: 0
