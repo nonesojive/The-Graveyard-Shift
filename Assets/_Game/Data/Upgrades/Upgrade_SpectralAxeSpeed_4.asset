@@ -30,6 +30,8 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: 79405914dcefd994c90f6f3f27a9c071, type: 2}
   - {fileID: 11400000, guid: b961e46bf5e11764ea2e258d6b304b22, type: 2}
+  - {fileID: 11400000, guid: bc13ba7f37f19004da6488600d1d4477, type: 2}
+  - {fileID: 11400000, guid: 36fa3101c52bcc340b0cbafc067ba28c, type: 2}
   treePosition: {x: -1196, y: -368}
   area: 10
   family: upgrade.spectralaxespeed.name

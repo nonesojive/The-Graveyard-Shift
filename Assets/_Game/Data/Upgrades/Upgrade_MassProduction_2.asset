@@ -29,8 +29,8 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: cbaca29346d72df4cb80ccd467f95377, type: 2}
-  - {fileID: 11400000, guid: aeea97703cf2ded4d9848d555903b404, type: 2}
-  treePosition: {x: 552, y: 1012}
+  - {fileID: 11400000, guid: ae8552265dff2404cb4b7aaf017bddde, type: 2}
+  treePosition: {x: 276, y: 1288}
   area: 11
   family: upgrade.massproduction.name
   big: 0

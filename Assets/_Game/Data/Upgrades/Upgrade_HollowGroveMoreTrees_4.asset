@@ -30,9 +30,8 @@ MonoBehaviour:
   rank: 5
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: d2683761d7685764b90ba22cb1a8e0ca, type: 2}
-  - {fileID: 11400000, guid: 29569b2cdf4e8c140aaf353c2d4b8caa, type: 2}
-  treePosition: {x: -276, y: 1196}
+  - {fileID: 11400000, guid: 892ee4380c8dd2e4ba4078759314a696, type: 2}
+  treePosition: {x: -368, y: 1104}
   area: 13
   family: upgrade.hollowgrovemoretrees.name
   big: 0

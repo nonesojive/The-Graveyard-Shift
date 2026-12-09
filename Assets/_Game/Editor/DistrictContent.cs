@@ -36,7 +36,7 @@ namespace GraveyardShift.EditorTools
             R("PottersField", "Potter's Field", DistrictKind.Graves, "Shallow", "Plain", 40, 0, 0),
             R("SouthField", "South Field", DistrictKind.Graves, "Shallow", "Plain", 12, 0, 1),
             N("DeadwoodThicket", "Deadwood Thicket", DistrictKind.Forest, 1, new[] { ("DeadSapling", 3f), ("DeadTreeMedium", 2f), ("DeadTree", 1f), ("AutumnPine", 1f) }, MapLayoutDefaults.ThicketTrees),
-            N("OpenQuarry", "Open Quarry", DistrictKind.Mine, 1, new[] { ("IronVein", 1f) }),
+            N("OpenQuarry", "Open Quarry", DistrictKind.Mine, 1, new[] { ("IronVein", 1f) }, MapLayoutDefaults.QuarryVeins),
             R("WaitingList", "Waiting List", DistrictKind.Graves, "Plain", "FamilyPlot", 12, 0, 1),
             R("ProductionYard", "Production Yard", DistrictKind.Stations, null, null, 0, 0, 2),
             N("HollowGrove", "Hollow Grove", DistrictKind.Forest, 2, new[] { ("GreatDeadTree", 4f), ("DeadTree", 1f), ("AutumnPine", 1f) }, MapLayoutDefaults.GroveTrees),
@@ -57,7 +57,7 @@ namespace GraveyardShift.EditorTools
         };
 
         // Forest and mine rows: nine nodes at most (6 on unlock + 3 from More Trees / Richer Veins), unless the district's
-        // own round gave it more (the thicket's 40 and the Grove's 24, map rework pieces 2 and 3).
+        // own round gave it more (the thicket's 40, the Grove's 24 and the quarry's 40, map rework pieces 2 to 4).
         static Row N(string id, string display, DistrictKind kind, int rank, (string, float)[] weights, int nodes = 9) => new Row
         {
             id = id, display = display, kind = kind, nodes = nodes, openRank = rank, nodeWeights = weights,

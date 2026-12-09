@@ -29,7 +29,7 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 76ba714d5013e2c4ebe49a4ae8b0d45c, type: 2}
-  treePosition: {x: -1380, y: 92}
+  treePosition: {x: -1380, y: 0}
   area: 10
   family: upgrade.spectralpickcost.name
   big: 0

@@ -553,6 +553,43 @@ namespace GraveyardShift.Tests
             Assert.IsNull(GameObject.Find("Silhouette_HollowTree"), "one hollow tree on the map: the thicket's");
         }
 
+        /// <summary>Map rework, piece 4 (2026-12-09): the quarry's cut walls stand round it on the north and east, solid and too tall to climb, with the headstone wall, the crane and its peaks; nothing stands on a vein.</summary>
+        [Test]
+        public void OpenQuarry_GreyboxIsBuilt()
+        {
+            Physics.SyncTransforms();
+            var mountain = GameObject.Find("Graveyard/Map/QuarryMountain");
+            Assert.IsNotNull(mountain, "the quarry's mountain");
+            bool Hits(Vector3 from, Vector3 dir, out RaycastHit hit)
+            {
+                hit = default;
+                float best = float.MaxValue;
+                foreach (var h in Physics.RaycastAll(from, dir, 60f, ~0, QueryTriggerInteraction.Ignore))
+                    if (h.collider.transform.IsChildOf(mountain.transform) && h.distance < best) { best = h.distance; hit = h; }
+                return best < float.MaxValue;
+            }
+            foreach (float h in new[] { 1f, 4f, 9f, 14f })
+            {
+                Assert.IsTrue(Hits(new Vector3(93f, h, 28f), Vector3.forward, out var north), $"rock to the north, {h} m up");
+                Assert.Greater(north.point.z, 49f);
+                Assert.IsTrue(Hits(new Vector3(93f, h, 28f), Vector3.right, out var east), $"rock to the east, {h} m up");
+                Assert.Greater(east.point.x, 112f);
+                Assert.IsFalse(Hits(new Vector3(93f, h, 28f), Vector3.left, out _), "open to the west");
+                Assert.IsFalse(Hits(new Vector3(93f, h, 28f), Vector3.back, out _), "and to the road");
+            }
+            var greybox = GameObject.Find("Graveyard/Map/Districts/District_OpenQuarry/Dressing/Greybox");
+            Assert.IsNotNull(greybox, "the quarry's greybox");
+            foreach (var name in new[] { "HeadstoneWall", "GallowsCrane", "CutBlocks_A", "CutBlocks_B" }) Assert.IsNotNull(greybox.transform.Find(name), name);
+            Assert.GreaterOrEqual(greybox.transform.Find("HeadstoneWall").childCount, 12, "rows of headstones");
+            Assert.IsNotNull(GameObject.Find("Silhouette_QuarryPeaks"), "the peaks behind it");
+            var solid = new HashSet<Collider>(greybox.GetComponentsInChildren<Collider>(true));
+            solid.UnionWith(mountain.GetComponentsInChildren<Collider>(true));
+            foreach (var spot in Layout().District("OpenQuarry").nodeSpots)
+                foreach (var c in Physics.OverlapBox(spot + Vector3.up, new Vector3(1f, 0.9f, 1f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+                    Assert.IsFalse(solid.Contains(c), $"{c.name} stands on the vein spot at {spot}");
+            Assert.IsEmpty(greybox.GetComponentsInChildren<Light>(true), "no lights");
+        }
+
         static int CountNamed(Transform root, string name)
         {
             int n = 0;

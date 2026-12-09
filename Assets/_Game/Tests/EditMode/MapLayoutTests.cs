@@ -97,8 +97,8 @@ namespace GraveyardShift.Tests
             CollectionAssert.IsEmpty(LayoutChecks.SpotsOutsideOutline(_layout));
             Assert.AreEqual(40, _layout.District("DeadwoodThicket").nodeSpots.Count, "the thicket's 40 tree spots (2026-12-08)");
             Assert.AreEqual(24, _layout.District("HollowGrove").nodeSpots.Count, "the Grove's 24 tree spots (2026-12-09)");
-            foreach (var id in new[] { "OpenQuarry", "OldMineEntrance" })
-                Assert.AreEqual(9, _layout.District(id).nodeSpots.Count, id);
+            Assert.AreEqual(40, _layout.District("OpenQuarry").nodeSpots.Count, "the quarry's 40 vein spots (2026-12-09)");
+            Assert.AreEqual(9, _layout.District("OldMineEntrance").nodeSpots.Count, "OldMineEntrance");
             CollectionAssert.AreEquivalent(new[] { "kiln", "sawmill", "smelter" }, StationIds("ProductionYard"));
             CollectionAssert.AreEquivalent(new[] { "nailpress", "bench" }, StationIds("WorkshopRow"));
         }
@@ -106,7 +106,7 @@ namespace GraveyardShift.Tests
         [Test]
         public void EveryTrack_IsContinuous_FromItsStopToItsEnd()
         {
-            Assert.AreEqual(6, _layout.stops.Count, "five stops plus the thicket's own (2026-12-08)");
+            Assert.AreEqual(7, _layout.stops.Count, "with the thicket's and the quarry's own");
             CollectionAssert.IsEmpty(LayoutChecks.BrokenTracks(_layout));
         }
 
@@ -154,7 +154,8 @@ namespace GraveyardShift.Tests
                 ["Row"] = new[] { "Crypts", "Mausoleums" },
                 ["Forest"] = new[] { "DeadwoodThicket" },
                 ["Grove"] = new[] { "HollowGrove" },
-                ["Mine"] = new[] { "OpenQuarry", "OldMineEntrance" },
+                ["Quarry"] = new[] { "OpenQuarry" },
+                ["Mine"] = new[] { "OldMineEntrance" },
             };
             foreach (var kv in serves)
             {
@@ -162,7 +163,7 @@ namespace GraveyardShift.Tests
                 Assert.IsNotNull(stop, kv.Key);
                 CollectionAssert.AreEquivalent(kv.Value, stop.serves, kv.Key);
                 foreach (var d in kv.Value) Assert.AreEqual(kv.Key, _layout.District(d).cartStop, d);
-                bool toDepot = kv.Key == "Forest" || kv.Key == "Grove" || kv.Key == "Mine";
+                bool toDepot = kv.Key == "Forest" || kv.Key == "Grove" || kv.Key == "Quarry" || kv.Key == "Mine";
                 Assert.AreEqual(toDepot ? CartDestination.Depot : CartDestination.Portal, stop.destination, kv.Key);
                 var end = stop.track[stop.track.Count - 1];
                 if (toDepot)
@@ -441,6 +442,54 @@ namespace GraveyardShift.Tests
             }
             foreach (var spot in _layout.District("DeadwoodThicket").nodeSpots)
                 Assert.GreaterOrEqual(Vector2.Distance(XZ(spot), passage), 2.5f, "and no thicket tree blocks the passage");
+        }
+
+        /// <summary>Map rework, piece 4 (2026-12-09): the quarry in slot 4, right of the Grove, its gate on the road, the crane where the cut walls meet.</summary>
+        [Test]
+        public void OpenQuarry_HasItsShape()
+        {
+            var d = _layout.District("OpenQuarry");
+            Assert.AreEqual(0f, d.floorY, 1e-4f, "flat, at yard level");
+            var b = Bounds(d.outline);
+            Assert.AreEqual(new Vector2(72, 4), b.min, "from the road, right of the Grove");
+            Assert.AreEqual(new Vector2(115, 52), b.max, "43 x 48 m");
+            Assert.Less(Vector3.Distance(d.gate, new Vector3(84, 0, 4)), 0.1f, "the gate is on the road");
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(d.gateYaw, 180f)), 1f, "opening south");
+            var shared = OutlineFences.SharedEdges(d.outline, _layout.District("HollowGrove").outline);
+            Assert.AreEqual(1, shared.Count, "it meets the Grove along one edge, for the passage");
+            Assert.GreaterOrEqual(Vector2.Distance(shared[0].a, shared[0].b), 10f);
+            Assert.Less(Vector2.Distance(OutlineFences.PassageOn(shared[0]), new Vector2(72, 28)), 0.1f, "the passage the veins keep off");
+            var crane = _layout.Site("QuarryCrane").position;
+            Assert.IsTrue(crane.x > 95f && crane.z > 35f, "the crane is in the far corner, where the walls meet");
+        }
+
+        [Test]
+        public void OpenQuarry_VeinSpots_AreClear_AndSpreadOverTheFloor()
+        {
+            var d = _layout.District("OpenQuarry");
+            var size = new Vector2(2f, 2f);
+            var track = _layout.Stop("Quarry").track;
+            var path = d.paths[0];
+            var passage = new Vector2(72, 28);
+            Assert.AreEqual(40, d.nodeSpots.Count);
+            var quarters = new int[4];
+            for (int i = 0; i < d.nodeSpots.Count; i++)
+            {
+                var at = XZ(d.nodeSpots[i]);
+                Assert.IsTrue(Outline.BoxInside(d.outline, at, size + Vector2.one * 2f, 0f), $"the vein at {at} is inside, clear of the cut walls");
+                for (int k = 1; k < path.points.Count; k++)
+                    Assert.GreaterOrEqual(FieldLayout.DistanceToSegment(at, path.points[k - 1], path.points[k]), path.width * 0.5f + 1f - 1e-3f, $"the vein at {at} keeps off the path");
+                for (int k = 1; k < track.Count; k++)
+                    Assert.GreaterOrEqual(FieldLayout.DistanceToSegment(at, XZ(track[k - 1]), XZ(track[k])), 2.5f - 1e-3f, $"the vein at {at} keeps off the cart track");
+                Assert.GreaterOrEqual(Vector2.Distance(at, passage), 4f, $"the vein at {at} keeps off the Grove passage");
+                Assert.GreaterOrEqual(Vector2.Distance(at, XZ(_layout.Site("QuarryCrane").position)), 5f, $"the vein at {at} keeps off the crane");
+                for (int j = 0; j < i; j++)
+                    Assert.GreaterOrEqual(Vector2.Distance(at, XZ(d.nodeSpots[j])), 3.5f, $"veins at {at} and {XZ(d.nodeSpots[j])} are apart");
+                quarters[(at.x > 93.5f ? 1 : 0) + (at.y > 28f ? 2 : 0)]++;
+            }
+            foreach (int n in quarters) Assert.GreaterOrEqual(n, 6, "every quarter of the floor has work: " + string.Join(", ", quarters));
+            foreach (var spot in _layout.District("HollowGrove").nodeSpots)
+                Assert.GreaterOrEqual(Vector2.Distance(XZ(spot), passage), 3f, "and no Grove tree blocks the passage");
         }
 
         [Test]

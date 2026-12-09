@@ -428,7 +428,37 @@ namespace GraveyardShift.Tests
             Assert.Less(length, 15f, "through the passage, not round by the gates");
         }
 
-        static IEnumerator ForestTrees(string district, string[] nodes, int count)
+        static readonly string[] QuarryNodes =
+        {
+            "Upgrade_OpenOpenQuarry", "Upgrade_OpenQuarryRicherVeins", "Upgrade_OpenQuarryRicherVeins_2", "Upgrade_OpenQuarryRicherVeins_3", "Upgrade_OpenQuarryRicherVeins_4",
+        };
+
+        /// <summary>Map rework, piece 4 (greybox): the quarry with its whole Richer Veins chain brings up its 40 veins, each reachable from the portal.</summary>
+        [UnityTest]
+        public IEnumerator OpenQuarry_AllFortyVeins_SpawnAndAreReachable() => ForestTrees("OpenQuarry", QuarryNodes, 40, WorkKind.Metal);
+
+        /// <summary>With the Grove and the quarry both open, their shared fence has a way through.</summary>
+        [UnityTest]
+        public IEnumerator GroveAndQuarry_BothOpen_JoinThroughAPassage()
+        {
+            yield return LoadScene();
+            var s = GameSession.Current;
+            LateGameSetup.LongNight(s);
+            var map = Object.FindFirstObjectByType<DistrictMap>();
+            Grant(s, "Upgrade_OpenHollowGrove", "Upgrade_OpenOpenQuarry");
+            map.SyncWith(s.Districts);
+            yield return Nightfall();
+            Assert.IsTrue(NavMesh.SamplePosition(new Vector3(69f, 0f, 28f), out var a, 2f, NavMesh.AllAreas));
+            Assert.IsTrue(NavMesh.SamplePosition(new Vector3(75f, 0f, 28f), out var b, 2f, NavMesh.AllAreas));
+            var path = new NavMeshPath();
+            NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, path);
+            Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status);
+            float length = 0f;
+            for (int i = 1; i < path.corners.Length; i++) length += Vector3.Distance(path.corners[i - 1], path.corners[i]);
+            Assert.Less(length, 15f, "through the passage, not round by the gates");
+        }
+
+        static IEnumerator ForestTrees(string district, string[] nodes, int count, WorkKind kind = WorkKind.Wood)
         {
             yield return LoadScene();
             var s = GameSession.Current;
@@ -440,9 +470,9 @@ namespace GraveyardShift.Tests
             var e = Layout().District(district);
             var trees = new List<Breakable>();
             foreach (var b in Object.FindObjectsByType<Breakable>(FindObjectsSortMode.None))
-                if (b.Kind == WorkKind.Wood && !b.OnGrave && Core.Map.Outline.Contains(e.outline, new Vector2(b.transform.position.x, b.transform.position.z)))
+                if (b.Kind == kind && !b.OnGrave && Core.Map.Outline.Contains(e.outline, new Vector2(b.transform.position.x, b.transform.position.z)))
                     trees.Add(b);
-            Assert.AreEqual(count, trees.Count, $"all {count} trees are up");
+            Assert.AreEqual(count, trees.Count, $"all {count} are up");
             foreach (var t in trees)
             {
                 bool onSpot = false;

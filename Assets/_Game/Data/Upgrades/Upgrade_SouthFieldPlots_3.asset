@@ -31,7 +31,6 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 1fb691ce392282b42a3a4fb241da0c01, type: 2}
-  - {fileID: 11400000, guid: 0c34a2ac97705ef4780efb53f598f4d1, type: 2}
   treePosition: {x: -552, y: 920}
   area: 13
   family: upgrade.southfieldplots.name

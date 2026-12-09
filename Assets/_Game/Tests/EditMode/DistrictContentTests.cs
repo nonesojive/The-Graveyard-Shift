@@ -56,7 +56,7 @@ namespace GraveyardShift.Tests
                 Assert.AreEqual("district." + t.id + ".name", d.nameKey, t.id + " name key");
                 if (d.kind == DistrictKind.Forest || d.kind == DistrictKind.Mine)
                 {
-                    Assert.AreEqual(t.id == "DeadwoodThicket" ? 40 : t.id == "HollowGrove" ? 24 : 9, d.nodeCount, t.id + " nodes (6 on unlock + 3 from More Trees / Richer Veins; the thicket 12 + 4 x 7 since its round, 2026-12-08)");
+                    Assert.AreEqual(t.id == "DeadwoodThicket" ? 40 : t.id == "HollowGrove" ? 24 : t.id == "OpenQuarry" ? 40 : 9, d.nodeCount, t.id + " nodes (6 on unlock + 3 from More Trees / Richer Veins; the thicket 12 + 4 x 7 since its round, 2026-12-08)");
                     Assert.IsNotEmpty(d.nodes, t.id + " node list");
                     foreach (var n in d.nodes) Assert.IsNotNull(n.node, t.id + " node asset");
                 }

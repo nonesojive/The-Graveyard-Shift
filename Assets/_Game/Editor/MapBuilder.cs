@@ -115,7 +115,7 @@ namespace GraveyardShift.EditorTools
 
         /// <summary>
         /// The walkways at y 0 outside every district: the forecourt behind the portal (to the yard's west edge, through the
-        /// wall's openings), the east road from the yard to the quarry, its spur north to the thicket's gate (as far as the Hollow Grove), and
+        /// wall's openings), the east road from the yard to the mine, its spur north to the thicket's gate (as far as the Hollow Grove), and
         /// the row's lane (painted as path only: the row's own slabs are its ground).
         /// </summary>
         public static List<(string name, Rect rect, bool path, bool slab)> Walkways(MapLayout layout)
@@ -125,8 +125,8 @@ namespace GraveyardShift.EditorTools
             var foreRect = fore != null ? BoxBounds(fore.position, fore.size, fore.yaw) : Rect.MinMaxRect(-24f, -13f, -19.5f, 13f);
             // On to the yard core's ground (its west end is at x -18.5): the wall's openings stand over this strip.
             list.Add(("Forecourt", Rect.MinMaxRect(foreRect.xMin, foreRect.yMin, YardEastWestEdge.x, foreRect.yMax), true, true));
-            var quarry = layout != null ? layout.District("OpenQuarry") : null;
-            float roadEnd = quarry != null ? BoundsOf(quarry.outline).xMin : 128f;
+            var mine = layout != null ? layout.District("OldMineEntrance") : null;
+            float roadEnd = mine != null ? BoundsOf(mine.outline).xMin : 128f;
             list.Add(("Road", Rect.MinMaxRect(YardEastWestEdge.y, -4f, roadEnd, 4f), true, true));
             var grove = layout != null ? layout.District("HollowGrove") : null;
             float spurEnd = grove != null ? BoundsOf(grove.outline).xMin : 30f;
@@ -189,6 +189,7 @@ namespace GraveyardShift.EditorTools
             Carts(map, layout, rails, mats.metal, lockedRail);
             AddDepot(props, layout);
             Mountain(map, layout, mats);
+            QuarryGreybox.Mountain(map, mats.rock, mats.rockDark);
             Edges(map, layout);
             OuterGround(layout, yardWorld, toonGround);
             Backdrop(layout, yardWorld);
@@ -237,7 +238,7 @@ namespace GraveyardShift.EditorTools
 
         const string MeshDir = "Assets/_Game/Art/Map";
 
-        static Mesh SaveMesh(Mesh mesh)
+        internal static Mesh SaveMesh(Mesh mesh)
         {
             GreyboxSetup.EnsureFolder(MeshDir);
             string path = $"{MeshDir}/{mesh.name}.asset";
@@ -543,7 +544,7 @@ namespace GraveyardShift.EditorTools
             dressing.SetParent(go.transform, false);
             d.dressing = dressing;
             if (e.id == "PottersField") FieldDressing.Dress(dressing, e); // its tree on a rise, lanterns, puddles, urns
-            else if (e.id == "DeadwoodThicket" || e.id == "HollowGrove") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
+            else if (e.id == "DeadwoodThicket" || e.id == "HollowGrove" || e.id == "OpenQuarry") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
             else if (e.kind == DistrictKind.Graves && Landmarks.TryGetValue(e.id, out var lm))
             {
                 var mark = YardDressing.Nest(lm.prefab, dressing, e.landmark, Hash(e.id) * 360f, Vector3.one * lm.scale, "Landmark");
@@ -962,12 +963,14 @@ namespace GraveyardShift.EditorTools
             var b = LayoutBounds(layout);
             const float pad = 30f, step = 7f;
             var walk = Walkways(layout);
+            var cliff = QuarryGreybox.Cliff(0);
             var rng = new System.Random(7177);
             float R(float lo, float hi) => lo + (float)rng.NextDouble() * (hi - lo);
             bool Clear(Vector2 p)
             {
                 var yardPad = new Rect(yard.xMin - 4f, yard.yMin - 4f, yard.width + 8f, yard.height + 8f);
                 if (yardPad.Contains(p)) return false;
+                if (Outline.Contains(cliff, p)) return false; // inside the quarry's mountain
                 foreach (var e in layout.districts)
                 {
                     if (e.outline == null || e.outline.Count < 3) continue;
@@ -1002,7 +1005,7 @@ namespace GraveyardShift.EditorTools
         /// <summary>The skyline's stand-ins by name (SightLineTests.TheSkylineHasItsSilhouettes looks each one up).</summary>
         public const string Headframe = "Silhouette_Headframe", KilnChimney = "Silhouette_KilnChimney",
             SmelterChimney = "Silhouette_SmelterChimney", BellTower = "Silhouette_BellTower",
-            MausoleumDomes = "Silhouette_MausoleumDomes", MountainRidge = "Silhouette_MountainRidge", ForestCrowns = "Silhouette_ForestCrowns";
+            MausoleumDomes = "Silhouette_MausoleumDomes", MountainRidge = "Silhouette_MountainRidge", QuarryPeaks = "Silhouette_QuarryPeaks", ForestCrowns = "Silhouette_ForestCrowns";
 
         /// <summary>
         /// The skyline (Task 13), under <c>Map/Silhouettes</c>: low-detail stand-ins of the map's tall landmarks, each one
@@ -1114,6 +1117,15 @@ namespace GraveyardShift.EditorTools
                     p.Lathe(new[] { (r, 0f), (r * 0.45f, h * 0.7f), (0f, h) }, 5, Matrix4x4.TRS(peak, Quaternion.Euler(0f, R(0f, 72f), 0f), new Vector3(1f, 1f, R(0.8f, 1.3f))));
                 }
                 p.Build(root, MountainRidge, origin, Quaternion.identity, rock);
+            }
+
+            // The quarry's mountain: peaks rising behind its cut walls, north and east (the mine's round carries it south).
+            {
+                var p = new Parts();
+                var origin = new Vector3(128f, 0f, 76f);
+                foreach (var (x, z, r, h) in QuarryGreybox.Peaks)
+                    p.Lathe(new[] { (r, 0f), (r * 0.5f, h * 0.65f), (0f, h) }, 6, Matrix4x4.TRS(new Vector3(x, -1f, z) - origin, Quaternion.Euler(0f, x * 7f + z, 0f), Vector3.one));
+                p.Build(root, QuarryPeaks, origin, Quaternion.identity, rock);
             }
 
             // The forest's crown line: one ring of pine crowns round the whole map, just past the forest backdrop (30 m).

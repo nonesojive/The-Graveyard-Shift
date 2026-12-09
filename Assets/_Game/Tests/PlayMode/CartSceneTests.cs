@@ -307,13 +307,19 @@ namespace GraveyardShift.Tests
 
         /// <summary>Map rework, piece 3: the Grove's own cart runs out of its gate, along the road and into the Production Yard's road gate.</summary>
         [UnityTest, Timeout(180000)]
-        public IEnumerator GroveCart_ReachesTheDepot()
+        public IEnumerator GroveCart_ReachesTheDepot() => CartReachesTheDepot("Grove", "Upgrade_OpenHollowGrove");
+
+        /// <summary>Map rework, piece 4: the quarry's own cart does the same.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator QuarryCart_ReachesTheDepot() => CartReachesTheDepot("Quarry", "Upgrade_OpenOpenQuarry");
+
+        IEnumerator CartReachesTheDepot(string stopId, string openNode)
         {
-            yield return Night("Upgrade_OpenHollowGrove", "Upgrade_OpenProductionYard");
+            yield return Night(openNode, "Upgrade_OpenProductionYard");
             var s = GameSession.Current;
             s.Order = null;
-            var stop = Stop("Grove");
-            Assert.IsTrue(stop.Open, "the Grove's stop is open");
+            var stop = Stop(stopId);
+            Assert.IsTrue(stop.Open, stopId + "'s stop is open");
             Assert.AreSame(stop.Track, stop.ActiveTrack, "it runs to the depot");
             FillBin(stop, Loot("Loot_DeadBranch"), 12);
             float budget = Core.Map.Outline.Length(stop.Track) / Mathf.Max(GhostCart.MinSpeed, s.Stats.Get(StatId.CartSpeed)) + 5f;

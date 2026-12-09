@@ -18,7 +18,7 @@ namespace GraveyardShift.EditorTools
     {
         /// <summary>Clockwise from north: the seals first (a gold spine up the middle of the north), then the areas.</summary>
         /// <summary>How many More Trees / Richer Veins nodes a forest or mine has (one unless its map round says otherwise).</summary>
-        static readonly Dictionary<string, int> MoreNodeCount = new() { ["DeadwoodThicket"] = 4, ["HollowGrove"] = 4 };
+        static readonly Dictionary<string, int> MoreNodeCount = new() { ["DeadwoodThicket"] = 4, ["HollowGrove"] = 4, ["OpenQuarry"] = 4 };
 
         static readonly TreeArea[] AreaOrder =
         {
@@ -313,7 +313,7 @@ namespace GraveyardShift.EditorTools
                 ("PottersField", "Gravestone", 0, 12, 4, 7, 3, 0), // 40 plots: 12 open, four nodes of +7 (placeholders until the upgrade redo)
                 ("SouthField", "Gravestone", 1, 3, 3, 3, 3, 0),
                 ("DeadwoodThicket", "Tree_Dead_Large", 1, 12, 0, 0, 0, 7), // 40 trees: 12 open, four More Trees nodes of +7 (placeholders until playtesting)
-                ("OpenQuarry", "Node_IronVein", 1, 6, 0, 0, 0, 3),
+                ("OpenQuarry", "Node_IronVein", 1, 12, 0, 0, 0, 7), // 40 veins: 12 open, four Richer Veins nodes of +7 (placeholders until playtesting)
                 ("WaitingList", "Gravestone", 1, 3, 3, 3, 4, 0),
                 ("ProductionYard", "Kiln", 2, 1, 0, 0, 0, 0),
                 ("HollowGrove", "Tree_Dead_Large", 2, 8, 0, 0, 0, 4),

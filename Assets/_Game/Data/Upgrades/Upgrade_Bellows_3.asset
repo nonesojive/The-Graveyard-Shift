@@ -28,9 +28,10 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 4c84725ecee263d47931acf9785f3708, type: 2}
+  - {fileID: 11400000, guid: 9e96bd5d18932b24a8f1f54576057f72, type: 2}
+  - {fileID: 11400000, guid: 8df6f085b8d8b09498be2b5dcf1d7e46, type: 2}
   - {fileID: 11400000, guid: b89893de676ab6949808533fcd7fbc88, type: 2}
-  treePosition: {x: 368, y: 920}
+  treePosition: {x: 460, y: 920}
   area: 11
   family: upgrade.bellows.name
   big: 0

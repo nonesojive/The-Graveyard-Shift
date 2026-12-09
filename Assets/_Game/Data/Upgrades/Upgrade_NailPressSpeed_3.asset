@@ -28,9 +28,8 @@ MonoBehaviour:
   rank: 5
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 08da18cc0fafd1443b967343cf24006f, type: 2}
   - {fileID: 11400000, guid: dfca59d30f3f81c47bfce079e35e0a55, type: 2}
-  treePosition: {x: 368, y: 1196}
+  treePosition: {x: 460, y: 1196}
   area: 11
   family: upgrade.nailpressspeed.name
   big: 0

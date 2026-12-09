@@ -31,11 +31,12 @@ MonoBehaviour:
   isPromotion: 0
   links:
   - {fileID: 11400000, guid: 08da18cc0fafd1443b967343cf24006f, type: 2}
-  - {fileID: 11400000, guid: cbaca29346d72df4cb80ccd467f95377, type: 2}
+  - {fileID: 11400000, guid: bd60faa305d00714f983cdd18ed98748, type: 2}
   - {fileID: 11400000, guid: 6cc443488bb257b429d73dc3877175b7, type: 2}
   - {fileID: 11400000, guid: 8df6f085b8d8b09498be2b5dcf1d7e46, type: 2}
   - {fileID: 11400000, guid: b89893de676ab6949808533fcd7fbc88, type: 2}
-  treePosition: {x: 368, y: 1012}
+  - {fileID: 11400000, guid: 49e04014ee9e75741b9ef98f62a52460, type: 2}
+  treePosition: {x: 460, y: 1012}
   area: 11
   family: 
   big: 0

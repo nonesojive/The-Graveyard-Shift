@@ -460,7 +460,7 @@ upgrade.southfieldolderdead.desc,"[Thé grávés öf Söüth Fíéld áré plá�
 upgrade.opendeadwoodthicket.name,[Öpéñ Déádwööd Thíçkét~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
 upgrade.opendeadwoodthicket.desc,"[Öpéñs Déádwööd Thíçkét, á förést wíth 12 tréés tö çhöp.~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.openopenquarry.name,[Öpéñ thé Qüárrý~~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.openopenquarry.desc,"[Öpéñs thé Öpéñ Qüárrý, á qüárrý wíth 6 íröñ véíñs tö míñé.~~~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openopenquarry.desc,"[Öpéñs thé Öpéñ Qüárrý, á qüárrý wíth 12 íröñ véíñs tö míñé.~~~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.openwaitinglist.name,[Öpéñ Wáítíñg Líst~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
 upgrade.openwaitinglist.desc,"[Öpéñs Wáítíñg Líst, á grávéýárd wíth 3 grávés tö díg.~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.waitinglistplots.name,[Wáítíñg Líst: Möré Plöts~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
@@ -503,8 +503,8 @@ upgrade.deadwoodthicketmoretrees.name,[Déádwööd Thíçkét: Möré Tréés~~
 upgrade.deadwoodthicketmoretrees.desc,[Déádwööd Thíçkét gröws 7 möré tréés éáçh ñíght.~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.hollowgrovemoretrees.name,[Höllöw Grövé: Möré Tréés~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
 upgrade.hollowgrovemoretrees.desc,[Höllöw Grövé gröws 4 möré tréés éáçh ñíght.~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
-upgrade.openquarryricherveins.name,[Öpéñ Qüárrý: Ríçhér Véíñs~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). One node.
-upgrade.openquarryricherveins.desc,[Öpéñ Qüárrý shöws 3 möré íröñ véíñs éáçh ñíght.~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.openquarryricherveins.name,[Öpéñ Qüárrý: Ríçhér Véíñs~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
+upgrade.openquarryricherveins.desc,[Öpéñ Qüárrý shöws 7 möré íröñ véíñs éáçh ñíght.~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.oldmineentrancericherveins.name,[Öld Míñé Éñtráñçé: Ríçhér Véíñs~~~~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.oldmineentrancericherveins.desc,[Öld Míñé Éñtráñçé shöws 3 möré íröñ véíñs éáçh ñíght.~~~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.biggercarts.name,[Bíggér Çárts~~~~~],Upgrade name in the upgrade tree's popup (Portal area). Every node of the family shares it.

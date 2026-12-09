@@ -18,8 +18,8 @@ namespace GraveyardShift.EditorTools
     ///          Ossuary Garden (beside the Mausoleums half, y 3).
     ///   south: South Field (y 0), Chapel Ruin (y 1.5), Family Terraces (y 3), each its own shape.
     ///   east:  a road z -4..4 from the yard's east gate to x 128 (no district; every east gate is on it). North of it
-    ///          Deadwood Thicket and Hollow Grove (x 34..72); south the Production Yard (x 30..75) and Workshop Row (x 75..115); at its end
-    ///          the Open Quarry and, up a terrace, the Old Mine Entrance.
+    ///          Deadwood Thicket, Hollow Grove (x 34..72) and the Open Quarry (x 72..115, cut into the mountain); south the Production Yard (x 30..75) and Workshop Row (x 75..115); at its end
+    ///          the Old Mine Entrance (a placeholder until its map round).
     /// </code>
     /// Each grave district has its own outline and plot pattern (angled rows, staggered rows, echelon steps, rings round a
     /// landmark). Plots are cut from the pattern where they fit 0.5 m inside the outline, clear of the landmark, the gate
@@ -83,6 +83,18 @@ namespace GraveyardShift.EditorTools
         // From the stop just inside the gate, out through it (z 15) and across the spur's lawn to the thicket track's corner (28, 4.5).
         static readonly Vector3[] GroveToSpur = { new(42, 0, 19), new(38, 0, 15), new(31, 0, 15), new(28, 0, 4.5f) };
 
+        // ───────────── Open Quarry (map rework, piece 4: greybox) ─────────────
+        /// <summary>The quarry's vein spots: 12 open with the district, four Richer Veins nodes of +7 (placeholders until playtesting).</summary>
+        public const int QuarryVeins = 40;
+        /// <summary>A vein's keep-clear box and the gap between neighbours' boxes (spread over the whole floor).</summary>
+        static readonly Vector2 QuarryVeinFootprint = new(2f, 2f);
+        const float QuarryGap = 1.9f, QuarryPathWidth = 3f;
+        const uint QuarrySeed = 31;
+        static readonly Vector3 QuarryGate = new(84, 0, 4);
+        static readonly Vector3 QuarryCrane = new(104.5f, 0, 41);
+        // From the stop inside the gate, out through it and down to the road, then along it with the mine's carts.
+        static readonly Vector3[] QuarryToRoad = { new(90, 0, 13), new(84, 0, 8), new(84, 0, 0) };
+
         /// <summary>Plots in a grave district: the gap across (between graves in a row) and the walking lane between rows, on top of the footprint.</summary>
         const float PlotGap = 1.2f, RowLane = 2f;
 
@@ -121,13 +133,13 @@ namespace GraveyardShift.EditorTools
             m.districts.Add(PottersField());
             m.districts.Add(SouthField());
             m.districts.Add(DeadwoodThicket(m));
-            m.districts.Add(Nodes("OpenQuarry", DistrictKind.Mine, 0f, new(128, 0, 0),
-                P(128, -14, 128, 8, 140, 16, 162, 14, 168, -4, 156, -22, 138, -24)));
+            m.districts.Add(OpenQuarry(m));
             m.districts.Add(WaitingList());
             m.districts.Add(ProductionYard());
             m.districts.Add(HollowGrove(m));
-            m.districts.Add(Nodes("OldMineEntrance", DistrictKind.Mine, 1.5f, new(151, 1.5f, 15),
-                P(140, 16, 162, 14, 170, 30, 160, 46, 140, 48, 134, 30)));
+            // A placeholder at the road's end until its own map round (its old place is the quarry's mountain now).
+            m.districts.Add(Nodes("OldMineEntrance", DistrictKind.Mine, 0f, new(128, 0, 0),
+                P(128, -14, 128, 8, 140, 16, 162, 14, 168, -4, 156, -22, 138, -24)));
             m.districts.Add(ChapelRuin());
             m.districts.Add(OssuaryGarden());
             m.districts.Add(FamilyTerraces());
@@ -315,6 +327,42 @@ namespace GraveyardShift.EditorTools
                 discs.Add((Flat(at), GiantWidth * 0.5f + 1f));
             }
             foreach (var (at, _) in FieldLayout.Scatter(d.outline, GroveTreeFootprint, GroveGap, GroveTrees, keepOff, discs, GroveSeed))
+                d.nodeSpots.Add(new Vector3(at.x, 0, at.y));
+            return d;
+        }
+
+        /// <summary>
+        /// Open Quarry (map rework, piece 4, greybox): slot 4, right of the Hollow Grove and sharing its east edge (the
+        /// passage), its gate on the road. One flat floor under the mountain's cut walls (north and east, QuarryGreybox):
+        /// a headstone wall on the north face, the gallows crane where the walls meet, 40 small iron veins between.
+        /// </summary>
+        static MapLayout.DistrictEntry OpenQuarry(MapLayout m)
+        {
+            var d = District("OpenQuarry", DistrictKind.Mine, Footprint.Shallow, 0f, QuarryGate,
+                P(76, 4, 110, 4, 115, 10, 115, 46, 109, 52, 78, 52, 72, 46, 72, 14));
+            d.landmark = QuarryCrane;
+            var toGate = (Flat(QuarryGate) - Flat(QuarryCrane)).normalized;
+            var line = FieldLayout.Paths(d.outline, Flat(QuarryGate) + new Vector2(0, 2f), new List<Vector2> { Flat(QuarryCrane) + toGate * 5f }, QuarrySeed)[0];
+            d.paths.Add(new MapLayout.PathEntry { points = line, width = QuarryPathWidth });
+
+            var blocksA = new Vector3(80, 0, 46.5f);
+            var blocksB = new Vector3(110, 0, 32);
+            m.sites.Add(Site("QuarryCrane", QuarryCrane, Mathf.Atan2(toGate.x, toGate.y) * Mathf.Rad2Deg, new Vector2(6f, 5f))); // the jib swings out over the floor, toward the gate
+            m.sites.Add(Site("QuarryHeadstones", new Vector3(91, 0, 51), 180f, new Vector2(24f, 1f))); // along the north face, facing south
+            m.sites.Add(Site("QuarryBlocksA", blocksA, 12f, new Vector2(3.5f, 2f)));
+            m.sites.Add(Site("QuarryBlocksB", blocksB, 80f, new Vector2(3.5f, 2f)));
+
+            var keepOff = new List<(Vector2 a, Vector2 b, float halfWidth)>();
+            for (int i = 1; i < line.Count; i++) keepOff.Add((line[i - 1], line[i], QuarryPathWidth * 0.5f));
+            for (int i = 1; i < QuarryToRoad.Length; i++) keepOff.Add((Flat(QuarryToRoad[i - 1]), Flat(QuarryToRoad[i]), 1.5f));
+            var discs = new List<(Vector2 c, float r)>
+            {
+                (Flat(QuarryGate), 3f), (Flat(QuarryCrane), 5f), (Flat(QuarryToRoad[0]), 2.5f), (Flat(blocksA), 2.5f), (Flat(blocksB), 2.5f),
+                (new Vector2(72, 28), 3.5f), // the Grove's passage, the middle of their shared edge
+            };
+            // Off the cut walls' feet (a metre inside the outline): room to swing a pick between a vein and the face.
+            var floor = P(76, 5.5f, 109.5f, 5.5f, 112.5f, 10, 112.5f, 45, 108, 49.5f, 79, 49.5f, 74, 44.5f, 74, 14);
+            foreach (var (at, _) in FieldLayout.Scatter(floor, QuarryVeinFootprint, QuarryGap, QuarryVeins, keepOff, discs, QuarrySeed))
                 d.nodeSpots.Add(new Vector3(at.x, 0, at.y));
             return d;
         }
@@ -571,7 +619,7 @@ namespace GraveyardShift.EditorTools
         // ───────────── cart stops ─────────────
 
         /// <summary>
-        /// The six stops. Portal tracks end on the portal's base, within 1.5 m of the deposit point: the graves' from the
+        /// The seven stops. Portal tracks end on the portal's base, within 1.5 m of the deposit point: the graves' from the
         /// north and south through their districts' gates, the row's along the lane, out of its gate, down the forecourt
         /// and through the south opening. Depot tracks run along the road (z 0) and through the Production Yard's road
         /// gate onto the depot's pad; their early branch leaves the road for the east drop's pad.
@@ -588,8 +636,13 @@ namespace GraveyardShift.EditorTools
             var grove = Stop(m, "Grove", CartDestination.Depot, new[] { "HollowGrove" }, Concat(GroveToSpur, Concat(new[] { RoadToDrop[1] }, RoadToDepot)));
             grove.earlyTrack.AddRange(Concat(GroveToSpur, new[] { RoadToDrop[3], RoadToDrop[4] }));
             m.stops.Add(grove);
-            var mine = Stop(m, "Mine", CartDestination.Depot, new[] { "OpenQuarry", "OldMineEntrance" }, Concat(new[] { MineStop, RoadMiddle }, RoadToDepot));
-            mine.earlyTrack.AddRange(Concat(new[] { MineStop, RoadMiddle }, RoadToDrop));
+            var fromQuarry = Concat(QuarryToRoad, new[] { RoadMiddle });
+            var quarry = Stop(m, "Quarry", CartDestination.Depot, new[] { "OpenQuarry" }, Concat(fromQuarry, RoadToDepot));
+            quarry.earlyTrack.AddRange(Concat(fromQuarry, RoadToDrop));
+            m.stops.Add(quarry);
+            var fromMine = new[] { MineStop, QuarryToRoad[2], RoadMiddle };
+            var mine = Stop(m, "Mine", CartDestination.Depot, new[] { "OldMineEntrance" }, Concat(fromMine, RoadToDepot));
+            mine.earlyTrack.AddRange(Concat(fromMine, RoadToDrop));
             m.stops.Add(mine);
         }
 

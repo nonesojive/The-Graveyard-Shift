@@ -271,6 +271,14 @@ namespace GraveyardShift.Tests
             "Upgrade_OpenHollowGrove", "Upgrade_OpenProductionYard", "Upgrade_HollowGroveMoreTrees", "Upgrade_HollowGroveMoreTrees_2",
             "Upgrade_HollowGroveMoreTrees_3", "Upgrade_HollowGroveMoreTrees_4");
 
+        /// <summary>Map rework, piece 4 (greybox): the Open Quarry (<c>Review/map/quarry_{gate,crane,above}.png</c>, + _vs_concept).</summary>
+        [UnityTest]
+        public IEnumerator OpenQuarryShots() => ForestShots("OpenQuarry", "quarry", "crane", "01-above-l-shaped-cut.png",
+            "Upgrade_OpenOpenQuarry", "Upgrade_OpenHollowGrove", "Upgrade_OpenProductionYard", "Upgrade_OpenQuarryRicherVeins", "Upgrade_OpenQuarryRicherVeins_2",
+            "Upgrade_OpenQuarryRicherVeins_3", "Upgrade_OpenQuarryRicherVeins_4");
+
+        static string Folder(string district) => district == "OpenQuarry" ? "open-quarry" : "map-rework";
+
         /// <summary>A forest from outside its gate, from half way up its path toward its landmark, and from high over its slot.</summary>
         IEnumerator ForestShots(string district, string prefix, string backName, string concept, params string[] nodes)
         {
@@ -285,14 +293,14 @@ namespace GraveyardShift.Tests
 
             Settle(player, Ground(e.gate + outward * 4f) + Vector3.up * 0.05f, -outward);
             for (int i = 0; i < 20; i++) yield return null;
-            Write(prefix + "_gate", Render(cam), concept, "map-rework");
+            Write(prefix + "_gate", Render(cam), concept, Folder(district));
 
             var path = e.paths[0].points;
             var mid = path[path.Count / 2];
             var look = new Vector3(e.landmark.x - mid.x, 0f, e.landmark.z - mid.y).normalized;
             Settle(player, Ground(new Vector3(mid.x, 0f, mid.y)) + Vector3.up * 0.05f, look);
             for (int i = 0; i < 20; i++) yield return null;
-            Write(prefix + "_" + backName, Render(cam), concept, "map-rework");
+            Write(prefix + "_" + backName, Render(cam), concept, Folder(district));
 
             Vector2 min = e.outline[0], max = e.outline[0];
             foreach (var v in e.outline) { min = Vector2.Min(min, v); max = Vector2.Max(max, v); }
@@ -309,7 +317,7 @@ namespace GraveyardShift.Tests
             tr.SetPositionAndRotation(p0, r0);
             RenderSettings.fogStartDistance = fogStart; RenderSettings.fogEndDistance = fogEnd;
             if (cull != null) { cull.enabled = false; cull.enabled = true; }
-            Write(prefix + "_above", above, concept, "map-rework");
+            Write(prefix + "_above", above, concept, Folder(district));
         }
 
         /// <summary>Concept 03: player height at the crypt stairs' top, looking west over the yard at the portal gate.</summary>

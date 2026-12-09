@@ -31,7 +31,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7efb5c74658bec64d8bbf2c8ca0311ec, type: 2}
   - {fileID: 11400000, guid: 2909b8bc9f4692e469dccc891d6faedb, type: 2}
   - {fileID: 11400000, guid: bb7c66ae7e302d241b39fa05ea9bcd48, type: 2}
-  - {fileID: 11400000, guid: 36fa3101c52bcc340b0cbafc067ba28c, type: 2}
   treePosition: {x: -1196, y: -184}
   area: 10
   family: upgrade.spectralpickrange.name
