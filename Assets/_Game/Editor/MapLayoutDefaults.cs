@@ -52,6 +52,22 @@ namespace GraveyardShift.EditorTools
         const float FieldPathWidth = 2.2f;
         const uint FieldSeed = 7;
 
+        // ───────────── Deadwood Thicket (map rework, piece 2: greybox) ─────────────
+        /// <summary>The thicket's tree spots: 12 open with the district, four More Trees nodes of +7 (placeholders until playtesting).</summary>
+        public const int ThicketTrees = 40;
+        /// <summary>A tree's keep-clear box and the gap between neighbours' boxes (so trees stand about 3.5 m apart).</summary>
+        static readonly Vector2 ThicketTreeFootprint = new(2f, 2f);
+        const float ThicketGap = 1.5f, ThicketPathWidth = 2.5f;
+        const uint ThicketSeed = 11;
+        static readonly Vector3 ThicketGate = new(24, 0, 20);
+        static readonly Vector3 ThicketHollowTree = new(22, 0, 65);
+        /// <summary>The hollow tree stand-in's radius (MapBuilder's greybox cylinder is this wide).</summary>
+        public const float HollowTreeRadius = 2.5f;
+        // From the stop just inside the gate, out through it (x 24), down the spur and into the Production Yard's west gate onto
+        // the depot pad, as RoadToDepot's last leg; the early branch leaves the spur for the east drop.
+        static readonly Vector3[] ThicketToDepot = { new(17, 0, 25), new(24, 0, 23), new(24, 0, 12), new(26, 0, 10), new(33, 0, 10) };
+        static readonly Vector3[] ThicketToDrop = { new(17, 0, 25), new(24, 0, 23), new(24, 0, 14), new(21.5f, 0, 9.5f) };
+
         /// <summary>Plots in a grave district: the gap across (between graves in a row) and the walking lane between rows, on top of the footprint.</summary>
         const float PlotGap = 1.2f, RowLane = 2f;
 
@@ -92,8 +108,7 @@ namespace GraveyardShift.EditorTools
             m.districts.Add(Yard());
             m.districts.Add(PottersField());
             m.districts.Add(SouthField());
-            m.districts.Add(Nodes("DeadwoodThicket", DistrictKind.Forest, 0f, new(80, 0, 4),
-                P(75, 4, 110, 4, 114, 18, 104, 40, 84, 44, 75, 22)));
+            m.districts.Add(DeadwoodThicket(m));
             m.districts.Add(Nodes("OpenQuarry", DistrictKind.Mine, 0f, new(128, 0, 0),
                 P(128, -14, 128, 8, 140, 16, 162, 14, 168, -4, 156, -22, 138, -24)));
             m.districts.Add(WaitingList());
@@ -212,6 +227,49 @@ namespace GraveyardShift.EditorTools
             var cells = new List<MapLayout.PlotSpot>(spots.Count);
             foreach (var (at, yaw) in spots) cells.Add(new MapLayout.PlotSpot { position = new Vector3(at.x, FieldFloor, at.y), yaw = yaw });
             d.plots.AddRange(NearestFirst(cells, gate, cells.Count));
+            return d;
+        }
+
+        /// <summary>
+        /// Right of the Potter's Field (slot 3 of the owner's ring, 2026-12-08), flat at yard level, its gate on the spur off the
+        /// east road. One path winds from the gate to the hollow tree at the back; two woodcutters' shacks with a log stack each
+        /// stand beside it (layout sites the greybox builds); 40 tree spots are scattered off the path, the cart track, the
+        /// gate, the shacks and the hollow tree. Its west edge is the Potter's Field's east edge.
+        /// </summary>
+        static MapLayout.DistrictEntry DeadwoodThicket(MapLayout m)
+        {
+            var gate = ThicketGate;
+            var d = District("DeadwoodThicket", DistrictKind.Forest, Footprint.Shallow, 0f, gate,
+                P(5, 22, 10, 20, 29, 20, 36, 30, 36, 62, 28, 72, 10, 72, 6, 60, 9, 42));
+            d.landmark = ThicketHollowTree;
+            var from = new Vector2(gate.x, gate.z + 2f);
+            var line = FieldLayout.Paths(d.outline, from, new List<Vector2> { Flat(ThicketHollowTree) + new Vector2(0, -HollowTreeRadius - 1f) }, ThicketSeed)[0];
+            d.paths.Add(new MapLayout.PathEntry { points = line, width = ThicketPathWidth });
+
+            // Two shacks beside the path, a third and three fifths of the way up, on opposite sides, each facing it, and a log
+            // stack along the path from each.
+            var sites = new List<MapLayout.SiteEntry>();
+            (string shack, string logs, float t, float side)[] spots = { ("ThicketShackA", "ThicketLogsA", 0.33f, 1f), ("ThicketShackB", "ThicketLogsB", 0.6f, -1f) };
+            foreach (var (shack, logs, t, side) in spots)
+            {
+                int i = Mathf.Clamp(Mathf.RoundToInt(t * (line.Count - 1)), 1, line.Count - 1);
+                var along = (line[i] - line[i - 1]).normalized;
+                var normal = new Vector2(along.y, -along.x) * side; // side 1: to the right going in
+                var at = line[i] + normal * 5f;
+                float face = Mathf.Atan2(-normal.x, -normal.y) * Mathf.Rad2Deg; // its front (+Z) toward the path
+                sites.Add(Site(shack, new Vector3(at.x, 0, at.y), face, new Vector2(5f, 3.5f)));
+                var pile = at + along * 4.5f;
+                sites.Add(Site(logs, new Vector3(pile.x, 0, pile.y), face, new Vector2(3f, 1.5f)));
+            }
+            m.sites.AddRange(sites);
+
+            var keepOff = new List<(Vector2 a, Vector2 b, float halfWidth)>();
+            for (int i = 1; i < line.Count; i++) keepOff.Add((line[i - 1], line[i], ThicketPathWidth * 0.5f));
+            for (int i = 1; i < 3; i++) keepOff.Add((Flat(ThicketToDepot[i - 1]), Flat(ThicketToDepot[i]), 1.5f));
+            var discs = new List<(Vector2 c, float r)> { (Flat(gate), 2.75f), (Flat(ThicketHollowTree), HollowTreeRadius + 1f) };
+            foreach (var site in sites) discs.Add((Flat(site.position), 0.5f * site.size.magnitude));
+            foreach (var (at, _) in FieldLayout.Scatter(d.outline, ThicketTreeFootprint, ThicketGap, ThicketTrees, keepOff, discs, ThicketSeed))
+                d.nodeSpots.Add(new Vector3(at.x, 0, at.y));
             return d;
         }
 
@@ -478,9 +536,12 @@ namespace GraveyardShift.EditorTools
             m.stops.Add(Stop(m, "SouthGraves", CartDestination.Portal, new[] { "SouthField", "ChapelRuin", "FamilyTerraces" }, SouthTrack));
             m.stops.Add(Stop(m, "Row", CartDestination.Portal, new[] { "Crypts", "Mausoleums" }, RowTrack));
 
-            var forest = Stop(m, "Forest", CartDestination.Depot, new[] { "DeadwoodThicket", "HollowGrove" }, Concat(new[] { ForestStop }, RoadToDepot));
-            forest.earlyTrack.AddRange(Concat(new[] { ForestStop }, RoadToDrop));
+            var forest = Stop(m, "Forest", CartDestination.Depot, new[] { "DeadwoodThicket" }, ThicketToDepot);
+            forest.earlyTrack.AddRange(ThicketToDrop);
             m.stops.Add(forest);
+            var grove = Stop(m, "Grove", CartDestination.Depot, new[] { "HollowGrove" }, Concat(new[] { ForestStop }, RoadToDepot));
+            grove.earlyTrack.AddRange(Concat(new[] { ForestStop }, RoadToDrop));
+            m.stops.Add(grove);
             var mine = Stop(m, "Mine", CartDestination.Depot, new[] { "OpenQuarry", "OldMineEntrance" }, Concat(new[] { MineStop, ForestStop }, RoadToDepot));
             mine.earlyTrack.AddRange(Concat(new[] { MineStop, ForestStop }, RoadToDrop));
             m.stops.Add(mine);

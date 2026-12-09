@@ -95,7 +95,8 @@ namespace GraveyardShift.Tests
         public void EveryNodeAndStationSpot_IsInsideItsDistrict()
         {
             CollectionAssert.IsEmpty(LayoutChecks.SpotsOutsideOutline(_layout));
-            foreach (var id in new[] { "DeadwoodThicket", "HollowGrove", "OpenQuarry", "OldMineEntrance" })
+            Assert.AreEqual(40, _layout.District("DeadwoodThicket").nodeSpots.Count, "the thicket's 40 tree spots (2026-12-08)");
+            foreach (var id in new[] { "HollowGrove", "OpenQuarry", "OldMineEntrance" })
                 Assert.AreEqual(9, _layout.District(id).nodeSpots.Count, id);
             CollectionAssert.AreEquivalent(new[] { "kiln", "sawmill", "smelter" }, StationIds("ProductionYard"));
             CollectionAssert.AreEquivalent(new[] { "nailpress", "bench" }, StationIds("WorkshopRow"));
@@ -104,7 +105,7 @@ namespace GraveyardShift.Tests
         [Test]
         public void EveryTrack_IsContinuous_FromItsStopToItsEnd()
         {
-            Assert.AreEqual(5, _layout.stops.Count);
+            Assert.AreEqual(6, _layout.stops.Count, "five stops plus the thicket's own (2026-12-08)");
             CollectionAssert.IsEmpty(LayoutChecks.BrokenTracks(_layout));
         }
 
@@ -119,7 +120,8 @@ namespace GraveyardShift.Tests
                 ["NorthGraves"] = new[] { "PottersField", "WaitingList", "OssuaryGarden" },
                 ["SouthGraves"] = new[] { "SouthField", "ChapelRuin", "FamilyTerraces" },
                 ["Row"] = new[] { "Crypts", "Mausoleums" },
-                ["Forest"] = new[] { "DeadwoodThicket", "HollowGrove" },
+                ["Forest"] = new[] { "DeadwoodThicket" },
+                ["Grove"] = new[] { "HollowGrove" },
                 ["Mine"] = new[] { "OpenQuarry", "OldMineEntrance" },
             };
             foreach (var kv in serves)
@@ -128,7 +130,7 @@ namespace GraveyardShift.Tests
                 Assert.IsNotNull(stop, kv.Key);
                 CollectionAssert.AreEquivalent(kv.Value, stop.serves, kv.Key);
                 foreach (var d in kv.Value) Assert.AreEqual(kv.Key, _layout.District(d).cartStop, d);
-                bool toDepot = kv.Key == "Forest" || kv.Key == "Mine";
+                bool toDepot = kv.Key == "Forest" || kv.Key == "Grove" || kv.Key == "Mine";
                 Assert.AreEqual(toDepot ? CartDestination.Depot : CartDestination.Portal, stop.destination, kv.Key);
                 var end = stop.track[stop.track.Count - 1];
                 if (toDepot)
@@ -273,6 +275,57 @@ namespace GraveyardShift.Tests
                     Assert.IsTrue(Touches(outer, inner), $"{outer.id} is reached through {inner.id}");
                 }
                 Assert.Less(Bounds(_layout.District(side[2]).outline).xMin, -94f, $"{side[2]} reaches beside the Mausoleums half");
+            }
+        }
+
+        static readonly string[] ThicketSites = { "ThicketShackA", "ThicketShackB", "ThicketLogsA", "ThicketLogsB" };
+
+        /// <summary>Map rework, piece 2 (2026-12-08): the thicket in slot 3, right of the Potter's Field, its gate on the spur.</summary>
+        [Test]
+        public void DeadwoodThicket_HasItsShape()
+        {
+            var d = _layout.District("DeadwoodThicket");
+            Assert.AreEqual(0f, d.floorY, 1e-4f, "flat, at yard level");
+            foreach (var v in d.outline)
+            {
+                Assert.That(v.x, Is.InRange(4f, 37f), "inside slot 3 (x)");
+                Assert.That(v.y, Is.InRange(19f, 73f), "inside slot 3 (z)");
+            }
+            Assert.Less(Vector3.Distance(d.gate, new Vector3(24, 0, 20)), 0.5f, "the gate opens onto the spur");
+            Assert.Less(Vector2.Distance(XZ(d.landmark), new Vector2(22, 65)), 3f, "the hollow tree at the back");
+            Assert.AreEqual(1, d.paths.Count, "one path");
+            var path = d.paths[0].points;
+            Assert.Less(Vector2.Distance(path[0], XZ(d.gate)), 3f, "the path starts at the gate");
+            Assert.Less(Vector2.Distance(path[path.Count - 1], XZ(d.landmark)), 6f, "and ends at the hollow tree");
+            foreach (var id in ThicketSites) Assert.IsNotNull(_layout.Site(id), id);
+        }
+
+        [Test]
+        public void DeadwoodThicket_TreeSpots_AreClear()
+        {
+            var d = _layout.District("DeadwoodThicket");
+            var size = new Vector2(2f, 2f);
+            var track = _layout.Stop("Forest").track;
+            var path = d.paths[0];
+            Assert.AreEqual(40, d.nodeSpots.Count);
+            for (int i = 0; i < d.nodeSpots.Count; i++)
+            {
+                var at = XZ(d.nodeSpots[i]);
+                Assert.AreEqual(0f, d.nodeSpots[i].y, 1e-4f);
+                Assert.IsTrue(Outline.BoxInside(d.outline, at, size, 0f), $"the tree at {at} is inside, clear of the edge");
+                for (int k = 1; k < path.points.Count; k++)
+                    Assert.GreaterOrEqual(FieldLayout.DistanceToSegment(at, path.points[k - 1], path.points[k]), path.width * 0.5f + 1f - 1e-3f, $"the tree at {at} keeps off the path");
+                for (int k = 1; k < track.Count; k++)
+                    Assert.GreaterOrEqual(FieldLayout.DistanceToSegment(at, XZ(track[k - 1]), XZ(track[k])), 3f - 1e-3f, $"the tree at {at} keeps off the cart track");
+                Assert.GreaterOrEqual(Vector2.Distance(at, XZ(d.gate)), 4f, $"the tree at {at} keeps off the gate");
+                Assert.GreaterOrEqual(Vector2.Distance(at, XZ(d.landmark)), 3.5f, $"the tree at {at} keeps off the hollow tree");
+                foreach (var id in ThicketSites)
+                {
+                    var site = _layout.Site(id);
+                    Assert.GreaterOrEqual(FieldLayout.DistanceToBox(at, XZ(site.position), site.size, site.yaw), 1f - 1e-3f, $"the tree at {at} keeps off {id}");
+                }
+                for (int j = 0; j < i; j++)
+                    Assert.GreaterOrEqual(Vector2.Distance(at, XZ(d.nodeSpots[j])), 3.5f - 1e-3f, $"trees at {at} and {XZ(d.nodeSpots[j])} are apart");
             }
         }
 
@@ -503,6 +556,7 @@ namespace GraveyardShift.Tests
         }
 
         static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
+        static Vector2 XZ(Vector3 v) => new Vector2(v.x, v.z);
 
         static Rect Bounds(IReadOnlyList<Vector2> pts)
         {
