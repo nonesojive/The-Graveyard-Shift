@@ -389,10 +389,11 @@ namespace GraveyardShift.Tests
             var d = _layout.District("HollowGrove");
             Assert.AreEqual(0f, d.floorY, 1e-4f, "flat, at yard level");
             var b = Bounds(d.outline);
-            Assert.AreEqual(new Vector2(34, 4), b.min, "from the road, right of the thicket");
-            Assert.AreEqual(new Vector2(72, 53), b.max, "38 x 49 m");
-            Assert.AreEqual(4f, d.gate.z, 0.01f, "the gate is on the road");
-            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(d.gateYaw, 180f)), 1f, "opening south");
+            Assert.AreEqual(new Vector2(34.5f, 4), b.min, "from the road, right of the thicket");
+            Assert.AreEqual(new Vector2(72, 53), b.max, "about 38 x 49 m");
+            Assert.IsFalse(Outline.Contains(d.outline, new Vector2(36f, 5f)), "the road corner is cut off at an angle (owner's survey note, 2026-12-09)");
+            Assert.Less(Vector3.Distance(d.gate, new Vector3(34.5f, 0, 15)), 0.1f, "the gate is on the west side, by the thicket's (owner's survey note, 2026-12-09)");
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(d.gateYaw, 270f)), 1f, "opening west");
             float shared = 0f;
             foreach (var (p, q) in OutlineFences.SharedEdges(d.outline, _layout.District("DeadwoodThicket").outline)) shared += Vector2.Distance(p, q);
             Assert.GreaterOrEqual(shared, 10f, "it meets the thicket along an edge, for the passage");

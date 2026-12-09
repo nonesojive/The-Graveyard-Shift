@@ -76,12 +76,12 @@ namespace GraveyardShift.EditorTools
         static readonly Vector2 GroveTreeFootprint = new(3f, 3f);
         const float GroveGap = 2f, GrovePathWidth = 2.5f;
         const uint GroveSeed = 23;
-        static readonly Vector3 GroveGate = new(52, 0, 4);
+        static readonly Vector3 GroveGate = new(34.5f, 0, 15);
         /// <summary>The middle of the giants' ring at the back, the ring's radius and a giant's width.</summary>
         static readonly Vector3 GroveRing = new(54, 0, 42);
         const float GroveRingRadius = 5.5f, GiantWidth = 3.6f;
-        // From the stop just inside the gate, out through it (x 52) to the middle of the road.
-        static readonly Vector3[] GroveToRoad = { new(45, 0, 9), new(52, 0, 7), new(52, 0, 0) };
+        // From the stop just inside the gate, out through it (z 15) and across the spur's lawn to the thicket track's corner (28, 4.5).
+        static readonly Vector3[] GroveToSpur = { new(42, 0, 19), new(38, 0, 15), new(31, 0, 15), new(28, 0, 4.5f) };
 
         /// <summary>Plots in a grave district: the gap across (between graves in a row) and the walking lane between rows, on top of the footprint.</summary>
         const float PlotGap = 1.2f, RowLane = 2f;
@@ -286,24 +286,28 @@ namespace GraveyardShift.EditorTools
 
         /// <summary>
         /// Hollow Grove (map rework, piece 3, greybox): slot 7, right of the thicket and sharing its east edge (the passage),
-        /// its gate on the road; fewer, bigger trees, and three giants in a ring at the back where the path ends.
+        /// its road corner cut off
+        /// and its gate on the west side, by the thicket's (owner's survey notes, 2026-12-09); fewer, bigger trees, and three
+        /// giants in a ring at the back where the path ends.
         /// </summary>
         static MapLayout.DistrictEntry HollowGrove(MapLayout m)
         {
             var d = District("HollowGrove", DistrictKind.Forest, Footprint.Shallow, 0f, GroveGate,
-                P(34, 4, 66, 4, 72, 14, 72, 42, 62, 53, 46, 53, 36, 48, 36, 30));
+                P(39, 4, 66, 4, 72, 14, 72, 42, 62, 53, 46, 53, 36, 48, 36, 30, 34.5f, 20, 34.5f, 10));
             d.landmark = GroveRing;
-            var line = FieldLayout.Paths(d.outline, Flat(GroveGate) + new Vector2(0, 2f), new List<Vector2> { Flat(GroveRing) + new Vector2(0, -1f) }, GroveSeed)[0];
+            var toGate = (Flat(GroveGate) - Flat(GroveRing)).normalized;
+            var line = FieldLayout.Paths(d.outline, Flat(GroveGate) + new Vector2(2f, 0), new List<Vector2> { Flat(GroveRing) + toGate }, GroveSeed)[0];
             d.paths.Add(new MapLayout.PathEntry { points = line, width = GrovePathWidth });
 
             var keepOff = new List<(Vector2 a, Vector2 b, float halfWidth)>();
             for (int i = 1; i < line.Count; i++) keepOff.Add((line[i - 1], line[i], GrovePathWidth * 0.5f));
-            for (int i = 1; i < GroveToRoad.Length; i++) keepOff.Add((Flat(GroveToRoad[i - 1]), Flat(GroveToRoad[i]), 1.5f));
+            for (int i = 1; i < GroveToSpur.Length; i++) keepOff.Add((Flat(GroveToSpur[i - 1]), Flat(GroveToSpur[i]), 1.5f));
             var discs = new List<(Vector2 c, float r)> { (Flat(GroveGate), 3f), (Flat(GroveRing), GroveRingRadius) }; // the ring stays open
             // The thicket's passage opens in the middle of the shared edge.
             foreach (var edge in OutlineFences.SharedEdges(d.outline, m.District("DeadwoodThicket").outline)) discs.Add((OutlineFences.PassageOn(edge), 3f));
-            // The ring's open side faces the way in (south): one giant behind, two in front either side of the path.
-            (string id, float bearing)[] giants = { ("GroveGiantA", 0f), ("GroveGiantB", 120f), ("GroveGiantC", 240f) };
+            // The ring's open side faces the gate: one giant behind, two in front either side of the path.
+            float back = Mathf.Atan2(-toGate.x, -toGate.y) * Mathf.Rad2Deg;
+            (string id, float bearing)[] giants = { ("GroveGiantA", back), ("GroveGiantB", back + 120f), ("GroveGiantC", back + 240f) };
             foreach (var (id, bearing) in giants)
             {
                 var at = GroveRing + Quaternion.Euler(0f, bearing, 0f) * Vector3.forward * GroveRingRadius;
@@ -581,11 +585,11 @@ namespace GraveyardShift.EditorTools
             var forest = Stop(m, "Forest", CartDestination.Depot, new[] { "DeadwoodThicket" }, ThicketToDepot);
             forest.earlyTrack.AddRange(ThicketToDrop);
             m.stops.Add(forest);
-            var grove = Stop(m, "Grove", CartDestination.Depot, new[] { "HollowGrove" }, Concat(GroveToRoad, RoadToDepot));
-            grove.earlyTrack.AddRange(Concat(GroveToRoad, RoadToDrop));
+            var grove = Stop(m, "Grove", CartDestination.Depot, new[] { "HollowGrove" }, Concat(GroveToSpur, Concat(new[] { RoadToDrop[1] }, RoadToDepot)));
+            grove.earlyTrack.AddRange(Concat(GroveToSpur, new[] { RoadToDrop[3], RoadToDrop[4] }));
             m.stops.Add(grove);
-            var mine = Stop(m, "Mine", CartDestination.Depot, new[] { "OpenQuarry", "OldMineEntrance" }, Concat(new[] { MineStop, RoadMiddle, GroveToRoad[2] }, RoadToDepot));
-            mine.earlyTrack.AddRange(Concat(new[] { MineStop, RoadMiddle, GroveToRoad[2] }, RoadToDrop));
+            var mine = Stop(m, "Mine", CartDestination.Depot, new[] { "OpenQuarry", "OldMineEntrance" }, Concat(new[] { MineStop, RoadMiddle }, RoadToDepot));
+            mine.earlyTrack.AddRange(Concat(new[] { MineStop, RoadMiddle }, RoadToDrop));
             m.stops.Add(mine);
         }
 
