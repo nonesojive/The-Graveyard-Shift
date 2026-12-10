@@ -96,7 +96,7 @@ namespace GraveyardShift.EditorTools
             VaultDoor(ChapelSolid(root, "FamilyVault"), pale, dirt);
         }
 
-        static Transform ChapelSolid(Transform root, string name)
+        internal static Transform ChapelSolid(Transform root, string name)
         {
             var t = QuarryGreybox.Child(root, name, Vector3.zero, 0f);
             var mod = t.gameObject.AddComponent<Unity.AI.Navigation.NavMeshModifier>(); // no NavMesh on top of any of it

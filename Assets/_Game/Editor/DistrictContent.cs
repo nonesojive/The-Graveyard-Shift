@@ -45,8 +45,8 @@ namespace GraveyardShift.EditorTools
             R("OssuaryGarden", "Ossuary Garden", DistrictKind.Graves, "Plain", "FamilyPlot", 15, 0, 3),
             R("FamilyTerraces", "Family Terraces", DistrictKind.Graves, "FamilyPlot", null, 24, 0, 3),
             R("WorkshopRow", "Workshop Row", DistrictKind.Stations, null, null, 0, 0, 4),
-            R("Crypts", "Crypts", DistrictKind.Row, "Crypt", null, 12, 0, 4),
-            R("Mausoleums", "Mausoleums", DistrictKind.Row, "Mausoleum", null, 8, 0, 5),
+            R("Crypts", "Crypts", DistrictKind.Row, "Crypt", null, 24, 0, 4),
+            R("Mausoleums", "Mausoleums", DistrictKind.Row, "Mausoleum", null, 10, 0, 5),
         };
 
         // Graves rows: id, name, kind, base, lifted, plots, (unused), open rank.

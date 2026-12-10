@@ -322,8 +322,8 @@ namespace GraveyardShift.EditorTools
                 ("OssuaryGarden", "GraveMarker_A", 3, 3, 4, 3, 4, 0),
                 ("FamilyTerraces", "GraveMarker_A", 3, 8, 4, 4, 0, 0), // 24 plots: 8 open (the bottom ledge), four nodes of +4, two to a ledge (placeholders until playtesting)
                 ("WorkshopRow", "NailPress", 4, 1, 0, 0, 0, 0),
-                ("Crypts", "Coffin", 4, 3, 3, 3, 0, 0),
-                ("Mausoleums", "Coffin", 5, 2, 3, 2, 0, 0),
+                ("Crypts", "Coffin", 4, 6, 3, 6, 0, 0), // 24: 6 open, three nodes of +6 (placeholders until playtesting)
+                ("Mausoleums", "Coffin", 5, 4, 3, 2, 0, 0), // 10: 4 open, three nodes of +2
             };
             var opens = new Dictionary<string, UpgradeDef>();
             UpgradeDef previousOpen = null;

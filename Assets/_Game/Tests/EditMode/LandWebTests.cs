@@ -25,7 +25,7 @@ namespace GraveyardShift.Tests
         static readonly (string id, int rank, int first, int per, int nodes)[] Graves =
         {
             ("PottersField", 0, 12, 7, 4), ("SouthField", 1, 12, 7, 4), ("WaitingList", 1, 3, 3, 3), ("ChapelRuin", 2, 8, 6, 4),
-            ("OssuaryGarden", 3, 3, 3, 4), ("FamilyTerraces", 3, 8, 4, 4), ("Crypts", 4, 3, 3, 3), ("Mausoleums", 5, 2, 2, 3),
+            ("OssuaryGarden", 3, 3, 3, 4), ("FamilyTerraces", 3, 8, 4, 4), ("Crypts", 4, 6, 6, 3), ("Mausoleums", 5, 4, 2, 3),
         };
 
         static readonly (string id, int rank)[] OpenRanks =
@@ -79,7 +79,7 @@ namespace GraveyardShift.Tests
                 var open = Node("Upgrade_Open" + d.name.Replace("District_", ""));
                 int expected = d.kind switch
                 {
-                    DistrictKind.Graves or DistrictKind.Row => d.name == "District_Mausoleums" ? 2 : d.name is "District_ChapelRuin" or "District_FamilyTerraces" ? 8 : d.name is "District_PottersField" or "District_SouthField" ? 12 : 3, // the 40-plot field opens 12 (map rework, piece 1)
+                    DistrictKind.Graves or DistrictKind.Row => d.name == "District_Mausoleums" ? 4 : d.name == "District_Crypts" ? 6 : d.name is "District_ChapelRuin" or "District_FamilyTerraces" ? 8 : d.name is "District_PottersField" or "District_SouthField" ? 12 : 3, // the 40-plot field opens 12 (map rework, piece 1)
                     DistrictKind.Forest or DistrictKind.Mine => open.district.name == "District_DeadwoodThicket" ? 12 : open.district.name == "District_HollowGrove" ? 8 : open.district.name == "District_OpenQuarry" ? 12 : 8, // the thicket opens 12 of its 40 (2026-12-08), the Grove 8 of its 24 (2026-12-09)
                     _ => 1,
                 };

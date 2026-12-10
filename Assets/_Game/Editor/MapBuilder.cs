@@ -122,7 +122,7 @@ namespace GraveyardShift.EditorTools
         {
             var list = new List<(string, Rect, bool, bool)>();
             var fore = layout != null ? layout.Site("Forecourt") : null;
-            var foreRect = fore != null ? BoxBounds(fore.position, fore.size, fore.yaw) : Rect.MinMaxRect(-24f, -13f, -19.5f, 13f);
+            var foreRect = fore != null ? BoxBounds(fore.position, fore.size, fore.yaw) : Rect.MinMaxRect(-40f, -13f, -19.5f, 13f);
             // On to the yard core's ground (its west end is at x -18.5): the wall's openings stand over this strip.
             list.Add(("Forecourt", Rect.MinMaxRect(foreRect.xMin, foreRect.yMin, YardEastWestEdge.x, foreRect.yMax), true, true));
             var mine = layout != null ? layout.District("OldMineEntrance") : null;
@@ -564,7 +564,7 @@ namespace GraveyardShift.EditorTools
             dressing.SetParent(go.transform, false);
             d.dressing = dressing;
             if (e.id == "PottersField") FieldDressing.Dress(dressing, e); // its tree on a rise, lanterns, puddles, urns
-            else if (e.id == "FamilyTerraces" || e.id == "ChapelRuin" || e.id == "SouthField" || e.id == "DeadwoodThicket" || e.id == "HollowGrove" || e.id == "OpenQuarry" || e.id == "OldMineEntrance" || e.id == "WorkshopRow" || e.id == "ProductionYard") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
+            else if (e.id == "Crypts" || e.id == "Mausoleums" || e.id == "FamilyTerraces" || e.id == "ChapelRuin" || e.id == "SouthField" || e.id == "DeadwoodThicket" || e.id == "HollowGrove" || e.id == "OpenQuarry" || e.id == "OldMineEntrance" || e.id == "WorkshopRow" || e.id == "ProductionYard") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
             else if (e.kind == DistrictKind.Graves && Landmarks.TryGetValue(e.id, out var lm))
             {
                 var mark = YardDressing.Nest(lm.prefab, dressing, e.landmark, Hash(e.id) * 360f, Vector3.one * lm.scale, "Landmark");
@@ -1027,7 +1027,7 @@ namespace GraveyardShift.EditorTools
         /// <summary>The skyline's stand-ins by name (SightLineTests.TheSkylineHasItsSilhouettes looks each one up).</summary>
         public const string Headframe = "Silhouette_Headframe", KilnChimney = "Silhouette_KilnChimney",
             SmelterChimney = "Silhouette_SmelterChimney", BellTower = "Silhouette_BellTower",
-            MausoleumDomes = "Silhouette_MausoleumDomes", MountainRidge = "Silhouette_MountainRidge", QuarryPeaks = "Silhouette_QuarryPeaks", MinePeaks = "Silhouette_MinePeaks", Reaper = "Silhouette_Reaper", Windmill = "Silhouette_Windmill", BarnTree = "Silhouette_BarnTree", ForestCrowns = "Silhouette_ForestCrowns";
+            MountainRidge = "Silhouette_MountainRidge", QuarryPeaks = "Silhouette_QuarryPeaks", MinePeaks = "Silhouette_MinePeaks", Reaper = "Silhouette_Reaper", Windmill = "Silhouette_Windmill", BarnTree = "Silhouette_BarnTree", ForestCrowns = "Silhouette_ForestCrowns";
 
         /// <summary>
         /// The skyline (Task 13), under <c>Map/Silhouettes</c>: low-detail stand-ins of the map's tall landmarks, each one
@@ -1058,7 +1058,6 @@ namespace GraveyardShift.EditorTools
             var wood = SilhouetteMaterial("M_Toon_Silhouette_Wood", "#3A302C");
             var brick = SilhouetteMaterial("M_Toon_Silhouette_Brick", "#4A3634");
             var stone = SilhouetteMaterial("M_Toon_Silhouette_Stone", "#3D3B55");
-            var slate = SilhouetteMaterial("M_Toon_Silhouette_Slate", "#3A3C4E");
             var rock = SilhouetteMaterial("M_Toon_Silhouette_Rock", "#2A2842");
             var pine = SilhouetteMaterial("M_Toon_Silhouette_Pine", "#1C2626");
 
@@ -1087,28 +1086,8 @@ namespace GraveyardShift.EditorTools
 
             ChapelGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_Chapel", "#7C7898")); // the leaning bell tower
             TerraceGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_TerraceRock", "#4C4966"), SilhouetteMaterial("M_Toon_Silhouette_StoneFace", "#A8A0C8"));
+            LaneGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_DomedTomb", "#8E89B4"));
             FarmGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_Farm", "#A59CC4")); // pale, to show on the night sky
-
-            // The mausoleum domes: a drum, a dome and a finial on the roof of each Mausoleums plot's mausoleum.
-            var row = layout.District("Mausoleums");
-            if (row != null && row.plots.Count > 0)
-            {
-                // The mausoleum's body (YardDressing.CryptSet): centred (apron - lane) / 2 along the grave's +Z, roof's
-                // pediment top at 3.4 + 0.75 m.
-                float bodyZ = (Gameplay.Grave.StructureApron - Gameplay.Grave.StructureLane) * 0.5f;
-                const float roofTop = 4.15f;
-                var p = new Parts();
-                var centre = row.plots[0].position;
-                var dome = new[] { (1.25f, 0f), (1.25f, 0.7f), (1.15f, 1.2f), (0.9f, 1.75f), (0.5f, 2.15f), (0f, 2.3f) };
-                foreach (var plot in row.plots)
-                {
-                    var c = plot.position + GraveyardShift.Gameplay.GraveyardGenerator.GraveRotation(plot.yaw) * new Vector3(0f, 0f, bodyZ) - centre;
-                    p.Lathe(dome, 8, Matrix4x4.Translate(c + Vector3.up * roofTop));
-                    p.Box(c + Vector3.up * (roofTop + 2.65f), new Vector3(0.18f, 0.8f, 0.18f), Quaternion.identity);
-                }
-                var domes = p.Build(root, MausoleumDomes, centre, Quaternion.identity, slate);
-                ShowWhenOpen(districts, layout, "Mausoleums", domes.GetComponent<Renderer>());
-            }
 
             var b = LayoutBounds(layout);
             // The mountain ridge: broad low-poly peaks behind the mountain's rocks, east of the mines.
@@ -1239,26 +1218,6 @@ namespace GraveyardShift.EditorTools
         }
 
         static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
-
-        /// <summary>
-        /// Draws <paramref name="r"/> only while the layout district <paramref name="districtId"/> is open: added to its
-        /// placement's <c>shownWhenOpen</c> (stale entries from an earlier build dropped), then applied at once.
-        /// </summary>
-        static void ShowWhenOpen(DistrictMap districts, MapLayout layout, string districtId, Renderer r)
-        {
-            if (districts == null || r == null) return;
-            foreach (var pl in districts.Placements)
-            {
-                if (pl == null || pl.layoutIndex < 0 || pl.layoutIndex >= layout.districts.Count) continue;
-                if (layout.districts[pl.layoutIndex].id != districtId) continue;
-                pl.shownWhenOpen.RemoveAll(x => x == null);
-                if (!pl.shownWhenOpen.Contains(r)) pl.shownWhenOpen.Add(r);
-                districts.ApplyActive();
-                EditorUtility.SetDirty(districts);
-                return;
-            }
-            Debug.LogWarning($"MapBuilder: no placement for district {districtId}; its skyline piece is always drawn"); // loc-ok
-        }
 
         /// <summary>A box collider at a stand-in's foot (a child, so the renderer's object stays one mesh).</summary>
         internal static void Foot(GameObject go, Vector3 centre, Vector3 size)

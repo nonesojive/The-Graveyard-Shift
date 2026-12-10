@@ -12,8 +12,8 @@ namespace GraveyardShift.EditorTools
     /// the asset and pins them.
     /// <code>
     ///   yard:  x -18..18, z -15..15 (corners cut), the portal frame in the middle of its west edge, the crypt on its east
-    ///          edge. Two 4 m openings in the west edge (z +-9) lead to a forecourt behind the frame (x -24..-19.5).
-    ///   row:   the lane runs west from the forecourt, x -24..-164 along z 0: Crypts (-24..-94), Mausoleums (-94..-164).
+    ///          edge. Two 4 m openings in the west edge (z +-9) lead to a forecourt behind the frame (x -40..-19.5), with room kept for the portal's tomb.
+    ///   row:   the lane runs west from the forecourt, dead straight along z 0: the Crypts' street (x -40..-104), the Mausoleums' round plaza (-104..-171).
     ///   north: terraces step west and up along the row: Potter's Field (next to the yard, sunken to y -1), Waiting List (y 1.5),
     ///          Ossuary Garden (beside the Mausoleums half, y 3).
     ///   south: South Field (the yard's width, y 0), Chapel Ruin (y 1.5), Family Terraces (y 3), each its own shape.
@@ -43,7 +43,7 @@ namespace GraveyardShift.EditorTools
         static readonly Vector3 DepotAt = new(55, YardFloor, -16); // the cart drop, on the Production Yard's floor below the dock
         static readonly Vector3 YardEastGate = new(18, 0, 9);  // beside the crypt, toward the road
         static readonly Vector3 EastDropAt = new(21.5f, 0, 10); // just outside the yard's east gate
-        const float LaneEastX = -24f, LaneWestX = -164f;
+        const float LaneEastX = -40f, LaneWestX = -152f, PlazaX = -104f;
 
         // ───────────── the Potter's Field (map rework, piece 1) ─────────────
         /// <summary>The Potter's Field's sunken floor.</summary>
@@ -142,10 +142,10 @@ namespace GraveyardShift.EditorTools
         };
 
         static readonly Vector3[] SouthTrack = { new(-16.5f, 0, -21), new(-10, 0, -18.5f), new(-10, 0, -11), new(-14, 0, -8), new(-14.2f, 0, -1f) };
-        // Down the lane, out through the Crypts' gate (x -24, z -1: 1.2 m clear of its pillars, whose inner faces stand at
-        // z +-2.2; the leaves swing in, 2026-12-07), east, south
-        // down the forecourt (clear of the frame at x -19.5), then through the wall's south opening onto the base.
-        static readonly Vector3[] RowTrack = { new(-64, 0, -1f), new(-20.6f, 0, -1f), new(-20.6f, 0, -9), new(-16, 0, -9), new(-15.6f, 0, -1.2f) };
+        // From half way down the street (a short carry from both its ends), out through the Crypts' gate (x -40, z -1: 1.2 m clear of its
+        // pillars, whose inner faces stand at z +-2.2; the leaves swing in, 2026-12-07), round the south of the room kept
+        // for the portal's tomb (x -35..-19.5, z +-8), then through the wall's south opening onto the base.
+        static readonly Vector3[] RowTrack = { new(-72, 0, -1f), new(-37, 0, -1f), new(-37, 0, -9), new(-16, 0, -9), new(-15.6f, 0, -1.2f) };
         // Down the middle of the road, then square through the Production Yard's road gate (55, -4) to the dock's edge, where it tips down the chutes onto the depot's pad.
         static readonly Vector3[] RoadToDepot = { RoadGate, DockMiddle, DockTip };
         // The early branch goes on along the road and round the crypt's east end (its body ends at x 26.7, z 3.65) to the east drop.
@@ -254,7 +254,8 @@ namespace GraveyardShift.EditorTools
             m.sites.Add(Site("PortalFrame", FrameAt, 90, new Vector2(10, 2)));    // the stone frame: nothing walkable inside
             m.sites.Add(Site("WestGateNorth", new Vector3(-18, 0, 9), 90, new Vector2(4, 1)));  // openings in the yard's west
             m.sites.Add(Site("WestGateSouth", new Vector3(-18, 0, -9), 90, new Vector2(4, 1))); // edge, either side of the frame
-            m.sites.Add(Site("Forecourt", new Vector3(-21.75f, 0, 0), 90, new Vector2(26, 4.5f))); // x -24..-19.5, z -13..13
+            m.sites.Add(Site("Forecourt", new Vector3(-29.75f, 0, 0), 90, new Vector2(26, 20.5f))); // x -40..-19.5, z -13..13
+            m.sites.Add(Site("PortalTomb", new Vector3(-27.25f, 0, 0), 90, new Vector2(16, 15.5f))); // kept clear for the portal's tomb building (owner, 2026-12-10)
             m.sites.Add(Site("Crypt", CryptAt, 270, new Vector2(7, 10)));          // faces west
             m.sites.Add(Site("Depot", DepotAt, 0, new Vector2(8, 6)));           // faces the road
             m.sites.Add(Site("EastDrop", EastDropAt, 90, new Vector2(4, 4)));
@@ -597,32 +598,46 @@ namespace GraveyardShift.EditorTools
 
         // ───────────── the row ─────────────
 
-        /// <summary>The row's first half: crypts either side of the lane, the south side staggered half a bay, the gate at the lane's start behind the portal.</summary>
+        /// <summary>Where the street's crypts stand, the same on both sides.</summary>
+        public static readonly float[] CryptXs = { -46f, -50.9f, -55.8f, -60.7f, -65.6f, -70.5f, -75.4f, -80.3f, -85.2f, -90.1f, -95f, -99.9f };
+
+        /// <summary>The row's first half (map rework, piece 11: greybox): a straight street of row-house crypts, twelve a side, between the gate behind the portal and the plaza's.</summary>
         static MapLayout.DistrictEntry Crypts()
         {
             var d = District("Crypts", DistrictKind.Row, Footprint.Crypt, 0f, new Vector3(LaneEastX, 0, 0),
-                P(-24, -12, -24, 12, -34, 15, -94, 15, -94, -15, -34, -15));
-            RowPlots(d, new[] { -32f, -42, -52, -62, -72, -82 }, new[] { -37f, -47, -57, -67, -77, -87 });
+                P(LaneEastX, -7, LaneEastX, 7, -42, 8, PlazaX, 8, PlazaX, -8, -42, -8));
+            const float z = 5f; // the doorsteps 3 m from the middle of the road
+            var cells = new List<MapLayout.PlotSpot>();
+            foreach (float x in CryptXs)
+            {
+                cells.Add(new MapLayout.PlotSpot { position = new Vector3(x, 0, z), yaw = 180 }); // faces south
+                cells.Add(new MapLayout.PlotSpot { position = new Vector3(x, 0, -z), yaw = 0 });
+            }
+            d.plots.AddRange(NearestFirst(cells, d.gate, cells.Count));
+            d.paths.Add(new MapLayout.PathEntry { points = P(LaneEastX, 0, PlazaX, 0), width = 6f });
             return d;
         }
 
-        /// <summary>The row's far half: mausoleums either side of the lane, narrowing to its west end.</summary>
+        /// <summary>The row's far half (map rework, piece 11: greybox): a round plaza, ten mausoleums in a ring about the dry fountain, the domed tomb across from the gate.</summary>
         static MapLayout.DistrictEntry Mausoleums()
         {
-            var d = District("Mausoleums", DistrictKind.Row, Footprint.Mausoleum, 0f, new Vector3(-94, 0, 0),
-                P(-94, -15, -94, 15, -148, 15, -164, 6, -164, -6, -148, -15));
-            RowPlots(d, new[] { -103f, -118, -133, -148 }, new[] { -103f, -118, -133, -148 });
-            return d;
-        }
-
-        /// <summary>Plots either side of the 8 m lane (z 0), 1 m back from it, facing it.</summary>
-        static void RowPlots(MapLayout.DistrictEntry d, float[] northXs, float[] southXs)
-        {
-            float z = 4f + 1f + Footprints.Of(d.footprint).y * 0.5f;
+            var d = District("Mausoleums", DistrictKind.Row, Footprint.Mausoleum, 0f, new Vector3(PlazaX, 0, 0),
+                P(PlazaX, -8, PlazaX, 8, -109, 19, -122, 28.5f, -142, 28, -156, 17, -171, 10, -171, -10, -156, -17, -142, -28, -122, -28.5f, -109, -19));
+            d.landmark = LaneGreybox.Tomb;
+            var middle = LaneGreybox.Fountain;
+            const float ring = 22f;
             var cells = new List<MapLayout.PlotSpot>();
-            foreach (float x in northXs) cells.Add(new MapLayout.PlotSpot { position = new Vector3(x, d.floorY, z), yaw = 180 }); // faces south
-            foreach (float x in southXs) cells.Add(new MapLayout.PlotSpot { position = new Vector3(x, d.floorY, -z), yaw = 0 });
+            foreach (float side in new[] { 1f, -1f })
+                for (int k = 0; k < 5; k++)
+                {
+                    float a = side * (32f + 26.5f * k) * Mathf.Deg2Rad;
+                    var off = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    cells.Add(new MapLayout.PlotSpot { position = middle + off * ring, yaw = Mathf.Atan2(-off.x, -off.z) * Mathf.Rad2Deg }); // faces the fountain
+                }
             d.plots.AddRange(NearestFirst(cells, d.gate, cells.Count));
+            d.paths.Add(new MapLayout.PathEntry { points = P(PlazaX, 0, LaneWestX, 0), width = 6f });
+            d.paths.Add(new MapLayout.PathEntry { points = P(middle.x + 0.1f, 0, middle.x - 0.1f, 0), width = 35f }); // the paved round
+            return d;
         }
 
         // ───────────── the production quarter, forests and mines ─────────────

@@ -41,7 +41,7 @@ namespace GraveyardShift.Tests
             var expected = new Dictionary<string, int>
             {
                 ["StartYard"] = 6, ["PottersField"] = 40, ["SouthField"] = 40, ["WaitingList"] = 12, ["ChapelRuin"] = 32,
-                ["OssuaryGarden"] = 15, ["FamilyTerraces"] = 24, ["Crypts"] = 12, ["Mausoleums"] = 8,
+                ["OssuaryGarden"] = 15, ["FamilyTerraces"] = 24, ["Crypts"] = 24, ["Mausoleums"] = 10,
             };
             foreach (var d in _layout.districts)
             {
@@ -231,7 +231,7 @@ namespace GraveyardShift.Tests
             float r = lane.yaw * Mathf.Deg2Rad;
             var along = new Vector3(Mathf.Sin(r), 0, Mathf.Cos(r));
             var laneEastEnd = lane.position + along * (lane.size.y * 0.5f);
-            Assert.AreEqual(-24f, laneEastEnd.x, 0.01f, "the lane starts at the forecourt");
+            Assert.AreEqual(-40f, laneEastEnd.x, 0.01f, "the lane starts at the forecourt");
             Assert.IsFalse(LayoutChecks.SiteContains(frame, laneEastEnd));
             Assert.Less(Vector3.Distance(laneEastEnd, _layout.District("Crypts").gate), 0.01f, "the Crypts gate is at the lane's start");
 
@@ -627,6 +627,43 @@ namespace GraveyardShift.Tests
             Assert.IsTrue(Outline.Contains(d.outline, XZ(_layout.Stop("Terraces").position)), "its cart waits inside");
         }
 
+        /// <summary>Map rework, piece 11 (2026-12-10): a straight street of crypts and a round plaza of mausoleums, with room left for the portal's tomb.</summary>
+        [Test]
+        public void WestLane_HasItsShape()
+        {
+            var street = _layout.District("Crypts");
+            var plaza = _layout.District("Mausoleums");
+            Assert.AreEqual(new Vector3(-104, 0, 0), plaza.gate, "the second gate at the street's far end");
+            Assert.IsTrue(HasEdge(street.outline, new Vector2(-104, 8), new Vector2(-104, -8)) && HasEdge(plaza.outline, new Vector2(-104, -8), new Vector2(-104, 8)), "they share the second gate's wall");
+            int north = 0;
+            foreach (var p in street.plots)
+            {
+                Assert.AreEqual(5f, Mathf.Abs(p.position.z), 1e-3f, "along the road");
+                Assert.AreEqual(p.position.z > 0f ? 180f : 0f, p.yaw, 1e-3f, "its door faces the road");
+                if (p.position.z > 0f) north++;
+            }
+            Assert.AreEqual(12, north, "twelve a side");
+            var middle = XZ(GraveyardShift.EditorTools.LaneGreybox.Fountain);
+            foreach (var p in plaza.plots)
+            {
+                Assert.AreEqual(22f, Vector2.Distance(XZ(p.position), middle), 0.01f, "on the ring");
+                var front = Quaternion.Euler(0f, p.yaw, 0f) * Vector3.forward;
+                Assert.Greater(Vector2.Dot(XZ(front), (middle - XZ(p.position)).normalized), 0.99f, "its door faces the fountain");
+            }
+            // The room kept for the portal's tomb (owner, 2026-12-10).
+            var room = _layout.Site("PortalTomb");
+            Assert.IsNotNull(room);
+            var box = Bounds(Corners(room));
+            Assert.That(box.width, Is.InRange(12f, 20f), "deep enough for a building");
+            foreach (var d in _layout.districts)
+                if (d.id != "StartYard")
+                    Assert.IsFalse(Outline.BoxesOverlap(box.center, box.size, 0f, Bounds(d.outline).center, Bounds(d.outline).size, 0f) && System.Array.Exists(d.outline.ToArray(), v => box.Contains(v)), $"{d.id} keeps out of it");
+            foreach (var s in _layout.stops)
+                for (int i = 1; i < s.track.Count; i++)
+                    for (int k = 0; k <= 20; k++)
+                        Assert.IsFalse(LayoutChecks.SiteContains(room, Vector3.Lerp(s.track[i - 1], s.track[i], k / 20f)), $"{s.id}'s cart goes round it");
+        }
+
         [Test]
         public void PottersField_HasItsShape()
         {
@@ -674,7 +711,7 @@ namespace GraveyardShift.Tests
             var all = new List<Vector2>();
             foreach (var d in _layout.districts) all.AddRange(d.outline);
             var b = Bounds(all);
-            Assert.That(b.size.x, Is.InRange(300f, 370f), "east-west (364 with the mine's cavern, 2026-12-09)");
+            Assert.That(b.size.x, Is.InRange(300f, 380f), "east-west (370 with the mine's cavern and the plaza, 2026-12-10)");
             Assert.That(b.size.y, Is.InRange(160f, 200f), "north-south");
         }
 

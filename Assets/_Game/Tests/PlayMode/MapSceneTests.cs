@@ -393,6 +393,14 @@ namespace GraveyardShift.Tests
             "Upgrade_OpenSouthField", "Upgrade_OpenChapelRuin", "Upgrade_OpenFamilyTerraces", "Upgrade_FamilyTerracesPlots", "Upgrade_FamilyTerracesPlots_2", "Upgrade_FamilyTerracesPlots_3",
             "Upgrade_FamilyTerracesPlots_4");
 
+        /// <summary>Map rework, piece 11: the street's 24 crypts and the plaza's ten mausoleums.</summary>
+        [UnityTest]
+        public IEnumerator WestLane_AllCrypts_AreReachable() => AllPlots("Crypts", 24, "Upgrade_OpenCrypts", "Upgrade_CryptsPlots", "Upgrade_CryptsPlots_2", "Upgrade_CryptsPlots_3");
+
+        [UnityTest]
+        public IEnumerator WestLane_AllMausoleums_AreReachable() => AllPlots("Mausoleums", 10, "Upgrade_OpenCrypts", "Upgrade_OpenMausoleums", "Upgrade_MausoleumsPlots",
+            "Upgrade_MausoleumsPlots_2", "Upgrade_MausoleumsPlots_3");
+
         /// <summary>Review (piece 10): loot tossed off the top of a ledge, even from a hop, lands on the ledge below.</summary>
         [UnityTest]
         public IEnumerator FamilyTerraces_ATossOffALedge_LandsBelow()

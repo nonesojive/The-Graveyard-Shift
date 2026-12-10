@@ -1209,45 +1209,73 @@ MonoBehaviour:
     kind: 5
     footprint: 3
     outline:
-    - {x: -24, y: -12}
-    - {x: -24, y: 12}
-    - {x: -34, y: 15}
-    - {x: -94, y: 15}
-    - {x: -94, y: -15}
-    - {x: -34, y: -15}
+    - {x: -40, y: -7}
+    - {x: -40, y: 7}
+    - {x: -42, y: 8}
+    - {x: -104, y: 8}
+    - {x: -104, y: -8}
+    - {x: -42, y: -8}
     floorY: 0
-    gate: {x: -24, y: 0, z: 0}
+    gate: {x: -40, y: 0, z: 0}
     gateYaw: 90
-    landmark: {x: -59, y: 0, z: 0}
+    landmark: {x: -72, y: 0, z: 0}
     plots:
-    - position: {x: -32, y: 0, z: 7}
+    - position: {x: -46, y: 0, z: 5}
       yaw: 180
-    - position: {x: -37, y: 0, z: -7}
+    - position: {x: -46, y: 0, z: -5}
       yaw: 0
-    - position: {x: -42, y: 0, z: 7}
+    - position: {x: -50.9, y: 0, z: 5}
       yaw: 180
-    - position: {x: -47, y: 0, z: -7}
+    - position: {x: -50.9, y: 0, z: -5}
       yaw: 0
-    - position: {x: -52, y: 0, z: 7}
+    - position: {x: -55.8, y: 0, z: 5}
       yaw: 180
-    - position: {x: -57, y: 0, z: -7}
+    - position: {x: -55.8, y: 0, z: -5}
       yaw: 0
-    - position: {x: -62, y: 0, z: 7}
+    - position: {x: -60.7, y: 0, z: 5}
       yaw: 180
-    - position: {x: -67, y: 0, z: -7}
+    - position: {x: -60.7, y: 0, z: -5}
       yaw: 0
-    - position: {x: -72, y: 0, z: 7}
+    - position: {x: -65.6, y: 0, z: 5}
       yaw: 180
-    - position: {x: -77, y: 0, z: -7}
+    - position: {x: -65.6, y: 0, z: -5}
       yaw: 0
-    - position: {x: -82, y: 0, z: 7}
+    - position: {x: -70.5, y: 0, z: 5}
       yaw: 180
-    - position: {x: -87, y: 0, z: -7}
+    - position: {x: -70.5, y: 0, z: -5}
+      yaw: 0
+    - position: {x: -75.4, y: 0, z: 5}
+      yaw: 180
+    - position: {x: -75.4, y: 0, z: -5}
+      yaw: 0
+    - position: {x: -80.3, y: 0, z: 5}
+      yaw: 180
+    - position: {x: -80.3, y: 0, z: -5}
+      yaw: 0
+    - position: {x: -85.2, y: 0, z: 5}
+      yaw: 180
+    - position: {x: -85.2, y: 0, z: -5}
+      yaw: 0
+    - position: {x: -90.1, y: 0, z: 5}
+      yaw: 180
+    - position: {x: -90.1, y: 0, z: -5}
+      yaw: 0
+    - position: {x: -95, y: 0, z: 5}
+      yaw: 180
+    - position: {x: -95, y: 0, z: -5}
+      yaw: 0
+    - position: {x: -99.9, y: 0, z: 5}
+      yaw: 180
+    - position: {x: -99.9, y: 0, z: -5}
       yaw: 0
     nodeSpots: []
     stations: []
     cartStop: Row
-    paths: []
+    paths:
+    - points:
+      - {x: -40, y: 0}
+      - {x: -104, y: 0}
+      width: 6
     puddles: []
     backWays: []
     rise: {x: 0, y: 0}
@@ -1258,37 +1286,55 @@ MonoBehaviour:
     kind: 5
     footprint: 4
     outline:
-    - {x: -94, y: -15}
-    - {x: -94, y: 15}
-    - {x: -148, y: 15}
-    - {x: -164, y: 6}
-    - {x: -164, y: -6}
-    - {x: -148, y: -15}
+    - {x: -104, y: -8}
+    - {x: -104, y: 8}
+    - {x: -109, y: 19}
+    - {x: -122, y: 28.5}
+    - {x: -142, y: 28}
+    - {x: -156, y: 17}
+    - {x: -171, y: 10}
+    - {x: -171, y: -10}
+    - {x: -156, y: -17}
+    - {x: -142, y: -28}
+    - {x: -122, y: -28.5}
+    - {x: -109, y: -19}
     floorY: 0
-    gate: {x: -94, y: 0, z: 0}
+    gate: {x: -104, y: 0, z: 0}
     gateYaw: 90
-    landmark: {x: -129, y: 0, z: 0}
+    landmark: {x: -161, y: 0, z: 0}
     plots:
-    - position: {x: -103, y: 0, z: 8.5}
-      yaw: 180
-    - position: {x: -103, y: 0, z: -8.5}
-      yaw: 0
-    - position: {x: -118, y: 0, z: 8.5}
-      yaw: 180
-    - position: {x: -118, y: 0, z: -8.5}
-      yaw: 0
-    - position: {x: -133, y: 0, z: 8.5}
-      yaw: 180
-    - position: {x: -133, y: 0, z: -8.5}
-      yaw: 0
-    - position: {x: -148, y: 0, z: 8.5}
-      yaw: 180
-    - position: {x: -148, y: 0, z: -8.5}
-      yaw: 0
+    - position: {x: -115.34294, y: 0, z: 11.658224}
+      yaw: -122.00001
+    - position: {x: -115.34294, y: 0, z: -11.658224}
+      yaw: -58
+    - position: {x: -122.50503, y: 0, z: 18.758083}
+      yaw: -148.5
+    - position: {x: -122.50503, y: 0, z: -18.758083}
+      yaw: -31.500004
+    - position: {x: -132.08257, y: 0, z: 21.916285}
+      yaw: -175
+    - position: {x: -132.08257, y: 0, z: -21.916285}
+      yaw: -5.0000033
+    - position: {x: -142.06302, y: 0, z: 20.469187}
+      yaw: 158.5
+    - position: {x: -142.06302, y: 0, z: -20.469187}
+      yaw: 21.499998
+    - position: {x: -150.34918, y: 0, z: 14.720874}
+      yaw: 132
+    - position: {x: -150.34918, y: 0, z: -14.720874}
+      yaw: 48
     nodeSpots: []
     stations: []
     cartStop: Row
-    paths: []
+    paths:
+    - points:
+      - {x: -104, y: 0}
+      - {x: -152, y: 0}
+      width: 6
+    - points:
+      - {x: -133.9, y: 0}
+      - {x: -134.1, y: 0}
+      width: 35
     puddles: []
     backWays: []
     rise: {x: 0, y: 0}
@@ -1361,13 +1407,13 @@ MonoBehaviour:
     - FamilyTerraces
     pinned: 0
   - id: Row
-    position: {x: -64, y: 0, z: -1}
+    position: {x: -72, y: 0, z: -1}
     yaw: 90
     destination: 0
     track:
-    - {x: -64, y: 0, z: -1}
-    - {x: -20.6, y: 0, z: -1}
-    - {x: -20.6, y: 0, z: -9}
+    - {x: -72, y: 0, z: -1}
+    - {x: -37, y: 0, z: -1}
+    - {x: -37, y: 0, z: -9}
     - {x: -16, y: 0, z: -9}
     - {x: -15.6, y: 0, z: -1.2}
     earlyTrack: []
@@ -1549,9 +1595,14 @@ MonoBehaviour:
     size: {x: 4, y: 1}
     pinned: 0
   - id: Forecourt
-    position: {x: -21.75, y: 0, z: 0}
+    position: {x: -29.75, y: 0, z: 0}
     yaw: 90
-    size: {x: 26, y: 4.5}
+    size: {x: 26, y: 20.5}
+    pinned: 0
+  - id: PortalTomb
+    position: {x: -27.25, y: 0, z: 0}
+    yaw: 90
+    size: {x: 16, y: 15.5}
     pinned: 0
   - id: Crypt
     position: {x: 17, y: 0, z: 0}
@@ -1569,9 +1620,9 @@ MonoBehaviour:
     size: {x: 4, y: 4}
     pinned: 0
   - id: RowLane
-    position: {x: -94, y: 0, z: 0}
+    position: {x: -96, y: 0, z: 0}
     yaw: 90
-    size: {x: 8, y: 140}
+    size: {x: 8, y: 112}
     pinned: 0
   - id: YardTree
     position: {x: -6, y: 0, z: 9}

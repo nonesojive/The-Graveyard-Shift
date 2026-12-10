@@ -31,8 +31,8 @@ namespace GraveyardShift.Tests
             ("OssuaryGarden", DistrictKind.Graves, "Plain", "FamilyPlot", 15, 3),
             ("FamilyTerraces", DistrictKind.Graves, "FamilyPlot", null, 24, 3),
             ("WorkshopRow", DistrictKind.Stations, null, null, 0, 4),
-            ("Crypts", DistrictKind.Row, "Crypt", null, 12, 4),
-            ("Mausoleums", DistrictKind.Row, "Mausoleum", null, 8, 5),
+            ("Crypts", DistrictKind.Row, "Crypt", null, 24, 4),
+            ("Mausoleums", DistrictKind.Row, "Mausoleum", null, 10, 5),
         };
 
         static string GraveName(GraveTypeDef g) => g == null ? null : g.name.Replace("Grave_", "");

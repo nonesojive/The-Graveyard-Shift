@@ -17,7 +17,7 @@ MonoBehaviour:
   description: 
   nameKey: district.Crypts.name
   openRank: 4
-  plotCount: 12
+  plotCount: 24
   baseGrave: {fileID: 11400000, guid: 915061d6386bb2b468600b409920e442, type: 2}
   liftedGrave: {fileID: 0}
   nodeCount: 0

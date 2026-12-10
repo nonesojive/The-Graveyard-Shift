@@ -492,11 +492,11 @@ upgrade.familyterracesplots.desc,[Fámílý Térráçés géts 4 möré grávés
 upgrade.openworkshoprow.name,[Öpéñ Wörkshöp Röw~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
 upgrade.openworkshoprow.desc,"[Öpéñs Wörkshöp Röw, hömé öf thé ñáíl préss áñd çöffíñ béñçh.~~~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.opencrypts.name,[Öpéñ Çrýpts~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.opencrypts.desc,"[Öpéñs Çrýpts, wíth 3 tö bréák íñtö.~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.opencrypts.desc,"[Öpéñs Çrýpts, wíth 6 tö bréák íñtö.~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.cryptsplots.name,[Çrýpts: Möré Plöts~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
-upgrade.cryptsplots.desc,[Çrýpts géts 3 möré tö bréák íñtö éáçh ñíght.~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.cryptsplots.desc,[Çrýpts géts 6 möré tö bréák íñtö éáçh ñíght.~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.openmausoleums.name,[Öpéñ Máüsöléüms~~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.openmausoleums.desc,"[Öpéñs Máüsöléüms, wíth 2 tö bréák íñtö.~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openmausoleums.desc,"[Öpéñs Máüsöléüms, wíth 4 tö bréák íñtö.~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.mausoleumsplots.name,[Máüsöléüms: Möré Plöts~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
 upgrade.mausoleumsplots.desc,[Máüsöléüms géts 2 möré tö bréák íñtö éáçh ñíght.~~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.deadwoodthicketmoretrees.name,[Déádwööd Thíçkét: Möré Tréés~~~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.

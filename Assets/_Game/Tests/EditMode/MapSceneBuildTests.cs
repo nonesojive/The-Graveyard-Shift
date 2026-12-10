@@ -679,6 +679,38 @@ namespace GraveyardShift.Tests
                     Assert.Fail($"{c.name} stands on the plot at {plot.position}");
         }
 
+        /// <summary>Map rework, piece 11 (greybox): the street's house walls, the fountain and the tomb, whose dome shows over the second gate from the first; the way down the middle is clear.</summary>
+        [Test]
+        public void WestLane_GreyboxIsBuilt()
+        {
+            Physics.SyncTransforms();
+            var walls = GameObject.Find("Graveyard/Map/Districts/District_Crypts/Dressing/Greybox/HouseWalls");
+            Assert.IsNotNull(walls, "the street's house walls");
+            var plaza = GameObject.Find("Graveyard/Map/Districts/District_Mausoleums/Dressing/Greybox");
+            Assert.IsNotNull(plaza, "the plaza's greybox");
+            foreach (var name in new[] { "DryFountain", "DomedTomb" }) Assert.IsNotNull(plaza.transform.Find(name), name);
+            Assert.IsEmpty(plaza.GetComponentsInChildren<Light>(true), "no lights");
+            var dome = GameObject.Find("Silhouette_DomedTomb").GetComponent<Renderer>().bounds;
+            var eye = new Vector3(-38f, 1.7f, 0f);
+            float gateTop = 0f;
+            foreach (var g in Object.FindObjectsByType<GraveyardShift.Gameplay.Districts.DistrictGate>(FindObjectsSortMode.None))
+                if ((g.transform.position - new Vector3(-104f, 0f, 0f)).magnitude < 1f)
+                    foreach (var r in g.GetComponentsInChildren<Renderer>()) gateTop = Mathf.Max(gateTop, r.bounds.max.y);
+            Assert.Greater(gateTop, 3f, "the second gate stands");
+            float over = eye.y + (gateTop - eye.y) * (eye.x - dome.center.x) / (eye.x + 104f);
+            Assert.Greater(dome.max.y, over + 3f, $"the dome shows over the second gate (its arch hides everything under {over:0.0} m)");
+            for (float x = -44f; x > -127f; x -= 1f)
+                if (Mathf.Abs(x + 104f) > 1.5f)
+                    Assert.IsFalse(Physics.CheckCapsule(new Vector3(x, 0.6f, 1f), new Vector3(x, 1.6f, 1f), 0.4f), $"the road is clear at x {x}");
+            foreach (var id in new[] { "Crypts", "Mausoleums" })
+                foreach (var plot in Layout().District(id).plots)
+                {
+                    var size = GraveyardShift.Data.Footprints.Of(Layout().District(id).footprint);
+                    foreach (var c in Physics.OverlapBox(plot.position + Vector3.up * 1.2f, new Vector3(size.x * 0.5f - 0.05f, 1f, size.y * 0.5f - 0.05f), Quaternion.Euler(0f, plot.yaw, 0f), ~0, QueryTriggerInteraction.Ignore))
+                        Assert.Fail($"{c.name} stands on the plot at {plot.position}");
+                }
+        }
+
         /// <summary>Map rework, piece 10 (greybox): both ramps climb to their ledges, each ledge's fence stands on it, and nothing stands on a plot.</summary>
         [Test]
         public void FamilyTerraces_GreyboxIsBuilt()

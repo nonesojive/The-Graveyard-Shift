@@ -492,11 +492,11 @@ upgrade.familyterracesplots.desc,Family Terraces gets 4 more graves each night.,
 upgrade.openworkshoprow.name,Open Workshop Row,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
 upgrade.openworkshoprow.desc,"Opens Workshop Row, home of the nail press and coffin bench.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.opencrypts.name,Open Crypts,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.opencrypts.desc,"Opens Crypts, with 3 to break into.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.opencrypts.desc,"Opens Crypts, with 6 to break into.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.cryptsplots.name,Crypts: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
-upgrade.cryptsplots.desc,Crypts gets 3 more to break into each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.cryptsplots.desc,Crypts gets 6 more to break into each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.openmausoleums.name,Open Mausoleums,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.openmausoleums.desc,"Opens Mausoleums, with 2 to break into.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openmausoleums.desc,"Opens Mausoleums, with 4 to break into.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.mausoleumsplots.name,Mausoleums: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
 upgrade.mausoleumsplots.desc,Mausoleums gets 2 more to break into each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.deadwoodthicketmoretrees.name,Deadwood Thicket: More Trees,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.

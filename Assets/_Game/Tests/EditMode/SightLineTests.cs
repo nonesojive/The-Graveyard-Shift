@@ -32,9 +32,9 @@ namespace GraveyardShift.Tests
             "Silhouette_KilnChimney",
             "Silhouette_SmelterChimney",
             "Silhouette_BellTower",
-            "Silhouette_MausoleumDomes",
             "Silhouette_MountainRidge",
             "Silhouette_Reaper",
+            "Silhouette_DomedTomb",
             "Silhouette_Windmill",
             "Silhouette_BarnTree",
             "Silhouette_MineRock",
@@ -175,28 +175,6 @@ namespace GraveyardShift.Tests
                 if (!drawn) missing.Add(name + " (no renderer on the Silhouette layer)");
             }
             Assert.IsEmpty(missing, "the skyline's silhouettes:\n" + string.Join("\n", missing));
-        }
-
-        /// <summary>Fix round 1 (I2): the domes stand on the mausoleums' roofs, so they are drawn only while the district is open.</summary>
-        [Test]
-        public void MausoleumDomes_ShowOnlyWhileTheDistrictIsOpen()
-        {
-            var map = Object.FindFirstObjectByType<DistrictMap>();
-            Assert.IsNotNull(map, "the DistrictMap");
-            DistrictDef def = null;
-            foreach (var p in map.Placements)
-                if (p != null && p.layoutIndex >= 0 && map.Layout.districts[p.layoutIndex].id == "Mausoleums") def = p.def;
-            Assert.IsNotNull(def, "the Mausoleums placement");
-            var domes = GameObject.Find("Silhouette_MausoleumDomes");
-            Assert.IsNotNull(domes, "the domes");
-            var r = domes.GetComponent<Renderer>();
-
-            map.SetUnlocked(def, false);
-            Assert.IsFalse(r.enabled, "hidden while the Mausoleums are locked");
-            map.SetUnlocked(def, true);
-            Assert.IsTrue(r.enabled, "drawn once they are open");
-            map.SetUnlocked(def, false);
-            Assert.IsFalse(r.enabled, "hidden again when closed (dev keys, tests)");
         }
 
         /// <summary>

@@ -345,7 +345,7 @@ namespace GraveyardShift.EditorTools
             var size = Footprints.Of(footprint);
             bool big = footprint == Footprint.Mausoleum;
             const float apron = Grave.StructureApron, lane = Grave.StructureLane;
-            float bw = size.x - lane * 2f, bl = size.y - apron - lane, bh = big ? 3.4f : 2.1f;
+            float bw = size.x - lane * 2f, bl = size.y - apron - lane, bh = big ? 3.4f : 2.4f;
             float z0 = -size.y * 0.5f + apron, zc = z0 + bl * 0.5f; // the door face is at z0
             var slate = Atmosphere.StoneMaterial("M_Toon_Crypt_Slate", "#4E5062");
             var roofM = Atmosphere.StoneMaterial("M_Toon_Crypt_Roof", "#3A3C4E");
@@ -370,8 +370,27 @@ namespace GraveyardShift.EditorTools
             float plinth = big ? 0.3f : 0f, wallH = bh - plinth;
             float bodyW = big ? bw - 0.4f : bw, bodyL = big ? bl - 0.4f : bl;
             Box("Body", root.transform, new Vector3(0f, plinth + wallH * 0.5f, zc), new Vector3(bodyW, wallH, bodyL), slate, true);
-            Box("Roof", root.transform, new Vector3(0f, bh + 0.12f, zc), new Vector3(bodyW + 0.3f, 0.24f, bodyL + 0.3f), roofM, false);
+            if (big) Box("Roof", root.transform, new Vector3(0f, bh + 0.12f, zc), new Vector3(bodyW + 0.3f, 0.24f, bodyL + 0.3f), roofM, false);
+            else
+            {
+                // A little house (map rework, piece 11): a steep gable, solid so nothing is tossed over it into the street's back.
+                float half = bodyW * 0.5f, side = half * Mathf.Sqrt(2f);
+                Box("Gable", root.transform, new Vector3(0f, bh, zc), new Vector3(side, side, bodyL), slate, true).transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                foreach (float s in new[] { -1f, 1f })
+                    Box("Roof", root.transform, new Vector3(s * half * 0.5f, bh + half * 0.5f + 0.08f, zc), new Vector3(side + 0.1f, 0.14f, bodyL + 0.2f), roofM, false).transform.localRotation = Quaternion.Euler(0f, 0f, -s * 45f);
+            }
             if (big) Box("Pediment", root.transform, new Vector3(0f, bh + 0.5f, zc), new Vector3(bodyW * 0.6f, 0.5f, bodyL * 0.6f), roofM, false);
+            if (big)
+            {
+                // Its dome (it was a skyline stand-in over every plot, so it floated where no mausoleum stood yet).
+                var dome = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                dome.name = "Dome";
+                Object.DestroyImmediate(dome.GetComponent<Collider>());
+                dome.transform.SetParent(root.transform, false);
+                dome.transform.localPosition = new Vector3(0f, bh + 0.75f, zc);
+                dome.transform.localScale = new Vector3(2.5f, 4.4f, 2.5f);
+                dome.GetComponent<Renderer>().sharedMaterial = slate;
+            }
 
             float faceZ = zc - bodyL * 0.5f; // the body's door face
             float dw = big ? 1.8f : 1.1f, dh = big ? 2.6f : 1.7f;

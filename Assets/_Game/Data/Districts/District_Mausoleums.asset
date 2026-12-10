@@ -17,7 +17,7 @@ MonoBehaviour:
   description: 
   nameKey: district.Mausoleums.name
   openRank: 5
-  plotCount: 8
+  plotCount: 10
   baseGrave: {fileID: 11400000, guid: 8ff3fd0e9a8ec1e48bf191ef88698790, type: 2}
   liftedGrave: {fileID: 0}
   nodeCount: 0

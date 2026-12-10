@@ -416,6 +416,35 @@ namespace GraveyardShift.Tests
             Write("terraces_above", Render(cam), "01-above.png", "family-terraces");
         }
 
+        /// <summary>Map rework, piece 11 (greybox): the west lane from behind the portal, down the street, in the plaza and above.</summary>
+        [UnityTest, Explicit]
+        public IEnumerator WestLaneShots()
+        {
+            LogAssert.ignoreFailingMessages = true; // the first render in a batch run can log a URP editor shader import error, not ours
+            yield return PrepareNodes("Upgrade_OpenCrypts", "Upgrade_CryptsPlots", "Upgrade_CryptsPlots_2", "Upgrade_CryptsPlots_3", "Upgrade_OpenMausoleums", "Upgrade_MausoleumsPlots", "Upgrade_MausoleumsPlots_2", "Upgrade_MausoleumsPlots_3");
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var cam = player.Camera;
+            foreach (var (name, at, look, concept) in new[]
+            {
+                ("lane_forecourt", new Vector3(-22f, 0.05f, 9f), new Vector3(-1f, 0.05f, -0.3f), "02-street.png"), ("lane_street", new Vector3(-43.5f, 0.05f, 0.8f), new Vector3(-1f, 0.06f, 0f), "04-street-rowhouses.png"),
+                ("lane_houses", new Vector3(-62f, 0.05f, -1.8f), new Vector3(-0.8f, 0.1f, 1f), "04-street-rowhouses.png"), ("lane_plaza", new Vector3(-107f, 0.05f, 0.8f), new Vector3(-1f, 0.1f, 0f), "07-plaza-fountain.png"),
+                ("lane_tomb", new Vector3(-143f, 0.05f, 7f), new Vector3(-1f, 0.3f, -0.35f), "03-plaza.png"),
+            })
+            {
+                Settle(player, at, look);
+                for (int i = 0; i < 20; i++) yield return null;
+                Write(name, Render(cam), concept, "west-lane");
+            }
+            float fogStart = RenderSettings.fogStartDistance, fogEnd = RenderSettings.fogEndDistance;
+            var cull = cam.GetComponent<LayerCullDistances>();
+            if (cull != null) cull.enabled = false;
+            cam.layerCullDistances = new float[32];
+            RenderSettings.fogStartDistance = 80f; RenderSettings.fogEndDistance = 260f;
+            cam.transform.SetPositionAndRotation(new Vector3(-28f, 42f, -38f), Quaternion.LookRotation(new Vector3(-112f, 0f, 0f) - new Vector3(-28f, 42f, -38f)));
+            Write("lane_above", Render(cam), "01-above.png", "west-lane");
+            RenderSettings.fogStartDistance = fogStart; RenderSettings.fogEndDistance = fogEnd;
+        }
+
         static string Folder(string district) =>  district == "OpenQuarry" ? "open-quarry" : "map-rework";
 
         /// <summary>A forest from outside its gate, from half way up its path toward its landmark, and from high over its slot.</summary>

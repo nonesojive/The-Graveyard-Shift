@@ -341,6 +341,22 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(before + 4, s.Contract, $"four coffins shipped within {budget:0.0} s");
         }
 
+        /// <summary>Map rework, piece 11: the lane's cart runs down the street and round the room kept for the portal's tomb.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator RowCart_ReachesThePortal()
+        {
+            yield return Night("Upgrade_OpenCrypts");
+            var s = GameSession.Current;
+            var stop = Stop("Row");
+            Assert.IsTrue(stop.Open, "the lane's stop is open with the crypts");
+            long before = s.Contract;
+            FillBin(stop, Loot("Loot_CoffinCrate"), 4);
+            float budget = Core.Map.Outline.Length(stop.Track) / Mathf.Max(GhostCart.MinSpeed, s.Stats.Get(StatId.CartSpeed)) + 12f;
+            float t = 0f;
+            while (s.Contract < before + 4 && t < budget) { t += Time.deltaTime; yield return null; }
+            Assert.AreEqual(before + 4, s.Contract, $"its load reached the portal within {budget:0.0} s");
+        }
+
         /// <summary>Map rework, piece 10: the Family Terraces' cart runs through the Chapel Ruin and the South Field to the portal.</summary>
         [UnityTest, Timeout(180000)]
         public IEnumerator TerracesCart_ReachesThePortal()
