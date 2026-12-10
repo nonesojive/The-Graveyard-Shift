@@ -317,6 +317,22 @@ namespace GraveyardShift.Tests
         [UnityTest, Timeout(180000)]
         public IEnumerator MineCart_ReachesTheDepot() => CartReachesTheDepot("Mine", "Upgrade_OpenOldMineEntrance");
 
+        /// <summary>Map rework, piece 6: the coffin cart carries crates from Workshop Row to the portal, and they count for the contract.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator WorkshopCart_ShipsItsCrates()
+        {
+            yield return Night("Upgrade_OpenWorkshopRow");
+            var s = GameSession.Current;
+            var stop = Stop("Workshop");
+            Assert.IsTrue(stop.Open, "the workshop stop is open with the row");
+            long before = s.Contract;
+            FillBin(stop, Loot("Loot_CoffinCrate"), 4); // 3 slots each: a full cart
+            float budget = Core.Map.Outline.Length(stop.Track) / Mathf.Max(GhostCart.MinSpeed, s.Stats.Get(StatId.CartSpeed)) + 12f;
+            float t = 0f;
+            while (s.Contract < before + 4 && t < budget) { t += Time.deltaTime; yield return null; }
+            Assert.AreEqual(before + 4, s.Contract, $"four coffins shipped within {budget:0.0} s");
+        }
+
         IEnumerator CartReachesTheDepot(string stopId, string openNode)
         {
             yield return Night(openNode, "Upgrade_OpenProductionYard");

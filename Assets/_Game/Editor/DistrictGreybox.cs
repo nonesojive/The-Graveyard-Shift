@@ -13,15 +13,20 @@ namespace GraveyardShift.EditorTools
     {
         const string MatDir = "Assets/_Game/Art/Materials/Greybox";
 
-        /// <summary>Builds <paramref name="e"/>'s blocks under a <c>Greybox</c> child of <paramref name="dressing"/> (the Deadwood Thicket's, the Hollow Grove's and the Open Quarry's and the Old Mine's today).</summary>
+        /// <summary>Builds <paramref name="e"/>'s blocks under a <c>Greybox</c> child of <paramref name="dressing"/> (the Deadwood Thicket's, the Hollow Grove's and the Open Quarry's the Old Mine's and Workshop Row's today).</summary>
         public static void Build(Transform dressing, MapLayout layout, MapLayout.DistrictEntry e)
         {
-            if (e.id != "DeadwoodThicket" && e.id != "HollowGrove" && e.id != "OpenQuarry" && e.id != "OldMineEntrance") return;
+            if (e.id != "DeadwoodThicket" && e.id != "HollowGrove" && e.id != "OpenQuarry" && e.id != "OldMineEntrance" && e.id != "WorkshopRow") return;
             var root = new GameObject("Greybox").transform;
             root.SetParent(dressing, false);
             if (e.id == "OpenQuarry")
             {
                 QuarryGreybox.Build(root, layout);
+                return;
+            }
+            if (e.id == "WorkshopRow")
+            {
+                WorkshopGreybox.Build(root, e);
                 return;
             }
             if (e.id == "OldMineEntrance")

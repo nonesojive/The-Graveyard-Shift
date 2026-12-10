@@ -106,7 +106,7 @@ namespace GraveyardShift.Tests
         [Test]
         public void EveryTrack_IsContinuous_FromItsStopToItsEnd()
         {
-            Assert.AreEqual(7, _layout.stops.Count, "with the thicket's and the quarry's own");
+            Assert.AreEqual(8, _layout.stops.Count, "with the thicket's, the quarry's and Workshop Row's own");
             CollectionAssert.IsEmpty(LayoutChecks.BrokenTracks(_layout));
         }
 
@@ -156,6 +156,7 @@ namespace GraveyardShift.Tests
                 ["Grove"] = new[] { "HollowGrove" },
                 ["Quarry"] = new[] { "OpenQuarry" },
                 ["Mine"] = new[] { "OldMineEntrance" },
+                ["Workshop"] = new[] { "WorkshopRow" },
             };
             foreach (var kv in serves)
             {
@@ -520,6 +521,25 @@ namespace GraveyardShift.Tests
             foreach (int n in quarters) Assert.GreaterOrEqual(n, 6, "every quarter of the floor has work: " + string.Join(", ", quarters));
             foreach (var spot in _layout.District("HollowGrove").nodeSpots)
                 Assert.GreaterOrEqual(Vector2.Distance(XZ(spot), passage), 3f, "and no Grove tree blocks the passage");
+        }
+
+        /// <summary>Map rework, piece 6: a small square across from the quarry, its two stations facing each other over it.</summary>
+        [Test]
+        public void WorkshopRow_IsASquare_ItsStationsFacingEachOther()
+        {
+            var d = _layout.District("WorkshopRow");
+            var b = Bounds(d.outline);
+            Assert.AreEqual(new Vector2(30, 26), b.size);
+            Assert.AreEqual(-4f, d.gate.z, 1e-3f, "its gate is on the road");
+            Assert.AreEqual(0f, d.gateYaw, 1e-2f, "facing north");
+            MapLayout.StationSpot press = default, bench = default;
+            foreach (var st in d.stations) if (st.stationId == "bench") bench = st; else press = st;
+            Assert.Less(press.position.x, d.gate.x - 8f, "the press on the west side");
+            Assert.Greater(bench.position.x, d.gate.x + 8f, "the bench on the east");
+            Vector3 Out(MapLayout.StationSpot s) => Quaternion.Euler(0f, s.yaw, 0f) * Vector3.forward;
+            Assert.Greater(Vector3.Dot(Out(press), (bench.position - press.position).normalized), 0.99f, "the press faces the bench");
+            Assert.Greater(Vector3.Dot(Out(bench), (press.position - bench.position).normalized), 0.99f, "and the bench the press");
+            Assert.IsTrue(Outline.Contains(d.outline, XZ(_layout.Stop("Workshop").position)), "the coffin cart waits inside");
         }
 
         [Test]

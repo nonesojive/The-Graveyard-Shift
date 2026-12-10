@@ -194,7 +194,7 @@ namespace GraveyardShift.Tests
             float t = 0f;
             while (ToNearestSpot(carpenter) > 2.5f && t < 30f) { t += Time.deltaTime; yield return null; }
             Assert.LessOrEqual(ToNearestSpot(carpenter), 2.5f, $"the idle carpenter walked to the bench (after {t:0.0} s)");
-            yield return Wait(1f);
+            yield return Wait(2.5f); // the last steps to its waiting place
             var waitAt = carpenter.transform.position;
             for (t = 0f; t < 2f; t += Time.deltaTime)
             {

@@ -627,6 +627,31 @@ namespace GraveyardShift.Tests
                     Assert.IsFalse(solid.Contains(c), $"{c.name} stands on the vein spot at {spot}");
         }
 
+        /// <summary>Map rework, piece 6: the smithy, the shed and the coffin yard stand, and keep off the square, the way in, the stations' fronts and the cart.</summary>
+        [Test]
+        public void WorkshopRow_GreyboxIsBuilt()
+        {
+            Physics.SyncTransforms();
+            var greybox = GameObject.Find("Graveyard/Map/Districts/District_WorkshopRow/Dressing/Greybox");
+            Assert.IsNotNull(greybox, "the row's greybox");
+            foreach (var name in new[] { "Smithy", "CarpentersShed", "CoffinYard" }) Assert.IsNotNull(greybox.transform.Find(name), name);
+            Assert.IsEmpty(greybox.GetComponentsInChildren<Light>(true), "no lights");
+            var solid = greybox.GetComponentsInChildren<Collider>(true);
+            var d = Layout().District("WorkshopRow");
+            foreach (var c in solid)
+            {
+                Assert.IsTrue(GraveyardShift.Core.Map.Outline.Contains(d.outline, new Vector2(c.bounds.min.x, c.bounds.min.z)) &&
+                    GraveyardShift.Core.Map.Outline.Contains(d.outline, new Vector2(c.bounds.max.x, c.bounds.max.z)), $"{c.name} at {c.bounds.center} is inside the row");
+                Assert.IsFalse(c.bounds.Intersects(new Bounds(new Vector3(91f, 1f, -13f), new Vector3(12f, 1.8f, 18f))), $"{c.name} at {c.bounds.center} is off the square");
+            }
+            foreach (var st in d.stations)
+            {
+                var front = st.position + Quaternion.Euler(0f, st.yaw, 0f) * new Vector3(0f, 1f, 2.5f);
+                foreach (var c in Physics.OverlapBox(front, new Vector3(0.9f, 0.8f, 0.9f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+                    CollectionAssert.DoesNotContain(solid, c, $"{st.stationId}'s front is open");
+            }
+        }
+
         static int CountNamed(Transform root, string name)
         {
             int n = 0;

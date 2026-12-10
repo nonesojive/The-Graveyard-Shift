@@ -18,7 +18,7 @@ namespace GraveyardShift.EditorTools
     ///          Ossuary Garden (beside the Mausoleums half, y 3).
     ///   south: South Field (y 0), Chapel Ruin (y 1.5), Family Terraces (y 3), each its own shape.
     ///   east:  a road z -4..4 from the yard's east gate to x 128 (no district; every east gate is on it). North of it
-    ///          Deadwood Thicket, Hollow Grove (x 34..72) and the Open Quarry (x 72..115, cut into the mountain); south the Production Yard (x 30..75) and Workshop Row (x 75..115); at its end
+    ///          Deadwood Thicket, Hollow Grove (x 34..72) and the Open Quarry (x 72..115, cut into the mountain); south the Production Yard (x 30..75) and Workshop Row (x 76..106); at its end
     ///          the Old Mine Entrance (a placeholder until its map round).
     /// </code>
     /// Each grave district has its own outline and plot pattern (angled rows, staggered rows, echelon steps, rings round a
@@ -100,6 +100,9 @@ namespace GraveyardShift.EditorTools
         public const int MineYardVeins = 14, MineCavernVeins = 18;
         const uint MineSeed = 43;
 
+        // ───────────── Workshop Row (map rework, piece 6: greybox) ─────────────
+        static readonly Vector3 RowGate = new(91, 0, -4), RowRoad = new(91, 0, 0);
+
         /// <summary>Plots in a grave district: the gap across (between graves in a row) and the walking lane between rows, on top of the footprint.</summary>
         const float PlotGap = 1.2f, RowLane = 2f;
 
@@ -126,6 +129,13 @@ namespace GraveyardShift.EditorTools
         // The early branch goes on along the road and round the crypt's east end (its body ends at x 26.7, z 3.65) to the east drop.
         static readonly Vector3[] RoadToDrop = { new(38, 0, 0), new(28, 0, 0), new(28, 0, 4.5f), new(25.5f, 0, 5.2f), new(21.5f, 0, 9.5f) };
         static readonly Vector3 MineStop = new(166, 0, 0), MineGate = new(MineGreybox.YardWest, 0, 0), RoadMiddle = new(75, 0, 0); // a track point at least every 60 m or so (LayoutChecks.BrokenTracks)
+        // The coffin cart: from the square out to the road, along it with the mine's carts to the yard's east gate, then
+        // between the avenue's lantern posts (x 10, 2 and -6, z +-2.6) and down it onto the portal's base.
+        static readonly Vector3[] WorkshopToPortal =
+        {
+            new(95, 0, -11), new(91, 0, -8), RowRoad, QuarryToRoad[2], RoadMiddle, RoadToDrop[0], RoadToDrop[1], RoadToDrop[2], RoadToDrop[3], RoadToDrop[4],
+            new(14, 0, 9.5f), new(11, 0, 6), new(6.5f, 0, 1), new(-13.9f, 0, 0),
+        };
 
         /// <summary>Builds a fresh, unsaved layout (pure data; the caller destroys it).</summary>
         public static MapLayout Generate()
@@ -501,13 +511,21 @@ namespace GraveyardShift.EditorTools
             return d;
         }
 
-        /// <summary>The east half of the quarter, south of the road: the nail press and coffin bench facing it.</summary>
+        /// <summary>
+        /// Workshop Row (map rework, piece 6, greybox): where coffins are made. South of the road across from the quarry,
+        /// 30 x 26 m: one square inside the gate, the nail press in its smithy on the west side and the coffin bench in its
+        /// shed on the east, facing each other; the coffin yard along the back; the coffin cart waits by the shed.
+        /// </summary>
         static MapLayout.DistrictEntry WorkshopRow()
         {
-            var d = District("WorkshopRow", DistrictKind.Stations, Footprint.Shallow, 0f, new(80, 0, -4),
-                P(75, -4, 115, -4, 118, -14, 108, -30, 80, -30, 75, -24));
-            d.stations.Add(Station("nailpress", 88, -12, 0));
-            d.stations.Add(Station("bench", 102, -12, 0));
+            var d = District("WorkshopRow", DistrictKind.Stations, Footprint.Shallow, 0f, RowGate,
+                P(78, -4, 104, -4, 106, -7, 106, -27, 103, -30, 79, -30, 76, -27, 76, -7));
+            d.stations.Add(Station("nailpress", 80, -14, 90));
+            d.stations.Add(Station("bench", 102, -14, 270));
+            // Packed earth: the way in, the square, and an apron to each building.
+            d.paths.Add(new MapLayout.PathEntry { points = new List<Vector2> { new(91, -4.5f), new(91, -9) }, width = 4f });
+            d.paths.Add(new MapLayout.PathEntry { points = new List<Vector2> { new(91, -13), new(91, -16) }, width = 12f });
+            d.paths.Add(new MapLayout.PathEntry { points = new List<Vector2> { new(82, -14), new(100, -14) }, width = 6f });
             return d;
         }
 
@@ -647,10 +665,12 @@ namespace GraveyardShift.EditorTools
             var quarry = Stop(m, "Quarry", CartDestination.Depot, new[] { "OpenQuarry" }, Concat(fromQuarry, RoadToDepot));
             quarry.earlyTrack.AddRange(Concat(fromQuarry, RoadToDrop));
             m.stops.Add(quarry);
-            var fromMine = new[] { MineStop, MineGate, QuarryToRoad[2], RoadMiddle };
+            var fromMine = new[] { MineStop, MineGate, RowRoad, QuarryToRoad[2], RoadMiddle };
             var mine = Stop(m, "Mine", CartDestination.Depot, new[] { "OldMineEntrance" }, Concat(fromMine, RoadToDepot));
             mine.earlyTrack.AddRange(Concat(fromMine, RoadToDrop));
             m.stops.Add(mine);
+            // Straight to the portal: crates are finished goods (no early branch).
+            m.stops.Add(Stop(m, "Workshop", CartDestination.Portal, new[] { "WorkshopRow" }, WorkshopToPortal));
         }
 
         static MapLayout.StopEntry Stop(MapLayout m, string id, CartDestination to, string[] serves, Vector3[] track)

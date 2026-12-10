@@ -118,7 +118,7 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>A warm pool of fake light on the floor (no lights: the budget is two).</summary>
-        static void Pool(Transform parent, Vector3 at, float width)
+        internal static void Pool(Transform parent, Vector3 at, float width)
         {
             var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             quad.name = "GlowPool";

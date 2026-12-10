@@ -307,6 +307,24 @@ namespace GraveyardShift.Tests
             Write("mine_above", above, "01-above-one-cavern.png", "old-mine");
         }
 
+        /// <summary>Workshop Row's greybox: from the road at its gate, from the square at each building, and from over the road.</summary>
+        [UnityTest, Explicit, Timeout(600000)]
+        public IEnumerator WorkshopRowShots()
+        {
+            LogAssert.ignoreFailingMessages = true; // the first render in a batch run can log a URP editor shader import error, not ours
+            yield return PrepareNodes("Upgrade_OpenWorkshopRow", "Upgrade_OpenProductionYard", "Upgrade_BuildNailPress", "Upgrade_CoffinBench");
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var cam = player.Camera;
+            foreach (var (name, x, z, look) in new[] { ("workshop_gate", 91f, 3f, Vector3.back), ("workshop_smithy", 93f, -15f, Vector3.left), ("workshop_shed", 90f, -15f, Vector3.right), ("workshop_coffins", 91f, -12f, Vector3.back) })
+            {
+                Settle(player, new Vector3(x, 0.05f, z), look);
+                for (int i = 0; i < 20; i++) yield return null;
+                Write(name, Render(cam), "11-production-quarter.png", "map-rework");
+            }
+            cam.transform.SetPositionAndRotation(new Vector3(91f, 22f, 6f), Quaternion.LookRotation(new Vector3(91f, 0f, -17f) - new Vector3(91f, 22f, 6f)));
+            Write("workshop_above", Render(cam), "11-production-quarter.png", "map-rework");
+        }
+
         static string Folder(string district) =>  district == "OpenQuarry" ? "open-quarry" : "map-rework";
 
         /// <summary>A forest from outside its gate, from half way up its path toward its landmark, and from high over its slot.</summary>
