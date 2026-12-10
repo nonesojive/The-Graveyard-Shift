@@ -546,7 +546,6 @@ namespace GraveyardShift.EditorTools
         static readonly Dictionary<string, (string prefab, float scale)> Landmarks = new()
         {
             { "WaitingList", ("PF_Gravestone", 2.6f) },      // stands in for the mourning angel
-            { "OssuaryGarden", ("PF_Shrine_Candles", 1.6f) },
         };
 
         static District DistrictRoot(Transform parent, MapLayout layout, MapLayout.DistrictEntry e)
@@ -564,7 +563,7 @@ namespace GraveyardShift.EditorTools
             dressing.SetParent(go.transform, false);
             d.dressing = dressing;
             if (e.id == "PottersField") FieldDressing.Dress(dressing, e); // its tree on a rise, lanterns, puddles, urns
-            else if (e.id == "Crypts" || e.id == "Mausoleums" || e.id == "FamilyTerraces" || e.id == "ChapelRuin" || e.id == "SouthField" || e.id == "DeadwoodThicket" || e.id == "HollowGrove" || e.id == "OpenQuarry" || e.id == "OldMineEntrance" || e.id == "WorkshopRow" || e.id == "ProductionYard") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
+            else if (e.id == "OssuaryGarden" || e.id == "Crypts" || e.id == "Mausoleums" || e.id == "FamilyTerraces" || e.id == "ChapelRuin" || e.id == "SouthField" || e.id == "DeadwoodThicket" || e.id == "HollowGrove" || e.id == "OpenQuarry" || e.id == "OldMineEntrance" || e.id == "WorkshopRow" || e.id == "ProductionYard") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
             else if (e.kind == DistrictKind.Graves && Landmarks.TryGetValue(e.id, out var lm))
             {
                 var mark = YardDressing.Nest(lm.prefab, dressing, e.landmark, Hash(e.id) * 360f, Vector3.one * lm.scale, "Landmark");
@@ -1086,6 +1085,7 @@ namespace GraveyardShift.EditorTools
 
             ChapelGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_Chapel", "#7C7898")); // the leaning bell tower
             TerraceGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_TerraceRock", "#4C4966"), SilhouetteMaterial("M_Toon_Silhouette_StoneFace", "#A8A0C8"));
+            OssuaryGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_StoneFace", "#A8A0C8"));
             LaneGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_DomedTomb", "#8E89B4"));
             FarmGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_Farm", "#A59CC4")); // pale, to show on the night sky
 

@@ -616,8 +616,8 @@ MonoBehaviour:
     - {x: -36, y: 42}
     - {x: -42, y: 58}
     - {x: -60, y: 64}
-    - {x: -76, y: 56}
-    - {x: -78, y: 34}
+    - {x: -77, y: 56}
+    - {x: -77, y: 34}
     - {x: -64, y: 26}
     floorY: 1.5
     gate: {x: -38, y: 1.5, z: 35}
@@ -628,26 +628,26 @@ MonoBehaviour:
       yaw: 300
     - position: {x: -43.227882, y: 1.5, z: 42.39528}
       yaw: 280
-    - position: {x: -48.358185, y: 1.5, z: 33.509335}
-      yaw: 320
     - position: {x: -50.205772, y: 1.5, z: 40.5}
       yaw: 300
     - position: {x: -43.227882, y: 1.5, z: 47.60472}
       yaw: 260
-    - position: {x: -52.8697, y: 1.5, z: 30.90461}
-      yaw: 340
     - position: {x: -49.13673, y: 1.5, z: 46.56283}
       yaw: 260
     - position: {x: -54.92182, y: 1.5, z: 36.542767}
       yaw: 340
     - position: {x: -45.00962, y: 1.5, z: 52.5}
       yaw: 240
-    - position: {x: -58, y: 1.5, z: 30}
-      yaw: 0
     - position: {x: -52.214912, y: 1.5, z: 51.8944}
       yaw: 220
     - position: {x: -61.078182, y: 1.5, z: 36.542767}
       yaw: 20
+    - position: {x: -48.358185, y: 1.5, z: 56.490665}
+      yaw: 220
+    - position: {x: -58, y: 1.5, z: 54}
+      yaw: 180
+    - position: {x: -65.79423, y: 1.5, z: 40.5}
+      yaw: 60
     nodeSpots: []
     stations: []
     cartStop: NorthGraves
@@ -978,52 +978,98 @@ MonoBehaviour:
     kind: 1
     footprint: 2
     outline:
-    - {x: -78, y: 34}
-    - {x: -76, y: 56}
-    - {x: -86, y: 76}
-    - {x: -104, y: 84}
-    - {x: -118, y: 70}
-    - {x: -116, y: 44}
-    - {x: -98, y: 34}
+    - {x: -77, y: 34}
+    - {x: -77, y: 56}
+    - {x: -77, y: 70}
+    - {x: -123, y: 70}
+    - {x: -130, y: 62}
+    - {x: -130, y: 42}
+    - {x: -123, y: 34}
     floorY: 3
-    gate: {x: -77, y: 3, z: 45}
-    gateYaw: 95.19443
-    landmark: {x: -104, y: 3, z: 72}
+    gate: {x: -77, y: 3, z: 52}
+    gateYaw: 90
+    landmark: {x: -124, y: 3, z: 52}
     plots:
-    - position: {x: -83.97493, y: 3, z: 47.63105}
-      yaw: 172
-    - position: {x: -85.31849, y: 3, z: 41.38326}
-      yaw: 172
-    - position: {x: -82.63138, y: 3, z: 53.878838}
-      yaw: 172
-    - position: {x: -88.43114, y: 3, z: 47.00477}
-      yaw: 172
-    - position: {x: -87.087585, y: 3, z: 53.25256}
-      yaw: 172
-    - position: {x: -89.77469, y: 3, z: 40.75698}
-      yaw: 172
-    - position: {x: -81.28783, y: 3, z: 60.12663}
-      yaw: 172
-    - position: {x: -92.887344, y: 3, z: 46.37849}
-      yaw: 172
-    - position: {x: -91.54379, y: 3, z: 52.626278}
-      yaw: 172
-    - position: {x: -85.74403, y: 3, z: 59.500347}
-      yaw: 172
-    - position: {x: -94.230896, y: 3, z: 40.1307}
-      yaw: 172
-    - position: {x: -90.20024, y: 3, z: 58.87407}
-      yaw: 172
-    - position: {x: -96, y: 3, z: 52}
-      yaw: 172
-    - position: {x: -97.34355, y: 3, z: 45.75221}
-      yaw: 172
-    - position: {x: -84.40048, y: 3, z: 65.74814}
-      yaw: 172
+    - position: {x: -84.1, y: 3, z: 57}
+      yaw: 180
+    - position: {x: -84.1, y: 3, z: 47}
+      yaw: 0
+    - position: {x: -87.5, y: 3, z: 57}
+      yaw: 180
+    - position: {x: -87.5, y: 3, z: 47}
+      yaw: 0
+    - position: {x: -90.9, y: 3, z: 57}
+      yaw: 180
+    - position: {x: -90.9, y: 3, z: 47}
+      yaw: 0
+    - position: {x: -84.1, y: 3, z: 65}
+      yaw: 180
+    - position: {x: -84.1, y: 3, z: 39}
+      yaw: 0
+    - position: {x: -87.5, y: 3, z: 65}
+      yaw: 180
+    - position: {x: -87.5, y: 3, z: 39}
+      yaw: 0
+    - position: {x: -94.3, y: 3, z: 57}
+      yaw: 180
+    - position: {x: -94.3, y: 3, z: 47}
+      yaw: 0
+    - position: {x: -90.9, y: 3, z: 65}
+      yaw: 180
+    - position: {x: -90.9, y: 3, z: 39}
+      yaw: 0
+    - position: {x: -94.3, y: 3, z: 65}
+      yaw: 180
+    - position: {x: -94.3, y: 3, z: 39}
+      yaw: 0
+    - position: {x: -101.799995, y: 3, z: 57}
+      yaw: 180
+    - position: {x: -101.799995, y: 3, z: 47}
+      yaw: 0
+    - position: {x: -101.799995, y: 3, z: 65}
+      yaw: 180
+    - position: {x: -101.799995, y: 3, z: 39}
+      yaw: 0
+    - position: {x: -105.2, y: 3, z: 57}
+      yaw: 180
+    - position: {x: -105.2, y: 3, z: 47}
+      yaw: 0
+    - position: {x: -105.2, y: 3, z: 65}
+      yaw: 180
+    - position: {x: -105.2, y: 3, z: 39}
+      yaw: 0
+    - position: {x: -108.6, y: 3, z: 57}
+      yaw: 180
+    - position: {x: -108.6, y: 3, z: 47}
+      yaw: 0
+    - position: {x: -108.6, y: 3, z: 65}
+      yaw: 180
+    - position: {x: -108.6, y: 3, z: 39}
+      yaw: 0
     nodeSpots: []
     stations: []
-    cartStop: NorthGraves
-    paths: []
+    cartStop: Garden
+    paths:
+    - points:
+      - {x: -77, y: 52}
+      - {x: -111, y: 52}
+      width: 4.6
+    - points:
+      - {x: -98, y: 36}
+      - {x: -98, y: 68}
+      width: 2.8
+    - points:
+      - {x: -80, y: 43}
+      - {x: -113, y: 43}
+      width: 2.6
+    - points:
+      - {x: -80, y: 61}
+      - {x: -113, y: 61}
+      width: 2.6
+    - points:
+      - {x: -117.4, y: 52}
+      - {x: -117.6, y: 52}
+      width: 19
     puddles: []
     backWays: []
     rise: {x: 0, y: 0}
@@ -1358,6 +1404,34 @@ MonoBehaviour:
     serves:
     - PottersField
     - WaitingList
+    pinned: 0
+  - id: Garden
+    position: {x: -85, y: 3, z: 53}
+    yaw: 90
+    destination: 0
+    track:
+    - {x: -85, y: 3, z: 53}
+    - {x: -76.55, y: 3, z: 53}
+    - {x: -72.43, y: 1.5, z: 53}
+    - {x: -71, y: 1.5, z: 50}
+    - {x: -71, y: 1.5, z: 38}
+    - {x: -64, y: 1.5, z: 31}
+    - {x: -48, y: 1.5, z: 31}
+    - {x: -42.5, y: 1.5, z: 34}
+    - {x: -40.9, y: 1.5, z: 35.8}
+    - {x: -37.57, y: 1.5, z: 34.88}
+    - {x: -30.96, y: -1, z: 32.99}
+    - {x: -26, y: -1, z: 33}
+    - {x: -22.5, y: -1, z: 30.5}
+    - {x: -16, y: -1, z: 31}
+    - {x: -9, y: -1, z: 22.5}
+    - {x: -9, y: 0, z: 15.5}
+    - {x: -9, y: 0, z: 15}
+    - {x: -9, y: 0, z: 11}
+    - {x: -14, y: 0, z: 8}
+    - {x: -14.2, y: 0, z: 1}
+    earlyTrack: []
+    serves:
     - OssuaryGarden
     pinned: 0
   - id: SouthGraves

@@ -480,9 +480,9 @@ upgrade.chapelruinplots.desc,[Çhápél Rüíñ géts 6 möré grávés éáçh 
 upgrade.chapelruinolderdead.name,[Çhápél Rüíñ: Öldér Déád~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.chapelruinolderdead.desc,"[Thé grávés öf Çhápél Rüíñ áré fámílý öñés, ñöt pláíñ.~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.openossuarygarden.name,[Öpéñ Össüárý Gárdéñ~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.openossuarygarden.desc,"[Öpéñs Össüárý Gárdéñ, á grávéýárd wíth 3 grávés tö díg.~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openossuarygarden.desc,"[Öpéñs Össüárý Gárdéñ, á grávéýárd wíth 8 grávés tö díg.~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.ossuarygardenplots.name,[Össüárý Gárdéñ: Möré Plöts~~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
-upgrade.ossuarygardenplots.desc,[Össüárý Gárdéñ géts 3 möré grávés éáçh ñíght.~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.ossuarygardenplots.desc,[Össüárý Gárdéñ géts 5 möré grávés éáçh ñíght.~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.ossuarygardenolderdead.name,[Össüárý Gárdéñ: Öldér Déád~~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.ossuarygardenolderdead.desc,"[Thé grávés öf Össüárý Gárdéñ áré fámílý öñés, ñöt pláíñ.~~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.openfamilyterraces.name,[Öpéñ Fámílý Térráçés~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.

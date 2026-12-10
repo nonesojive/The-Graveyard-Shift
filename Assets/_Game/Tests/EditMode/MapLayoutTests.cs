@@ -41,7 +41,7 @@ namespace GraveyardShift.Tests
             var expected = new Dictionary<string, int>
             {
                 ["StartYard"] = 6, ["PottersField"] = 40, ["SouthField"] = 40, ["WaitingList"] = 12, ["ChapelRuin"] = 32,
-                ["OssuaryGarden"] = 15, ["FamilyTerraces"] = 24, ["Crypts"] = 24, ["Mausoleums"] = 10,
+                ["OssuaryGarden"] = 28, ["FamilyTerraces"] = 24, ["Crypts"] = 24, ["Mausoleums"] = 10,
             };
             foreach (var d in _layout.districts)
             {
@@ -106,7 +106,7 @@ namespace GraveyardShift.Tests
         [Test]
         public void EveryTrack_IsContinuous_FromItsStopToItsEnd()
         {
-            Assert.AreEqual(10, _layout.stops.Count, "with the terraces', the thicket's, the quarry's Workshop Row's and the Production Yard's own");
+            Assert.AreEqual(11, _layout.stops.Count, "with the garden's, the terraces', the thicket's, the quarry's Workshop Row's and the Production Yard's own");
             CollectionAssert.IsEmpty(LayoutChecks.BrokenTracks(_layout));
         }
 
@@ -149,7 +149,8 @@ namespace GraveyardShift.Tests
             var drop = _layout.Site("EastDrop");
             var serves = new Dictionary<string, string[]>
             {
-                ["NorthGraves"] = new[] { "PottersField", "WaitingList", "OssuaryGarden" },
+                ["NorthGraves"] = new[] { "PottersField", "WaitingList" },
+                ["Garden"] = new[] { "OssuaryGarden" },
                 ["SouthGraves"] = new[] { "SouthField", "ChapelRuin" },
                 ["Terraces"] = new[] { "FamilyTerraces" },
                 ["Row"] = new[] { "Crypts", "Mausoleums" },
@@ -625,6 +626,24 @@ namespace GraveyardShift.Tests
                         Assert.Greater(FieldLayout.DistanceToBox(path.points[k], XZ(p), Footprints.Of(Footprint.Family), d.plots[i].yaw), path.width * 0.5f, $"plot {i} keeps off the trails");
             }
             Assert.IsTrue(Outline.Contains(d.outline, XZ(_layout.Stop("Terraces").position)), "its cart waits inside");
+        }
+
+        /// <summary>Map rework, piece 12 (2026-12-10): beds of graves either side of the path from the gate to the fountain, each grave's open side clear.</summary>
+        [Test]
+        public void OssuaryGarden_HasItsShape()
+        {
+            var d = _layout.District("OssuaryGarden");
+            Assert.AreEqual(new Vector3(-77, 3, 52), d.gate);
+            Assert.AreEqual(90f, d.gateYaw, 0.1f, "out onto the Waiting List");
+            var list = _layout.District("WaitingList").outline;
+            Assert.IsTrue(HasEdge(list, new Vector2(-77, 56), new Vector2(-77, 34)) || HasEdge(list, new Vector2(-77, 34), new Vector2(-77, 56)), "the Waiting List's west edge is the garden's east one");
+            var pool = XZ(GraveyardShift.EditorTools.OssuaryGreybox.Pool);
+            foreach (var p in d.plots)
+            {
+                Assert.Greater(Mathf.Abs(p.position.z - 52f), 4.4f, "the main path is clear");
+                Assert.Greater(Vector2.Distance(XZ(p.position), pool), 8f, "the fountain's round is clear");
+            }
+            for (int i = 0; i < 8; i++) Assert.Less(Flat(d.plots[i].position - d.gate), Flat(d.plots[27].position - d.gate), "the first beds are by the gate");
         }
 
         /// <summary>Map rework, piece 11 (2026-12-10): a straight street of crypts and a round plaza of mausoleums, with room left for the portal's tomb.</summary>

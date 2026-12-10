@@ -141,6 +141,15 @@ namespace GraveyardShift.EditorTools
             new(-10, 0, -28), new(-11.9f, 0, -22.8f), new(-10, 0, -18.5f), new(-10, 0, -11), new(-14, 0, -8), new(-14.2f, 0, -1f),
         };
 
+        // The Ossuary Garden's cart: out of its gate and down its ramp, round the south of the Waiting List (temporary
+        // until that district's round), down its ramp into the Potter's Field between the graves, and on up the field's ramp.
+        static readonly Vector3[] GardenTrack =
+        {
+            new(-85, 3, 53), new(-76.55f, 3, 53), new(-72.43f, 1.5f, 53), new(-71, 1.5f, 50), new(-71, 1.5f, 38), new(-64, 1.5f, 31), new(-48, 1.5f, 31), new(-42.5f, 1.5f, 34),
+            new(-40.9f, 1.5f, 35.8f), new(-37.57f, 1.5f, 34.88f), new(-30.96f, FieldFloor, 32.99f), new(-26, FieldFloor, 33), new(-22.5f, FieldFloor, 30.5f), new(-16, FieldFloor, 31),
+            new(-9, FieldFloor, FieldGateZ + SunkenRampRun + 0.5f), new(-9, 0, FieldGateZ + 0.5f), new(-9, 0, FieldGateZ), new(-9, 0, 11), new(-14, 0, 8), new(-14.2f, 0, 1f),
+        };
+
         static readonly Vector3[] SouthTrack = { new(-16.5f, 0, -21), new(-10, 0, -18.5f), new(-10, 0, -11), new(-14, 0, -8), new(-14.2f, 0, -1f) };
         // From half way down the street (a short carry from both its ends), out through the Crypts' gate (x -40, z -1: 1.2 m clear of its
         // pillars, whose inner faces stand at z +-2.2; the leaves swing in, 2026-12-07), round the south of the room kept
@@ -520,7 +529,7 @@ namespace GraveyardShift.EditorTools
         static MapLayout.DistrictEntry WaitingList()
         {
             var d = District("WaitingList", DistrictKind.Graves, Footprint.Family, 1.5f, new(-38, 1.5f, 35),
-                P(-40, 28, -36, 42, -42, 58, -60, 64, -76, 56, -78, 34, -64, 26));
+                P(-40, 28, -36, 42, -42, 58, -60, 64, OssuaryGreybox.East, 56, OssuaryGreybox.East, 34, -64, 26));
             d.landmark = new Vector3(-58, 1.5f, 45);
             Fill(d, 12, Rings(Flat(d.landmark), 7f, d.footprint), clearing: 4.5f);
             return d;
@@ -561,10 +570,15 @@ namespace GraveyardShift.EditorTools
         /// <summary>Furthest west and highest on the north side, beside the Mausoleums half: echelon rows stepping up the slope.</summary>
         static MapLayout.DistrictEntry OssuaryGarden()
         {
-            var d = District("OssuaryGarden", DistrictKind.Graves, Footprint.Family, 3f, new(-77, 3f, 45),
-                P(-78, 34, -76, 56, -86, 76, -104, 84, -118, 70, -116, 44, -98, 34));
-            d.landmark = new Vector3(-104, 3f, 72);
-            Fill(d, 15, Lattice(new Vector2(-96, 52), 172f, d.footprint, echelon: 2.2f), clearing: 5f);
+            var d = District("OssuaryGarden", DistrictKind.Graves, Footprint.Family, OssuaryGreybox.Floor, new(OssuaryGreybox.East, OssuaryGreybox.Floor, OssuaryGreybox.Axis), OssuaryGreybox.Outline());
+            d.landmark = OssuaryGreybox.Skull;
+            var cells = OssuaryGreybox.Plots();
+            d.plots.AddRange(NearestFirst(cells, d.gate, cells.Count));
+            const float z = OssuaryGreybox.Axis, side = 9f;
+            d.paths.Add(new MapLayout.PathEntry { points = P(OssuaryGreybox.East, z, -111, z), width = 4.6f });
+            d.paths.Add(new MapLayout.PathEntry { points = P(-98, z - 16, -98, z + 16), width = 2.8f });
+            foreach (float s in new[] { -side, side }) d.paths.Add(new MapLayout.PathEntry { points = P(-80, z + s, -113, z + s), width = 2.6f });
+            d.paths.Add(new MapLayout.PathEntry { points = P(-117.4f, z, -117.6f, z), width = 19f }); // the paved round at the fountain
             return d;
         }
 
@@ -776,7 +790,7 @@ namespace GraveyardShift.EditorTools
 
         static bool NearATrack(Vector2 p, float clearance)
         {
-            foreach (var track in new[] { NorthTrack, SouthTrack, RowTrack })
+            foreach (var track in new[] { NorthTrack, SouthTrack, RowTrack, GardenTrack })
                 for (int i = 1; i < track.Length; i++)
                     if (DistanceToSegment(p, Flat(track[i - 1]), Flat(track[i])) < clearance) return true;
             return false;
@@ -799,7 +813,8 @@ namespace GraveyardShift.EditorTools
         /// </summary>
         static void Stops(MapLayout m)
         {
-            m.stops.Add(Stop(m, "NorthGraves", CartDestination.Portal, new[] { "PottersField", "WaitingList", "OssuaryGarden" }, NorthTrack));
+            m.stops.Add(Stop(m, "NorthGraves", CartDestination.Portal, new[] { "PottersField", "WaitingList" }, NorthTrack));
+            m.stops.Add(Stop(m, "Garden", CartDestination.Portal, new[] { "OssuaryGarden" }, GardenTrack));
             m.stops.Add(Stop(m, "SouthGraves", CartDestination.Portal, new[] { "SouthField", "ChapelRuin" }, SouthTrack));
             m.stops.Add(Stop(m, "Terraces", CartDestination.Portal, new[] { "FamilyTerraces" }, TerraceTrack));
             m.stops.Add(Stop(m, "Row", CartDestination.Portal, new[] { "Crypts", "Mausoleums" }, RowTrack));

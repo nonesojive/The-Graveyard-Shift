@@ -1,0 +1,9 @@
+- `01-above.png` — **Above the Gate** — A high oblique overview makes the locked entrance, broad service paths, grave-filled hedge beds, skull-niche wall, and central mana fountain readable as one playable space.
+- `02-gate.png` — **Inside the Gate** — The player’s eye-level arrival view follows the main path through ordinary graves and bone arches toward the garden’s glowing skull fountain.
+- `03-at-fountain.png` — **From the Fountain Rim** — Green mana lights the near stonework while the reverse vista crosses ragged grave beds to the magically sealed gate.
+- `04-fountain-skull.png` — **Great Skull** — A monumental, ivy-worn stone skull pours mana from its mouth down broken steps into a round walk-up pool.
+- `05-fountain-mourner.png` — **The Pourer** — A faceless hooded mourner tips a vast funerary urn, sending one heavy stream of mana into the basin below.
+- `06-fountain-ribs.png` — **The Ribs** — Colossal fossil ribs form a walk-in chapel above a central mana spring and concentric sunken pools.
+- `07-garden-formal.png` — **Formal** — Straight grave beds, broad cross paths, and repeated bone arches preserve the garden’s old ceremonial order beneath years of ragged growth.
+- `08-garden-rings.png` — **Rings** — Graves and hedges curve down in accessible amphitheatre terraces around a plain central mana basin.
+- `09-garden-wild.png` — **Gone Wild** — Bulging hedges, half-swallowed headstones, broken arches, and bone-pale wall thorns frame a surviving clear route to the distant fountain.

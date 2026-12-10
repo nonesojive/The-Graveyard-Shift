@@ -18,7 +18,7 @@ MonoBehaviour:
     the walls are decor. Please stop.
   nameKey: district.OssuaryGarden.name
   openRank: 3
-  plotCount: 15
+  plotCount: 28
   baseGrave: {fileID: 11400000, guid: 55d6ea461c7f27b4ca75171092974c14, type: 2}
   liftedGrave: {fileID: 11400000, guid: 3bdaddb021ecf4040ba85e4a39657677, type: 2}
   nodeCount: 0

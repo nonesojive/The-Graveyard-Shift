@@ -416,6 +416,35 @@ namespace GraveyardShift.Tests
             Write("terraces_above", Render(cam), "01-above.png", "family-terraces");
         }
 
+        /// <summary>Map rework, piece 12 (greybox): the Ossuary Garden from its gate, at the fountain, in a bed and above.</summary>
+        [UnityTest, Explicit]
+        public IEnumerator OssuaryGardenShots()
+        {
+            LogAssert.ignoreFailingMessages = true; // the first render in a batch run can log a URP editor shader import error, not ours
+            yield return PrepareNodes("Upgrade_OpenPottersField", "Upgrade_OpenWaitingList", "Upgrade_OpenOssuaryGarden", "Upgrade_OssuaryGardenPlots", "Upgrade_OssuaryGardenPlots_2", "Upgrade_OssuaryGardenPlots_3", "Upgrade_OssuaryGardenPlots_4");
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var cam = player.Camera;
+            foreach (var (name, at, look, concept) in new[]
+            {
+                ("garden_gate", new Vector3(-78.5f, 3.05f, 51.6f), new Vector3(-1f, 0.06f, 0f), "07-garden-formal.png"), ("garden_fountain", new Vector3(-104f, 3.05f, 50.5f), new Vector3(-1f, 0.1f, 0.06f), "04-fountain-skull.png"),
+                ("garden_back", new Vector3(-110.8f, 3.05f, 50f), new Vector3(1f, -0.02f, 0.1f), "03-at-fountain.png"), ("garden_side", new Vector3(-81f, 3.05f, 61f), new Vector3(-1f, 0f, -0.12f), "07-garden-formal.png"),
+                ("garden_from_list", new Vector3(-66f, 1.55f, 52f), new Vector3(-1f, 0.1f, 0f), "02-gate.png"),
+            })
+            {
+                Settle(player, at, look);
+                for (int i = 0; i < 20; i++) yield return null;
+                Write(name, Render(cam), concept, "ossuary-garden");
+            }
+            float fogStart = RenderSettings.fogStartDistance, fogEnd = RenderSettings.fogEndDistance;
+            var cull = cam.GetComponent<LayerCullDistances>();
+            if (cull != null) cull.enabled = false;
+            cam.layerCullDistances = new float[32];
+            RenderSettings.fogStartDistance = 80f; RenderSettings.fogEndDistance = 260f;
+            cam.transform.SetPositionAndRotation(new Vector3(-60f, 30f, 52f), Quaternion.LookRotation(new Vector3(-106f, 3f, 52f) - new Vector3(-60f, 30f, 52f)));
+            Write("garden_above", Render(cam), "01-above.png", "ossuary-garden");
+            RenderSettings.fogStartDistance = fogStart; RenderSettings.fogEndDistance = fogEnd;
+        }
+
         /// <summary>Map rework, piece 11 (greybox): the west lane from behind the portal, down the street, in the plaza and above.</summary>
         [UnityTest, Explicit]
         public IEnumerator WestLaneShots()

@@ -480,9 +480,9 @@ upgrade.chapelruinplots.desc,Chapel Ruin gets 6 more graves each night.,"Upgrade
 upgrade.chapelruinolderdead.name,Chapel Ruin: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.chapelruinolderdead.desc,"The graves of Chapel Ruin are family ones, not plain.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.openossuarygarden.name,Open Ossuary Garden,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.openossuarygarden.desc,"Opens Ossuary Garden, a graveyard with 3 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openossuarygarden.desc,"Opens Ossuary Garden, a graveyard with 8 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.ossuarygardenplots.name,Ossuary Garden: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
-upgrade.ossuarygardenplots.desc,Ossuary Garden gets 3 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.ossuarygardenplots.desc,Ossuary Garden gets 5 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.ossuarygardenolderdead.name,Ossuary Garden: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.ossuarygardenolderdead.desc,"The graves of Ossuary Garden are family ones, not plain.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.openfamilyterraces.name,Open Family Terraces,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.

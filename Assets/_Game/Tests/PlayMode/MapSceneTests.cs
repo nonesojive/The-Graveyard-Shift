@@ -393,6 +393,11 @@ namespace GraveyardShift.Tests
             "Upgrade_OpenSouthField", "Upgrade_OpenChapelRuin", "Upgrade_OpenFamilyTerraces", "Upgrade_FamilyTerracesPlots", "Upgrade_FamilyTerracesPlots_2", "Upgrade_FamilyTerracesPlots_3",
             "Upgrade_FamilyTerracesPlots_4");
 
+        /// <summary>Map rework, piece 12: the Ossuary Garden's 28, over the Waiting List.</summary>
+        [UnityTest]
+        public IEnumerator OssuaryGarden_AllPlots_AreDugAndReachable() => AllPlots("OssuaryGarden", 28, "Upgrade_OpenPottersField", "Upgrade_OpenWaitingList", "Upgrade_OpenOssuaryGarden",
+            "Upgrade_OssuaryGardenPlots", "Upgrade_OssuaryGardenPlots_2", "Upgrade_OssuaryGardenPlots_3", "Upgrade_OssuaryGardenPlots_4");
+
         /// <summary>Map rework, piece 11: the street's 24 crypts and the plaza's ten mausoleums.</summary>
         [UnityTest]
         public IEnumerator WestLane_AllCrypts_AreReachable() => AllPlots("Crypts", 24, "Upgrade_OpenCrypts", "Upgrade_CryptsPlots", "Upgrade_CryptsPlots_2", "Upgrade_CryptsPlots_3");

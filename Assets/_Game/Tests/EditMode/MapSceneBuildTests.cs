@@ -679,6 +679,26 @@ namespace GraveyardShift.Tests
                     Assert.Fail($"{c.name} stands on the plot at {plot.position}");
         }
 
+        /// <summary>Map rework, piece 12 (greybox): the garden's hedges, arches, wall and fountain; its paths are clear and nothing stands on a plot.</summary>
+        [Test]
+        public void OssuaryGarden_GreyboxIsBuilt()
+        {
+            Physics.SyncTransforms();
+            var greybox = GameObject.Find("Graveyard/Map/Districts/District_OssuaryGarden/Dressing/Greybox");
+            Assert.IsNotNull(greybox, "the garden's greybox");
+            foreach (var name in new[] { "Hedges", "SkullWall", "BoneArches", "ManaFountain" }) Assert.IsNotNull(greybox.transform.Find(name), name);
+            Assert.IsEmpty(greybox.GetComponentsInChildren<Light>(true), "no lights");
+            Assert.Greater(GameObject.Find("Silhouette_GreatSkull").GetComponent<Renderer>().bounds.max.y, 12f, "the skull stands over the garden");
+            void Clear(float x, float z) => Assert.IsFalse(Physics.CheckCapsule(new Vector3(x, 3.6f, z), new Vector3(x, 4.6f, z), 0.4f, ~0, QueryTriggerInteraction.Ignore), $"the path is clear at {x}, {z}");
+            for (float x = -78.5f; x > -110.5f; x -= 1f) Clear(x, 52f);
+            for (float z = 38f; z < 66.5f; z += 1f) Clear(-98.05f, z);
+            foreach (float z in new[] { 43f, 61f })
+                for (float x = -80f; x > -115f; x -= 1f) Clear(x, z);
+            foreach (var plot in Layout().District("OssuaryGarden").plots)
+                foreach (var c in Physics.OverlapBox(plot.position + Vector3.up, new Vector3(1.6f, 0.8f, 1.9f), Quaternion.Euler(0f, plot.yaw, 0f), ~0, QueryTriggerInteraction.Ignore))
+                    Assert.Fail($"{c.name} stands on the plot at {plot.position}");
+        }
+
         /// <summary>Map rework, piece 11 (greybox): the street's house walls, the fountain and the tomb, whose dome shows over the second gate from the first; the way down the middle is clear.</summary>
         [Test]
         public void WestLane_GreyboxIsBuilt()
