@@ -861,44 +861,104 @@ MonoBehaviour:
     outline:
     - {x: -23, y: -32}
     - {x: -20, y: -50}
-    - {x: -40, y: -58}
+    - {x: -40, y: -62}
     - {x: -58, y: -66}
     - {x: -78, y: -58}
     - {x: -80, y: -38}
-    - {x: -64, y: -25}
+    - {x: -66, y: -19}
+    - {x: -36, y: -18}
     floorY: 1.5
     gate: {x: -21.5, y: 1.5, z: -41}
     gateYaw: 80.53768
-    landmark: {x: -60, y: 1.5, z: -44}
+    landmark: {x: -37, y: 1.5, z: -22.2}
     plots:
-    - position: {x: -27.617317, y: 1.5, z: -41.911545}
-      yaw: 30
-    - position: {x: -28.514427, y: 1.5, z: -34.465393}
-      yaw: 30
-    - position: {x: -31.514427, y: 1.5, z: -39.661545}
-      yaw: 30
-    - position: {x: -30.617317, y: 1.5, z: -47.107697}
-      yaw: 30
-    - position: {x: -34.514427, y: 1.5, z: -44.857697}
-      yaw: 30
-    - position: {x: -35.411545, y: 1.5, z: -37.411545}
-      yaw: 30
-    - position: {x: -38.411545, y: 1.5, z: -42.607697}
-      yaw: 30
-    - position: {x: -37.514427, y: 1.5, z: -50.05385}
-      yaw: 30
-    - position: {x: -39.30866, y: 1.5, z: -35.161545}
-      yaw: 30
-    - position: {x: -42.30866, y: 1.5, z: -40.357697}
-      yaw: 30
-    - position: {x: -41.411545, y: 1.5, z: -47.80385}
-      yaw: 30
-    - position: {x: -43.205772, y: 1.5, z: -32.911545}
-      yaw: 30
+    - position: {x: -23.5, y: 1.5, z: -47}
+      yaw: -87
+    - position: {x: -26, y: 1.5, z: -34}
+      yaw: -116
+    - position: {x: -36.9, y: 1.5, z: -36.95}
+      yaw: 180
+    - position: {x: -36.9, y: 1.5, z: -45.05}
+      yaw: 0
+    - position: {x: -41.1, y: 1.5, z: -36.95}
+      yaw: 180
+    - position: {x: -41.1, y: 1.5, z: -45.05}
+      yaw: 0
+    - position: {x: -38, y: 1.5, z: -57}
+      yaw: -17
+    - position: {x: -45.3, y: 1.5, z: -36.95}
+      yaw: 180
+    - position: {x: -45.3, y: 1.5, z: -45.05}
+      yaw: 0
+    - position: {x: -46, y: 1.5, z: -50.5}
+      yaw: 168
+    - position: {x: -42.5, y: 1.5, z: -59}
+      yaw: -19
+    - position: {x: -45.5, y: 1.5, z: -24}
+      yaw: -168
+    - position: {x: -51.5, y: 1.5, z: -50.5}
+      yaw: 189
+    - position: {x: -50, y: 1.5, z: -59}
+      yaw: 6
+    - position: {x: -51, y: 1.5, z: -22.5}
+      yaw: 173
+    - position: {x: -58, y: 1.5, z: -50.5}
+      yaw: 188
+    - position: {x: -58.5, y: 1.5, z: -32}
+      yaw: 0
+    - position: {x: -55, y: 1.5, z: -61}
+      yaw: -4
+    - position: {x: -56.5, y: 1.5, z: -23}
+      yaw: 183
+    - position: {x: -63, y: 1.5, z: -50.5}
+      yaw: -165
+    - position: {x: -60.5, y: 1.5, z: -60}
+      yaw: 2
+    - position: {x: -62, y: 1.5, z: -24}
+      yaw: 178
+    - position: {x: -67.5, y: 1.5, z: -26.5}
+      yaw: 154
+    - position: {x: -66, y: 1.5, z: -60}
+      yaw: 21
+    - position: {x: -69.5, y: 1.5, z: -56.5}
+      yaw: 27
+    - position: {x: -74.5, y: 1.5, z: -54.5}
+      yaw: 18
+    - position: {x: -60.9, y: -2.3, z: -37.2}
+      yaw: 180
+    - position: {x: -60.9, y: -2.3, z: -44.8}
+      yaw: 0
+    - position: {x: -65.3, y: -2.3, z: -37.2}
+      yaw: 180
+    - position: {x: -65.3, y: -2.3, z: -44.8}
+      yaw: 0
+    - position: {x: -69.7, y: -2.3, z: -37.2}
+      yaw: 180
+    - position: {x: -69.7, y: -2.3, z: -44.8}
+      yaw: 0
     nodeSpots: []
     stations: []
     cartStop: SouthGraves
-    paths: []
+    paths:
+    - points:
+      - {x: -21.5, y: -41}
+      - {x: -34, y: -41}
+      width: 2.2
+    - points:
+      - {x: -28, y: -41}
+      - {x: -31, y: -31.5}
+      - {x: -46, y: -28}
+      - {x: -62, y: -28}
+      - {x: -75, y: -36.5}
+      - {x: -75.5, y: -43}
+      width: 2.2
+    - points:
+      - {x: -28, y: -41}
+      - {x: -30, y: -51.5}
+      - {x: -46, y: -54.8}
+      - {x: -62, y: -54.8}
+      - {x: -73, y: -51}
+      width: 2.2
     puddles: []
     backWays: []
     rise: {x: 0, y: 0}

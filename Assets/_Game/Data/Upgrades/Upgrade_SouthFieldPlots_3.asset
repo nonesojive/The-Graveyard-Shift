@@ -30,10 +30,10 @@ MonoBehaviour:
   rank: 4
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 239f8a8733d5171469045d497488b933, type: 2}
   - {fileID: 11400000, guid: ba43c54507fb689498f5a945d24e1997, type: 2}
   - {fileID: 11400000, guid: 459313f5b91c32f499c0600a2b53ddea, type: 2}
-  - {fileID: 11400000, guid: 1fb691ce392282b42a3a4fb241da0c01, type: 2}
+  - {fileID: 11400000, guid: c73eb984d5dcaf54d964db4ddb8df614, type: 2}
+  - {fileID: 11400000, guid: 32ced3b08042c534a96c3abce67d895b, type: 2}
   - {fileID: 11400000, guid: 96aa801595e26c041bb2fa63ea24b09d, type: 2}
   treePosition: {x: -276, y: 1012}
   area: 13

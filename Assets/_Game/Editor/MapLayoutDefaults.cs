@@ -515,15 +515,37 @@ namespace GraveyardShift.EditorTools
             return d;
         }
 
-        /// <summary>West of South Field, a step up: rows turned 30 degrees round the ruined chapel's clearing.</summary>
+        /// <summary>West of South Field, a step up (map rework, piece 9: greybox): the roofless chapel with the crypt under it, graves round it along two trails.</summary>
         static MapLayout.DistrictEntry ChapelRuin()
         {
-            var d = District("ChapelRuin", DistrictKind.Graves, Footprint.Family, 1.5f, ChapelGate,
-                P(-23, -32, -20, -50, -40, -58, -58, -66, -78, -58, -80, -38, -64, -25));
-            d.landmark = new Vector3(-60, 1.5f, -44);
-            Fill(d, 12, Lattice(Flat(d.landmark), 30f, d.footprint), clearing: 8f);
+            var d = District("ChapelRuin", DistrictKind.Graves, Footprint.Family, ChapelGreybox.Floor, ChapelGate,
+                P(-23, -32, -20, -50, -40, -62, -58, -66, -78, -58, -80, -38, -66, -19, -36, -18));
+            d.landmark = ChapelGreybox.Tower;
+            foreach (var line in new[]
+            {
+                P(-21.5f, -41, -34, -41),
+                P(-28, -41, -31, -31.5f, -46, -28, -62, -28, -75, -36.5f, -75.5f, -43),
+                P(-28, -41, -30, -51.5f, -46, -54.8f, -62, -54.8f, -73, -51),
+            })
+                d.paths.Add(new MapLayout.PathEntry { points = line, width = FieldPathWidth });
+
+            MapLayout.PlotSpot Spot(float x, float z, float yaw, float y = ChapelGreybox.Floor) => new() { position = new Vector3(x, y, z), yaw = yaw };
+            var spots = new List<MapLayout.PlotSpot>();
+            foreach (var (x, z, yaw) in s_churchyard) spots.Add(Spot(x, z, yaw));
+            foreach (float x in new[] { -36.9f, -41.1f, -45.3f }) { spots.Add(Spot(x, -36.95f, 180f)); spots.Add(Spot(x, -45.05f, 0f)); }
+            d.plots.AddRange(NearestFirst(spots, d.gate, spots.Count));
+            // The crypt's come up last, nearest its door first: the reward for the last Plots node.
+            foreach (float x in new[] { -60.9f, -65.3f, -69.7f }) { d.plots.Add(Spot(x, -37.2f, 180f, ChapelGreybox.CryptFloor)); d.plots.Add(Spot(x, -44.8f, 0f, ChapelGreybox.CryptFloor)); }
             return d;
         }
+
+        /// <summary>The churchyard's graves (x, z, yaw), facing the trail they stand on, clear of it and each other.</summary>
+        static readonly (float x, float z, float yaw)[] s_churchyard =
+        {
+            (-51.5f, -50.5f, 189), (-67.5f, -26.5f, 154), (-51f, -22.5f, 173), (-26f, -34f, -116), (-45.5f, -24f, -168), (-62f, -24f, 178), (-42.5f, -59f, -19),
+            (-74.5f, -54.5f, 18), (-50f, -59f, 6), (-69.5f, -56.5f, 27), (-55f, -61f, -4), (-58.5f, -32f, 0), (-63f, -50.5f, -165), (-60.5f, -60f, 2),
+            (-56.5f, -23f, 183), (-58f, -50.5f, 188), (-23.5f, -47f, -87), (-46f, -50.5f, 168), (-38f, -57f, -17), (-66f, -60f, 21),
+        };
 
         /// <summary>Furthest west and highest on the north side, beside the Mausoleums half: echelon rows stepping up the slope.</summary>
         static MapLayout.DistrictEntry OssuaryGarden()

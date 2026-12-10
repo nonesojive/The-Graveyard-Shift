@@ -28,9 +28,10 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: 0ac9967a88a6a7f46b5e55dc5f601983, type: 2}
+  - {fileID: 11400000, guid: d543e7a886c338b478b24339dfafbf89, type: 2}
   - {fileID: 11400000, guid: b48ce6ffc9b532547b3ac45b9954963d, type: 2}
-  - {fileID: 11400000, guid: 35cdba444aa79f342925f42265deb038, type: 2}
-  treePosition: {x: -1012, y: 0}
+  treePosition: {x: -1012, y: -92}
   area: 10
   family: upgrade.spectralpickspeed.name
   big: 0

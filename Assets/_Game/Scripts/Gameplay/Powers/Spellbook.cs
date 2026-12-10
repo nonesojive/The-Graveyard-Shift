@@ -411,7 +411,9 @@ namespace GraveyardShift.Gameplay.Powers
             {
                 var g = graves[i];
                 if (g == null) continue;
-                var p = g.transform.position; p.y = y;
+                var p = g.transform.position;
+                if (Mathf.Abs(p.y - y) > PowerLevers.FloorReach) continue; // on another floor
+                p.y = y;
                 _pos.Add(p); _cand.Add(g); _elig.Add(g.ClaimedBy == null && effect.Accepts(g));
             }
             var breakables = WorkRegistry.Breakables;
@@ -419,7 +421,9 @@ namespace GraveyardShift.Gameplay.Powers
             {
                 var b = breakables[i];
                 if (b == null) continue;
-                var p = b.transform.position; p.y = y;
+                var p = b.transform.position;
+                if (Mathf.Abs(p.y - y) > PowerLevers.FloorReach) continue;
+                p.y = y;
                 _pos.Add(p); _cand.Add(b); _elig.Add(b.ClaimedBy == null && effect.Accepts(b));
             }
         }
@@ -523,7 +527,7 @@ namespace GraveyardShift.Gameplay.Powers
         /// </summary>
         Vector3 OnTheGround(Vector3 p)
         {
-            if (UnityEngine.AI.NavMesh.SamplePosition(p, out var nav, 6f, UnityEngine.AI.NavMesh.AllAreas)) p.y = nav.position.y;
+            if (UnityEngine.AI.NavMesh.SamplePosition(p, out var nav, 6f, UnityEngine.AI.NavMesh.AllAreas) && Mathf.Abs(nav.position.y - p.y) <= PowerLevers.FloorReach) p.y = nav.position.y;
             else p.y = transform.position.y;
             return p;
         }

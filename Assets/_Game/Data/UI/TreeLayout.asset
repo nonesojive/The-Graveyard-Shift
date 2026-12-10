@@ -23,7 +23,7 @@ MonoBehaviour:
     cell: {x: -5, y: 2}
     pinned: 0
   - id: Upgrade_Axe_3
-    cell: {x: -8, y: 4}
+    cell: {x: -8, y: 3}
     pinned: 0
   - id: Upgrade_BankedCoals
     cell: {x: 2, y: 8}
@@ -62,7 +62,7 @@ MonoBehaviour:
     cell: {x: -7, y: 5}
     pinned: 0
   - id: Upgrade_BiggerSack_5
-    cell: {x: -9, y: 5}
+    cell: {x: -8, y: 6}
     pinned: 0
   - id: Upgrade_BiggerSack_6
     cell: {x: -10, y: 5}
@@ -176,7 +176,10 @@ MonoBehaviour:
     cell: {x: -2, y: 10}
     pinned: 0
   - id: Upgrade_ChapelRuinPlots_3
-    cell: {x: -5, y: 11}
+    cell: {x: -2, y: 11}
+    pinned: 0
+  - id: Upgrade_ChapelRuinPlots_4
+    cell: {x: -5, y: 12}
     pinned: 0
   - id: Upgrade_CheapLabour
     cell: {x: 4, y: -4}
@@ -230,7 +233,7 @@ MonoBehaviour:
     cell: {x: -4, y: 10}
     pinned: 0
   - id: Upgrade_DeadwoodThicketMoreTrees_4
-    cell: {x: -4, y: 12}
+    cell: {x: -5, y: 11}
     pinned: 0
   - id: Upgrade_DeepWell
     cell: {x: 1, y: -3}
@@ -257,7 +260,7 @@ MonoBehaviour:
     cell: {x: -4, y: 1}
     pinned: 0
   - id: Upgrade_DiggingTool_3
-    cell: {x: -8, y: 2}
+    cell: {x: -8, y: 1}
     pinned: 0
   - id: Upgrade_FamilyTerracesPlots
     cell: {x: 1, y: 10}
@@ -323,10 +326,10 @@ MonoBehaviour:
     cell: {x: -3, y: 10}
     pinned: 0
   - id: Upgrade_HollowGroveMoreTrees_3
-    cell: {x: -2, y: 11}
+    cell: {x: -4, y: 11}
     pinned: 0
   - id: Upgrade_HollowGroveMoreTrees_4
-    cell: {x: -5, y: 12}
+    cell: {x: -6, y: 11}
     pinned: 0
   - id: Upgrade_KeenDiggers
     cell: {x: 5, y: -1}
@@ -362,13 +365,13 @@ MonoBehaviour:
     cell: {x: -6, y: 5}
     pinned: 0
   - id: Upgrade_KeenerEdge_3
-    cell: {x: -8, y: 5}
+    cell: {x: -7, y: 6}
     pinned: 0
   - id: Upgrade_KeenerEdge_4
-    cell: {x: -9, y: 6}
+    cell: {x: -8, y: 7}
     pinned: 0
   - id: Upgrade_KeenerEdge_5
-    cell: {x: -10, y: 4}
+    cell: {x: -10, y: 6}
     pinned: 0
   - id: Upgrade_KilnKeep
     cell: {x: 5, y: 6}
@@ -602,7 +605,7 @@ MonoBehaviour:
     cell: {x: 0, y: 10}
     pinned: 0
   - id: Upgrade_OpenQuarryRicherVeins_4
-    cell: {x: -2, y: 13}
+    cell: {x: -4, y: 12}
     pinned: 0
   - id: Upgrade_OpenSouthField
     cell: {x: -4, y: 4}
@@ -614,7 +617,7 @@ MonoBehaviour:
     cell: {x: 2, y: 10}
     pinned: 0
   - id: Upgrade_OssuaryGardenOlderDead
-    cell: {x: -4, y: 11}
+    cell: {x: -3, y: 12}
     pinned: 0
   - id: Upgrade_OssuaryGardenPlots
     cell: {x: 0, y: 11}
@@ -689,7 +692,7 @@ MonoBehaviour:
     cell: {x: 0, y: 9}
     pinned: 0
   - id: Upgrade_PottersFieldPlots_4
-    cell: {x: -3, y: 12}
+    cell: {x: -2, y: 13}
     pinned: 0
   - id: Upgrade_Promotion_1
     cell: {x: 0, y: -4}
@@ -785,13 +788,13 @@ MonoBehaviour:
     cell: {x: -6, y: 4}
     pinned: 0
   - id: Upgrade_SharperShovel_3
-    cell: {x: -7, y: 6}
+    cell: {x: -8, y: 4}
     pinned: 0
   - id: Upgrade_SharperShovel_4
-    cell: {x: -8, y: 7}
+    cell: {x: -9, y: 5}
     pinned: 0
   - id: Upgrade_SharperShovel_5
-    cell: {x: -10, y: 6}
+    cell: {x: -10, y: 4}
     pinned: 0
   - id: Upgrade_SkeletonDigger
     cell: {x: 4, y: -2}
@@ -842,22 +845,22 @@ MonoBehaviour:
     cell: {x: -6, y: 0}
     pinned: 0
   - id: Upgrade_SpectralAxeCooldown
-    cell: {x: -10, y: -1}
+    cell: {x: -10, y: 1}
     pinned: 0
   - id: Upgrade_SpectralAxeCooldown_2
-    cell: {x: -12, y: -1}
+    cell: {x: -12, y: 1}
     pinned: 0
   - id: Upgrade_SpectralAxeCooldown_3
-    cell: {x: -13, y: -3}
+    cell: {x: -14, y: 1}
     pinned: 0
   - id: Upgrade_SpectralAxeCooldown_4
-    cell: {x: -13, y: -4}
+    cell: {x: -14, y: 0}
     pinned: 0
   - id: Upgrade_SpectralAxeCost
-    cell: {x: -9, y: -2}
+    cell: {x: -9, y: -3}
     pinned: 0
   - id: Upgrade_SpectralAxeCost_2
-    cell: {x: -11, y: -3}
+    cell: {x: -11, y: -4}
     pinned: 0
   - id: Upgrade_SpectralAxeCost_3
     cell: {x: -12, y: -5}
@@ -878,40 +881,40 @@ MonoBehaviour:
     cell: {x: -12, y: -4}
     pinned: 0
   - id: Upgrade_SpectralAxeSpeed
-    cell: {x: -8, y: -2}
+    cell: {x: -9, y: 0}
     pinned: 0
   - id: Upgrade_SpectralAxeSpeed_2
-    cell: {x: -10, y: -2}
+    cell: {x: -11, y: 0}
     pinned: 0
   - id: Upgrade_SpectralAxeSpeed_3
-    cell: {x: -12, y: -2}
+    cell: {x: -13, y: 0}
     pinned: 0
   - id: Upgrade_SpectralAxeSpeed_4
-    cell: {x: -14, y: -2}
+    cell: {x: -14, y: -1}
     pinned: 0
   - id: Upgrade_SpectralAxeStrength
     cell: {x: -8, y: -1}
     pinned: 0
   - id: Upgrade_SpectralAxeStrength_2
-    cell: {x: -9, y: -3}
+    cell: {x: -10, y: -1}
     pinned: 0
   - id: Upgrade_SpectralAxeStrength_3
-    cell: {x: -11, y: -4}
+    cell: {x: -12, y: -1}
     pinned: 0
   - id: Upgrade_SpectralAxeStrength_4
-    cell: {x: -13, y: -5}
+    cell: {x: -14, y: -2}
     pinned: 0
   - id: Upgrade_SpectralAxeTargets
     cell: {x: -7, y: -1}
     pinned: 0
   - id: Upgrade_SpectralAxeTargets_2
-    cell: {x: -9, y: -1}
+    cell: {x: -9, y: -2}
     pinned: 0
   - id: Upgrade_SpectralAxeTargets_3
-    cell: {x: -11, y: -1}
+    cell: {x: -11, y: -2}
     pinned: 0
   - id: Upgrade_SpectralAxeTargets_4
-    cell: {x: -13, y: -1}
+    cell: {x: -13, y: -2}
     pinned: 0
   - id: Upgrade_SpectralPick
     cell: {x: -7, y: 0}
@@ -923,10 +926,10 @@ MonoBehaviour:
     cell: {x: -12, y: -3}
     pinned: 0
   - id: Upgrade_SpectralPickCooldown_3
-    cell: {x: -14, y: -3}
+    cell: {x: -13, y: -4}
     pinned: 0
   - id: Upgrade_SpectralPickCooldown_4
-    cell: {x: -14, y: -4}
+    cell: {x: -13, y: -5}
     pinned: 0
   - id: Upgrade_SpectralPickCost
     cell: {x: -10, y: 0}
@@ -935,10 +938,10 @@ MonoBehaviour:
     cell: {x: -12, y: 0}
     pinned: 0
   - id: Upgrade_SpectralPickCost_3
-    cell: {x: -14, y: 0}
+    cell: {x: -15, y: 0}
     pinned: 0
   - id: Upgrade_SpectralPickCost_4
-    cell: {x: -14, y: -1}
+    cell: {x: -15, y: -1}
     pinned: 0
   - id: Upgrade_SpectralPickRange
     cell: {x: -8, y: 0}
@@ -953,28 +956,28 @@ MonoBehaviour:
     cell: {x: -13, y: 1}
     pinned: 0
   - id: Upgrade_SpectralPickSpeed
-    cell: {x: -9, y: 0}
+    cell: {x: -9, y: -1}
     pinned: 0
   - id: Upgrade_SpectralPickSpeed_2
-    cell: {x: -11, y: 0}
+    cell: {x: -11, y: -1}
     pinned: 0
   - id: Upgrade_SpectralPickSpeed_3
-    cell: {x: -13, y: 0}
+    cell: {x: -13, y: -1}
     pinned: 0
   - id: Upgrade_SpectralPickSpeed_4
-    cell: {x: -14, y: 1}
+    cell: {x: -14, y: -3}
     pinned: 0
   - id: Upgrade_SpectralPickStrength
-    cell: {x: -8, y: 1}
+    cell: {x: -8, y: -2}
     pinned: 0
   - id: Upgrade_SpectralPickStrength_2
-    cell: {x: -10, y: 1}
+    cell: {x: -10, y: -2}
     pinned: 0
   - id: Upgrade_SpectralPickStrength_3
-    cell: {x: -12, y: 1}
+    cell: {x: -12, y: -2}
     pinned: 0
   - id: Upgrade_SpectralPickStrength_4
-    cell: {x: -15, y: 1}
+    cell: {x: -14, y: -4}
     pinned: 0
   - id: Upgrade_SpectralPickTargets
     cell: {x: -6, y: -2}
@@ -1058,19 +1061,19 @@ MonoBehaviour:
     cell: {x: -7, y: -2}
     pinned: 0
   - id: Upgrade_SpectralShovelTargets_3
-    cell: {x: -11, y: -2}
+    cell: {x: -11, y: -3}
     pinned: 0
   - id: Upgrade_SpectralShovelTargets_4
-    cell: {x: -13, y: -2}
+    cell: {x: -13, y: -3}
     pinned: 0
   - id: Upgrade_SteadyBreath
-    cell: {x: -8, y: 3}
+    cell: {x: -8, y: 2}
     pinned: 0
   - id: Upgrade_SteadyBreath_2
-    cell: {x: -10, y: 3}
+    cell: {x: -10, y: 2}
     pinned: 0
   - id: Upgrade_SteadyBreath_3
-    cell: {x: -10, y: 2}
+    cell: {x: -10, y: 3}
     pinned: 0
   - id: Upgrade_SteadyForge
     cell: {x: 11, y: -8}
@@ -1130,10 +1133,10 @@ MonoBehaviour:
     cell: {x: -7, y: 4}
     pinned: 0
   - id: Upgrade_TemperedPick_3
-    cell: {x: -8, y: 6}
+    cell: {x: -8, y: 5}
     pinned: 0
   - id: Upgrade_TemperedPick_4
-    cell: {x: -9, y: 7}
+    cell: {x: -9, y: 6}
     pinned: 0
   - id: Upgrade_TemperedPick_5
     cell: {x: -10, y: 7}
@@ -1203,13 +1206,7 @@ MonoBehaviour:
     b: Upgrade_GraveRobberBoots_2
     pinned: 0
   - a: Upgrade_Axe_3
-    b: Upgrade_KeenerEdge_3
-    pinned: 0
-  - a: Upgrade_Axe_3
-    b: Upgrade_Pickaxe_3
-    pinned: 0
-  - a: Upgrade_Axe_3
-    b: Upgrade_TemperedPick_2
+    b: Upgrade_GraveRobberBoots_3
     pinned: 0
   - a: Upgrade_BankedCoals
     b: Upgrade_Bellows
@@ -1287,28 +1284,16 @@ MonoBehaviour:
     b: Upgrade_TemperedPick
     pinned: 0
   - a: Upgrade_BiggerSack_4
-    b: Upgrade_KeenerEdge_2
+    b: Upgrade_BiggerSack_5
     pinned: 0
   - a: Upgrade_BiggerSack_4
-    b: Upgrade_KeenerEdge_3
+    b: Upgrade_KeenerEdge_2
     pinned: 0
   - a: Upgrade_BiggerSack_4
     b: Upgrade_SharperShovel_2
     pinned: 0
-  - a: Upgrade_BiggerSack_4
-    b: Upgrade_SharperShovel_3
-    pinned: 0
-  - a: Upgrade_BiggerSack_5
-    b: Upgrade_BiggerSack_6
-    pinned: 0
-  - a: Upgrade_BiggerSack_5
-    b: Upgrade_KeenerEdge_3
-    pinned: 0
   - a: Upgrade_BiggerSack_6
-    b: Upgrade_KeenerEdge_4
-    pinned: 0
-  - a: Upgrade_BiggerSack_6
-    b: Upgrade_Pickaxe_3
+    b: Upgrade_SharperShovel_4
     pinned: 0
   - a: Upgrade_BoneAppetit
     b: Upgrade_LongerNight
@@ -1539,9 +1524,6 @@ MonoBehaviour:
     b: Upgrade_SteadySaws_2
     pinned: 0
   - a: Upgrade_ChapelRuinOlderDead
-    b: Upgrade_ChapelRuinPlots_3
-    pinned: 0
-  - a: Upgrade_ChapelRuinOlderDead
     b: Upgrade_DeadwoodThicketMoreTrees_3
     pinned: 0
   - a: Upgrade_ChapelRuinOlderDead
@@ -1554,6 +1536,9 @@ MonoBehaviour:
     b: Upgrade_SouthFieldPlots
     pinned: 0
   - a: Upgrade_ChapelRuinPlots_2
+    b: Upgrade_ChapelRuinPlots_3
+    pinned: 0
+  - a: Upgrade_ChapelRuinPlots_2
     b: Upgrade_HollowGroveMoreTrees_2
     pinned: 0
   - a: Upgrade_ChapelRuinPlots_2
@@ -1563,13 +1548,13 @@ MonoBehaviour:
     b: Upgrade_OpenQuarryRicherVeins_2
     pinned: 0
   - a: Upgrade_ChapelRuinPlots_3
-    b: Upgrade_HollowGroveMoreTrees_4
-    pinned: 0
-  - a: Upgrade_ChapelRuinPlots_3
     b: Upgrade_OssuaryGardenOlderDead
     pinned: 0
-  - a: Upgrade_ChapelRuinPlots_3
-    b: Upgrade_WaitingListOlderDead
+  - a: Upgrade_ChapelRuinPlots_4
+    b: Upgrade_DeadwoodThicketMoreTrees_4
+    pinned: 0
+  - a: Upgrade_ChapelRuinPlots_4
+    b: Upgrade_OpenQuarryRicherVeins_4
     pinned: 0
   - a: Upgrade_CheapLabour
     b: Upgrade_StrongBacks_2
@@ -1677,22 +1662,16 @@ MonoBehaviour:
     b: Upgrade_SouthFieldPlots_2
     pinned: 0
   - a: Upgrade_DeadwoodThicketMoreTrees_3
-    b: Upgrade_HollowGroveMoreTrees_2
+    b: Upgrade_DeadwoodThicketMoreTrees_4
     pinned: 0
   - a: Upgrade_DeadwoodThicketMoreTrees_3
-    b: Upgrade_OssuaryGardenOlderDead
+    b: Upgrade_HollowGroveMoreTrees_2
     pinned: 0
   - a: Upgrade_DeadwoodThicketMoreTrees_3
     b: Upgrade_SouthFieldPlots_2
     pinned: 0
   - a: Upgrade_DeadwoodThicketMoreTrees_4
-    b: Upgrade_FamilyTerracesPlots_4
-    pinned: 0
-  - a: Upgrade_DeadwoodThicketMoreTrees_4
-    b: Upgrade_OssuaryGardenOlderDead
-    pinned: 0
-  - a: Upgrade_DeadwoodThicketMoreTrees_4
-    b: Upgrade_SouthFieldPlots_3
+    b: Upgrade_OpenQuarryRicherVeins_4
     pinned: 0
   - a: Upgrade_DeepWell
     b: Upgrade_DeepWell_2
@@ -1734,13 +1713,7 @@ MonoBehaviour:
     b: Upgrade_SpectralShovel
     pinned: 0
   - a: Upgrade_DiggingTool_3
-    b: Upgrade_GraveRobberBoots_3
-    pinned: 0
-  - a: Upgrade_DiggingTool_3
-    b: Upgrade_Pickaxe_2
-    pinned: 0
-  - a: Upgrade_DiggingTool_3
-    b: Upgrade_SecondWind_3
+    b: Upgrade_SecondWind_2
     pinned: 0
   - a: Upgrade_DiggingTool_3
     b: Upgrade_SteadyBreath
@@ -1755,9 +1728,6 @@ MonoBehaviour:
     b: Upgrade_FamilyTerracesPlots_3
     pinned: 0
   - a: Upgrade_FamilyTerracesPlots_2
-    b: Upgrade_HollowGroveMoreTrees_3
-    pinned: 0
-  - a: Upgrade_FamilyTerracesPlots_2
     b: Upgrade_OldMineEntranceRicherVeins_2
     pinned: 0
   - a: Upgrade_FamilyTerracesPlots_2
@@ -1767,19 +1737,16 @@ MonoBehaviour:
     b: Upgrade_OssuaryGardenPlots
     pinned: 0
   - a: Upgrade_FamilyTerracesPlots_3
-    b: Upgrade_HollowGroveMoreTrees_3
-    pinned: 0
-  - a: Upgrade_FamilyTerracesPlots_3
     b: Upgrade_OldMineEntranceRicherVeins_3
-    pinned: 0
-  - a: Upgrade_FamilyTerracesPlots_3
-    b: Upgrade_OpenQuarryRicherVeins_4
     pinned: 0
   - a: Upgrade_FamilyTerracesPlots_3
     b: Upgrade_OssuaryGardenPlots_3
     pinned: 0
+  - a: Upgrade_FamilyTerracesPlots_3
+    b: Upgrade_PottersFieldPlots_4
+    pinned: 0
   - a: Upgrade_FamilyTerracesPlots_4
-    b: Upgrade_HollowGroveMoreTrees_4
+    b: Upgrade_OpenQuarryRicherVeins_4
     pinned: 0
   - a: Upgrade_FamilyTerracesPlots_4
     b: Upgrade_SouthFieldPlots_4
@@ -1857,9 +1824,6 @@ MonoBehaviour:
     b: Upgrade_SecondWind_2
     pinned: 0
   - a: Upgrade_GraveRobberBoots_2
-    b: Upgrade_SteadyBreath
-    pinned: 0
-  - a: Upgrade_GraveRobberBoots_2
     b: Upgrade_TemperedPick
     pinned: 0
   - a: Upgrade_GraveRobberBoots_3
@@ -1869,10 +1833,10 @@ MonoBehaviour:
     b: Upgrade_SecondWind_3
     pinned: 0
   - a: Upgrade_GraveRobberBoots_3
-    b: Upgrade_SteadyBreath
+    b: Upgrade_SharperShovel_5
     pinned: 0
   - a: Upgrade_GraveRobberBoots_3
-    b: Upgrade_SteadyBreath_2
+    b: Upgrade_SteadyBreath
     pinned: 0
   - a: Upgrade_GraveyardShiftContract
     b: Upgrade_SteadyForge
@@ -1896,7 +1860,13 @@ MonoBehaviour:
     b: Upgrade_SouthFieldPlots_3
     pinned: 0
   - a: Upgrade_HollowGroveMoreTrees_3
+    b: Upgrade_OpenQuarryRicherVeins_4
+    pinned: 0
+  - a: Upgrade_HollowGroveMoreTrees_3
     b: Upgrade_SouthFieldPlots_3
+    pinned: 0
+  - a: Upgrade_HollowGroveMoreTrees_4
+    b: Upgrade_WaitingListOlderDead
     pinned: 0
   - a: Upgrade_KeenDiggers
     b: Upgrade_LongShift_3
@@ -1929,25 +1899,16 @@ MonoBehaviour:
     b: Upgrade_SkeletonMiner
     pinned: 0
   - a: Upgrade_KeenerEdge_2
-    b: Upgrade_SharperShovel_2
+    b: Upgrade_KeenerEdge_3
     pinned: 0
   - a: Upgrade_KeenerEdge_2
-    b: Upgrade_SharperShovel_3
+    b: Upgrade_SharperShovel_2
     pinned: 0
   - a: Upgrade_KeenerEdge_3
     b: Upgrade_KeenerEdge_4
     pinned: 0
-  - a: Upgrade_KeenerEdge_3
-    b: Upgrade_Pickaxe_3
-    pinned: 0
-  - a: Upgrade_KeenerEdge_4
-    b: Upgrade_SharperShovel_5
-    pinned: 0
-  - a: Upgrade_KeenerEdge_4
-    b: Upgrade_TemperedPick_3
-    pinned: 0
   - a: Upgrade_KeenerEdge_5
-    b: Upgrade_Pickaxe_3
+    b: Upgrade_TemperedPick_4
     pinned: 0
   - a: Upgrade_KilnKeep
     b: Upgrade_KilnSpeed
@@ -2265,13 +2226,16 @@ MonoBehaviour:
     b: Upgrade_WaitingListPlots_2
     pinned: 0
   - a: Upgrade_OpenQuarryRicherVeins_4
-    b: Upgrade_OssuaryGardenPlots_3
-    pinned: 0
-  - a: Upgrade_OpenQuarryRicherVeins_4
-    b: Upgrade_PottersFieldPlots_4
+    b: Upgrade_SouthFieldPlots_3
     pinned: 0
   - a: Upgrade_OpenWaitingList
     b: Upgrade_PottersFieldPlots
+    pinned: 0
+  - a: Upgrade_OssuaryGardenOlderDead
+    b: Upgrade_SouthFieldPlots_3
+    pinned: 0
+  - a: Upgrade_OssuaryGardenOlderDead
+    b: Upgrade_SouthFieldPlots_4
     pinned: 0
   - a: Upgrade_OssuaryGardenPlots
     b: Upgrade_OssuaryGardenPlots_2
@@ -2281,6 +2245,9 @@ MonoBehaviour:
     pinned: 0
   - a: Upgrade_OssuaryGardenPlots_3
     b: Upgrade_OssuaryGardenPlots_4
+    pinned: 0
+  - a: Upgrade_OssuaryGardenPlots_3
+    b: Upgrade_PottersFieldPlots_4
     pinned: 0
   - a: Upgrade_OssuaryGardenPlots_4
     b: Upgrade_SouthFieldPlots_4
@@ -2306,6 +2273,12 @@ MonoBehaviour:
   - a: Upgrade_Pickaxe
     b: Upgrade_TemperedPick
     pinned: 0
+  - a: Upgrade_Pickaxe_2
+    b: Upgrade_SteadyBreath
+    pinned: 0
+  - a: Upgrade_Pickaxe_3
+    b: Upgrade_SharperShovel_3
+    pinned: 0
   - a: Upgrade_PortalHunger
     b: Upgrade_PortalPull_2
     pinned: 0
@@ -2317,9 +2290,6 @@ MonoBehaviour:
     pinned: 0
   - a: Upgrade_PottersFieldPlots_2
     b: Upgrade_WaitingListPlots
-    pinned: 0
-  - a: Upgrade_PottersFieldPlots_4
-    b: Upgrade_SouthFieldPlots_3
     pinned: 0
   - a: Upgrade_PottersFieldPlots_4
     b: Upgrade_SouthFieldPlots_4
@@ -2355,6 +2325,12 @@ MonoBehaviour:
     b: Upgrade_SharperSaws_2
     pinned: 0
   - a: Upgrade_SecondWind_3
+    b: Upgrade_SteadyBreath
+    pinned: 0
+  - a: Upgrade_SecondWind_3
+    b: Upgrade_SteadyBreath_2
+    pinned: 0
+  - a: Upgrade_SecondWind_3
     b: Upgrade_SteadyBreath_3
     pinned: 0
   - a: Upgrade_SecondWorkbench
@@ -2382,10 +2358,16 @@ MonoBehaviour:
     b: Upgrade_SharperShovel_4
     pinned: 0
   - a: Upgrade_SharperShovel_3
+    b: Upgrade_TemperedPick_2
+    pinned: 0
+  - a: Upgrade_SharperShovel_3
     b: Upgrade_TemperedPick_3
     pinned: 0
+  - a: Upgrade_SharperShovel_4
+    b: Upgrade_SharperShovel_5
+    pinned: 0
   - a: Upgrade_SharperShovel_5
-    b: Upgrade_TemperedPick_5
+    b: Upgrade_SteadyBreath_3
     pinned: 0
   - a: Upgrade_SkeletonDigger
     b: Upgrade_StrongBacks
@@ -2433,55 +2415,49 @@ MonoBehaviour:
     b: Upgrade_SpectralShovelTargets
     pinned: 0
   - a: Upgrade_SpectralAxeCooldown
-    b: Upgrade_SpectralAxeTargets_2
+    b: Upgrade_SpectralPickRange_2
     pinned: 0
   - a: Upgrade_SpectralAxeCooldown
-    b: Upgrade_SpectralAxeTargets_3
+    b: Upgrade_SpectralPickRange_3
     pinned: 0
   - a: Upgrade_SpectralAxeCooldown_2
-    b: Upgrade_SpectralAxeSpeed_3
+    b: Upgrade_SpectralPickRange_3
     pinned: 0
   - a: Upgrade_SpectralAxeCooldown_2
-    b: Upgrade_SpectralAxeTargets_3
-    pinned: 0
-  - a: Upgrade_SpectralAxeCooldown_2
-    b: Upgrade_SpectralAxeTargets_4
-    pinned: 0
-  - a: Upgrade_SpectralAxeCooldown_2
-    b: Upgrade_SpectralShovelTargets_3
+    b: Upgrade_SpectralPickRange_4
     pinned: 0
   - a: Upgrade_SpectralAxeCooldown_3
     b: Upgrade_SpectralAxeCooldown_4
     pinned: 0
   - a: Upgrade_SpectralAxeCooldown_3
-    b: Upgrade_SpectralPickCooldown_2
+    b: Upgrade_SpectralPickCost_3
     pinned: 0
   - a: Upgrade_SpectralAxeCooldown_3
-    b: Upgrade_SpectralPickCooldown_3
-    pinned: 0
-  - a: Upgrade_SpectralAxeCooldown_3
-    b: Upgrade_SpectralPickCooldown_4
+    b: Upgrade_SpectralPickRange_4
     pinned: 0
   - a: Upgrade_SpectralAxeCooldown_4
-    b: Upgrade_SpectralAxeStrength_4
+    b: Upgrade_SpectralAxeSpeed_4
+    pinned: 0
+  - a: Upgrade_SpectralAxeCooldown_4
+    b: Upgrade_SpectralPickCost_3
     pinned: 0
   - a: Upgrade_SpectralAxeCost
-    b: Upgrade_SpectralAxeSpeed
+    b: Upgrade_SpectralAxeRange_2
     pinned: 0
   - a: Upgrade_SpectralAxeCost
-    b: Upgrade_SpectralAxeSpeed_2
+    b: Upgrade_SpectralAxeRange_3
     pinned: 0
   - a: Upgrade_SpectralAxeCost
-    b: Upgrade_SpectralAxeStrength_2
-    pinned: 0
-  - a: Upgrade_SpectralAxeCost_2
-    b: Upgrade_SpectralAxeSpeed_3
-    pinned: 0
-  - a: Upgrade_SpectralAxeCost_2
     b: Upgrade_SpectralPickCooldown
     pinned: 0
   - a: Upgrade_SpectralAxeCost_2
-    b: Upgrade_SpectralPickCooldown_2
+    b: Upgrade_SpectralAxeCost_3
+    pinned: 0
+  - a: Upgrade_SpectralAxeCost_2
+    b: Upgrade_SpectralAxeRange_3
+    pinned: 0
+  - a: Upgrade_SpectralAxeCost_2
+    b: Upgrade_SpectralAxeRange_4
     pinned: 0
   - a: Upgrade_SpectralAxeCost_3
     b: Upgrade_SpectralAxeCost_4
@@ -2490,7 +2466,10 @@ MonoBehaviour:
     b: Upgrade_SpectralAxeRange_4
     pinned: 0
   - a: Upgrade_SpectralAxeCost_3
-    b: Upgrade_SpectralShovelCooldown_3
+    b: Upgrade_SpectralPickCooldown_4
+    pinned: 0
+  - a: Upgrade_SpectralAxeCost_4
+    b: Upgrade_SpectralPickCooldown_4
     pinned: 0
   - a: Upgrade_SpectralAxeCost_4
     b: Upgrade_SpectralShovelCooldown_3
@@ -2508,19 +2487,10 @@ MonoBehaviour:
     b: Upgrade_SpectralShovelTargets_2
     pinned: 0
   - a: Upgrade_SpectralAxeRange_2
-    b: Upgrade_SpectralAxeSpeed
-    pinned: 0
-  - a: Upgrade_SpectralAxeRange_2
-    b: Upgrade_SpectralAxeStrength_2
-    pinned: 0
-  - a: Upgrade_SpectralAxeRange_2
-    b: Upgrade_SpectralShovelStrength_2
+    b: Upgrade_SpectralPickStrength
     pinned: 0
   - a: Upgrade_SpectralAxeRange_2
     b: Upgrade_SpectralShovelTargets_2
-    pinned: 0
-  - a: Upgrade_SpectralAxeRange_3
-    b: Upgrade_SpectralAxeStrength_3
     pinned: 0
   - a: Upgrade_SpectralAxeRange_3
     b: Upgrade_SpectralPickCooldown
@@ -2529,72 +2499,99 @@ MonoBehaviour:
     b: Upgrade_SpectralShovelStrength_3
     pinned: 0
   - a: Upgrade_SpectralAxeRange_4
-    b: Upgrade_SpectralAxeStrength_3
+    b: Upgrade_SpectralPickCooldown_3
     pinned: 0
   - a: Upgrade_SpectralAxeSpeed
     b: Upgrade_SpectralAxeStrength_2
     pinned: 0
   - a: Upgrade_SpectralAxeSpeed
-    b: Upgrade_SpectralAxeTargets
+    b: Upgrade_SpectralPickCost
     pinned: 0
   - a: Upgrade_SpectralAxeSpeed
-    b: Upgrade_SpectralShovelTargets_2
+    b: Upgrade_SpectralPickRange
+    pinned: 0
+  - a: Upgrade_SpectralAxeSpeed
+    b: Upgrade_SpectralPickSpeed
     pinned: 0
   - a: Upgrade_SpectralAxeSpeed_2
-    b: Upgrade_SpectralShovelTargets_3
+    b: Upgrade_SpectralPickCost
+    pinned: 0
+  - a: Upgrade_SpectralAxeSpeed_2
+    b: Upgrade_SpectralPickCost_2
     pinned: 0
   - a: Upgrade_SpectralAxeSpeed_3
-    b: Upgrade_SpectralAxeTargets_4
+    b: Upgrade_SpectralAxeSpeed_4
     pinned: 0
   - a: Upgrade_SpectralAxeSpeed_3
-    b: Upgrade_SpectralPickCooldown_2
+    b: Upgrade_SpectralPickCost_2
     pinned: 0
   - a: Upgrade_SpectralAxeSpeed_3
-    b: Upgrade_SpectralShovelTargets_3
-    pinned: 0
-  - a: Upgrade_SpectralAxeSpeed_3
-    b: Upgrade_SpectralShovelTargets_4
+    b: Upgrade_SpectralPickSpeed_3
     pinned: 0
   - a: Upgrade_SpectralAxeSpeed_4
-    b: Upgrade_SpectralPickCooldown_3
-    pinned: 0
-  - a: Upgrade_SpectralAxeSpeed_4
-    b: Upgrade_SpectralShovelTargets_4
+    b: Upgrade_SpectralPickSpeed_3
     pinned: 0
   - a: Upgrade_SpectralAxeStrength
     b: Upgrade_SpectralAxeTargets
-    pinned: 0
-  - a: Upgrade_SpectralAxeStrength
-    b: Upgrade_SpectralAxeTargets_2
     pinned: 0
   - a: Upgrade_SpectralAxeStrength
     b: Upgrade_SpectralPickSpeed
     pinned: 0
   - a: Upgrade_SpectralAxeStrength_2
-    b: Upgrade_SpectralPickCooldown
+    b: Upgrade_SpectralPickSpeed
     pinned: 0
   - a: Upgrade_SpectralAxeStrength_2
-    b: Upgrade_SpectralShovelStrength_3
+    b: Upgrade_SpectralPickSpeed_2
     pinned: 0
   - a: Upgrade_SpectralAxeStrength_3
-    b: Upgrade_SpectralPickCooldown_2
+    b: Upgrade_SpectralPickSpeed_2
+    pinned: 0
+  - a: Upgrade_SpectralAxeStrength_3
+    b: Upgrade_SpectralPickSpeed_3
     pinned: 0
   - a: Upgrade_SpectralAxeStrength_4
-    b: Upgrade_SpectralPickCooldown_4
+    b: Upgrade_SpectralAxeTargets_4
+    pinned: 0
+  - a: Upgrade_SpectralAxeStrength_4
+    b: Upgrade_SpectralPickSpeed_3
+    pinned: 0
+  - a: Upgrade_SpectralAxeStrength_4
+    b: Upgrade_SpectralShovelTargets_4
     pinned: 0
   - a: Upgrade_SpectralAxeTargets
     b: Upgrade_SpectralShovelTargets_2
     pinned: 0
   - a: Upgrade_SpectralAxeTargets_2
-    b: Upgrade_SpectralPickCost
+    b: Upgrade_SpectralPickStrength
+    pinned: 0
+  - a: Upgrade_SpectralAxeTargets_2
+    b: Upgrade_SpectralPickStrength_2
+    pinned: 0
+  - a: Upgrade_SpectralAxeTargets_3
+    b: Upgrade_SpectralPickCooldown_2
+    pinned: 0
+  - a: Upgrade_SpectralAxeTargets_3
+    b: Upgrade_SpectralPickStrength_2
+    pinned: 0
+  - a: Upgrade_SpectralAxeTargets_3
+    b: Upgrade_SpectralPickStrength_3
+    pinned: 0
+  - a: Upgrade_SpectralAxeTargets_4
+    b: Upgrade_SpectralPickStrength_3
     pinned: 0
   - a: Upgrade_SpectralPick
     b: Upgrade_SpectralPickRange
     pinned: 0
-  - a: Upgrade_SpectralPick
-    b: Upgrade_SpectralPickStrength
+  - a: Upgrade_SpectralPickCooldown
+    b: Upgrade_SpectralPickStrength_2
     pinned: 0
   - a: Upgrade_SpectralPickCooldown
+    b: Upgrade_SpectralShovelTargets_3
+    pinned: 0
+  - a: Upgrade_SpectralPickCooldown_2
+    b: Upgrade_SpectralPickCooldown_3
+    pinned: 0
+  - a: Upgrade_SpectralPickCooldown_2
     b: Upgrade_SpectralShovelTargets_3
     pinned: 0
   - a: Upgrade_SpectralPickCooldown_2
@@ -2603,17 +2600,17 @@ MonoBehaviour:
   - a: Upgrade_SpectralPickCooldown_3
     b: Upgrade_SpectralPickCooldown_4
     pinned: 0
+  - a: Upgrade_SpectralPickCooldown_3
+    b: Upgrade_SpectralPickStrength_4
+    pinned: 0
+  - a: Upgrade_SpectralPickCooldown_4
+    b: Upgrade_SpectralPickStrength_4
+    pinned: 0
   - a: Upgrade_SpectralPickCost
     b: Upgrade_SpectralPickRange_2
     pinned: 0
   - a: Upgrade_SpectralPickCost
-    b: Upgrade_SpectralPickSpeed
-    pinned: 0
-  - a: Upgrade_SpectralPickCost
     b: Upgrade_SpectralPickSpeed_2
-    pinned: 0
-  - a: Upgrade_SpectralPickCost
-    b: Upgrade_SpectralPickStrength_2
     pinned: 0
   - a: Upgrade_SpectralPickCost_2
     b: Upgrade_SpectralPickRange_3
@@ -2621,53 +2618,23 @@ MonoBehaviour:
   - a: Upgrade_SpectralPickCost_2
     b: Upgrade_SpectralPickRange_4
     pinned: 0
-  - a: Upgrade_SpectralPickCost_2
-    b: Upgrade_SpectralPickSpeed_2
-    pinned: 0
-  - a: Upgrade_SpectralPickCost_2
-    b: Upgrade_SpectralPickSpeed_3
-    pinned: 0
   - a: Upgrade_SpectralPickCost_3
     b: Upgrade_SpectralPickCost_4
-    pinned: 0
-  - a: Upgrade_SpectralPickCost_3
-    b: Upgrade_SpectralPickSpeed_3
-    pinned: 0
-  - a: Upgrade_SpectralPickCost_3
-    b: Upgrade_SpectralPickStrength_4
-    pinned: 0
-  - a: Upgrade_SpectralPickCost_4
-    b: Upgrade_SpectralShovelTargets_4
     pinned: 0
   - a: Upgrade_SpectralPickRange
     b: Upgrade_SpectralPickRange_2
     pinned: 0
-  - a: Upgrade_SpectralPickRange
-    b: Upgrade_SpectralPickSpeed
-    pinned: 0
-  - a: Upgrade_SpectralPickRange_2
-    b: Upgrade_SpectralPickSpeed
-    pinned: 0
-  - a: Upgrade_SpectralPickRange_2
-    b: Upgrade_SpectralPickStrength_2
-    pinned: 0
-  - a: Upgrade_SpectralPickRange_3
-    b: Upgrade_SpectralPickStrength_2
-    pinned: 0
-  - a: Upgrade_SpectralPickRange_3
-    b: Upgrade_SpectralPickStrength_3
-    pinned: 0
-  - a: Upgrade_SpectralPickRange_4
-    b: Upgrade_SpectralPickSpeed_3
-    pinned: 0
-  - a: Upgrade_SpectralPickRange_4
-    b: Upgrade_SpectralPickStrength_3
-    pinned: 0
-  - a: Upgrade_SpectralPickSpeed_3
-    b: Upgrade_SpectralPickSpeed_4
-    pinned: 0
   - a: Upgrade_SpectralPickSpeed_4
     b: Upgrade_SpectralPickStrength_4
+    pinned: 0
+  - a: Upgrade_SpectralPickSpeed_4
+    b: Upgrade_SpectralShovelTargets_4
+    pinned: 0
+  - a: Upgrade_SpectralPickStrength
+    b: Upgrade_SpectralShovelTargets_2
+    pinned: 0
+  - a: Upgrade_SpectralPickStrength_3
+    b: Upgrade_SpectralShovelTargets_4
     pinned: 0
   - a: Upgrade_SpectralPickTargets
     b: Upgrade_SpectralShovelRange_2
@@ -2785,6 +2752,9 @@ MonoBehaviour:
     pinned: 0
   - a: Upgrade_TemperedPick
     b: Upgrade_TemperedPick_2
+    pinned: 0
+  - a: Upgrade_TemperedPick_2
+    b: Upgrade_TemperedPick_3
     pinned: 0
   - a: Upgrade_TemperedPick_3
     b: Upgrade_TemperedPick_4

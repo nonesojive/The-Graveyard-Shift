@@ -40,7 +40,7 @@ namespace GraveyardShift.Tests
         {
             var expected = new Dictionary<string, int>
             {
-                ["StartYard"] = 6, ["PottersField"] = 40, ["SouthField"] = 40, ["WaitingList"] = 12, ["ChapelRuin"] = 12,
+                ["StartYard"] = 6, ["PottersField"] = 40, ["SouthField"] = 40, ["WaitingList"] = 12, ["ChapelRuin"] = 32,
                 ["OssuaryGarden"] = 15, ["FamilyTerraces"] = 15, ["Crypts"] = 12, ["Mausoleums"] = 8,
             };
             foreach (var d in _layout.districts)
@@ -86,7 +86,7 @@ namespace GraveyardShift.Tests
             foreach (var d in _layout.districts)
             {
                 if (d.id == "StartYard") continue; // the yard has no gate: its six spots are all open from Night 1
-                for (int i = 1; i < d.plots.Count; i++)
+                for (int i = 1; i < d.plots.Count && d.plots[i].position.y > d.floorY - 1f; i++) // the Chapel Ruin's crypt comes last whatever its distance
                     Assert.LessOrEqual(Flat(d.plots[i - 1].position - d.gate), Flat(d.plots[i].position - d.gate) + 1e-3f, $"{d.id} plot {i}");
             }
         }
@@ -574,6 +574,33 @@ namespace GraveyardShift.Tests
                 foreach (var path in d.paths)
                     for (int i = 1; i < path.points.Count; i++)
                         Assert.GreaterOrEqual(FieldLayout.DistanceToBox(path.points[i], at, size, plot.yaw), path.width * 0.5f + 0.5f - 1e-3f, $"the plot at {at} keeps off the trail");
+            }
+        }
+
+        /// <summary>Map rework, piece 9 (2026-12-10): the chapel in the raised churchyard, 32 graves, the six in the crypt last.</summary>
+        [Test]
+        public void ChapelRuin_HasItsShape()
+        {
+            var d = _layout.District("ChapelRuin");
+            Assert.AreEqual(1.5f, d.floorY, 1e-4f);
+            Assert.AreEqual(new Vector3(-21.5f, 1.5f, -41), d.gate, "the gate opens onto the South Field");
+            var crypt = GraveyardShift.EditorTools.ChapelGreybox.Crypt;
+            float floor = GraveyardShift.EditorTools.ChapelGreybox.CryptFloor;
+            Assert.Greater(floor, GraveyardShift.Gameplay.NightController.BreakroomBelowY, "the crypt is not taken for the breakroom");
+            var dug = new Rect(crypt.x - 0.6f, crypt.y - 0.6f, crypt.width + 0.6f, crypt.height + 1.2f);
+            for (int i = 0; i < d.plots.Count; i++)
+            {
+                var p = d.plots[i].position;
+                bool last = i >= 26;
+                Assert.AreEqual(last ? floor : d.floorY, p.y, 1e-4f, $"plot {i}: the crypt's six are the last");
+                foreach (var q in new[] { new Vector2(-1.65f, -2f), new Vector2(1.65f, -2f), new Vector2(1.65f, 2f), new Vector2(-1.65f, 2f) })
+                {
+                    var r = Quaternion.Euler(0f, d.plots[i].yaw, 0f) * new Vector3(q.x, 0f, q.y);
+                    Assert.AreEqual(last, dug.Contains(new Vector2(p.x + r.x, p.z + r.z)), $"plot {i} at {p} is {(last ? "in" : "off")} the crypt");
+                }
+                foreach (var path in d.paths)
+                    for (int k = 1; k < path.points.Count; k++)
+                        Assert.Greater(FieldLayout.DistanceToBox(path.points[k], XZ(p), Footprints.Of(Footprint.Family), d.plots[i].yaw), path.width * 0.5f, $"plot {i} keeps off the trails");
             }
         }
 

@@ -653,6 +653,32 @@ namespace GraveyardShift.Tests
         }
 
         /// <summary>Map rework, piece 7 (2026-12-09): the sunken Production Yard: a dock level with the road, two ramps with no pit behind them, the buildings' fronts open.</summary>
+        /// <summary>Map rework, piece 9 (greybox): the chapel's door and the stairs are open, the crypt has head room and no land over it, the tower leans.</summary>
+        [Test]
+        public void ChapelRuin_GreyboxIsBuilt()
+        {
+            Physics.SyncTransforms();
+            var d = Layout().District("ChapelRuin");
+            var greybox = GameObject.Find("Graveyard/Map/Districts/District_ChapelRuin/Dressing/Greybox");
+            Assert.IsNotNull(greybox, "the chapel's greybox");
+            foreach (var name in new[] { "Chapel", "Altar", "Crypt", "CryptStairs" }) Assert.IsNotNull(greybox.transform.Find(name), name);
+            Assert.IsEmpty(greybox.GetComponentsInChildren<Light>(true), "no lights");
+            var tower = GameObject.Find("Silhouette_BellTower").GetComponent<Renderer>().bounds;
+            Assert.That(tower.max.y - d.floorY, Is.InRange(14.5f, 17.5f), "the bell tower is about 16 m tall");
+            // A body's height is clear from the door, down the stairs and into the crypt; the floor is under it all the way.
+            var spine = new[] { new Vector3(-31f, 1.5f, -41f), new Vector3(-34f, 1.5f, -41f), new Vector3(-48f, 1.5f, -41f), new Vector3(-52.25f, -0.4f, -41f), new Vector3(-56f, -2.3f, -41f), new Vector3(-58f, -2.3f, -41f), new Vector3(-69f, -2.3f, -41f) };
+            foreach (var at in spine)
+            {
+                Assert.IsTrue(Physics.Raycast(at + Vector3.up * 1.5f, Vector3.down, out var hit, 3f) && Mathf.Abs(hit.point.y - at.y) < 0.25f, $"the floor at {at}");
+                Assert.IsFalse(Physics.CheckCapsule(at + Vector3.up * 0.95f, at + Vector3.up * 1.6f, 0.45f), $"head room at {at}");
+            }
+            foreach (var r in GameObject.Find("OuterGround").GetComponentsInChildren<Renderer>())
+                Assert.IsFalse(r.bounds.min.x < -50f && r.bounds.max.x > -71f && r.bounds.min.z < -36f && r.bounds.max.z > -46f, $"{r.name} lies over the crypt");
+            foreach (var plot in d.plots)
+                foreach (var c in Physics.OverlapBox(plot.position + Vector3.up, new Vector3(0.7f, 0.8f, 1.4f), Quaternion.Euler(0f, plot.yaw, 0f), ~0, QueryTriggerInteraction.Ignore))
+                    Assert.Fail($"{c.name} stands on the plot at {plot.position}");
+        }
+
         /// <summary>Map rework, piece 8 (greybox): the scarecrow, the walk-in barn with the tree through it and the windmill.</summary>
         [Test]
         public void SouthField_GreyboxIsBuilt()
@@ -866,7 +892,7 @@ namespace GraveyardShift.Tests
                 if ((int)op.GetFloat("_StencilRef") != GroundStencil.ForFloor(y)) problems.Add($"floor {y}: opening {op.name} writes {op.GetFloat("_StencilRef")}");
             }
             Assert.IsNull(gen.OpeningFor(0f), "yard-level graves keep their prefab's opening (stencil 1)");
-            Assert.AreNotEqual(GroundStencil.Level, GroundStencil.Sunken);
+            Assert.AreEqual(7, GroundStencil.Level + GroundStencil.Sunken + GroundStencil.Raised, "a bit each: 1, 2, 4");
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
     }

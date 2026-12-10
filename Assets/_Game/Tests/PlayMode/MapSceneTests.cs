@@ -356,11 +356,11 @@ namespace GraveyardShift.Tests
 
         /// <summary>Map rework, piece 1: the sunken Potter's Field with its whole Plots chain brings up 40 graves, each reachable from the portal (down the ramp).</summary>
         [UnityTest]
-        public IEnumerator PottersField_AllFortyPlots_AreDugAndReachable() => FortyPlots("PottersField", FieldNodes);
+        public IEnumerator PottersField_AllFortyPlots_AreDugAndReachable() => AllPlots("PottersField", 40, FieldNodes);
 
         /// <summary>Map rework, piece 8: the South Field's 40, the same way.</summary>
         [UnityTest]
-        public IEnumerator SouthField_AllFortyPlots_AreDugAndReachable() => FortyPlots("SouthField",
+        public IEnumerator SouthField_AllFortyPlots_AreDugAndReachable() => AllPlots("SouthField", 40,
             "Upgrade_OpenSouthField", "Upgrade_SouthFieldPlots", "Upgrade_SouthFieldPlots_2", "Upgrade_SouthFieldPlots_3", "Upgrade_SouthFieldPlots_4");
 
         /// <summary>Review fix (2026-12-10): the open South Field is entered by its gate; no plain 4 m passage is cut in the same fence beside it.</summary>
@@ -377,7 +377,59 @@ namespace GraveyardShift.Tests
             Assert.IsFalse(Physics.CheckBox(new Vector3(-10f, 1f, -15f), new Vector3(1f, 0.4f, 0.6f)), "and the open gate is clear");
         }
 
-        IEnumerator FortyPlots(string id, params string[] nodes)
+        /// <summary>Map rework, piece 9: the Chapel Ruin's 32, six of them down in the crypt.</summary>
+        [UnityTest]
+        public IEnumerator ChapelRuin_AllPlots_AreDugAndReachable() => AllPlots("ChapelRuin", 32, ChapelNodes);
+
+        static readonly string[] ChapelNodes =
+        {
+            "Upgrade_OpenSouthField", "Upgrade_OpenChapelRuin", "Upgrade_ChapelRuinPlots", "Upgrade_ChapelRuinPlots_2", "Upgrade_ChapelRuinPlots_3",
+            "Upgrade_ChapelRuinPlots_4", "Upgrade_ChapelRuinOlderDead",
+        };
+
+        /// <summary>Map rework, piece 9: loot tossed down in the crypt stays there (the toss's cast from above used to find the churchyard over its roof).</summary>
+        [UnityTest]
+        public IEnumerator ChapelCrypt_ATossLandsOnItsFloor()
+        {
+            yield return LoadScene();
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            player.Teleport(new Vector3(-67f, -2.2f, -41f), Quaternion.LookRotation(Vector3.right));
+            yield return null;
+            yield return null;
+            var bone = LootPickup.SpawnBuried(new LootItem(Loot("Loot_Bones")), player.transform.position, Quaternion.identity);
+            bone.Unbury();
+            Assert.IsTrue(player.GetComponentInChildren<CarryStack>().TryAdd(bone), "a bone in your arms");
+            Assert.IsTrue(Object.FindFirstObjectByType<PlayerVerbs>().Toss(), "tossed");
+            for (float t = 0f; t < 2f && !bone.IsCollectable; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(-2.3f, bone.transform.position.y, 0.6f, "it lies on the crypt's floor");
+            Assert.Greater(bone.transform.position.x, -65f, "out in front of you, not at your feet");
+        }
+
+        /// <summary>Review fix (piece 9): the Grasp does not pull loot up through the crypt's roof, and does along its floor.</summary>
+        [UnityTest]
+        public IEnumerator ChapelCrypt_TheGraspStopsAtItsRoof()
+        {
+            yield return LoadScene();
+            yield return Nightfall();
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var verbs = Object.FindFirstObjectByType<PlayerVerbs>();
+            var bone = LootPickup.SpawnBuried(new LootItem(Loot("Loot_Bones")), new Vector3(-60.9f, -2.2f, -36f), Quaternion.identity);
+            bone.Unbury();
+            foreach (var (at, taken) in new[] { (new Vector3(-60.9f, 1.55f, -33.8f), false), (new Vector3(-60.9f, -2.2f, -39f), true) })
+            {
+                player.Teleport(at, Quaternion.LookRotation(Vector3.back));
+                yield return null;
+                var book = Object.FindFirstObjectByType<GraveyardShift.Gameplay.Powers.Spellbook>();
+                for (float t = 0f; t < 30f && !book.IsReady(GraveyardShift.Core.Powers.Spell.Grasp); t += Time.deltaTime) yield return null; // the last pull's cooldown
+                yield return null;
+                Assert.IsTrue(book.IsReady(GraveyardShift.Core.Powers.Spell.Grasp), "the Grasp is ready");
+                for (float t = 0f; t < 3f; t += 0.05f) verbs.Pull(0.05f, true);
+                verbs.Pull(0.05f, false);
+                Assert.AreEqual(taken, player.GetComponentInChildren<CarryStack>().Count > 0, taken ? "pulled in the crypt" : "not through the ground");
+            }
+        }
+
+        IEnumerator AllPlots(string id, int count, params string[] nodes)
         {
             yield return LoadScene();
             var s = GameSession.Current;
@@ -388,14 +440,13 @@ namespace GraveyardShift.Tests
             yield return Nightfall();
             var e = Layout().District(id);
             var graves = GravesIn(e);
-            Assert.AreEqual(40, graves.Count, "all 40 plots are up");
+            Assert.AreEqual(count, graves.Count, "all the plots are up");
             foreach (var g in graves)
             {
                 bool onSpot = false;
                 foreach (var sp in e.plots)
-                    if (new Vector2(sp.position.x - g.transform.position.x, sp.position.z - g.transform.position.z).magnitude < 0.05f) onSpot = true;
-                Assert.IsTrue(onSpot, $"{g.name} stands on a layout spot");
-                Assert.AreEqual(e.floorY, g.transform.position.y, 0.05f, $"{g.name} is on the field's floor");
+                    if (Vector3.Distance(sp.position, g.transform.position) < 0.07f) onSpot = true;
+                Assert.IsTrue(onSpot, $"{g.name} stands on a layout spot, on its floor");
             }
             Assert.IsTrue(NavMesh.SamplePosition(Portal.Active.BaseCentre, out var from, 3f, NavMesh.AllAreas), "NavMesh at the portal");
             var path = new NavMeshPath();

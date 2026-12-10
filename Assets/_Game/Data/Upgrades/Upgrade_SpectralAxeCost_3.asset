@@ -28,9 +28,10 @@ MonoBehaviour:
   rank: 5
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: 158c50c4c0ed5804b85cd3255063f055, type: 2}
   - {fileID: 11400000, guid: 2fbc5410ecbe98c44ae49e91d5984dce, type: 2}
   - {fileID: 11400000, guid: b961e46bf5e11764ea2e258d6b304b22, type: 2}
-  - {fileID: 11400000, guid: a39fb960d3904204c8641e0cab95193f, type: 2}
+  - {fileID: 11400000, guid: 1aae1d8fea814d74c9fa5cfe88e0d86a, type: 2}
   treePosition: {x: -1104, y: -460}
   area: 10
   family: upgrade.spectralaxecost.name

@@ -1,0 +1,10 @@
+- `01-above.png` — **Chapel Ruin from Above** — A high eastern view maps the raised churchyard, open gate, roofless chapel, interior graves, crypt stair, and bell tower as one coherent district.
+- `02-gate.png` — **The East Gate** — From the player's eye line just inside the gate, a worn westbound path leads through family graves to the chapel's open door.
+- `03-inside.png` — **Moon Through the Rose Window** — The chapel aisle runs between two loose grave rows toward the open crypt stair, altar, and a broken round window framing the moon.
+- `04-chapel-arches.png` — **Chapel of Freestanding Arches** — Almost all wall mass is gone, leaving repeated pointed stone arches to stand like exposed ribs beneath the night sky.
+- `05-chapel-split.png` — **The Split Chapel** — A colossal dead root tears the heavy masonry shell down its center and forces the two chapel halves to lean apart.
+- `06-tower-leaning.png` — **The Propped Bell Tower** — A dangerously tilted square tower is held in place by desperate old timber braces while its bell still hangs above.
+- `07-tower-broken.png` — **The Fallen Belfry** — The tower's snapped upper third lies among the graves beside an enormous bell half-buried at the broken shaft's foot.
+- `08-tower-gaunt.png` — **The Gaunt Spire** — A whole but unnaturally slender tower ends in a crooked needle spire with one lonely warm light high in the belfry.
+- `09-crypt-vault.png` — **The Family Vault** — Squat pillars support a low stone ceiling over floor graves and wall coffins while moonlight pours down the broad stair.
+- `10-crypt-open.png` — **The Open Crypt** — A collapsed chapel floor exposes the crypt to moon and mist, with roots hanging in and the altar stranded on the broken edge above.

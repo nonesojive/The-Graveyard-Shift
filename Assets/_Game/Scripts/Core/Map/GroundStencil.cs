@@ -4,7 +4,8 @@ namespace GraveyardShift.Core.Map
     /// The stencil value a grave opening writes and the ground on its floor skips (map rework, piece 1). An opening marks
     /// its pixels with no depth test, so with one value for every floor a pit in a sunken field cut holes in the yard
     /// ground in front of it (and a yard pit in a raised district's slab seen from above it). Each floor level gets its
-    /// own value: ground skips only openings on its own floor. Plain C#.
+    /// own bit (the shaders mask with it, so where a crypt's pit lies behind a churchyard's, both marks stand): ground skips
+    /// only openings on its own floor. Plain C#.
     /// </summary>
     public static class GroundStencil
     {
@@ -13,7 +14,7 @@ namespace GraveyardShift.Core.Map
         /// <summary>Districts sunk below the yard (the Potter's Field, floor -1).</summary>
         public const int Sunken = 2;
         /// <summary>Districts raised above the yard (terraces).</summary>
-        public const int Raised = 3;
+        public const int Raised = 4;
 
         /// <summary>The stencil value for a floor at <paramref name="floorY"/> (yard level is 0).</summary>
         public static int ForFloor(float floorY) => floorY < -0.01f ? Sunken : floorY > 0.01f ? Raised : Level;

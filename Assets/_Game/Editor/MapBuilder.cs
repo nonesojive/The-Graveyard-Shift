@@ -173,7 +173,14 @@ namespace GraveyardShift.EditorTools
                 var e = layout.districts[i];
                 if (e.id == "StartYard" || e.outline == null || e.outline.Count < 3) continue;
                 var mat = e.kind == DistrictKind.Forest ? mats.forest : e.kind == DistrictKind.Mine ? mats.mine : toonGround;
-                Slab(ground, "Slab_" + e.id, e.outline, e.floorY, GroundCutout.FloorGround(mat, e.floorY));
+                if (e.id == "ChapelRuin")
+                {
+                    Slab(ground, "Slab_" + e.id, ChapelGreybox.FloorPieces(e.outline), e.floorY, GroundCutout.FloorGround(mat, e.floorY));
+                    var c = ChapelGreybox.Crypt;
+                    var crypt = new List<Vector2> { new(c.xMin, c.yMin), new(ChapelGreybox.Stairs.xMin, c.yMin), new(ChapelGreybox.Stairs.xMin, c.yMax), new(c.xMin, c.yMax) };
+                    Slab(ground, "Slab_ChapelCrypt", crypt, ChapelGreybox.CryptFloor, GroundCutout.FloorGround(mat, ChapelGreybox.CryptFloor));
+                }
+                else Slab(ground, "Slab_" + e.id, e.outline, e.floorY, GroundCutout.FloorGround(mat, e.floorY));
                 if (e.floorY > 0.01f) TerraceSides(terraces, layout, e, terraceStone);
                 if (e.floorY > 0.01f) Ramp(terraces, layout, e, terraceStone);
                 if (e.floorY < -0.01f) Banks(terraces, layout, e, terraceStone);
@@ -208,22 +215,30 @@ namespace GraveyardShift.EditorTools
         // ── Ground
 
         /// <summary>A flat, upward-facing slab over a simple polygon (ear clipping), with a mesh collider; UVs in world XZ.</summary>
-        static GameObject Slab(Transform parent, string name, IReadOnlyList<Vector2> outline, float y, Material mat)
+        static GameObject Slab(Transform parent, string name, IReadOnlyList<Vector2> outline, float y, Material mat) => Slab(parent, name, new[] { outline }, y, mat);
+
+        /// <summary>As above, one mesh over several pieces (a floor with a hole in it).</summary>
+        static GameObject Slab(Transform parent, string name, IEnumerable<IReadOnlyList<Vector2>> pieces, float y, Material mat)
         {
             var mesh = new Mesh { name = "SM_" + name };
-            var verts = new Vector3[outline.Count];
-            var uvs = new Vector2[outline.Count];
-            for (int i = 0; i < outline.Count; i++) { verts[i] = new Vector3(outline[i].x, y, outline[i].y); uvs[i] = outline[i]; }
-            var tris = Triangulate(outline);
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            foreach (var outline in pieces)
+            {
+                int first = verts.Count;
+                foreach (var p in outline) { verts.Add(new Vector3(p.x, y, p.y)); uvs.Add(p); }
+                foreach (int t in Triangulate(outline)) tris.Add(first + t);
+            }
             // Face up: Unity's front face has cross(b - a, c - a) pointing at the viewer.
             for (int t = 0; t < tris.Count; t += 3)
             {
                 var n = Vector3.Cross(verts[tris[t + 1]] - verts[tris[t]], verts[tris[t + 2]] - verts[tris[t]]);
                 if (n.y < 0f) (tris[t + 1], tris[t + 2]) = (tris[t + 2], tris[t + 1]);
             }
-            mesh.vertices = verts;
-            mesh.uv = uvs;
-            mesh.triangles = tris.ToArray();
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             mesh = SaveMesh(mesh);
@@ -525,7 +540,6 @@ namespace GraveyardShift.EditorTools
         static readonly Dictionary<string, (string prefab, float scale)> Landmarks = new()
         {
             { "WaitingList", ("PF_Gravestone", 2.6f) },      // stands in for the mourning angel
-            { "ChapelRuin", ("PF_Dungeon_Pillar", 1.4f) },   // the ruin's last pillar
             { "OssuaryGarden", ("PF_Shrine_Candles", 1.6f) },
             { "FamilyTerraces", ("PF_Gravestone", 2.8f) },   // stands in for the family vault
         };
@@ -545,7 +559,7 @@ namespace GraveyardShift.EditorTools
             dressing.SetParent(go.transform, false);
             d.dressing = dressing;
             if (e.id == "PottersField") FieldDressing.Dress(dressing, e); // its tree on a rise, lanterns, puddles, urns
-            else if (e.id == "SouthField" || e.id == "DeadwoodThicket" || e.id == "HollowGrove" || e.id == "OpenQuarry" || e.id == "OldMineEntrance" || e.id == "WorkshopRow" || e.id == "ProductionYard") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
+            else if (e.id == "ChapelRuin" || e.id == "SouthField" || e.id == "DeadwoodThicket" || e.id == "HollowGrove" || e.id == "OpenQuarry" || e.id == "OldMineEntrance" || e.id == "WorkshopRow" || e.id == "ProductionYard") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
             else if (e.kind == DistrictKind.Graves && Landmarks.TryGetValue(e.id, out var lm))
             {
                 var mark = YardDressing.Nest(lm.prefab, dressing, e.landmark, Hash(e.id) * 360f, Vector3.one * lm.scale, "Landmark");
@@ -838,6 +852,12 @@ namespace GraveyardShift.EditorTools
                     foreach (var r in pieces) next.AddRange(Subtract(r, box));
                     pieces = next;
                 }
+                if (layout.District("ChapelRuin") != null) // its crypt is dug below the land (hidden under its raised floor, so no fill)
+                {
+                    var next = new List<Rect>();
+                    foreach (var r in pieces) next.AddRange(Subtract(r, ChapelGreybox.Dug));
+                    pieces = next;
+                }
                 for (int k = 0; k < pieces.Count; k++)
                     Outer(k == 0 ? name : name + "_" + k, pieces[k].xMin, pieces[k].xMax, pieces[k].yMin, pieces[k].yMax);
             }
@@ -1060,25 +1080,7 @@ namespace GraveyardShift.EditorTools
             Chimney(root, layout, stations, "kiln", KilnChimney, 9f, 0.42f, brick);
             Chimney(root, layout, stations, "smelter", SmelterChimney, 11f, 0.55f, brick);
 
-            // The bell tower: a square stone tower with an open belfry and a spire. 17 m.
-            var chapel = layout.District("ChapelRuin");
-            if (chapel != null)
-            {
-                var at = ClearSpot(layout, chapel, 2.6f, chapel.landmark + new Vector3(-6f, 0f, 0f), false);
-                var p = new Parts();
-                p.Box(new Vector3(0f, 0.4f, 0f), new Vector3(3.6f, 0.8f, 3.6f), Quaternion.identity);
-                p.Box(new Vector3(0f, 5.5f, 0f), new Vector3(3f, 10f, 3f), Quaternion.identity);
-                p.Box(new Vector3(0f, 10.6f, 0f), new Vector3(3.4f, 0.3f, 3.4f), Quaternion.identity);
-                for (int x = -1; x <= 1; x += 2)
-                    for (int z = -1; z <= 1; z += 2)
-                        p.Box(new Vector3(x * 1.3f, 12f, z * 1.3f), new Vector3(0.45f, 2.6f, 0.45f), Quaternion.identity);
-                p.Box(new Vector3(0f, 11.8f, 0f), new Vector3(1.1f, 1.2f, 1.1f), Quaternion.identity); // the bell
-                p.Box(new Vector3(0f, 13.45f, 0f), new Vector3(3.4f, 0.3f, 3.4f), Quaternion.identity);
-                p.Lathe(new[] { (2.3f, 0f), (0f, 4.2f) }, 4, Matrix4x4.TRS(new Vector3(0f, 13.6f, 0f), Quaternion.Euler(0f, 45f, 0f), Vector3.one));
-                var go = p.Build(root, BellTower, at, Quaternion.Euler(0f, chapel.gateYaw, 0f), stone);
-                Foot(go, new Vector3(0f, 2f, 0f), new Vector3(3.6f, 4f, 3.6f));
-            }
-
+            ChapelGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_Chapel", "#7C7898")); // the leaning bell tower
             FarmGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_Farm", "#A59CC4")); // pale, to show on the night sky
 
             // The mausoleum domes: a drum, a dome and a finial on the roof of each Mausoleums plot's mausoleum.

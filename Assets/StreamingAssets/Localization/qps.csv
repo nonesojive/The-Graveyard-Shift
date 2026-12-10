@@ -474,9 +474,9 @@ upgrade.openhollowgrove.desc,"[Öpéñs Höllöw Grövé, á förést wíth 8 h�
 upgrade.openoldmineentrance.name,[Öpéñ Öld Míñé Éñtráñçé~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
 upgrade.openoldmineentrance.desc,"[Öpéñs Öld Míñé Éñtráñçé, á míñé wíth 8 íröñ véíñs tö míñé.~~~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.openchapelruin.name,[Öpéñ Çhápél Rüíñ~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.openchapelruin.desc,"[Öpéñs Çhápél Rüíñ, á grávéýárd wíth 3 grávés tö díg.~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openchapelruin.desc,"[Öpéñs Çhápél Rüíñ, á grávéýárd wíth 8 grávés tö díg.~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.chapelruinplots.name,[Çhápél Rüíñ: Möré Plöts~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
-upgrade.chapelruinplots.desc,[Çhápél Rüíñ géts 3 möré grávés éáçh ñíght.~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.chapelruinplots.desc,[Çhápél Rüíñ géts 6 möré grávés éáçh ñíght.~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.chapelruinolderdead.name,[Çhápél Rüíñ: Öldér Déád~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.chapelruinolderdead.desc,"[Thé grávés öf Çhápél Rüíñ áré fámílý öñés, ñöt pláíñ.~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.openossuarygarden.name,[Öpéñ Össüárý Gárdéñ~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.

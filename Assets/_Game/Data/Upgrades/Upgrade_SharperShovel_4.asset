@@ -28,8 +28,10 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: b93c9094d64bfd44fab984627fcbdb7d, type: 2}
   - {fileID: 11400000, guid: cbbaeda2f54bbca47a0de816a63c7313, type: 2}
-  treePosition: {x: -736, y: 644}
+  - {fileID: 11400000, guid: 7775994af4cd749439fb3b530e79b53f, type: 2}
+  treePosition: {x: -828, y: 460}
   area: 6
   family: upgrade.sharpershovel.name
   big: 0

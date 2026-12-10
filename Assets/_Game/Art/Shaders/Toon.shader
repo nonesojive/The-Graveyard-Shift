@@ -53,7 +53,7 @@ Shader "GraveyardShift/Toon"
     SubShader
     {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
-        Stencil { Ref [_StencilRef] Comp [_StencilComp] }
+        Stencil { Ref [_StencilRef] ReadMask [_StencilRef] Comp [_StencilComp] }
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"

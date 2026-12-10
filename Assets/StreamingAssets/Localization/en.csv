@@ -474,9 +474,9 @@ upgrade.openhollowgrove.desc,"Opens Hollow Grove, a forest with 8 huge trees to 
 upgrade.openoldmineentrance.name,Open Old Mine Entrance,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
 upgrade.openoldmineentrance.desc,"Opens Old Mine Entrance, a mine with 8 iron veins to mine.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.openchapelruin.name,Open Chapel Ruin,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.openchapelruin.desc,"Opens Chapel Ruin, a graveyard with 3 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openchapelruin.desc,"Opens Chapel Ruin, a graveyard with 8 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.chapelruinplots.name,Chapel Ruin: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
-upgrade.chapelruinplots.desc,Chapel Ruin gets 3 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.chapelruinplots.desc,Chapel Ruin gets 6 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.chapelruinolderdead.name,Chapel Ruin: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.chapelruinolderdead.desc,"The graves of Chapel Ruin are family ones, not plain.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.openossuarygarden.name,Open Ossuary Garden,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.

@@ -21,6 +21,8 @@ namespace GraveyardShift.Core.Powers
     {
         /// <summary>How far ahead of the camera the aim ray looks for a ring centre, in metres.</summary>
         public const float AimReach = 20f;
+        /// <summary>How far above or below you (or a ring) a power still reaches: loot down in a pit, but not through a floor (the Chapel Ruin's crypt lies 3.8 m under its churchyard).</summary>
+        public const float FloorReach = 2.5f;
 
         /// <summary>Radius of the single-target tap ring, in metres.</summary>
         public const float TapRadius = 1.2f;

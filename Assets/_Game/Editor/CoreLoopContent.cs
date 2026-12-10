@@ -318,7 +318,7 @@ namespace GraveyardShift.EditorTools
                 ("ProductionYard", "Kiln", 2, 1, 0, 0, 0, 0),
                 ("HollowGrove", "Tree_Dead_Large", 2, 8, 0, 0, 0, 4),
                 ("OldMineEntrance", "Node_IronVein", 2, 8, 0, 0, 0, 6), // 32 veins: 8 open, four Richer Veins nodes of +6 (placeholders until playtesting)
-                ("ChapelRuin", "Gravestone", 2, 3, 3, 3, 4, 0),
+                ("ChapelRuin", "Gravestone", 2, 8, 4, 6, 4, 0), // 32 plots: 8 open, four nodes of +6; the crypt's six come last (placeholders until playtesting)
                 ("OssuaryGarden", "GraveMarker_A", 3, 3, 4, 3, 4, 0),
                 ("FamilyTerraces", "GraveMarker_A", 3, 3, 4, 3, 0, 0),
                 ("WorkshopRow", "NailPress", 4, 1, 0, 0, 0, 0),

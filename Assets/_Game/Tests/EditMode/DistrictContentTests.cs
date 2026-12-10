@@ -27,7 +27,7 @@ namespace GraveyardShift.Tests
             ("ProductionYard", DistrictKind.Stations, null, null, 0, 2),
             ("HollowGrove", DistrictKind.Forest, null, null, 0, 2),
             ("OldMineEntrance", DistrictKind.Mine, null, null, 0, 2),
-            ("ChapelRuin", DistrictKind.Graves, "Plain", "FamilyPlot", 12, 2),
+            ("ChapelRuin", DistrictKind.Graves, "Plain", "FamilyPlot", 32, 2),
             ("OssuaryGarden", DistrictKind.Graves, "Plain", "FamilyPlot", 15, 3),
             ("FamilyTerraces", DistrictKind.Graves, "FamilyPlot", null, 15, 3),
             ("WorkshopRow", DistrictKind.Stations, null, null, 0, 4),

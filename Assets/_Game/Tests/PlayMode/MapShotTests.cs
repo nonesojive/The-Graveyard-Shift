@@ -370,6 +370,29 @@ namespace GraveyardShift.Tests
             Write("south_above", Render(cam), "01-field-above.png", "south-field/round2");
         }
 
+        /// <summary>Map rework, piece 9 (greybox): the Chapel Ruin from its gate, inside, the crypt, the yard and above.</summary>
+        [UnityTest, Explicit]
+        public IEnumerator ChapelRuinShots()
+        {
+            LogAssert.ignoreFailingMessages = true; // the first render in a batch run can log a URP editor shader import error, not ours
+            yield return PrepareNodes("Upgrade_OpenSouthField", "Upgrade_OpenChapelRuin", "Upgrade_ChapelRuinPlots", "Upgrade_ChapelRuinPlots_2", "Upgrade_ChapelRuinPlots_3", "Upgrade_ChapelRuinPlots_4", "Upgrade_ChapelRuinOlderDead");
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var cam = player.Camera;
+            foreach (var (name, at, look, concept) in new[]
+            {
+                ("chapel_gate", new Vector3(-23.5f, 1.55f, -41f), new Vector3(-1f, 0.1f, 0.08f), "02-gate.png"), ("chapel_inside", new Vector3(-35f, 1.55f, -41f), new Vector3(-1f, 0.05f, 0f), "03-inside.png"),
+                ("chapel_crypt", new Vector3(-71f, -2.25f, -41f), new Vector3(1f, 0.05f, 0.1f), "09-crypt-vault.png"), ("chapel_crypt_in", new Vector3(-57f, -2.25f, -41f), new Vector3(-1f, -0.05f, 0f), "09-crypt-vault.png"),
+                ("chapel_tower", new Vector3(-29f, 1.55f, -36f), new Vector3(-0.6f, 0.35f, 1f), "06-tower-leaning.png"), ("chapel_yard", new Vector3(-9f, 0.05f, -8f), new Vector3(-1f, 0.15f, -0.6f), "01-above.png"),
+            })
+            {
+                Settle(player, at, look);
+                for (int i = 0; i < 20; i++) yield return null;
+                Write(name, Render(cam), concept, "chapel-ruin");
+            }
+            cam.transform.SetPositionAndRotation(new Vector3(-12f, 34f, -41f), Quaternion.LookRotation(new Vector3(-50f, 0f, -41f) - new Vector3(-12f, 34f, -41f)));
+            Write("chapel_above", Render(cam), "01-above.png", "chapel-ruin");
+        }
+
         static string Folder(string district) =>  district == "OpenQuarry" ? "open-quarry" : "map-rework";
 
         /// <summary>A forest from outside its gate, from half way up its path toward its landmark, and from high over its slot.</summary>

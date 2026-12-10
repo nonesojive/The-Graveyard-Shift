@@ -449,6 +449,9 @@ namespace GraveyardShift.Gameplay.Player
         Vector3 GroundLanding(Vector3 aimed, float castFrom, float castLength)
         {
             var feet = transform.position;
+            // Under a roof (the Chapel Ruin's crypt) the cast starts below it, or it would find the ground on top.
+            if (Physics.Raycast(feet + Vector3.up, Vector3.up, out var roof, castFrom, workMask, QueryTriggerInteraction.Ignore) && roof.collider is not CharacterController)
+                castFrom = Mathf.Clamp(roof.point.y - 0.05f - aimed.y, 0.2f, castFrom);
             var back = feet - aimed;
             back.y = 0f;
             float dist = back.magnitude;
@@ -556,6 +559,7 @@ namespace GraveyardShift.Gameplay.Player
                     if (!p.IsCollectable || _pulling.Contains(p)) continue;
                     if (p.ClaimedBy != null && !ReferenceEquals(p.ClaimedBy, _carry)) continue;
                     var d = p.transform.position - feet;
+                    if (Mathf.Abs(d.y) > PowerLevers.FloorReach) continue; // on another floor
                     d.y = 0f;
                     float sq = d.sqrMagnitude;
                     if (sq > bestSq) continue;

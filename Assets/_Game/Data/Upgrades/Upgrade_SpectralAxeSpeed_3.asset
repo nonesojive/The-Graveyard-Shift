@@ -28,13 +28,10 @@ MonoBehaviour:
   rank: 4
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: c49f34700d378844bb87e0e3dffb7570, type: 2}
-  - {fileID: 11400000, guid: 158c50c4c0ed5804b85cd3255063f055, type: 2}
-  - {fileID: 11400000, guid: df45d9fac1d14ee4780e9da83374fe72, type: 2}
-  - {fileID: 11400000, guid: ba9d3faaf5ed1a9459520f9337a180fb, type: 2}
-  - {fileID: 11400000, guid: 6ff641b0289b1b14d9b98a01dc645caa, type: 2}
-  - {fileID: 11400000, guid: 9d3d5395833439e4e89899d9a9b7da4d, type: 2}
-  treePosition: {x: -1104, y: -184}
+  - {fileID: 11400000, guid: 53e284b63b56434469a39f35fa377d5e, type: 2}
+  - {fileID: 11400000, guid: 35cdba444aa79f342925f42265deb038, type: 2}
+  - {fileID: 11400000, guid: 2dd2e2977ae6fcc4487c092eebbd0f75, type: 2}
+  treePosition: {x: -1196, y: 0}
   area: 10
   family: upgrade.spectralaxespeed.name
   big: 0
