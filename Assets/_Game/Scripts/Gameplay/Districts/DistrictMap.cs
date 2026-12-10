@@ -342,8 +342,10 @@ namespace GraveyardShift.Gameplay.Districts
                     foreach (var shared in OutlineFences.SharedEdges(e.outline, entries[j].outline))
                     {
                         if (!FencesShared(entries, openEntry, i, j, shared)) { skips.Add(shared); continue; }
-                        // Never a passage between floors (a raised or sunken district): it would open onto a drop.
-                        if (openEntry[i] && openEntry[j] && Mathf.Abs(e.floorY - entries[j].floorY) < 0.05f) passages.Add(shared);
+                        if (!openEntry[i] || !openEntry[j]) continue;
+                        if (BackWay(e, entries[j], shared) is { } way) passages.Add((way, way));
+                        // Else never a passage between floors (a raised or sunken district): it would open onto a drop.
+                        else if (Mathf.Abs(e.floorY - entries[j].floorY) < 0.05f) passages.Add(shared);
                     }
                 }
 
@@ -366,6 +368,15 @@ namespace GraveyardShift.Gameplay.Districts
             if (iGate != jGate) return iGate;
             if (open[i] != open[j]) return !open[i];
             return i < j;
+        }
+
+        /// <summary>The back way either district has on the side they share, if any.</summary>
+        static Vector2? BackWay(MapLayout.DistrictEntry a, MapLayout.DistrictEntry b, (Vector2 a, Vector2 b) side)
+        {
+            foreach (var e in new[] { a, b })
+                foreach (var w in e.backWays)
+                    if (Vector2.Distance(side.a, w) + Vector2.Distance(w, side.b) - Vector2.Distance(side.a, side.b) < 0.05f) return w;
+            return null;
         }
 
         static bool GateOn(MapLayout.DistrictEntry e, (Vector2 a, Vector2 b) side)

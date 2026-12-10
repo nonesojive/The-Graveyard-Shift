@@ -652,6 +652,46 @@ namespace GraveyardShift.Tests
             }
         }
 
+        /// <summary>Map rework, piece 7 (2026-12-09): the sunken Production Yard: a dock level with the road, two ramps with no pit behind them, the buildings' fronts open.</summary>
+        [Test]
+        public void ProductionYard_GreyboxIsBuilt()
+        {
+            Physics.SyncTransforms();
+            var d = Layout().District("ProductionYard");
+            foreach (var name in new[] { "Dock_", "RampWest_", "RampEast_", "RampLanding_", "Bank_" }) Assert.IsNotNull(GameObject.Find("Graveyard/Map/Terraces/" + name + d.id), name);
+            Assert.IsNull(GameObject.Find("Graveyard/Map/Terraces/Ramp_" + d.id), "no straight ramp under the dock");
+            Assert.IsTrue(Physics.Raycast(new Vector3(55f, 5f, -6f), Vector3.down, out var dock, 10f));
+            Assert.AreEqual(0f, dock.point.y, 0.1f, "the dock is level with the road");
+            foreach (var line in new[] { GraveyardShift.EditorTools.MapLayoutDefaults.WestRamp(), GraveyardShift.EditorTools.MapLayoutDefaults.EastRamp() })
+                for (int i = 1; i < line.Count - 1; i++)
+                {
+                    float steep = Mathf.Abs(line[i + 1].y - line[i].y) / Vector2.Distance(new Vector2(line[i].x, line[i].z), new Vector2(line[i + 1].x, line[i + 1].z));
+                    Assert.Less(steep, 0.36f, "20 degrees at most");
+                    Assert.IsTrue(Physics.Raycast(line[i] + Vector3.up * 2f, Vector3.down, out var hit, 5f), $"ground at {line[i]}");
+                    Assert.AreEqual(line[i].y, hit.point.y, 0.06f, $"the ramp's surface at {line[i]} ({hit.collider.name})");
+                }
+            // Behind the ramps there is no hole a player could not climb out of.
+            foreach (var p in new[] { new Vector2(35f, -5f), new Vector2(34.4f, -12f), new Vector2(75.6f, -24f) })
+            {
+                Assert.IsTrue(Physics.Raycast(new Vector3(p.x, 5f, p.y), Vector3.down, out var hit, 10f), $"ground at {p}");
+                Assert.Greater(hit.point.y, -1.2f, $"no pit at {p}");
+            }
+            var greybox = GameObject.Find("Graveyard/Map/Districts/District_ProductionYard/Dressing/Greybox");
+            Assert.IsNotNull(greybox, "the yard's greybox");
+            foreach (var name in new[] { "BurialMound", "Crematorium", "SawShed", "Chutes" }) Assert.IsNotNull(greybox.transform.Find(name), name);
+            Assert.IsEmpty(greybox.GetComponentsInChildren<Light>(true), "no lights");
+            var solid = greybox.GetComponentsInChildren<Collider>(true);
+            foreach (var c in solid)
+                Assert.IsTrue(GraveyardShift.Core.Map.Outline.Contains(d.outline, new Vector2(c.bounds.min.x, c.bounds.min.z)) &&
+                    GraveyardShift.Core.Map.Outline.Contains(d.outline, new Vector2(c.bounds.max.x, c.bounds.max.z)), $"{c.name} at {c.bounds.center} is inside the yard");
+            foreach (var st in d.stations)
+            {
+                var front = st.position + Quaternion.Euler(0f, st.yaw, 0f) * new Vector3(0f, 1f, 2.5f);
+                foreach (var c in Physics.OverlapBox(front, new Vector3(0.9f, 0.8f, 0.9f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+                    CollectionAssert.DoesNotContain(solid, c, $"{st.stationId}'s front is open");
+            }
+        }
+
         static int CountNamed(Transform root, string name)
         {
             int n = 0;

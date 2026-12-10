@@ -416,7 +416,7 @@ namespace GraveyardShift.Tests
             away.y = 0f;
             away.Normalize();
             var stand = aim + away * 2.3f;
-            player.Teleport(new Vector3(stand.x, 0.1f, stand.z), Quaternion.LookRotation(-away));
+            player.Teleport(new Vector3(stand.x, st.transform.position.y + 0.1f, stand.z), Quaternion.LookRotation(-away));
             yield return null;
             var cam = verbs.GetComponentInChildren<Camera>();
             var flat = aim - cam.transform.position;

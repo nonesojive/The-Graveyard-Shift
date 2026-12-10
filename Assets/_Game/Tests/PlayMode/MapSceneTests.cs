@@ -458,6 +458,33 @@ namespace GraveyardShift.Tests
             Assert.Less(length, 15f, "through the passage, not round by the gates");
         }
 
+        /// <summary>Map rework, piece 7: with the Production Yard and Workshop Row both open, the back way joins the sunken floor to the row; every station is on the portal's NavMesh.</summary>
+        [UnityTest]
+        public IEnumerator ProductionYard_TheBackWay_JoinsWorkshopRow()
+        {
+            yield return LoadScene();
+            var s = GameSession.Current;
+            LateGameSetup.LongNight(s);
+            var map = Object.FindFirstObjectByType<DistrictMap>();
+            Grant(s, "Upgrade_OpenProductionYard", "Upgrade_OpenWorkshopRow");
+            map.SyncWith(s.Districts);
+            yield return Nightfall();
+            Assert.IsTrue(NavMesh.SamplePosition(new Vector3(64f, -2f, -22f), out var a, 1f, NavMesh.AllAreas), "the sunken floor");
+            Assert.IsTrue(NavMesh.SamplePosition(new Vector3(80f, 0f, -20.5f), out var b, 1f, NavMesh.AllAreas), "the row's floor");
+            var path = new NavMeshPath();
+            NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, path);
+            Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status);
+            float length = 0f;
+            for (int i = 1; i < path.corners.Length; i++) length += Vector3.Distance(path.corners[i - 1], path.corners[i]);
+            Assert.Less(length, 45f, "up the back way, not round by the gates");
+            foreach (var st in Station.All)
+            {
+                Assert.IsTrue(NavMesh.SamplePosition(st.IntakeCentre, out var at, 2f, NavMesh.AllAreas), st.Def.id);
+                NavMesh.CalculatePath(Portal.Active.BaseCentre, at.position, NavMesh.AllAreas, path);
+                Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status, st.Def.id + " is reached from the portal");
+            }
+        }
+
         static readonly string[] MineNodes =
         {
             "Upgrade_OpenOldMineEntrance", "Upgrade_OldMineEntranceRicherVeins", "Upgrade_OldMineEntranceRicherVeins_2", "Upgrade_OldMineEntranceRicherVeins_3", "Upgrade_OldMineEntranceRicherVeins_4",

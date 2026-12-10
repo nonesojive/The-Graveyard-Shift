@@ -113,7 +113,7 @@ namespace GraveyardShift.Gameplay.Feedback
             {
                 var p = player.transform.position;
                 e.position = string.Format(Inv, "{0:0.0},{1:0.0},{2:0.0}", p.x, p.y, p.z);
-                e.where = p.y < -1.5f ? "workshop" : Districts.DistrictMap.InYard(UnityEngine.Object.FindFirstObjectByType<Districts.DistrictMap>(), p) ? "yard" : "district"; // loc-ok: telemetry label or code identifier, not player text
+                e.where = p.y < NightController.BreakroomBelowY ? "workshop" : Districts.DistrictMap.InYard(UnityEngine.Object.FindFirstObjectByType<Districts.DistrictMap>(), p) ? "yard" : "district"; // loc-ok: telemetry label or code identifier, not player text
             }
             return e;
         }

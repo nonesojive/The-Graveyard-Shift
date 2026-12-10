@@ -125,7 +125,7 @@ namespace GraveyardShift.Gameplay
         [Tooltip("Only on while the player is above ground (the portal).")]
         [SerializeField] Light[] surfaceLights = Array.Empty<Light>();
         [Tooltip("The player counts as underground below this height.")]
-        [SerializeField] float undergroundBelowY = -1.5f;
+        [SerializeField] float undergroundBelowY = BreakroomBelowY;
         [SerializeField] bool autoStart = true;
 
         [Header("Night 0 (the onboarding)")]
@@ -186,6 +186,8 @@ namespace GraveyardShift.Gameplay
         public bool ShopLocked { get; set; }
         /// <summary>The player's own carry stack (what "dropped on the stairs" counts).</summary>
         public CarryStack PlayerStack => player != null ? player.GetComponentInChildren<CarryStack>() : null;
+        /// <summary>Below this height is the breakroom and its stairs (its floor is at -6; the Production Yard's open floor is at -2).</summary>
+        public const float BreakroomBelowY = -2.5f;
         public bool PlayerUnderground => player != null && player.transform.position.y < undergroundBelowY;
         PlayerVerbs _playerVerbs;
         /// <summary>The player's verbs (their stamina is refilled at nightfall), looked up once.</summary>

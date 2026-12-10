@@ -325,6 +325,29 @@ namespace GraveyardShift.Tests
             Write("workshop_above", Render(cam), "11-production-quarter.png", "map-rework");
         }
 
+        /// <summary>The Production Yard's greybox: from the gate on the dock, from the floor at each building, up each ramp and from over the road.</summary>
+        [UnityTest, Explicit, Timeout(600000)]
+        public IEnumerator ProductionYardShots()
+        {
+            LogAssert.ignoreFailingMessages = true; // the first render in a batch run can log a URP editor shader import error, not ours
+            yield return PrepareNodes("Upgrade_OpenWorkshopRow", "Upgrade_OpenProductionYard", "Upgrade_BuildKiln", "Upgrade_BuildSmelter", "Upgrade_BuildSawmill");
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var cam = player.Camera;
+            foreach (var (name, x, y, z, look) in new[]
+            {
+                ("production_gate", 55f, 0f, -5.5f, Vector3.back), ("production_floor", 55f, -2f, -24f, Vector3.forward), ("production_kiln", 55f, -2f, -22f, new Vector3(-1f, 0f, 0.35f)),
+                ("production_smelter", 60f, -2f, -14f, Vector3.right), ("production_saw", 56f, -2f, -21f, Vector3.back), ("production_ramp", 46.5f, -2f, -28.5f, new Vector3(-1f, 0f, 0.4f)),
+                ("production_backway", 62f, -2f, -24f, new Vector3(1f, 0f, 0.15f)),
+            })
+            {
+                Settle(player, new Vector3(x, y + 0.05f, z), look);
+                for (int i = 0; i < 20; i++) yield return null;
+                Write(name, Render(cam), "03-above-two-levels.png", "production-yard");
+            }
+            cam.transform.SetPositionAndRotation(new Vector3(55f, 26f, 8f), Quaternion.LookRotation(new Vector3(55f, 0f, -20f) - new Vector3(55f, 26f, 8f)));
+            Write("production_above", Render(cam), "03-above-two-levels.png", "production-yard");
+        }
+
         static string Folder(string district) =>  district == "OpenQuarry" ? "open-quarry" : "map-rework";
 
         /// <summary>A forest from outside its gate, from half way up its path toward its landmark, and from high over its slot.</summary>
@@ -407,7 +430,7 @@ namespace GraveyardShift.Tests
             yield return Prepare("ProductionYard", "WorkshopRow", "DeadwoodThicket", "OpenQuarry");
             var layout = Layout();
             var depot = layout.Site("Depot").position;
-            var pos = depot + Quaternion.Euler(0f, layout.Site("Depot").yaw, 0f) * Vector3.forward * 10f + Vector3.up * 0.1f;
+            var pos = depot + Quaternion.Euler(0f, layout.Site("Depot").yaw, 0f) * Vector3.back * 9f + Vector3.up * 0.1f;
             var player = Object.FindFirstObjectByType<FirstPersonMotor>();
             Settle(player, pos, depot - pos);
             for (int i = 0; i < 40; i++) yield return null;

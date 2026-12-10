@@ -193,7 +193,7 @@ namespace GraveyardShift.Gameplay.Dev
         /// <summary>The district (layout id) a point lies in on XZ; "Breakroom" under the yard, "Outside" past every outline.</summary>
         public string DistrictAt(Vector3 world)
         {
-            if (world.y < -1.5f && Mathf.Abs(world.x) < 40f && Mathf.Abs(world.z) < 40f) return "Breakroom";
+            if (world.y < NightController.BreakroomBelowY && Mathf.Abs(world.x) < 40f && Mathf.Abs(world.z) < 40f) return "Breakroom";
             var layout = _map != null ? _map.Layout : null;
             if (layout == null) return "Unknown";
             var local = _map.transform.InverseTransformPoint(world);

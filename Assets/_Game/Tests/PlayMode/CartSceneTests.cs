@@ -188,13 +188,21 @@ namespace GraveyardShift.Tests
         /// climbs the ramp, never floating above or sinking into the ground under it, and reaches the portal.
         /// </summary>
         [UnityTest, Timeout(180000)]
-        public IEnumerator NorthCart_FromTheSunkenField_ReachesThePortal()
+        public IEnumerator NorthCart_FromTheSunkenField_ReachesThePortal() =>
+            CartKeepsToTheGround("NorthGraves", "Upgrade_OpenPottersField", -1f, at => at.z > 14f);
+
+        /// <summary>Map rework, piece 7: the Production Yard's portal cart climbs the curved ramp and leaves by the dock and the gate.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator ProductionCart_UpTheCurvedRamp_ReachesThePortal() =>
+            CartKeepsToTheGround("Production", "Upgrade_OpenProductionYard", -2f, at => at.z < -4f);
+
+        IEnumerator CartKeepsToTheGround(string id, string node, float floor, System.Func<Vector3, bool> checkedAt)
         {
-            yield return Night("Upgrade_OpenPottersField");
+            yield return Night(node);
             var s = GameSession.Current;
             s.Order = null;
-            var stop = Stop("NorthGraves");
-            Assert.AreEqual(-1f, stop.transform.position.y, 0.05f, "the stop stands on the field's floor");
+            var stop = Stop(id);
+            Assert.AreEqual(floor, stop.transform.position.y, 0.05f, "the stop stands on the sunken floor");
             var bones = Loot("Loot_Bones");
             double before = Power, value = 12 * ValueOf(bones);
             FillBin(stop, bones, 12);
@@ -209,7 +217,7 @@ namespace GraveyardShift.Tests
             {
                 // In the field and on its ramp (north of the yard's fence at z 15); at the portal end every grave cart
                 // has always run through the base's 0.3 m slab, which is not this piece's.
-                if (stop.Cart.Core.State != CartState.Tipping && cart.position.z > 14f)
+                if (stop.Cart.Core.State != CartState.Tipping && checkedAt(cart.position))
                 {
                     var at = cart.position;
                     float ground = float.NegativeInfinity;

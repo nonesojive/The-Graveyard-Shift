@@ -608,10 +608,9 @@ namespace GraveyardShift.Gameplay.Progression
 
         static (string, Vector3, Vector3) RoadView(MapLayout layout)
         {
-            // The Mine stop's track runs west along the road from the stop (track[0]) to its turn into the Production Yard
-            // (the last point but one).
+            // The Mine stop's track runs west along the road from the stop (track[0]) to its turn into the Production Yard.
             var track = layout.Stop("Mine").track;
-            var corner = track[track.Count - 2];
+            var corner = track.FindLast(p => Mathf.Abs(p.z - track[0].z) < 0.5f);
             var along = corner - track[0];
             along.y = 0f;
             var east = -along.normalized; // from the corner back toward the stop

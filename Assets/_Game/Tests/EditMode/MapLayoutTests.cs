@@ -106,7 +106,7 @@ namespace GraveyardShift.Tests
         [Test]
         public void EveryTrack_IsContinuous_FromItsStopToItsEnd()
         {
-            Assert.AreEqual(8, _layout.stops.Count, "with the thicket's, the quarry's and Workshop Row's own");
+            Assert.AreEqual(9, _layout.stops.Count, "with the thicket's, the quarry's Workshop Row's and the Production Yard's own");
             CollectionAssert.IsEmpty(LayoutChecks.BrokenTracks(_layout));
         }
 
@@ -157,6 +157,7 @@ namespace GraveyardShift.Tests
                 ["Quarry"] = new[] { "OpenQuarry" },
                 ["Mine"] = new[] { "OldMineEntrance" },
                 ["Workshop"] = new[] { "WorkshopRow" },
+                ["Production"] = new[] { "ProductionYard" },
             };
             foreach (var kv in serves)
             {
@@ -169,7 +170,8 @@ namespace GraveyardShift.Tests
                 var end = stop.track[stop.track.Count - 1];
                 if (toDepot)
                 {
-                    Assert.IsTrue(LayoutChecks.SiteContains(depot, end), $"{kv.Key} ends on the depot's pad");
+                    Assert.AreEqual(depot.position.x, end.x, 0.5f, $"{kv.Key} ends over the depot's pad");
+                    Assert.That(end.z - (depot.position.z + depot.size.y * 0.5f), Is.InRange(0f, 5f), $"{kv.Key} tips from the dock just north of the pad");
                     Assert.GreaterOrEqual(stop.earlyTrack.Count, 2, $"{kv.Key} has an early branch");
                     Assert.IsTrue(LayoutChecks.SiteContains(drop, stop.earlyTrack[stop.earlyTrack.Count - 1]), $"{kv.Key}'s branch ends on the east drop's pad");
                 }
@@ -373,11 +375,14 @@ namespace GraveyardShift.Tests
             Assert.Less(Mathf.Abs(Mathf.DeltaAngle(d.gateYaw, 0f)), 1f, "opening north");
             var depot = _layout.Site("Depot");
             Assert.IsTrue(Outline.BoxInside(d.outline, XZ(depot.position), depot.size, depot.yaw), "the depot stands in the yard");
-            Assert.AreEqual(0f, depot.yaw, 0.01f, "the depot faces the road");
+            Assert.AreEqual(d.floorY, depot.position.y, 0.01f, "on its floor");
+            Assert.AreEqual(-2f, d.floorY, 0.01f, "2 m below the road");
             foreach (var st in d.stations)
             {
                 Assert.IsTrue(Outline.Contains(d.outline, XZ(st.position)), st.stationId);
-                Assert.AreEqual(0f, st.yaw, 0.01f, st.stationId + " faces the road");
+                Assert.AreEqual(d.floorY, st.position.y, 0.01f, st.stationId + " stands on the sunken floor");
+                var front = Quaternion.Euler(0f, st.yaw, 0f) * Vector3.forward;
+                Assert.Greater(Vector3.Dot(front, (depot.position - st.position).normalized), 0.8f, st.stationId + " faces the cart drop");
                 Assert.Greater(FieldLayout.DistanceToBox(XZ(st.position), XZ(depot.position), depot.size, depot.yaw), 4f, st.stationId + " is clear of the depot's pad");
             }
         }

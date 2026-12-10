@@ -509,7 +509,7 @@ namespace GraveyardShift.Gameplay.Dev
         {
             if (_player == null) return "-";
             var p = _player.transform.position;
-            if (p.y < -1.5f) return "workshop"; // loc-ok: telemetry label or code identifier, not player text
+            if (p.y < NightController.BreakroomBelowY) return "workshop"; // loc-ok: telemetry label or code identifier, not player text
             return Districts.DistrictMap.InYard(_districtMap, p) ? "yard" : "district"; // loc-ok: telemetry label
         }
 

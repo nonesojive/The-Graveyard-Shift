@@ -47,6 +47,7 @@ MonoBehaviour:
     cartStop: 
     paths: []
     puddles: []
+    backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
     pinned: 0
@@ -232,6 +233,7 @@ MonoBehaviour:
     - {x: -8.024629, y: -1, z: 28.440798, w: 1.149828}
     - {x: -17.341873, y: -1, z: 31.15046, w: 1.1860818}
     - {x: -13.558879, y: -1, z: 45.1887, w: 1.4724077}
+    backWays: []
     rise: {x: -17, y: 66}
     riseRadius: 5
     pinned: 0
@@ -280,6 +282,7 @@ MonoBehaviour:
     cartStop: SouthGraves
     paths: []
     puddles: []
+    backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
     pinned: 0
@@ -369,6 +372,7 @@ MonoBehaviour:
       - {x: 22, y: 61.5}
       width: 2.5
     puddles: []
+    backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
     pinned: 0
@@ -455,6 +459,7 @@ MonoBehaviour:
       - {x: 102.076805, y: 36.626427}
       width: 3
     puddles: []
+    backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
     pinned: 0
@@ -503,6 +508,7 @@ MonoBehaviour:
     cartStop: NorthGraves
     paths: []
     puddles: []
+    backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
     pinned: 0
@@ -510,31 +516,46 @@ MonoBehaviour:
     kind: 4
     footprint: 0
     outline:
-    - {x: 30, y: -4}
-    - {x: 75, y: -4}
-    - {x: 75, y: -22}
-    - {x: 64, y: -30}
-    - {x: 40, y: -30}
-    - {x: 30, y: -20}
-    floorY: 0
-    gate: {x: 38, y: 0, z: -4}
+    - {x: 34, y: -4}
+    - {x: 76, y: -4}
+    - {x: 76, y: -32}
+    - {x: 74, y: -34}
+    - {x: 36, y: -34}
+    - {x: 34, y: -32}
+    floorY: -2
+    gate: {x: 55, y: 0, z: -4}
     gateYaw: 0
-    landmark: {x: 36, y: 0, z: -11}
+    landmark: {x: 55, y: -2, z: -16}
     plots: []
     nodeSpots: []
     stations:
     - stationId: kiln
-      position: {x: 46, y: 0, z: -14}
-      yaw: 0
+      position: {x: 46.2, y: -2, z: -17.8}
+      yaw: 90
     - stationId: sawmill
-      position: {x: 57, y: 0, z: -14}
+      position: {x: 55, y: -2, z: -29.5}
       yaw: 0
     - stationId: smelter
-      position: {x: 68, y: 0, z: -14}
-      yaw: 0
-    cartStop: 
-    paths: []
+      position: {x: 70.5, y: -2, z: -13}
+      yaw: 270
+    cartStop: Production
+    paths:
+    - points:
+      - {x: 50, y: -21.5}
+      - {x: 62, y: -21.5}
+      width: 20
+    - points:
+      - {x: 37, y: -27}
+      - {x: 41, y: -30.5}
+      - {x: 50, y: -30.5}
+      width: 7
+    - points:
+      - {x: 60, y: -31}
+      - {x: 72, y: -30}
+      width: 7
     puddles: []
+    backWays:
+    - {x: 76, y: -20.5}
     rise: {x: 0, y: 0}
     riseRadius: 0
     pinned: 0
@@ -605,6 +626,7 @@ MonoBehaviour:
       - {x: 53.41451, y: 41.18932}
       width: 2.5
     puddles: []
+    backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
     pinned: 0
@@ -689,6 +711,7 @@ MonoBehaviour:
       - {x: 168, y: 0}
       width: 4
     puddles: []
+    backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
     pinned: 0
@@ -737,6 +760,7 @@ MonoBehaviour:
     cartStop: SouthGraves
     paths: []
     puddles: []
+    backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
     pinned: 0
@@ -791,6 +815,7 @@ MonoBehaviour:
     cartStop: NorthGraves
     paths: []
     puddles: []
+    backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
     pinned: 0
@@ -845,6 +870,7 @@ MonoBehaviour:
     cartStop: SouthGraves
     paths: []
     puddles: []
+    backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
     pinned: 0
@@ -887,7 +913,13 @@ MonoBehaviour:
       - {x: 82, y: -14}
       - {x: 100, y: -14}
       width: 6
+    - points:
+      - {x: 76.5, y: -20.5}
+      - {x: 84, y: -20.5}
+      - {x: 88, y: -17}
+      width: 4
     puddles: []
+    backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
     pinned: 0
@@ -935,6 +967,7 @@ MonoBehaviour:
     cartStop: Row
     paths: []
     puddles: []
+    backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
     pinned: 0
@@ -974,6 +1007,7 @@ MonoBehaviour:
     cartStop: Row
     paths: []
     puddles: []
+    backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
     pinned: 0
@@ -1038,8 +1072,9 @@ MonoBehaviour:
     - {x: 24, y: 0, z: 14}
     - {x: 28, y: 0, z: 4.5}
     - {x: 28, y: 0, z: 0}
-    - {x: 38, y: 0, z: 0}
-    - {x: 38, y: 0, z: -9}
+    - {x: 55, y: 0, z: 0}
+    - {x: 55, y: 0, z: -7.2}
+    - {x: 55, y: 0, z: -9}
     earlyTrack:
     - {x: 17, y: 0, z: 25}
     - {x: 24, y: 0, z: 23}
@@ -1058,8 +1093,9 @@ MonoBehaviour:
     - {x: 31, y: 0, z: 15}
     - {x: 28, y: 0, z: 4.5}
     - {x: 28, y: 0, z: 0}
-    - {x: 38, y: 0, z: 0}
-    - {x: 38, y: 0, z: -9}
+    - {x: 55, y: 0, z: 0}
+    - {x: 55, y: 0, z: -7.2}
+    - {x: 55, y: 0, z: -9}
     earlyTrack:
     - {x: 42, y: 0, z: 19}
     - {x: 38, y: 0, z: 15}
@@ -1079,14 +1115,15 @@ MonoBehaviour:
     - {x: 84, y: 0, z: 8}
     - {x: 84, y: 0, z: 0}
     - {x: 75, y: 0, z: 0}
-    - {x: 38, y: 0, z: 0}
-    - {x: 38, y: 0, z: -9}
+    - {x: 55, y: 0, z: 0}
+    - {x: 55, y: 0, z: -7.2}
+    - {x: 55, y: 0, z: -9}
     earlyTrack:
     - {x: 90, y: 0, z: 13}
     - {x: 84, y: 0, z: 8}
     - {x: 84, y: 0, z: 0}
     - {x: 75, y: 0, z: 0}
-    - {x: 38, y: 0, z: 0}
+    - {x: 55, y: 0, z: 0}
     - {x: 28, y: 0, z: 0}
     - {x: 28, y: 0, z: 4.5}
     - {x: 25.5, y: 0, z: 5.2}
@@ -1104,15 +1141,16 @@ MonoBehaviour:
     - {x: 91, y: 0, z: 0}
     - {x: 84, y: 0, z: 0}
     - {x: 75, y: 0, z: 0}
-    - {x: 38, y: 0, z: 0}
-    - {x: 38, y: 0, z: -9}
+    - {x: 55, y: 0, z: 0}
+    - {x: 55, y: 0, z: -7.2}
+    - {x: 55, y: 0, z: -9}
     earlyTrack:
     - {x: 166, y: 0, z: 0}
     - {x: 120, y: 0, z: 0}
     - {x: 91, y: 0, z: 0}
     - {x: 84, y: 0, z: 0}
     - {x: 75, y: 0, z: 0}
-    - {x: 38, y: 0, z: 0}
+    - {x: 55, y: 0, z: 0}
     - {x: 28, y: 0, z: 0}
     - {x: 28, y: 0, z: 4.5}
     - {x: 25.5, y: 0, z: 5.2}
@@ -1130,7 +1168,7 @@ MonoBehaviour:
     - {x: 91, y: 0, z: 0}
     - {x: 84, y: 0, z: 0}
     - {x: 75, y: 0, z: 0}
-    - {x: 38, y: 0, z: 0}
+    - {x: 55, y: 0, z: 0}
     - {x: 28, y: 0, z: 0}
     - {x: 28, y: 0, z: 4.5}
     - {x: 25.5, y: 0, z: 5.2}
@@ -1142,6 +1180,39 @@ MonoBehaviour:
     earlyTrack: []
     serves:
     - WorkshopRow
+    pinned: 0
+  - id: Production
+    position: {x: 46, y: -2, z: -28.5}
+    yaw: -90
+    destination: 0
+    track:
+    - {x: 46, y: -2, z: -28.5}
+    - {x: 43, y: -2, z: -28.5}
+    - {x: 40.891666, y: -1.858595, z: -28.152779}
+    - {x: 39.166664, y: -1.7250733, z: -27.11111}
+    - {x: 37.824997, y: -1.5799395, z: -25.375}
+    - {x: 36.866665, y: -1.4074905, z: -22.944447}
+    - {x: 36.291664, y: -1.1980052, z: -19.819445}
+    - {x: 36.1, y: -0.94600743, z: -16}
+    - {x: 36.34722, y: -0.7678843, z: -13.3111105}
+    - {x: 37.08889, y: -0.61453897, z: -11.111112}
+    - {x: 38.324997, y: -0.47493383, z: -9.4}
+    - {x: 40.055553, y: -0.33482432, z: -8.177777}
+    - {x: 42.280552, y: -0.18010198, z: -7.444444}
+    - {x: 45, y: 0, z: -7.2}
+    - {x: 55, y: 0, z: -7.2}
+    - {x: 55, y: 0, z: 0}
+    - {x: 28, y: 0, z: 0}
+    - {x: 28, y: 0, z: 4.5}
+    - {x: 25.5, y: 0, z: 5.2}
+    - {x: 21.5, y: 0, z: 9.5}
+    - {x: 14, y: 0, z: 9.5}
+    - {x: 11, y: 0, z: 6}
+    - {x: 6.5, y: 0, z: 1}
+    - {x: -13.9, y: 0, z: 0}
+    earlyTrack: []
+    serves:
+    - ProductionYard
     pinned: 0
   sites:
   - id: Portal
@@ -1175,7 +1246,7 @@ MonoBehaviour:
     size: {x: 7, y: 10}
     pinned: 0
   - id: Depot
-    position: {x: 36, y: 0, z: -11}
+    position: {x: 55, y: -2, z: -16}
     yaw: 0
     size: {x: 8, y: 6}
     pinned: 0

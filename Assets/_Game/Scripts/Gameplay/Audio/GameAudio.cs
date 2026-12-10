@@ -612,7 +612,7 @@ namespace GraveyardShift.Gameplay.Audio
             if (_stepDistance < stride) return;
             _stepDistance -= stride;
             // Stone underfoot in the workshop and on its stairs (below ground), grass and earth up in the yard.
-            Play(_motor.transform.position.y < -1.5f ? SoundId.FootstepStone : SoundId.Footstep, default, _motor.IsSprinting ? 1f : 0.8f);
+            Play(_motor.transform.position.y < NightController.BreakroomBelowY ? SoundId.FootstepStone : SoundId.Footstep, default, _motor.IsSprinting ? 1f : 0.8f);
         }
 
         /// <summary>The night timer is in its last ten seconds (the clock ticks).</summary>

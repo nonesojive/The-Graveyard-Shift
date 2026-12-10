@@ -74,6 +74,8 @@ namespace GraveyardShift.Data
             public List<PathEntry> paths = new();
             /// <summary>Puddles: (x, floor y, z, radius).</summary>
             public List<Vector4> puddles = new();
+            /// <summary>Points on shared sides where a passage opens once both districts are, even between floors (a ramp stands there).</summary>
+            public List<Vector2> backWays = new();
             /// <summary>A raised mound for the landmark (x, z) and its radius; 0 = none.</summary>
             public Vector2 rise;
             public float riseRadius;

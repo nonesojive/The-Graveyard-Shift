@@ -18,7 +18,7 @@ namespace GraveyardShift.EditorTools
     ///          Ossuary Garden (beside the Mausoleums half, y 3).
     ///   south: South Field (y 0), Chapel Ruin (y 1.5), Family Terraces (y 3), each its own shape.
     ///   east:  a road z -4..4 from the yard's east gate to x 128 (no district; every east gate is on it). North of it
-    ///          Deadwood Thicket, Hollow Grove (x 34..72) and the Open Quarry (x 72..115, cut into the mountain); south the Production Yard (x 30..75) and Workshop Row (x 76..106); at its end
+    ///          Deadwood Thicket, Hollow Grove (x 34..72) and the Open Quarry (x 72..115, cut into the mountain); south the Production Yard (x 34..76) and Workshop Row (x 76..106); at its end
     ///          the Old Mine Entrance (a placeholder until its map round).
     /// </code>
     /// Each grave district has its own outline and plot pattern (angled rows, staggered rows, echelon steps, rings round a
@@ -31,10 +31,16 @@ namespace GraveyardShift.EditorTools
         static readonly Vector3 PortalAt = new(-15, 0, 0);   // the deposit point (the middle of the base), facing east
         static readonly Vector3 FrameAt = new(-18.5f, 0, 0); // the portal's 10 m stone frame in the west wall, 3.5 m behind
         // The breakroom crypt's door, facing west (Task 9: 17, not 15, so the stair top stands east of x 10 with the yard
-        // core's crypt and stairwell built as before; the crypt body reaches x 26.7, so the production yard starts at x 30).
+        // core's crypt and stairwell built as before; the crypt body reaches x 26.7, so the production yard starts beyond it).
         static readonly Vector3 CryptAt = new(17, 0, 0);
+        // ───────────── the Production Yard (map rework, piece 7: greybox) ─────────────
+        /// <summary>The yard's sunken floor; the dock inside its gate stays level with the road.</summary>
+        public const float YardFloor = -2f;
+        /// <summary>The middle of the gap in the fence it shares with Workshop Row.</summary>
+        public const float BackWayZ = -20.5f;
+        static readonly Vector3 RoadGate = new(55, 0, 0), DockMiddle = new(55, 0, -7.2f), DockTip = new(55, 0, -9);
         static readonly Vector3 TreeAt = new(-6, 0, 9);
-        static readonly Vector3 DepotAt = new(36, 0, -11); // inside the Production Yard's road gate
+        static readonly Vector3 DepotAt = new(55, YardFloor, -16); // the cart drop, on the Production Yard's floor below the dock
         static readonly Vector3 YardEastGate = new(18, 0, 9);  // beside the crypt, toward the road
         static readonly Vector3 EastDropAt = new(21.5f, 0, 10); // just outside the yard's east gate
         const float LaneEastX = -24f, LaneWestX = -164f;
@@ -66,7 +72,7 @@ namespace GraveyardShift.EditorTools
         // From the stop just inside the gate, out through it (x 24), down the spur, round the crypt's east end to the road and
         // along it to the Production Yard's gate (RoadToDepot); the early branch leaves the spur for the east drop. Shared
         // stretches use the same points (RoadToDrop's (28, 4.5) and (28, 0)), so MapBuilder.Rails draws them once (final review I2).
-        static readonly Vector3[] ThicketToDepot = { new(17, 0, 25), new(24, 0, 23), new(24, 0, 14), new(28, 0, 4.5f), new(28, 0, 0), new(38, 0, 0), new(38, 0, -9) };
+        static readonly Vector3[] ThicketToDepot = { new(17, 0, 25), new(24, 0, 23), new(24, 0, 14), new(28, 0, 4.5f), new(28, 0, 0), RoadGate, DockMiddle, DockTip };
         static readonly Vector3[] ThicketToDrop = { new(17, 0, 25), new(24, 0, 23), new(24, 0, 14), new(21.5f, 0, 9.5f) };
 
         // ───────────── Hollow Grove (map rework, piece 3: greybox) ─────────────
@@ -124,10 +130,10 @@ namespace GraveyardShift.EditorTools
         // z +-2.2; the leaves swing in, 2026-12-07), east, south
         // down the forecourt (clear of the frame at x -19.5), then through the wall's south opening onto the base.
         static readonly Vector3[] RowTrack = { new(-64, 0, -1f), new(-20.6f, 0, -1f), new(-20.6f, 0, -9), new(-16, 0, -9), new(-15.6f, 0, -1.2f) };
-        // Down the middle of the road, then square through the Production Yard's road gate (38, -4) onto the pad's east end, clear of the loot laid out on the rest of it (Depot.Spot).
-        static readonly Vector3[] RoadToDepot = { new(38, 0, 0), new(38, 0, -9) };
+        // Down the middle of the road, then square through the Production Yard's road gate (55, -4) to the dock's edge, where it tips down the chutes onto the depot's pad.
+        static readonly Vector3[] RoadToDepot = { RoadGate, DockMiddle, DockTip };
         // The early branch goes on along the road and round the crypt's east end (its body ends at x 26.7, z 3.65) to the east drop.
-        static readonly Vector3[] RoadToDrop = { new(38, 0, 0), new(28, 0, 0), new(28, 0, 4.5f), new(25.5f, 0, 5.2f), new(21.5f, 0, 9.5f) };
+        static readonly Vector3[] RoadToDrop = { RoadGate, new(28, 0, 0), new(28, 0, 4.5f), new(25.5f, 0, 5.2f), new(21.5f, 0, 9.5f) };
         static readonly Vector3 MineStop = new(166, 0, 0), MineGate = new(MineGreybox.YardWest, 0, 0), RoadMiddle = new(75, 0, 0); // a track point at least every 60 m or so (LayoutChecks.BrokenTracks)
         // The coffin cart: from the square out to the road, along it with the mine's carts to the yard's east gate, then
         // between the avenue's lantern posts (x 10, 2 and -6, z +-2.6) and down it onto the portal's base.
@@ -136,6 +142,47 @@ namespace GraveyardShift.EditorTools
             new(95, 0, -11), new(91, 0, -8), RowRoad, QuarryToRoad[2], RoadMiddle, RoadToDrop[0], RoadToDrop[1], RoadToDrop[2], RoadToDrop[3], RoadToDrop[4],
             new(14, 0, 9.5f), new(11, 0, 6), new(6.5f, 0, 1), new(-13.9f, 0, 0),
         };
+
+        // The Production Yard's portal cart: from the foot of the curved ramp, up it and along the dock, out through the gate
+        // and on with the coffin cart.
+        static Vector3[] ProductionToPortal()
+        {
+            var t = new List<Vector3> { new(46, YardFloor, -28.5f) };
+            var ramp = WestRamp();
+            for (int i = ramp.Count - 1; i >= 0; i -= 4) t.Add(ramp[i]); // every fourth point, both ends included
+            t.Add(DockMiddle);
+            t.Add(RoadGate);
+            t.AddRange(new[] { RoadToDrop[1], RoadToDrop[2], RoadToDrop[3], RoadToDrop[4] });
+            t.AddRange(new[] { new Vector3(14, 0, 9.5f), new Vector3(11, 0, 6), new Vector3(6.5f, 0, 1), new Vector3(-13.9f, 0, 0) });
+            return t.ToArray();
+        }
+
+        /// <summary>The curved ramp's middle from the dock's west end down round the kiln to the yard's floor (heights by the way walked).</summary>
+        public static List<Vector3> WestRamp() => Slope(0f, YardFloor, new(45, -7.2f), new(36.1f, -7.2f), new(36.1f, -16), new(36.1f, -28.5f), new(43, -28.5f));
+
+        /// <summary>The back way's middle from the yard's floor beside the sawmill up to the landing at the gap into Workshop Row.</summary>
+        public static List<Vector3> EastRamp() => Slope(YardFloor, 0f, new(61.5f, -30.5f), new(73.7f, -30.5f), new(73.7f, -22.6f));
+
+        /// <summary>A line through quadratic curves (end, control, end, control, end...), 24 steps each, its height running evenly from <paramref name="y0"/> to <paramref name="y1"/>.</summary>
+        static List<Vector3> Slope(float y0, float y1, params Vector2[] c)
+        {
+            var flat = new List<Vector2> { c[0] };
+            for (int k = 0; k + 2 < c.Length; k += 2)
+                for (int i = 1; i <= 24; i++)
+                {
+                    float t = i / 24f;
+                    flat.Add((1 - t) * (1 - t) * c[k] + 2 * t * (1 - t) * c[k + 1] + t * t * c[k + 2]);
+                }
+            float total = 0f, at = 0f;
+            for (int i = 1; i < flat.Count; i++) total += Vector2.Distance(flat[i - 1], flat[i]);
+            var line = new List<Vector3>(flat.Count);
+            for (int i = 0; i < flat.Count; i++)
+            {
+                if (i > 0) at += Vector2.Distance(flat[i - 1], flat[i]);
+                line.Add(new Vector3(flat[i].x, Mathf.Lerp(y0, y1, at / total), flat[i].y));
+            }
+            return line;
+        }
 
         /// <summary>Builds a fresh, unsaved layout (pure data; the caller destroys it).</summary>
         public static MapLayout Generate()
@@ -499,15 +546,19 @@ namespace GraveyardShift.EditorTools
 
         // ───────────── the production quarter, forests and mines ─────────────
 
-        /// <summary>The west half of the quarter, south of the road (swapped with the Hollow Grove, 2026-12-09; its own greybox round is still to come): the depot inside its road gate, then the kiln, sawmill and smelter facing the road.</summary>
+        /// <summary>South of the road (map rework, piece 7, greybox): sunk 2 m below a road-level dock, where the carts tip; the depot's pad in the middle, the kiln west, the smelter east and the sawmill south, facing it.</summary>
         static MapLayout.DistrictEntry ProductionYard()
         {
-            var d = District("ProductionYard", DistrictKind.Stations, Footprint.Shallow, 0f, new(RoadToDepot[0].x, 0, -4),
-                P(30, -4, 75, -4, 75, -22, 64, -30, 40, -30, 30, -20));
-            d.stations.Add(Station("kiln", 46, -14, 0));
-            d.stations.Add(Station("sawmill", 57, -14, 0));
-            d.stations.Add(Station("smelter", 68, -14, 0));
+            var d = District("ProductionYard", DistrictKind.Stations, Footprint.Shallow, YardFloor, new(RoadGate.x, 0, -4),
+                P(34, -4, 76, -4, 76, -32, 74, -34, 36, -34, 34, -32));
+            d.stations.Add(Station("kiln", 46.2f, -17.8f, 90, YardFloor));
+            d.stations.Add(Station("sawmill", 55, -29.5f, 0, YardFloor));
+            d.stations.Add(Station("smelter", 70.5f, -13, 270, YardFloor));
             d.landmark = DepotAt;
+            d.backWays.Add(new Vector2(76, BackWayZ));
+            d.paths.Add(new MapLayout.PathEntry { points = new List<Vector2> { new(50, -21.5f), new(62, -21.5f) }, width = 20f });
+            d.paths.Add(new MapLayout.PathEntry { points = new List<Vector2> { new(37, -27), new(41, -30.5f), new(50, -30.5f) }, width = 7f }); // the ramps' feet
+            d.paths.Add(new MapLayout.PathEntry { points = new List<Vector2> { new(60, -31), new(72, -30) }, width = 7f });
             return d;
         }
 
@@ -526,10 +577,11 @@ namespace GraveyardShift.EditorTools
             d.paths.Add(new MapLayout.PathEntry { points = new List<Vector2> { new(91, -4.5f), new(91, -9) }, width = 4f });
             d.paths.Add(new MapLayout.PathEntry { points = new List<Vector2> { new(91, -13), new(91, -16) }, width = 12f });
             d.paths.Add(new MapLayout.PathEntry { points = new List<Vector2> { new(82, -14), new(100, -14) }, width = 6f });
+            d.paths.Add(new MapLayout.PathEntry { points = new List<Vector2> { new(76.5f, BackWayZ), new(84, BackWayZ), new(88, -17) }, width = 4f }); // from the back way
             return d;
         }
 
-        static MapLayout.StationSpot Station(string id, float x, float z, float yaw) => new() { stationId = id, position = new Vector3(x, 0, z), yaw = yaw };
+        static MapLayout.StationSpot Station(string id, float x, float z, float yaw, float y = 0f) => new() { stationId = id, position = new Vector3(x, y, z), yaw = yaw };
 
         static MapLayout.DistrictEntry District(string id, DistrictKind kind, Footprint fp, float floorY, Vector3 gate, List<Vector2> outline)
         {
@@ -671,6 +723,7 @@ namespace GraveyardShift.EditorTools
             m.stops.Add(mine);
             // Straight to the portal: crates are finished goods (no early branch).
             m.stops.Add(Stop(m, "Workshop", CartDestination.Portal, new[] { "WorkshopRow" }, WorkshopToPortal));
+            m.stops.Add(Stop(m, "Production", CartDestination.Portal, new[] { "ProductionYard" }, ProductionToPortal()));
         }
 
         static MapLayout.StopEntry Stop(MapLayout m, string id, CartDestination to, string[] serves, Vector3[] track)

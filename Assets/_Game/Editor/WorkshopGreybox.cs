@@ -58,9 +58,8 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>A pitched roof, its ridge running from the open front to the back.</summary>
-        static void Roof(Transform t, float width, float depth, float eaves, Material mat)
+        internal static void Roof(Transform t, float width, float depth, float eaves, Material mat, float pitch = 25f)
         {
-            const float pitch = 25f;
             float half = width * 0.5f, rise = half * Mathf.Tan(pitch * Mathf.Deg2Rad);
             foreach (float side in new[] { -1f, 1f })
                 QuarryGreybox.Box(t, "Roof", new Vector3(side * half * 0.5f, eaves + rise * 0.5f, 0.1f), new Vector3(half / Mathf.Cos(pitch * Mathf.Deg2Rad), 0.25f, depth), mat, false, Quaternion.Euler(0f, 0f, -side * pitch));

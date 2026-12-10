@@ -177,7 +177,8 @@ namespace GraveyardShift.EditorTools
                 if (e.floorY > 0.01f) TerraceSides(terraces, layout, e, terraceStone);
                 if (e.floorY > 0.01f) Ramp(terraces, layout, e, terraceStone);
                 if (e.floorY < -0.01f) Banks(terraces, layout, e, terraceStone);
-                if (e.floorY < -0.01f) SunkenRamp(terraces, e, terraceStone);
+                if (e.id == "ProductionYard") ProductionGreybox.DockAndRamps(terraces, e, terraceStone);
+                else if (e.floorY < -0.01f) SunkenRamp(terraces, e, terraceStone);
                 result.ById[e.id] = DistrictRoot(districts, layout, e);
             }
             foreach (var (name, rect, _, slab) in Walkways(layout))
@@ -545,7 +546,7 @@ namespace GraveyardShift.EditorTools
             dressing.SetParent(go.transform, false);
             d.dressing = dressing;
             if (e.id == "PottersField") FieldDressing.Dress(dressing, e); // its tree on a rise, lanterns, puddles, urns
-            else if (e.id == "DeadwoodThicket" || e.id == "HollowGrove" || e.id == "OpenQuarry" || e.id == "OldMineEntrance" || e.id == "WorkshopRow") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
+            else if (e.id == "DeadwoodThicket" || e.id == "HollowGrove" || e.id == "OpenQuarry" || e.id == "OldMineEntrance" || e.id == "WorkshopRow" || e.id == "ProductionYard") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
             else if (e.kind == DistrictKind.Graves && Landmarks.TryGetValue(e.id, out var lm))
             {
                 var mark = YardDressing.Nest(lm.prefab, dressing, e.landmark, Hash(e.id) * 360f, Vector3.one * lm.scale, "Landmark");
@@ -636,7 +637,7 @@ namespace GraveyardShift.EditorTools
                 {
                     var (a, b) = segments[k];
                     var d = b - a;
-                    var rot = Quaternion.LookRotation(new Vector3(d.x, 0f, d.z).normalized, Vector3.up);
+                    var rot = Quaternion.LookRotation(d, Vector3.up); // along the slope where it climbs a ramp
                     foreach (float side in new[] { -0.55f, 0.55f })
                         combine.Add(new CombineInstance
                         {

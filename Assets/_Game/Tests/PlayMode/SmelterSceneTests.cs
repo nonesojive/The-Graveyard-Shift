@@ -1186,7 +1186,7 @@ namespace GraveyardShift.Tests
             var body = furnace.bounds; // inactive until built: compute from the collider's own frame
             var c = furnace.transform.TransformPoint(furnace.center);
             var e = Vector3.Scale(furnace.size * 0.5f, furnace.transform.lossyScale);
-            float dx = Mathf.Abs(output.x - c.x) - e.x;
+            float dx = Mathf.Abs(furnace.transform.InverseTransformPoint(output).x - furnace.center.x) * furnace.transform.lossyScale.x - e.x; // out from its side, whichever way it faces
             Assert.Greater(dx, reach - 0.05f, $"ingots land clear of the furnace's side (gap {dx:0.00} m, body {body})");
         }
 

@@ -277,7 +277,7 @@ namespace GraveyardShift.Gameplay
         void TurnToRest(float dt)
         {
             float target = 0f;
-            if (lookAtPlayer > 0f && _player != null && _player.position.y < -1.5f)
+            if (lookAtPlayer > 0f && _player != null && _player.position.y < NightController.BreakroomBelowY)
             {
                 var d = _player.position - transform.position;
                 d.y = 0f;

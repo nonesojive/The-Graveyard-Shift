@@ -210,7 +210,7 @@ namespace GraveyardShift.Tests
             yield return null;
 
             int deposited = 0;
-            void Paid(Core.Economy.ResourceSet _, int n, CarryStack who) { if (who == head) deposited += n; }
+            void Paid(Core.Economy.ResourceSet _, int n, CarryStack who) { deposited += n; } // by hand or by the Production Yard's portal cart
             Portal.Deposited += Paid;
             float t = 0f;
             try
