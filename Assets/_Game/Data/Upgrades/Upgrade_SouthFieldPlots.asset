@@ -43,4 +43,4 @@ MonoBehaviour:
   modifiersPerLevel: []
   district: {fileID: 11400000, guid: 1cd4ed4e6ba7a2845add68695b84e08b, type: 2}
   districtEffect: 2
-  districtAmount: 3
+  districtAmount: 7

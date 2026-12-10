@@ -40,7 +40,7 @@ namespace GraveyardShift.Tests
         {
             var expected = new Dictionary<string, int>
             {
-                ["StartYard"] = 6, ["PottersField"] = 40, ["SouthField"] = 12, ["WaitingList"] = 12, ["ChapelRuin"] = 12,
+                ["StartYard"] = 6, ["PottersField"] = 40, ["SouthField"] = 40, ["WaitingList"] = 12, ["ChapelRuin"] = 12,
                 ["OssuaryGarden"] = 15, ["FamilyTerraces"] = 15, ["Crypts"] = 12, ["Mausoleums"] = 8,
             };
             foreach (var d in _layout.districts)
@@ -545,6 +545,36 @@ namespace GraveyardShift.Tests
             Assert.Greater(Vector3.Dot(Out(press), (bench.position - press.position).normalized), 0.99f, "the press faces the bench");
             Assert.Greater(Vector3.Dot(Out(bench), (press.position - bench.position).normalized), 0.99f, "and the bench the press");
             Assert.IsTrue(Outline.Contains(d.outline, XZ(_layout.Stop("Workshop").position)), "the coffin cart waits inside");
+        }
+
+        /// <summary>Map rework, piece 8 (2026-12-10): the forgotten farm, south of the yard, 40 graves along its trails.</summary>
+        [Test]
+        public void SouthField_HasItsShape()
+        {
+            var d = _layout.District("SouthField");
+            Assert.AreEqual(0f, d.floorY, 1e-4f, "flat, at yard level");
+            Assert.AreEqual(new Vector3(-10, 0, -15), d.gate, "the gate stays on the yard's south fence");
+            var b = Bounds(d.outline);
+            Assert.That(b.size.x, Is.InRange(48f, 56f), "about 50 m wide");
+            Assert.That(b.size.y, Is.InRange(52f, 60f), "about 56 m deep");
+            var chapel = _layout.District("ChapelRuin");
+            Assert.IsTrue(HasEdge(d.outline, new Vector2(-23, -32), new Vector2(-20, -50)) && HasEdge(chapel.outline, new Vector2(-23, -32), new Vector2(-20, -50)), "it shares its west edge with the Chapel Ruin");
+            var stop = _layout.Stop("SouthGraves");
+            Assert.IsTrue(Outline.Contains(d.outline, XZ(stop.position)), "the cart waits inside the field");
+            Assert.Less(Vector3.Distance(stop.position, d.gate), 10f, "just inside the gate");
+            var farm = new[] { GraveyardShift.EditorTools.MapLayoutDefaults.Scarecrow, GraveyardShift.EditorTools.MapLayoutDefaults.Barn,
+                GraveyardShift.EditorTools.MapLayoutDefaults.Windmill, GraveyardShift.EditorTools.MapLayoutDefaults.Well, GraveyardShift.EditorTools.MapLayoutDefaults.Plough };
+            foreach (var at in farm) Assert.IsTrue(Outline.Contains(d.outline, XZ(at)), $"{at} is inside the field");
+            var size = Footprints.Of(Footprint.Plain);
+            foreach (var plot in d.plots)
+            {
+                var at = XZ(plot.position);
+                Assert.Greater(at.y, -60.5f, "the farmyard in front of the barn is clear");
+                foreach (var f in farm) Assert.Greater(FieldLayout.DistanceToBox(XZ(f), at, size, plot.yaw), 1.8f, $"the plot at {at} keeps off {f}");
+                foreach (var path in d.paths)
+                    for (int i = 1; i < path.points.Count; i++)
+                        Assert.GreaterOrEqual(FieldLayout.DistanceToBox(path.points[i], at, size, plot.yaw), path.width * 0.5f + 0.5f - 1e-3f, $"the plot at {at} keeps off the trail");
+            }
         }
 
         [Test]

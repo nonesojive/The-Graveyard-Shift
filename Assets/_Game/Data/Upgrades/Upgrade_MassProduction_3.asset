@@ -30,7 +30,7 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: ab3a361731240e44988478f2371c277c, type: 2}
   - {fileID: 11400000, guid: 94bb0f89ec569b24388619bd5b43b3d5, type: 2}
-  treePosition: {x: 460, y: 1288}
+  treePosition: {x: 644, y: 1012}
   area: 11
   family: upgrade.massproduction.name
   big: 0

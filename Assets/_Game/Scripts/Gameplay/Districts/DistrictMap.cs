@@ -344,6 +344,7 @@ namespace GraveyardShift.Gameplay.Districts
                         if (!FencesShared(entries, openEntry, i, j, shared)) { skips.Add(shared); continue; }
                         if (!openEntry[i] || !openEntry[j]) continue;
                         if (BackWay(e, entries[j], shared) is { } way) passages.Add((way, way));
+                        else if (GateOn(e, shared) || GateOn(entries[j], shared)) continue; // its gate is the way through
                         // Else never a passage between floors (a raised or sunken district): it would open onto a drop.
                         else if (Mathf.Abs(e.floorY - entries[j].floorY) < 0.05f) passages.Add(shared);
                     }

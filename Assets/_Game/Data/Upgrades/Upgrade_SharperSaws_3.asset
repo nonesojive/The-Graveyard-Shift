@@ -31,7 +31,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 49e04014ee9e75741b9ef98f62a52460, type: 2}
   - {fileID: 11400000, guid: aeea97703cf2ded4d9848d555903b404, type: 2}
   - {fileID: 11400000, guid: 01094ef074f00164aa0441cbd20314a5, type: 2}
-  treePosition: {x: 644, y: 920}
+  treePosition: {x: 736, y: 920}
   area: 11
   family: upgrade.sharpersaws.name
   big: 0

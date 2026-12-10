@@ -311,7 +311,7 @@ namespace GraveyardShift.EditorTools
             var districts = new (string id, string icon, int rank, int first, int plotNodes, int per, int older, int more)[]
             {
                 ("PottersField", "Gravestone", 0, 12, 4, 7, 3, 0), // 40 plots: 12 open, four nodes of +7 (placeholders until the upgrade redo)
-                ("SouthField", "Gravestone", 1, 3, 3, 3, 3, 0),
+                ("SouthField", "Gravestone", 1, 12, 4, 7, 3, 0), // 40 plots, like the Potter's Field (placeholders until playtesting)
                 ("DeadwoodThicket", "Tree_Dead_Large", 1, 12, 0, 0, 0, 7), // 40 trees: 12 open, four More Trees nodes of +7 (placeholders until playtesting)
                 ("OpenQuarry", "Node_IronVein", 1, 12, 0, 0, 0, 7), // 40 veins: 12 open, four Richer Veins nodes of +7 (placeholders until playtesting)
                 ("WaitingList", "Gravestone", 1, 3, 3, 3, 4, 0),

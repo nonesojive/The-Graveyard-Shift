@@ -18,7 +18,7 @@ MonoBehaviour:
     pots.
   nameKey: district.SouthField.name
   openRank: 1
-  plotCount: 12
+  plotCount: 40
   baseGrave: {fileID: 11400000, guid: 04676ccba92375e40a40a40afc4e7896, type: 2}
   liftedGrave: {fileID: 11400000, guid: 55d6ea461c7f27b4ca75171092974c14, type: 2}
   nodeCount: 0

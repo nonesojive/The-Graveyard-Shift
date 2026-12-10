@@ -653,6 +653,31 @@ namespace GraveyardShift.Tests
         }
 
         /// <summary>Map rework, piece 7 (2026-12-09): the sunken Production Yard: a dock level with the road, two ramps with no pit behind them, the buildings' fronts open.</summary>
+        /// <summary>Map rework, piece 8 (greybox): the scarecrow, the walk-in barn with the tree through it and the windmill.</summary>
+        [Test]
+        public void SouthField_GreyboxIsBuilt()
+        {
+            Physics.SyncTransforms();
+            var d = Layout().District("SouthField");
+            var greybox = GameObject.Find("Graveyard/Map/Districts/District_SouthField/Dressing/Greybox");
+            Assert.IsNotNull(greybox, "the field's greybox");
+            foreach (var name in new[] { "Scarecrow", "Barn", "DryWell", "OldPlough" }) Assert.IsNotNull(greybox.transform.Find(name), name);
+            Assert.IsEmpty(greybox.GetComponentsInChildren<Light>(true), "no lights");
+            var b = greybox.transform.Find("Scarecrow").GetComponentsInChildren<Renderer>(true);
+            float top = 0f;
+            foreach (var r in b) top = Mathf.Max(top, r.bounds.max.y);
+            Assert.That(top, Is.InRange(7.5f, 8.5f), "the scarecrow is 8 m tall");
+            var mill = GameObject.Find("Silhouette_Windmill").GetComponent<Renderer>().bounds;
+            Assert.That(mill.max.y, Is.InRange(14f, 16.5f), "the windmill is about 15 m tall");
+            Assert.Less(GameObject.Find("Silhouette_BarnTree").GetComponent<Renderer>().bounds.max.y, mill.max.y, "and taller than the barn's tree");
+            // The barn's door is open: a body walks in.
+            var door = GraveyardShift.EditorTools.MapLayoutDefaults.Barn + new Vector3(0f, 1.1f, 3.8f);
+            Assert.IsEmpty(Physics.OverlapBox(door, new Vector3(1.5f, 0.9f, 1.5f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore), "the barn's door is open");
+            foreach (var plot in d.plots)
+                foreach (var c in Physics.OverlapBox(plot.position + Vector3.up, new Vector3(0.7f, 0.8f, 1.4f), Quaternion.Euler(0f, plot.yaw, 0f), ~0, QueryTriggerInteraction.Ignore))
+                    Assert.Fail($"{c.name} stands on the plot at {plot.position}");
+        }
+
         [Test]
         public void ProductionYard_GreyboxIsBuilt()
         {

@@ -35,6 +35,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2b7d8217f17ee1444b4e4a5684be3edd, type: 2}
   - {fileID: 11400000, guid: ba43c54507fb689498f5a945d24e1997, type: 2}
   - {fileID: 11400000, guid: 1e7efc97f9f957e46bf07ef4b7ac8135, type: 2}
+  - {fileID: 11400000, guid: 725a723774d144c4a9bbcb825d292a62, type: 2}
   treePosition: {x: -276, y: 828}
   area: 13
   family: upgrade.southfieldplots.name
@@ -44,4 +45,4 @@ MonoBehaviour:
   modifiersPerLevel: []
   district: {fileID: 11400000, guid: 1cd4ed4e6ba7a2845add68695b84e08b, type: 2}
   districtEffect: 2
-  districtAmount: 3
+  districtAmount: 7

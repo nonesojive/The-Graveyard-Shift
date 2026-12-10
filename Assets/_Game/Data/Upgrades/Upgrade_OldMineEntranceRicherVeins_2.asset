@@ -32,10 +32,10 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: 5b75661503ae7754092fece7a190167f, type: 2}
   - {fileID: 11400000, guid: 9ed50650f9ca66347a82f7c38865e901, type: 2}
-  - {fileID: 11400000, guid: cf2007151d2b1ee45937b3615ecfbc1b, type: 2}
   - {fileID: 11400000, guid: b5737d35733b7d542ae3cd38265afda8, type: 2}
   - {fileID: 11400000, guid: 18157cbd9f532304cb5b6fdf6213f845, type: 2}
   - {fileID: 11400000, guid: 580c5073b82be9841b697ad92bae3d26, type: 2}
+  - {fileID: 11400000, guid: cf2007151d2b1ee45937b3615ecfbc1b, type: 2}
   treePosition: {x: -92, y: 920}
   area: 13
   family: upgrade.oldmineentrancericherveins.name

@@ -524,7 +524,6 @@ namespace GraveyardShift.EditorTools
 
         static readonly Dictionary<string, (string prefab, float scale)> Landmarks = new()
         {
-            { "SouthField", ("PF_Shrine_Candles", 1.4f) },
             { "WaitingList", ("PF_Gravestone", 2.6f) },      // stands in for the mourning angel
             { "ChapelRuin", ("PF_Dungeon_Pillar", 1.4f) },   // the ruin's last pillar
             { "OssuaryGarden", ("PF_Shrine_Candles", 1.6f) },
@@ -546,7 +545,7 @@ namespace GraveyardShift.EditorTools
             dressing.SetParent(go.transform, false);
             d.dressing = dressing;
             if (e.id == "PottersField") FieldDressing.Dress(dressing, e); // its tree on a rise, lanterns, puddles, urns
-            else if (e.id == "DeadwoodThicket" || e.id == "HollowGrove" || e.id == "OpenQuarry" || e.id == "OldMineEntrance" || e.id == "WorkshopRow" || e.id == "ProductionYard") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
+            else if (e.id == "SouthField" || e.id == "DeadwoodThicket" || e.id == "HollowGrove" || e.id == "OpenQuarry" || e.id == "OldMineEntrance" || e.id == "WorkshopRow" || e.id == "ProductionYard") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
             else if (e.kind == DistrictKind.Graves && Landmarks.TryGetValue(e.id, out var lm))
             {
                 var mark = YardDressing.Nest(lm.prefab, dressing, e.landmark, Hash(e.id) * 360f, Vector3.one * lm.scale, "Landmark");
@@ -1003,7 +1002,7 @@ namespace GraveyardShift.EditorTools
         /// <summary>The skyline's stand-ins by name (SightLineTests.TheSkylineHasItsSilhouettes looks each one up).</summary>
         public const string Headframe = "Silhouette_Headframe", KilnChimney = "Silhouette_KilnChimney",
             SmelterChimney = "Silhouette_SmelterChimney", BellTower = "Silhouette_BellTower",
-            MausoleumDomes = "Silhouette_MausoleumDomes", MountainRidge = "Silhouette_MountainRidge", QuarryPeaks = "Silhouette_QuarryPeaks", MinePeaks = "Silhouette_MinePeaks", Reaper = "Silhouette_Reaper", ForestCrowns = "Silhouette_ForestCrowns";
+            MausoleumDomes = "Silhouette_MausoleumDomes", MountainRidge = "Silhouette_MountainRidge", QuarryPeaks = "Silhouette_QuarryPeaks", MinePeaks = "Silhouette_MinePeaks", Reaper = "Silhouette_Reaper", Windmill = "Silhouette_Windmill", BarnTree = "Silhouette_BarnTree", ForestCrowns = "Silhouette_ForestCrowns";
 
         /// <summary>
         /// The skyline (Task 13), under <c>Map/Silhouettes</c>: low-detail stand-ins of the map's tall landmarks, each one
@@ -1079,6 +1078,8 @@ namespace GraveyardShift.EditorTools
                 var go = p.Build(root, BellTower, at, Quaternion.Euler(0f, chapel.gateYaw, 0f), stone);
                 Foot(go, new Vector3(0f, 2f, 0f), new Vector3(3.6f, 4f, 3.6f));
             }
+
+            FarmGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_Farm", "#A59CC4")); // pale, to show on the night sky
 
             // The mausoleum domes: a drum, a dome and a finial on the roof of each Mausoleums plot's mausoleum.
             var row = layout.District("Mausoleums");
@@ -1252,7 +1253,7 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>A box collider at a stand-in's foot (a child, so the renderer's object stays one mesh).</summary>
-        static void Foot(GameObject go, Vector3 centre, Vector3 size)
+        internal static void Foot(GameObject go, Vector3 centre, Vector3 size)
         {
             var c = new GameObject("Foot").AddComponent<BoxCollider>();
             c.transform.SetParent(go.transform, false);
@@ -1320,7 +1321,7 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>Low-poly parts (toon boxes and lathed cones) gathered into one flat-shaded mesh.</summary>
-        sealed class Parts
+        internal sealed class Parts
         {
             readonly List<Vector3> _v = new();
             readonly List<int> _t = new();

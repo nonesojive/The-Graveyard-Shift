@@ -1,0 +1,14 @@
+- `01-field-above.png` — **The Forgotten Farm from Above** — A high northern overview maps the winding trails, scattered graves, central scarecrow, ruined barn, and ghost-cart stop at the lower-left gate.
+- `02-field-gate.png` — **Beyond the North Gate** — From just inside the entrance, dead grass and sunken stones lead through mist toward a moon-silhouetted scarecrow and broken barn roof.
+- `03-field-middle.png` — **Trail Through the Burials** — Deep in the field, a rotten plough crowds the bramble-lined path while the scarecrow faces the distant green-sealed gate.
+- `04-scarecrow-rags.png` — **Rags** — A faceless slumped sack, streaming torn cloth, and perched crows turn a bare crossbeam into a mournful windblown landmark.
+- `05-scarecrow-bones.png` — **Bones** — An ancient giant skeleton hangs solemnly against a lashed timber post beneath a rotten coat slowly claimed by ivy.
+- `06-scarecrow-tree.png` — **Tree** — A dead tree grown into a scarecrow shape wears a nailed-on coat and old hat beneath one dim lantern.
+- `07-scarecrow-reaper.png` — **Reaper** — An empty black hood and a rusted scythe fixed crossways form an inert, straw-stuffed effigy over the graves.
+- `08-barn-collapsed.png` — **Collapsed Barn** — Half the roof has fallen inward, leaving moonlit rafters exposed while weeds push through the ruined interior.
+- `09-barn-charnel.png` — **Charnel Barn** — A tall black barn opens narrowly onto old coffins and ordered bone piles lit by a single lantern deep inside.
+- `10-barn-mill.png` — **Windmill Barn** — A low grey barn supports a broken windmill tower whose torn bare sails stand lifeless against the moon.
+- `11-barn-swallowed.png` — **Swallowed Barn** — Thick dead vines and a vast bare tree consume the structure until only its pitch-black doorway remains clear.
+- `12-barn-tree-and-mill.png` — **Tree and Mill** — A vine-swallowed barn and roof-splitting bare tree stand beside a separate broken windmill that rises above the crown.
+- `13-scarecrow-hooded-rags.png` — **Hooded Rags** — An empty dark hood, streaming torn cloth, and perched crows turn the bare crossbeam into a solemn faceless sentinel.
+- `14-field-together.png` — **Together from the North Gate** — From inside the gate, a winding trail leads past the hooded rag scarecrow to the tree-swallowed barn and taller windmill on the southern skyline.

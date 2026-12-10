@@ -452,9 +452,9 @@ upgrade.pottersfieldplots.desc,[Pöttér's Fíéld géts 7 möré grávés éá�
 upgrade.pottersfieldolderdead.name,[Pöttér's Fíéld: Öldér Déád~~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.pottersfieldolderdead.desc,"[Thé grávés öf Pöttér's Fíéld áré pláíñ öñés, ñöt shállöw.~~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.opensouthfield.name,[Öpéñ Söüth Fíéld~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.opensouthfield.desc,"[Öpéñs Söüth Fíéld, á grávéýárd wíth 3 grávés tö díg.~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.opensouthfield.desc,"[Öpéñs Söüth Fíéld, á grávéýárd wíth 12 grávés tö díg.~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.southfieldplots.name,[Söüth Fíéld: Möré Plöts~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
-upgrade.southfieldplots.desc,[Söüth Fíéld géts 3 möré grávés éáçh ñíght.~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.southfieldplots.desc,[Söüth Fíéld géts 7 möré grávés éáçh ñíght.~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.southfieldolderdead.name,[Söüth Fíéld: Öldér Déád~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.southfieldolderdead.desc,"[Thé grávés öf Söüth Fíéld áré pláíñ öñés, ñöt shállöw.~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.opendeadwoodthicket.name,[Öpéñ Déádwööd Thíçkét~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.

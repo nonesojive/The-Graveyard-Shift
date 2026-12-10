@@ -20,7 +20,7 @@ namespace GraveyardShift.Tests
         {
             ("StartYard", DistrictKind.Start, "Shallow", null, 6, 0),
             ("PottersField", DistrictKind.Graves, "Shallow", "Plain", 40, 0),
-            ("SouthField", DistrictKind.Graves, "Shallow", "Plain", 12, 1),
+            ("SouthField", DistrictKind.Graves, "Shallow", "Plain", 40, 1),
             ("DeadwoodThicket", DistrictKind.Forest, null, null, 0, 1),
             ("OpenQuarry", DistrictKind.Mine, null, null, 0, 1),
             ("WaitingList", DistrictKind.Graves, "Plain", "FamilyPlot", 12, 1),

@@ -348,6 +348,28 @@ namespace GraveyardShift.Tests
             Write("production_above", Render(cam), "03-above-two-levels.png", "production-yard");
         }
 
+        /// <summary>Map rework, piece 8 (greybox): the South Field from the gate, the middle, the barn, the yard and above.</summary>
+        [UnityTest, Explicit]
+        public IEnumerator SouthFieldShots()
+        {
+            LogAssert.ignoreFailingMessages = true; // the first render in a batch run can log a URP editor shader import error, not ours
+            yield return PrepareNodes("Upgrade_OpenSouthField", "Upgrade_SouthFieldPlots", "Upgrade_SouthFieldPlots_2", "Upgrade_SouthFieldPlots_3", "Upgrade_SouthFieldPlots_4");
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var cam = player.Camera;
+            foreach (var (name, x, z, look) in new[]
+            {
+                ("south_gate", -9.5f, -17f, new Vector3(0.35f, 0f, -1f)), ("south_scarecrow", -2f, -25f, new Vector3(0.45f, 0.15f, -1f)),
+                ("south_barn", 4f, -49f, new Vector3(0f, 0.15f, -1f)), ("south_yard", 9f, 2f, new Vector3(-0.1f, 0.05f, -1f)),
+            })
+            {
+                Settle(player, new Vector3(x, 0.05f, z), look);
+                for (int i = 0; i < 20; i++) yield return null;
+                Write(name, Render(cam), "14-field-together.png", "south-field/round2");
+            }
+            cam.transform.SetPositionAndRotation(new Vector3(3f, 42f, -14f), Quaternion.LookRotation(new Vector3(3f, 0f, -45f) - new Vector3(3f, 42f, -14f)));
+            Write("south_above", Render(cam), "01-field-above.png", "south-field/round2");
+        }
+
         static string Folder(string district) =>  district == "OpenQuarry" ? "open-quarry" : "map-rework";
 
         /// <summary>A forest from outside its gate, from half way up its path toward its landmark, and from high over its slot.</summary>

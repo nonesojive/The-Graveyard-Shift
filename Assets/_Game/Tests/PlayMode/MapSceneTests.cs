@@ -356,16 +356,37 @@ namespace GraveyardShift.Tests
 
         /// <summary>Map rework, piece 1: the sunken Potter's Field with its whole Plots chain brings up 40 graves, each reachable from the portal (down the ramp).</summary>
         [UnityTest]
-        public IEnumerator PottersField_AllFortyPlots_AreDugAndReachable()
+        public IEnumerator PottersField_AllFortyPlots_AreDugAndReachable() => FortyPlots("PottersField", FieldNodes);
+
+        /// <summary>Map rework, piece 8: the South Field's 40, the same way.</summary>
+        [UnityTest]
+        public IEnumerator SouthField_AllFortyPlots_AreDugAndReachable() => FortyPlots("SouthField",
+            "Upgrade_OpenSouthField", "Upgrade_SouthFieldPlots", "Upgrade_SouthFieldPlots_2", "Upgrade_SouthFieldPlots_3", "Upgrade_SouthFieldPlots_4");
+
+        /// <summary>Review fix (2026-12-10): the open South Field is entered by its gate; no plain 4 m passage is cut in the same fence beside it.</summary>
+        [UnityTest]
+        public IEnumerator SouthField_Open_TheFenceBesideItsGateStands()
+        {
+            yield return LoadScene();
+            var s = GameSession.Current;
+            Grant(s, "Upgrade_OpenSouthField");
+            Object.FindFirstObjectByType<DistrictMap>().SyncWith(s.Districts);
+            yield return null;
+            Physics.SyncTransforms();
+            Assert.IsTrue(Physics.CheckBox(new Vector3(0f, 1f, -15f), new Vector3(0.2f, 0.4f, 0.6f)), "the yard's south fence still stands at x 0");
+            Assert.IsFalse(Physics.CheckBox(new Vector3(-10f, 1f, -15f), new Vector3(1f, 0.4f, 0.6f)), "and the open gate is clear");
+        }
+
+        IEnumerator FortyPlots(string id, params string[] nodes)
         {
             yield return LoadScene();
             var s = GameSession.Current;
             LateGameSetup.LongNight(s);
             var map = Object.FindFirstObjectByType<DistrictMap>();
-            Grant(s, FieldNodes);
+            Grant(s, nodes);
             map.SyncWith(s.Districts);
             yield return Nightfall();
-            var e = Layout().District("PottersField");
+            var e = Layout().District(id);
             var graves = GravesIn(e);
             Assert.AreEqual(40, graves.Count, "all 40 plots are up");
             foreach (var g in graves)
@@ -374,7 +395,7 @@ namespace GraveyardShift.Tests
                 foreach (var sp in e.plots)
                     if (new Vector2(sp.position.x - g.transform.position.x, sp.position.z - g.transform.position.z).magnitude < 0.05f) onSpot = true;
                 Assert.IsTrue(onSpot, $"{g.name} stands on a layout spot");
-                Assert.AreEqual(-1f, g.transform.position.y, 0.05f, $"{g.name} is on the sunken floor");
+                Assert.AreEqual(e.floorY, g.transform.position.y, 0.05f, $"{g.name} is on the field's floor");
             }
             Assert.IsTrue(NavMesh.SamplePosition(Portal.Active.BaseCentre, out var from, 3f, NavMesh.AllAreas), "NavMesh at the portal");
             var path = new NavMeshPath();

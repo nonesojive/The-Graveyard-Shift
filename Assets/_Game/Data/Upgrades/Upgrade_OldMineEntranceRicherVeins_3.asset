@@ -30,10 +30,11 @@ MonoBehaviour:
   rank: 5
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: 9ed50650f9ca66347a82f7c38865e901, type: 2}
   - {fileID: 11400000, guid: f5af79952a90cda40b2ba6e89eb65b74, type: 2}
-  - {fileID: 11400000, guid: 459313f5b91c32f499c0600a2b53ddea, type: 2}
+  - {fileID: 11400000, guid: 61286c21ce44cc343866e2f6faaee143, type: 2}
   - {fileID: 11400000, guid: 32e9604d795b8a04e8d0089376f6289b, type: 2}
-  treePosition: {x: -184, y: 1012}
+  treePosition: {x: -92, y: 1104}
   area: 13
   family: upgrade.oldmineentrancericherveins.name
   big: 0

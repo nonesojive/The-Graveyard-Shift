@@ -16,7 +16,7 @@ namespace GraveyardShift.EditorTools
     ///   row:   the lane runs west from the forecourt, x -24..-164 along z 0: Crypts (-24..-94), Mausoleums (-94..-164).
     ///   north: terraces step west and up along the row: Potter's Field (next to the yard, sunken to y -1), Waiting List (y 1.5),
     ///          Ossuary Garden (beside the Mausoleums half, y 3).
-    ///   south: South Field (y 0), Chapel Ruin (y 1.5), Family Terraces (y 3), each its own shape.
+    ///   south: South Field (the yard's width, y 0), Chapel Ruin (y 1.5), Family Terraces (y 3), each its own shape.
     ///   east:  a road z -4..4 from the yard's east gate to x 128 (no district; every east gate is on it). North of it
     ///          Deadwood Thicket, Hollow Grove (x 34..72) and the Open Quarry (x 72..115, cut into the mountain); south the Production Yard (x 34..76) and Workshop Row (x 76..106); at its end
     ///          the Old Mine Entrance (a placeholder until its map round).
@@ -109,6 +109,12 @@ namespace GraveyardShift.EditorTools
         // ───────────── Workshop Row (map rework, piece 6: greybox) ─────────────
         static readonly Vector3 RowGate = new(91, 0, -4), RowRoad = new(91, 0, 0);
 
+        // ───────────── the South Field (map rework, piece 8: greybox) ─────────────
+        /// <summary>The forgotten farm's landmarks: the scarecrow, the barn (its door faces north), the windmill beside it, the dry well and the old plough.</summary>
+        public static readonly Vector3 Scarecrow = new(6, 0, -38), Barn = new(10, 0, -65.5f), Windmill = new(-3, 0, -65), Well = new(21, 0, -36), Plough = new(-6, 0, -41);
+        static readonly Vector3 ChapelGate = new(-21.5f, 1.5f, -41);
+        const uint SouthSeed = 22; // a seed whose scatter fits all 40
+
         /// <summary>Plots in a grave district: the gap across (between graves in a row) and the walking lane between rows, on top of the footprint.</summary>
         const float PlotGap = 1.2f, RowLane = 2f;
 
@@ -125,7 +131,7 @@ namespace GraveyardShift.EditorTools
             new(-9, 0, 11), new(-14, 0, 8), new(-14.2f, 0, 1f),
         };
         // Through South Field's gate (x -10), the same way on the south side.
-        static readonly Vector3[] SouthTrack = { new(-36, 0, -24), new(-36, 0, -18), new(-10, 0, -18), new(-10, 0, -11), new(-14, 0, -8), new(-14.2f, 0, -1f) };
+        static readonly Vector3[] SouthTrack = { new(-16.5f, 0, -21), new(-10, 0, -18.5f), new(-10, 0, -11), new(-14, 0, -8), new(-14.2f, 0, -1f) };
         // Down the lane, out through the Crypts' gate (x -24, z -1: 1.2 m clear of its pillars, whose inner faces stand at
         // z +-2.2; the leaves swing in, 2026-12-07), east, south
         // down the forecourt (clear of the frame at x -19.5), then through the wall's south opening onto the base.
@@ -464,13 +470,38 @@ namespace GraveyardShift.EditorTools
             }
         }
 
-        /// <summary>Next to the yard's south edge: the paupers' field, ragged staggered rows.</summary>
+        /// <summary>
+        /// South of the yard (map rework, piece 8, greybox): an old farm's field, long forgotten, 53 x 56 m and flat. Dirt
+        /// trails wind from the gate past the scarecrow to the barn and out to the corners; 40 graves are scattered along them.
+        /// </summary>
         static MapLayout.DistrictEntry SouthField()
         {
             var d = District("SouthField", DistrictKind.Graves, Footprint.Plain, 0f, new(-10, 0, -15),
-                P(-6, -15, 0, -22, -4, -36, -20, -44, -34, -40, -42, -26, -38, -15));
-            d.landmark = new Vector3(-22, 0, -38);
-            Fill(d, 12, Lattice(new Vector2(-20, -28), 348f, d.footprint, stagger: true), clearing: 3f);
+                P(-20, -15, 22, -15, 30, -21, 30, -63, 24, -71, -9, -71, -20, -50, -23, -32));
+            d.landmark = Scarecrow;
+
+            var foot = new Vector2(-10, -18.5f);
+            var fork = new Vector2(3, -36); // beside the scarecrow
+            var chapelFoot = Flat(ChapelGate) + new Vector2(6.5f, 1f);
+            foreach (var line in FieldLayout.Paths(d.outline, foot, new List<Vector2> { fork, new(25, -25), chapelFoot }, SouthSeed))
+                d.paths.Add(new MapLayout.PathEntry { points = line, width = FieldPathWidth });
+            foreach (var line in FieldLayout.Paths(d.outline, fork, new List<Vector2> { new(Barn.x, Barn.z + 6f), new(25, -51) }, SouthSeed + 1))
+                d.paths.Add(new MapLayout.PathEntry { points = line, width = FieldPathWidth });
+
+            // What the graves keep off: the trails, the gate, the way in from the Chapel Ruin, the cart, the farm's leftovers
+            // and the farmyard in front of the barn.
+            var keepOff = new List<(Vector2 a, Vector2 b, float halfWidth)>();
+            foreach (var path in d.paths)
+                for (int i = 1; i < path.points.Count; i++) keepOff.Add((path.points[i - 1], path.points[i], path.width * 0.5f));
+            keepOff.Add((Flat(d.gate), foot, 2.6f));
+            keepOff.Add((Flat(ChapelGate), chapelFoot, 2.6f));
+            for (int i = 1; i < SouthTrack.Length; i++) keepOff.Add((Flat(SouthTrack[i - 1]), Flat(SouthTrack[i]), 1.5f));
+            keepOff.Add((new Vector2(Windmill.x - 4f, Barn.z), new Vector2(Barn.x + 8f, Barn.z), 5.5f));
+            var discs = new List<(Vector2 c, float r)> { (Flat(Scarecrow), 2.5f), (Flat(SouthTrack[0]), 2.5f), (Flat(Well), 2.2f), (Flat(Plough), 2.5f) };
+            var cells = new List<MapLayout.PlotSpot>();
+            foreach (var (at, yaw) in FieldLayout.Scatter(d.outline, Footprints.Of(d.footprint), FieldGap, 40, keepOff, discs, SouthSeed))
+                cells.Add(new MapLayout.PlotSpot { position = new Vector3(at.x, 0f, at.y), yaw = yaw });
+            d.plots.AddRange(NearestFirst(cells, d.gate, cells.Count));
             return d;
         }
 
@@ -487,8 +518,8 @@ namespace GraveyardShift.EditorTools
         /// <summary>West of South Field, a step up: rows turned 30 degrees round the ruined chapel's clearing.</summary>
         static MapLayout.DistrictEntry ChapelRuin()
         {
-            var d = District("ChapelRuin", DistrictKind.Graves, Footprint.Family, 1.5f, new(-38, 1.5f, -33),
-                P(-42, -26, -34, -40, -40, -56, -58, -66, -78, -58, -80, -38, -64, -25));
+            var d = District("ChapelRuin", DistrictKind.Graves, Footprint.Family, 1.5f, ChapelGate,
+                P(-23, -32, -20, -50, -40, -58, -58, -66, -78, -58, -80, -38, -64, -25));
             d.landmark = new Vector3(-60, 1.5f, -44);
             Fill(d, 12, Lattice(Flat(d.landmark), 30f, d.footprint), clearing: 8f);
             return d;

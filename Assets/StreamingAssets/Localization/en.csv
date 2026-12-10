@@ -452,9 +452,9 @@ upgrade.pottersfieldplots.desc,Potter's Field gets 7 more graves each night.,"Up
 upgrade.pottersfieldolderdead.name,Potter's Field: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.pottersfieldolderdead.desc,"The graves of Potter's Field are plain ones, not shallow.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.opensouthfield.name,Open South Field,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.opensouthfield.desc,"Opens South Field, a graveyard with 3 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.opensouthfield.desc,"Opens South Field, a graveyard with 12 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.southfieldplots.name,South Field: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
-upgrade.southfieldplots.desc,South Field gets 3 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.southfieldplots.desc,South Field gets 7 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.southfieldolderdead.name,South Field: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.southfieldolderdead.desc,"The graves of South Field are plain ones, not shallow.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.opendeadwoodthicket.name,Open Deadwood Thicket,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.

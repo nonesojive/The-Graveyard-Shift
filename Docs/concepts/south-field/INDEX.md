@@ -1,0 +1,8 @@
+- `01-farm-above.png` — Grave Farm Overview — A high northern overview maps the straight grave furrows, broad work lanes, central giant skeleton scarecrow, south barn, and north-west ghost-cart gate.
+- `02-farm-gate.png` — Entering the Grave Farm — From just inside the gate, rails and the translucent ghost cart introduce long grave rows leading south-east toward the scarecrow and distant barn.
+- `03-farm-scarecrow.png` — The Lantern Scarecrow — A close low-angle view makes the towering skeleton scarecrow, its friendly crows, and arm-hung lanterns the landmark above the ordered graves.
+- `04-farm-barn.png` — Bone Barn — Warm light spills from the sagging south barn onto farm tools, pumpkins, cornstalks, bone-carrying helpers, and the final grave rows.
+- `05-flood-above.png` — Flooded Field Overview — A high northern overview shows the dry ghost-cart stop, connected grave islands, reflective water, and the leaning belfry on the larger middle island.
+- `06-flood-gate.png` — Entering the Flooded Field — From the north-west gate, the cart stop and rails give way to broad moonlit boardwalks and causeways threading between grave islands.
+- `07-flood-landmark.png` — The Sunken Belfry — A tilted chapel bell tower rises half-submerged from the central water, its bell and lone amber lantern surrounded by wisps, helpers, and walkways.
+- `08-flood-ferry.png` — The Coffin Ferry — A cheerful skeleton ferryman rows a lantern-lit coffin boat beside a small connected grave island under green wisps and moon reflections.

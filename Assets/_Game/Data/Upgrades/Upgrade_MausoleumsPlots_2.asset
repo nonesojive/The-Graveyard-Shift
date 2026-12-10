@@ -33,7 +33,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 157fbf1985ac11c42b8bf4cd78fe0b75, type: 2}
   - {fileID: 11400000, guid: 29569b2cdf4e8c140aaf353c2d4b8caa, type: 2}
   - {fileID: 11400000, guid: d986168cdfdc8cc4cb40afd18d24a557, type: 2}
-  treePosition: {x: 92, y: 1196}
+  treePosition: {x: 0, y: 1196}
   area: 13
   family: upgrade.mausoleumsplots.name
   big: 0
