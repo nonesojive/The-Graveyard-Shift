@@ -96,6 +96,30 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(s.Mana.Max, s.Mana.Current, 1e-3f, "refilled when the Day starts");
         }
 
+        /// <summary>Map rework, piece 12 (2026-12-10): standing by the Ossuary Garden's fountain fills an empty pool in about five seconds; down the path it does nothing, and the Day is none of its business.</summary>
+        [UnityTest]
+        public IEnumerator StandingAtTheManaFountain_RefillsMana()
+        {
+            yield return ClockOffTests.LoadScene();
+            var s = GameSession.Current;
+            yield return StartNight(s);
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            float gained = 0f, elapsed = 0f;
+
+            player.Teleport(new Vector3(-98f, 3.1f, 52f), Quaternion.identity);
+            yield return null;
+            Assert.IsTrue(s.Mana.TrySpend(s.Mana.Current));
+            yield return Gained(s, (g, t) => { gained = g; elapsed = t; });
+            Assert.AreEqual(0f, gained, 1e-3f, "nothing from across the garden");
+
+            player.Teleport(new Vector3(-110.4f, 3.1f, 52f), Quaternion.identity);
+            yield return null;
+            s.Mana.TrySpend(s.Mana.Current);
+            yield return Gained(s, (g, t) => { gained = g; elapsed = t; });
+            Assert.Greater(gained, 0f, "it fills at the rim");
+            Assert.AreEqual(s.Mana.Max * elapsed / 5f, gained, s.Mana.Max * 0.02f, "an empty pool in five seconds");
+        }
+
         [UnityTest]
         public IEnumerator ManaMaxBoughtByDay_ShowsFullBeforeNightfall()
         {

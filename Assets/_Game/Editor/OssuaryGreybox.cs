@@ -8,7 +8,7 @@ namespace GraveyardShift.EditorTools
     /// <summary>
     /// The Ossuary Garden's greybox (map rework, piece 12, 2026-12-10): hedged beds of graves either side of a straight
     /// path, bone arches over it, the mana fountain at its far end under a great stone skull, and a wall of skull niches
-    /// round it all. World XZ throughout. The fountain only looks the part: refilling mana at it is a later piece.
+    /// round it all. World XZ throughout. Standing by the fountain refills mana (<see cref="Gameplay.Powers.ManaFountain"/>).
     /// </summary>
     public static class OssuaryGreybox
     {
@@ -110,6 +110,7 @@ namespace GraveyardShift.EditorTools
         static void Fountain(Transform t, Material stone, Material dark)
         {
             t.position = Pool; // local +X faces the gate
+            t.gameObject.AddComponent<Gameplay.Powers.ManaFountain>().reach = PoolRadius + 2.5f;
             var mana = Mana();
             const int n = 20;
             for (int k = 0; k < n; k++)
