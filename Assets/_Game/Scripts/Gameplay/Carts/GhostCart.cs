@@ -46,6 +46,8 @@ namespace GraveyardShift.Gameplay.Carts
         public CartCore Core { get { EnsureCore(); return _core; } }
         /// <summary>What it carries (the cart's load until it tips).</summary>
         public IReadOnlyList<LootItem> Load => _load;
+        /// <summary>The coffins in load item <paramref name="i"/> (a crate's count).</summary>
+        public int CoffinsAt(int i) => _coffins[i];
         /// <summary>0 empty .. 1 full (slots used over capacity), what the glow shows.</summary>
         public float Fill => _core == null || _core.Capacity <= 0 ? 0f : Mathf.Clamp01((float)_core.UsedSlots / _core.Capacity);
 

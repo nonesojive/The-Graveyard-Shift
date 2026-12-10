@@ -59,6 +59,9 @@ namespace GraveyardShift.Gameplay.Carts
         public List<Vector3> EarlyTrack => earlyTrack;
         bool RunsEarly => destination == CartDestination.Depot && !ProductionYardOpen && earlyTrack.Count >= 2;
 
+        /// <summary>What it carries is paid when it tips (the portal's base, or the east drop): for the order it is as good as on a head.</summary>
+        public bool PaysOnTip => destination == CartDestination.Portal || RunsEarly;
+
         /// <summary>Where the cart tips: its track's end (a Depot stop's east drop before the Production Yard opens).</summary>
         public Vector3 TipPoint
         {

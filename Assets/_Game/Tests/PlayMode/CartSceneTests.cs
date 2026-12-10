@@ -333,6 +333,30 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(before + 4, s.Contract, $"four coffins shipped within {budget:0.0} s");
         }
 
+        /// <summary>Review, 2026-12-09: what rides a portal cart counts for the order, so the next nails feed the bench instead of following it.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator NailsOnTheCart_FillTheOrder_TheNextGoToTheBench()
+        {
+            yield return Night("Upgrade_OpenProductionYard", "Upgrade_OpenWorkshopRow");
+            var s = GameSession.Current;
+            Add(StatId.CoffinBenchBuilt, 1);
+            Add(StatId.BenchSupply, 1);
+            s.Order = new ShiftOrder(s.Promotions.Rank, 0, new OrderLine(MaterialKind.Nails, 4), new OrderLine(MaterialKind.Coffin, 1)); // one bundle, and a coffin (so more nails are wanted at the bench)
+            yield return Wait(1.8f); // the bench's summon
+            var stop = Stop("Workshop");
+            var nails = Loot("Loot_NailBundle");
+            FillBin(stop, nails, 1);
+            yield return Wait(0.3f);
+            Assert.AreEqual(1, stop.Cart.Load.Count, "a bundle rides the cart");
+            var at = Ground(new Vector3(91f, 0f, -17f));
+            Lie(nails, at);
+            RaisedCrew.RiseNear(MinionRole.Hauler, 1, at + Vector3.back * 2f);
+            var bench = Station.Find("bench").Core;
+            float t = 0f;
+            while (bench.Units(bench.InputFor(MaterialKind.Nails)) == 0 && t < 15f) { t += Time.deltaTime; yield return null; }
+            Assert.Greater(bench.Units(bench.InputFor(MaterialKind.Nails)), 0, "the second bundle went to the bench");
+        }
+
         IEnumerator CartReachesTheDepot(string stopId, string openNode)
         {
             yield return Night(openNode, "Upgrade_OpenProductionYard");

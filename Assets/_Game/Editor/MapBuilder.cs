@@ -742,7 +742,8 @@ namespace GraveyardShift.EditorTools
 
         /// <summary>
         /// The production depot (piece 4, Task 10) on the depot pad: its frame is the Depot site's, its quarter (the stations
-        /// it serves) the Production Yard's and the Workshop Row's bounds.
+        /// it serves) the Production Yard's bounds. Not
+        /// Workshop Row's: a depot cart on the way there would carry its pieces back west (review, 2026-12-09).
         /// </summary>
         static void AddDepot(Transform props, MapLayout layout)
         {
@@ -751,16 +752,8 @@ namespace GraveyardShift.EditorTools
             var go = new GameObject("Depot");
             go.transform.SetParent(props, false);
             go.transform.SetPositionAndRotation(site.position, Quaternion.Euler(0f, site.yaw, 0f));
-            Rect quarter = default;
-            bool any = false;
-            foreach (var id in new[] { "ProductionYard", "WorkshopRow" })
-            {
-                var e = layout.District(id);
-                if (e == null || e.outline == null || e.outline.Count < 3) continue;
-                var b = BoundsOf(e.outline);
-                quarter = any ? Rect.MinMaxRect(Mathf.Min(quarter.xMin, b.xMin), Mathf.Min(quarter.yMin, b.yMin), Mathf.Max(quarter.xMax, b.xMax), Mathf.Max(quarter.yMax, b.yMax)) : b;
-                any = true;
-            }
+            var yard = layout.District("ProductionYard");
+            var quarter = yard != null ? BoundsOf(yard.outline) : default;
             go.AddComponent<Gameplay.Carts.Depot>().Configure(site.size, quarter);
         }
 

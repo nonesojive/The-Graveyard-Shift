@@ -970,7 +970,7 @@ namespace GraveyardShift.Gameplay.Minions
         }
 
         /// <summary>
-        /// Material units on carriers' heads, by kind, into <paramref name="into"/> (cleared first); a crate counts its
+        /// Material units on carriers' heads and in ghost carts bound for the portal, by kind, into <paramref name="into"/> (cleared first); a crate counts its
         /// coffins. <paramref name="skip"/>'s stack is left out (null = count every carrier).
         /// </summary>
         static void Tally(double[] into, CarryStack skip)
@@ -981,15 +981,23 @@ namespace GraveyardShift.Gameplay.Minions
             {
                 if (stacks[s] == null || ReferenceEquals(stacks[s], skip)) continue;
                 var carried = stacks[s].Carried;
-                for (int i = 0; i < carried.Count; i++)
-                {
-                    var def = carried[i].Item.Def;
-                    if (def == null || def.material == MaterialKind.None) continue;
-                    int k = (int)def.material;
-                    if (k < 0 || k >= into.Length) continue;
-                    into[k] += def.material == MaterialKind.Coffin ? carried[i].Coffins : def.materialUnits;
-                }
+                for (int i = 0; i < carried.Count; i++) Count(into, carried[i].Item.Def, carried[i].Coffins);
             }
+            var stops = Carts.CartStop.All;
+            for (int s = 0; s < stops.Count; s++)
+            {
+                if (stops[s] == null || !stops[s].PaysOnTip || stops[s].Cart == null) continue;
+                var load = stops[s].Cart.Load;
+                for (int i = 0; i < load.Count; i++) Count(into, load[i].Def, stops[s].Cart.CoffinsAt(i));
+            }
+        }
+
+        static void Count(double[] into, Data.LootDef def, int coffins)
+        {
+            if (def == null || def.material == MaterialKind.None) return;
+            int k = (int)def.material;
+            if (k < 0 || k >= into.Length) return;
+            into[k] += def.material == MaterialKind.Coffin ? coffins : def.materialUnits;
         }
 
         void ReleaseClaims()
