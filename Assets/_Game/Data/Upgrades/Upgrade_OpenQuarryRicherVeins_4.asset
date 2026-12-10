@@ -30,12 +30,9 @@ MonoBehaviour:
   rank: 5
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 3a252dfecf8fc834c8af4908cdcd6afe, type: 2}
-  - {fileID: 11400000, guid: 239f8a8733d5171469045d497488b933, type: 2}
-  - {fileID: 11400000, guid: 50e6087a43a630442a5e1015f9841273, type: 2}
-  - {fileID: 11400000, guid: 459313f5b91c32f499c0600a2b53ddea, type: 2}
-  - {fileID: 11400000, guid: 725a723774d144c4a9bbcb825d292a62, type: 2}
-  treePosition: {x: -368, y: 1104}
+  - {fileID: 11400000, guid: f5af79952a90cda40b2ba6e89eb65b74, type: 2}
+  - {fileID: 11400000, guid: d986168cdfdc8cc4cb40afd18d24a557, type: 2}
+  treePosition: {x: -184, y: 1196}
   area: 13
   family: upgrade.openquarryricherveins.name
   big: 0

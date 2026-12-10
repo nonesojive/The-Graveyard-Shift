@@ -32,7 +32,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 826648d2d9964a84083f6f9b4509046a, type: 2}
   - {fileID: 11400000, guid: 39b9d87e56f9930499faf8a1fd124196, type: 2}
   - {fileID: 11400000, guid: b5737d35733b7d542ae3cd38265afda8, type: 2}
-  treePosition: {x: -92, y: 552}
+  treePosition: {x: 0, y: 552}
   area: 13
   family: upgrade.openquarryricherveins.name
   big: 0

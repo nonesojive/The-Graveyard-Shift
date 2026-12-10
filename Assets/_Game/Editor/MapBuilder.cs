@@ -191,7 +191,7 @@ namespace GraveyardShift.EditorTools
                 if (e.floorY > 0.01f) Ramp(terraces, layout, e, terraceStone);
                 if (e.floorY < -0.01f) Banks(terraces, layout, e, terraceStone);
                 if (e.id == "ProductionYard") ProductionGreybox.DockAndRamps(terraces, e, terraceStone);
-                else if (e.floorY < -0.01f) SunkenRamp(terraces, e, terraceStone);
+                else if (e.floorY < -0.01f && e.gate.y > e.floorY + 0.05f) SunkenRamp(terraces, e, terraceStone);
                 result.ById[e.id] = DistrictRoot(districts, layout, e);
             }
             foreach (var (name, rect, _, slab) in Walkways(layout))
@@ -321,7 +321,7 @@ namespace GraveyardShift.EditorTools
             return !(neg && pos);
         }
 
-        /// <summary>The stone sides of a raised district, from its floor down below the land round it (one mesh, no collider: the fence's blockers stand on the edge).</summary>
+        /// <summary>The stone sides of a raised district, from its floor down below the land round it (one solid mesh; the fence's blockers stand on its edge).</summary>
         static void TerraceSides(Transform parent, MapLayout layout, MapLayout.DistrictEntry e, Material stone)
         {
             var o = e.outline;
@@ -359,6 +359,7 @@ namespace GraveyardShift.EditorTools
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = stone;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh; // solid: from a floor well below, the fence's blocker starts over the player's head
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
         }
 
@@ -377,8 +378,8 @@ namespace GraveyardShift.EditorTools
 
         /// <summary>
         /// A sunken district's stone banks (map rework, piece 1): a face from its floor up to the land (y 0) along every
-        /// outline edge, facing in, with a mesh collider. It skips the gate's gap (the ramp comes down there) and any edge a
-        /// raised neighbour shares (that neighbour's terrace side already reaches down past this floor).
+        /// outline edge, facing in, with a mesh collider. It skips the gate's gap (the ramp comes down there), any edge a
+        /// neighbour on the same sunken floor shares (the Drowned Acre and the Potter's Field) and any a raised neighbour shares (that neighbour's terrace side already reaches down past this floor).
         /// </summary>
         static void Banks(Transform parent, MapLayout layout, MapLayout.DistrictEntry e, Material stone)
         {
@@ -389,7 +390,7 @@ namespace GraveyardShift.EditorTools
             for (int i = 0; i < o.Count; i++)
             {
                 Vector2 a = o[i], b = o[(i + 1) % o.Count];
-                if (SharedWithRaised(layout, e, (a + b) * 0.5f)) continue;
+                if (SharedWithNoBank(layout, e, (a + b) * 0.5f)) continue;
                 var ab = b - a;
                 float len = ab.magnitude;
                 if (len < 1e-3f) continue;
@@ -433,11 +434,11 @@ namespace GraveyardShift.EditorTools
             }
         }
 
-        static bool SharedWithRaised(MapLayout layout, MapLayout.DistrictEntry e, Vector2 mid)
+        static bool SharedWithNoBank(MapLayout layout, MapLayout.DistrictEntry e, Vector2 mid)
         {
             foreach (var d in layout.districts)
             {
-                if (d == e || d.floorY <= 0.01f || d.outline == null || d.outline.Count < 3) continue;
+                if (d == e || (d.floorY <= 0.01f && Mathf.Abs(d.floorY - e.floorY) > 0.05f) || d.outline == null || d.outline.Count < 3) continue;
                 for (int i = 0, j = d.outline.Count - 1; i < d.outline.Count; j = i++)
                 {
                     var ab = d.outline[i] - d.outline[j];
@@ -543,11 +544,6 @@ namespace GraveyardShift.EditorTools
 
         // ── Districts
 
-        static readonly Dictionary<string, (string prefab, float scale)> Landmarks = new()
-        {
-            { "WaitingList", ("PF_Gravestone", 2.6f) },      // stands in for the mourning angel
-        };
-
         static District DistrictRoot(Transform parent, MapLayout layout, MapLayout.DistrictEntry e)
         {
             var go = new GameObject("District_" + e.id);
@@ -563,12 +559,7 @@ namespace GraveyardShift.EditorTools
             dressing.SetParent(go.transform, false);
             d.dressing = dressing;
             if (e.id == "PottersField") FieldDressing.Dress(dressing, e); // its tree on a rise, lanterns, puddles, urns
-            else if (e.id == "OssuaryGarden" || e.id == "Crypts" || e.id == "Mausoleums" || e.id == "FamilyTerraces" || e.id == "ChapelRuin" || e.id == "SouthField" || e.id == "DeadwoodThicket" || e.id == "HollowGrove" || e.id == "OpenQuarry" || e.id == "OldMineEntrance" || e.id == "WorkshopRow" || e.id == "ProductionYard") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
-            else if (e.kind == DistrictKind.Graves && Landmarks.TryGetValue(e.id, out var lm))
-            {
-                var mark = YardDressing.Nest(lm.prefab, dressing, e.landmark, Hash(e.id) * 360f, Vector3.one * lm.scale, "Landmark");
-                YardDressing.AddBox(mark);
-            }
+            else if (e.id == "DrownedAcre" || e.id == "OssuaryGarden" || e.id == "Crypts" || e.id == "Mausoleums" || e.id == "FamilyTerraces" || e.id == "ChapelRuin" || e.id == "SouthField" || e.id == "DeadwoodThicket" || e.id == "HollowGrove" || e.id == "OpenQuarry" || e.id == "OldMineEntrance" || e.id == "WorkshopRow" || e.id == "ProductionYard") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
             return d;
         }
 
@@ -869,7 +860,19 @@ namespace GraveyardShift.EditorTools
             Cut("OuterSouth", mx0, mx1, mz0, yard.yMin);
             Cut("OuterWest", mx0, yard.xMin, yard.yMin, yard.yMax);
             Cut("OuterEast", yard.xMax, mx1, yard.yMin, yard.yMax);
-            foreach (var (box, outline, id) in holes) OuterFill(outer, "OuterFill_" + id, box, outline, toonGround);
+            var outlines = holes.ConvertAll(h => (IReadOnlyList<Vector2>)h.outline);
+            for (int k = 0; k < holes.Count; k++)
+            {
+                // Two holes' bounds may overlap: the earlier one's fill has the land they share.
+                var pieces = new List<Rect> { holes[k].box };
+                for (int e = 0; e < k; e++)
+                {
+                    var next = new List<Rect>();
+                    foreach (var r in pieces) next.AddRange(Subtract(r, holes[e].box));
+                    pieces = next;
+                }
+                OuterFill(outer, "OuterFill_" + holes[k].id, pieces, outlines, toonGround);
+            }
         }
 
         /// <summary><paramref name="r"/> less <paramref name="hole"/>, as up to four rectangles (south, north, then west and east between them).</summary>
@@ -888,50 +891,64 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>
-        /// The part of <paramref name="box"/> outside the simple polygon <paramref name="outline"/> (which lies inside the box),
-        /// as quads: the box is cut into vertical strips at every outline vertex's x; inside a strip the edges crossing it
-        /// are straight and never cross, so between them inside and outside alternate.
+        /// The part of <paramref name="box"/> outside every one of <paramref name="outlines"/> (simple polygons that share
+        /// sides at most), as quads: the box is cut into vertical strips at every vertex's x and wherever a side crosses the
+        /// box's top or bottom; inside a strip no two sides cross, so what lies between the polygons' spans is outside.
         /// </summary>
-        public static List<Vector2[]> OutsideOf(Rect box, IReadOnlyList<Vector2> outline)
+        public static List<Vector2[]> OutsideOf(Rect box, IReadOnlyList<IReadOnlyList<Vector2>> outlines)
         {
             var xs = new List<float> { box.xMin, box.xMax };
-            foreach (var p in outline) if (p.x > box.xMin && p.x < box.xMax) xs.Add(p.x);
+            void Cut(float x) { if (x > box.xMin && x < box.xMax) xs.Add(x); }
+            foreach (var o in outlines)
+                for (int i = 0, j = o.Count - 1; i < o.Count; j = i++)
+                {
+                    Cut(o[i].x);
+                    foreach (float z in new[] { box.yMin, box.yMax })
+                        if ((o[i].y - z) * (o[j].y - z) < 0f) Cut(Mathf.Lerp(o[i].x, o[j].x, (z - o[i].y) / (o[j].y - o[i].y)));
+                }
             xs.Sort();
             var quads = new List<Vector2[]>();
             var cross = new List<(float z0, float z1)>();
+            var spans = new List<(float a0, float a1, float b0, float b1)>(); // inside an outline, from a to b, at each side of the strip
             for (int s = 0; s + 1 < xs.Count; s++)
             {
                 float x0 = xs[s], x1 = xs[s + 1];
                 if (x1 - x0 < 1e-4f) continue;
-                cross.Clear();
-                for (int i = 0, j = outline.Count - 1; i < outline.Count; j = i++)
+                spans.Clear();
+                foreach (var outline in outlines)
                 {
-                    Vector2 a = outline[j], b = outline[i];
-                    if (Mathf.Min(a.x, b.x) > x0 + 1e-4f || Mathf.Max(a.x, b.x) < x1 - 1e-4f || Mathf.Abs(b.x - a.x) < 1e-5f) continue;
-                    float ZAt(float x) => a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
-                    cross.Add((ZAt(x0), ZAt(x1)));
+                    cross.Clear();
+                    for (int i = 0, j = outline.Count - 1; i < outline.Count; j = i++)
+                    {
+                        Vector2 a = outline[j], b = outline[i];
+                        if (Mathf.Min(a.x, b.x) > x0 + 1e-4f || Mathf.Max(a.x, b.x) < x1 - 1e-4f || Mathf.Abs(b.x - a.x) < 1e-5f) continue;
+                        float ZAt(float x) => Mathf.Clamp(a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x), box.yMin, box.yMax);
+                        cross.Add((ZAt(x0), ZAt(x1)));
+                    }
+                    cross.Sort((p, q) => (p.z0 + p.z1).CompareTo(q.z0 + q.z1));
+                    for (int k = 0; k + 1 < cross.Count; k += 2) spans.Add((cross[k].z0, cross[k].z1, cross[k + 1].z0, cross[k + 1].z1));
                 }
-                cross.Sort((p, q) => (p.z0 + p.z1).CompareTo(q.z0 + q.z1));
+                spans.Sort((p, q) => (p.a0 + p.a1).CompareTo(q.a0 + q.a1));
                 float lo0 = box.yMin, lo1 = box.yMin;
-                for (int k = 0; k <= cross.Count; k += 2)
+                void Quad(float hi0, float hi1)
                 {
-                    float hi0 = k < cross.Count ? cross[k].z0 : box.yMax, hi1 = k < cross.Count ? cross[k].z1 : box.yMax;
-                    if (hi0 - lo0 > 1e-4f || hi1 - lo1 > 1e-4f)
+                    if (hi0 - lo0 > 1e-3f || hi1 - lo1 > 1e-3f)
                         quads.Add(new[] { new Vector2(x0, lo0), new Vector2(x1, lo1), new Vector2(x1, hi1), new Vector2(x0, hi0) });
-                    if (k + 1 < cross.Count) { lo0 = cross[k + 1].z0; lo1 = cross[k + 1].z1; }
                 }
+                foreach (var (a0, a1, b0, b1) in spans) { Quad(a0, a1); lo0 = Mathf.Max(lo0, b0); lo1 = Mathf.Max(lo1, b1); }
+                Quad(box.yMax, box.yMax);
             }
             return quads;
         }
 
-        /// <summary>The outer ground between a sunken district's bounds and its outline: one flat mesh at the outer slabs' top, marked ground, with a collider.</summary>
-        static void OuterFill(Transform parent, string name, Rect box, IReadOnlyList<Vector2> outline, Material toonGround)
+        /// <summary>The outer ground over <paramref name="pieces"/> outside every sunken outline: one flat mesh at the outer slabs' top, marked ground, with a collider.</summary>
+        static void OuterFill(Transform parent, string name, IEnumerable<Rect> pieces, IReadOnlyList<IReadOnlyList<Vector2>> outlines, Material toonGround)
         {
             const float y = -0.03f; // the outer slabs' top (-0.13 + 0.2 / 2)
             var verts = new List<Vector3>();
             var uvs = new List<Vector2>();
             var tris = new List<int>();
-            foreach (var q in OutsideOf(box, outline))
+            foreach (var box in pieces) foreach (var q in OutsideOf(box, outlines))
             {
                 int v = verts.Count;
                 foreach (var p in q) { verts.Add(new Vector3(p.x, y, p.y)); uvs.Add(p); }
@@ -1085,6 +1102,7 @@ namespace GraveyardShift.EditorTools
 
             ChapelGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_Chapel", "#7C7898")); // the leaning bell tower
             TerraceGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_TerraceRock", "#4C4966"), SilhouetteMaterial("M_Toon_Silhouette_StoneFace", "#A8A0C8"));
+            AcreGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_StoneFace", "#A8A0C8"));
             OssuaryGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_StoneFace", "#A8A0C8"));
             LaneGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_DomedTomb", "#8E89B4"));
             FarmGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_Farm", "#A59CC4")); // pale, to show on the night sky

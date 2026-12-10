@@ -393,9 +393,14 @@ namespace GraveyardShift.Tests
             "Upgrade_OpenSouthField", "Upgrade_OpenChapelRuin", "Upgrade_OpenFamilyTerraces", "Upgrade_FamilyTerracesPlots", "Upgrade_FamilyTerracesPlots_2", "Upgrade_FamilyTerracesPlots_3",
             "Upgrade_FamilyTerracesPlots_4");
 
-        /// <summary>Map rework, piece 12: the Ossuary Garden's 28, over the Waiting List.</summary>
+        /// <summary>Map rework, piece 13: the Drowned Acre's 28, through the Potter's Field.</summary>
         [UnityTest]
-        public IEnumerator OssuaryGarden_AllPlots_AreDugAndReachable() => AllPlots("OssuaryGarden", 28, "Upgrade_OpenPottersField", "Upgrade_OpenWaitingList", "Upgrade_OpenOssuaryGarden",
+        public IEnumerator DrownedAcre_AllPlots_AreDugAndReachable() => AllPlots("DrownedAcre", 28, "Upgrade_OpenPottersField", "Upgrade_OpenDrownedAcre",
+            "Upgrade_DrownedAcrePlots", "Upgrade_DrownedAcrePlots_2", "Upgrade_DrownedAcrePlots_3", "Upgrade_DrownedAcrePlots_4");
+
+        /// <summary>Map rework, piece 12: the Ossuary Garden's 28, over the Drowned Acre.</summary>
+        [UnityTest]
+        public IEnumerator OssuaryGarden_AllPlots_AreDugAndReachable() => AllPlots("OssuaryGarden", 28, "Upgrade_OpenPottersField", "Upgrade_OpenDrownedAcre", "Upgrade_OpenOssuaryGarden",
             "Upgrade_OssuaryGardenPlots", "Upgrade_OssuaryGardenPlots_2", "Upgrade_OssuaryGardenPlots_3", "Upgrade_OssuaryGardenPlots_4");
 
         /// <summary>Map rework, piece 11: the street's 24 crypts and the plaza's ten mausoleums.</summary>

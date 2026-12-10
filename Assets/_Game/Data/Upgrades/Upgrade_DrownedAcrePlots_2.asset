@@ -10,11 +10,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 68c35f13ce43cb64ca972d8c95cc98ba, type: 3}
-  m_Name: Upgrade_WaitingListPlots_2
+  m_Name: Upgrade_DrownedAcrePlots_2
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.UpgradeDef
   id: 
-  displayName: upgrade.waitinglistplots.name
-  description: upgrade.waitinglistplots.desc
+  displayName: upgrade.drownedacreplots.name
+  description: upgrade.drownedacreplots.desc
   branch: 0
   maxLevel: 1
   costResource: 0
@@ -30,17 +30,17 @@ MonoBehaviour:
   rank: 3
   isPromotion: 0
   links:
-  - {fileID: 11400000, guid: 1a7e00abe39f91349ad397d356934805, type: 2}
-  - {fileID: 11400000, guid: 73aa5aaf0175fe94c8e527b4a12c617e, type: 2}
-  - {fileID: 11400000, guid: e825adbafb6a3964881dffbb4b5c3a12, type: 2}
+  - {fileID: 11400000, guid: 579da64424cfdab488109b40d83605c9, type: 2}
+  - {fileID: 11400000, guid: 555d10e3c5da39b4f980d09ebedf04d8, type: 2}
   - {fileID: 11400000, guid: 138b444921701904cbe8f9a98be5eab0, type: 2}
-  treePosition: {x: 92, y: 828}
+  - {fileID: 11400000, guid: 892ee4380c8dd2e4ba4078759314a696, type: 2}
+  treePosition: {x: -460, y: 736}
   area: 13
-  family: upgrade.waitinglistplots.name
+  family: upgrade.drownedacreplots.name
   big: 0
   icon: Gravestone
   badge: 3
   modifiersPerLevel: []
   district: {fileID: 11400000, guid: 04553074a1da12c41ad9c7dd16d96de1, type: 2}
   districtEffect: 2
-  districtAmount: 3
+  districtAmount: 5

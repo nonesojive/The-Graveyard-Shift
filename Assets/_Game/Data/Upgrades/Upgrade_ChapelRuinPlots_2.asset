@@ -33,7 +33,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e9feaf568b0047b46845d3d9ecb2e42d, type: 2}
   - {fileID: 11400000, guid: ba43c54507fb689498f5a945d24e1997, type: 2}
   - {fileID: 11400000, guid: 32e9604d795b8a04e8d0089376f6289b, type: 2}
-  - {fileID: 11400000, guid: b5737d35733b7d542ae3cd38265afda8, type: 2}
+  - {fileID: 11400000, guid: e59650e8b93d45a409e76095dc87cbc9, type: 2}
+  - {fileID: 11400000, guid: 96aa801595e26c041bb2fa63ea24b09d, type: 2}
   - {fileID: 11400000, guid: d0eb8194bd334f446b57f623f7136e53, type: 2}
   treePosition: {x: -184, y: 920}
   area: 13

@@ -167,7 +167,7 @@ MonoBehaviour:
     cell: {x: 10, y: -10}
     pinned: 0
   - id: Upgrade_ChapelRuinOlderDead
-    cell: {x: -5, y: 10}
+    cell: {x: -6, y: 10}
     pinned: 0
   - id: Upgrade_ChapelRuinPlots
     cell: {x: -2, y: 8}
@@ -233,7 +233,7 @@ MonoBehaviour:
     cell: {x: -4, y: 10}
     pinned: 0
   - id: Upgrade_DeadwoodThicketMoreTrees_4
-    cell: {x: -5, y: 11}
+    cell: {x: -4, y: 12}
     pinned: 0
   - id: Upgrade_DeepWell
     cell: {x: 1, y: -3}
@@ -261,6 +261,21 @@ MonoBehaviour:
     pinned: 0
   - id: Upgrade_DiggingTool_3
     cell: {x: -8, y: 1}
+    pinned: 0
+  - id: Upgrade_DrownedAcreOlderDead
+    cell: {x: -5, y: 11}
+    pinned: 0
+  - id: Upgrade_DrownedAcrePlots
+    cell: {x: -5, y: 6}
+    pinned: 0
+  - id: Upgrade_DrownedAcrePlots_2
+    cell: {x: -5, y: 8}
+    pinned: 0
+  - id: Upgrade_DrownedAcrePlots_3
+    cell: {x: -5, y: 10}
+    pinned: 0
+  - id: Upgrade_DrownedAcrePlots_4
+    cell: {x: -6, y: 11}
     pinned: 0
   - id: Upgrade_FamilyTerracesPlots
     cell: {x: 1, y: 10}
@@ -329,7 +344,7 @@ MonoBehaviour:
     cell: {x: -4, y: 11}
     pinned: 0
   - id: Upgrade_HollowGroveMoreTrees_4
-    cell: {x: -6, y: 11}
+    cell: {x: -6, y: 12}
     pinned: 0
   - id: Upgrade_KeenDiggers
     cell: {x: 5, y: -1}
@@ -563,7 +578,7 @@ MonoBehaviour:
     cell: {x: -1, y: 14}
     pinned: 0
   - id: Upgrade_OpenChapelRuin
-    cell: {x: -2, y: 6}
+    cell: {x: -1, y: 6}
     pinned: 0
   - id: Upgrade_OpenCrypts
     cell: {x: 2, y: 11}
@@ -571,17 +586,20 @@ MonoBehaviour:
   - id: Upgrade_OpenDeadwoodThicket
     cell: {x: -3, y: 4}
     pinned: 0
+  - id: Upgrade_OpenDrownedAcre
+    cell: {x: -1, y: 4}
+    pinned: 0
   - id: Upgrade_OpenFamilyTerraces
     cell: {x: 1, y: 8}
     pinned: 0
   - id: Upgrade_OpenHollowGrove
-    cell: {x: -4, y: 6}
+    cell: {x: -3, y: 6}
     pinned: 0
   - id: Upgrade_OpenMausoleums
     cell: {x: 2, y: 12}
     pinned: 0
   - id: Upgrade_OpenOldMineEntrance
-    cell: {x: -3, y: 6}
+    cell: {x: -2, y: 6}
     pinned: 0
   - id: Upgrade_OpenOpenQuarry
     cell: {x: -2, y: 4}
@@ -593,25 +611,22 @@ MonoBehaviour:
     cell: {x: -2, y: 2}
     pinned: 0
   - id: Upgrade_OpenProductionYard
-    cell: {x: -5, y: 6}
+    cell: {x: -4, y: 6}
     pinned: 0
   - id: Upgrade_OpenQuarryRicherVeins
-    cell: {x: -1, y: 6}
+    cell: {x: 0, y: 6}
     pinned: 0
   - id: Upgrade_OpenQuarryRicherVeins_2
-    cell: {x: -1, y: 9}
+    cell: {x: 0, y: 9}
     pinned: 0
   - id: Upgrade_OpenQuarryRicherVeins_3
     cell: {x: 0, y: 10}
     pinned: 0
   - id: Upgrade_OpenQuarryRicherVeins_4
-    cell: {x: -4, y: 12}
+    cell: {x: -2, y: 13}
     pinned: 0
   - id: Upgrade_OpenSouthField
     cell: {x: -4, y: 4}
-    pinned: 0
-  - id: Upgrade_OpenWaitingList
-    cell: {x: -1, y: 4}
     pinned: 0
   - id: Upgrade_OpenWorkshopRow
     cell: {x: 2, y: 10}
@@ -680,19 +695,19 @@ MonoBehaviour:
     cell: {x: -3, y: -10}
     pinned: 0
   - id: Upgrade_PottersFieldOlderDead
-    cell: {x: -5, y: 8}
+    cell: {x: -1, y: 9}
     pinned: 0
   - id: Upgrade_PottersFieldPlots
     cell: {x: 0, y: 4}
     pinned: 0
   - id: Upgrade_PottersFieldPlots_2
-    cell: {x: 0, y: 6}
+    cell: {x: 1, y: 6}
     pinned: 0
   - id: Upgrade_PottersFieldPlots_3
-    cell: {x: 0, y: 9}
+    cell: {x: 1, y: 9}
     pinned: 0
   - id: Upgrade_PottersFieldPlots_4
-    cell: {x: -2, y: 13}
+    cell: {x: 2, y: 13}
     pinned: 0
   - id: Upgrade_Promotion_1
     cell: {x: 0, y: -4}
@@ -1156,18 +1171,6 @@ MonoBehaviour:
   - id: Upgrade_Thrift_5
     cell: {x: 4, y: -11}
     pinned: 0
-  - id: Upgrade_WaitingListOlderDead
-    cell: {x: -6, y: 10}
-    pinned: 0
-  - id: Upgrade_WaitingListPlots
-    cell: {x: 1, y: 6}
-    pinned: 0
-  - id: Upgrade_WaitingListPlots_2
-    cell: {x: 1, y: 9}
-    pinned: 0
-  - id: Upgrade_WaitingListPlots_3
-    cell: {x: 2, y: 13}
-    pinned: 0
   links:
   - a: Upgrade_Apprenticeship
     b: Upgrade_BiggerSack
@@ -1494,7 +1497,7 @@ MonoBehaviour:
     b: Upgrade_KilnSlots
     pinned: 0
   - a: Upgrade_BuildKiln
-    b: Upgrade_WaitingListPlots
+    b: Upgrade_PottersFieldPlots_2
     pinned: 0
   - a: Upgrade_BuildNailPress
     b: Upgrade_BuildSmelter
@@ -1524,13 +1527,16 @@ MonoBehaviour:
     b: Upgrade_SteadySaws_2
     pinned: 0
   - a: Upgrade_ChapelRuinOlderDead
-    b: Upgrade_DeadwoodThicketMoreTrees_3
+    b: Upgrade_DrownedAcrePlots_3
     pinned: 0
   - a: Upgrade_ChapelRuinOlderDead
-    b: Upgrade_WaitingListOlderDead
+    b: Upgrade_DrownedAcrePlots_4
     pinned: 0
   - a: Upgrade_ChapelRuinPlots
     b: Upgrade_OldMineEntranceRicherVeins
+    pinned: 0
+  - a: Upgrade_ChapelRuinPlots
+    b: Upgrade_PottersFieldOlderDead
     pinned: 0
   - a: Upgrade_ChapelRuinPlots
     b: Upgrade_SouthFieldPlots
@@ -1545,7 +1551,10 @@ MonoBehaviour:
     b: Upgrade_OldMineEntranceRicherVeins_2
     pinned: 0
   - a: Upgrade_ChapelRuinPlots_2
-    b: Upgrade_OpenQuarryRicherVeins_2
+    b: Upgrade_PottersFieldOlderDead
+    pinned: 0
+  - a: Upgrade_ChapelRuinPlots_2
+    b: Upgrade_SouthFieldPlots_2
     pinned: 0
   - a: Upgrade_ChapelRuinPlots_3
     b: Upgrade_OssuaryGardenOlderDead
@@ -1554,7 +1563,7 @@ MonoBehaviour:
     b: Upgrade_DeadwoodThicketMoreTrees_4
     pinned: 0
   - a: Upgrade_ChapelRuinPlots_4
-    b: Upgrade_OpenQuarryRicherVeins_4
+    b: Upgrade_DrownedAcreOlderDead
     pinned: 0
   - a: Upgrade_CheapLabour
     b: Upgrade_StrongBacks_2
@@ -1647,13 +1656,13 @@ MonoBehaviour:
     b: Upgrade_MassGrave_5
     pinned: 0
   - a: Upgrade_DeadwoodThicketMoreTrees
-    b: Upgrade_OpenProductionYard
+    b: Upgrade_DrownedAcrePlots
     pinned: 0
   - a: Upgrade_DeadwoodThicketMoreTrees
     b: Upgrade_OpenSouthField
     pinned: 0
   - a: Upgrade_DeadwoodThicketMoreTrees_2
-    b: Upgrade_PottersFieldOlderDead
+    b: Upgrade_DrownedAcrePlots_2
     pinned: 0
   - a: Upgrade_DeadwoodThicketMoreTrees_2
     b: Upgrade_SouthFieldPlots
@@ -1662,7 +1671,7 @@ MonoBehaviour:
     b: Upgrade_SouthFieldPlots_2
     pinned: 0
   - a: Upgrade_DeadwoodThicketMoreTrees_3
-    b: Upgrade_DeadwoodThicketMoreTrees_4
+    b: Upgrade_DrownedAcrePlots_3
     pinned: 0
   - a: Upgrade_DeadwoodThicketMoreTrees_3
     b: Upgrade_HollowGroveMoreTrees_2
@@ -1671,7 +1680,13 @@ MonoBehaviour:
     b: Upgrade_SouthFieldPlots_2
     pinned: 0
   - a: Upgrade_DeadwoodThicketMoreTrees_4
-    b: Upgrade_OpenQuarryRicherVeins_4
+    b: Upgrade_FamilyTerracesPlots_4
+    pinned: 0
+  - a: Upgrade_DeadwoodThicketMoreTrees_4
+    b: Upgrade_HollowGroveMoreTrees_3
+    pinned: 0
+  - a: Upgrade_DeadwoodThicketMoreTrees_4
+    b: Upgrade_SouthFieldPlots_3
     pinned: 0
   - a: Upgrade_DeepWell
     b: Upgrade_DeepWell_2
@@ -1718,11 +1733,32 @@ MonoBehaviour:
   - a: Upgrade_DiggingTool_3
     b: Upgrade_SteadyBreath
     pinned: 0
+  - a: Upgrade_DrownedAcreOlderDead
+    b: Upgrade_DrownedAcrePlots_3
+    pinned: 0
+  - a: Upgrade_DrownedAcreOlderDead
+    b: Upgrade_DrownedAcrePlots_4
+    pinned: 0
+  - a: Upgrade_DrownedAcrePlots
+    b: Upgrade_OpenProductionYard
+    pinned: 0
+  - a: Upgrade_DrownedAcrePlots_2
+    b: Upgrade_SouthFieldOlderDead
+    pinned: 0
+  - a: Upgrade_DrownedAcrePlots_3
+    b: Upgrade_DrownedAcrePlots_4
+    pinned: 0
+  - a: Upgrade_DrownedAcrePlots_3
+    b: Upgrade_HollowGroveMoreTrees_3
+    pinned: 0
+  - a: Upgrade_DrownedAcrePlots_4
+    b: Upgrade_HollowGroveMoreTrees_4
+    pinned: 0
   - a: Upgrade_FamilyTerracesPlots
     b: Upgrade_OpenWorkshopRow
     pinned: 0
   - a: Upgrade_FamilyTerracesPlots
-    b: Upgrade_WaitingListPlots_2
+    b: Upgrade_PottersFieldPlots_3
     pinned: 0
   - a: Upgrade_FamilyTerracesPlots_2
     b: Upgrade_FamilyTerracesPlots_3
@@ -1740,13 +1776,10 @@ MonoBehaviour:
     b: Upgrade_OldMineEntranceRicherVeins_3
     pinned: 0
   - a: Upgrade_FamilyTerracesPlots_3
-    b: Upgrade_OssuaryGardenPlots_3
+    b: Upgrade_OpenQuarryRicherVeins_4
     pinned: 0
   - a: Upgrade_FamilyTerracesPlots_3
-    b: Upgrade_PottersFieldPlots_4
-    pinned: 0
-  - a: Upgrade_FamilyTerracesPlots_4
-    b: Upgrade_OpenQuarryRicherVeins_4
+    b: Upgrade_OssuaryGardenPlots_3
     pinned: 0
   - a: Upgrade_FamilyTerracesPlots_4
     b: Upgrade_SouthFieldPlots_4
@@ -1860,13 +1893,7 @@ MonoBehaviour:
     b: Upgrade_SouthFieldPlots_3
     pinned: 0
   - a: Upgrade_HollowGroveMoreTrees_3
-    b: Upgrade_OpenQuarryRicherVeins_4
-    pinned: 0
-  - a: Upgrade_HollowGroveMoreTrees_3
     b: Upgrade_SouthFieldPlots_3
-    pinned: 0
-  - a: Upgrade_HollowGroveMoreTrees_4
-    b: Upgrade_WaitingListOlderDead
     pinned: 0
   - a: Upgrade_KeenDiggers
     b: Upgrade_LongShift_3
@@ -2111,6 +2138,9 @@ MonoBehaviour:
   - a: Upgrade_MausoleumsPlots
     b: Upgrade_OssuaryGardenPlots
     pinned: 0
+  - a: Upgrade_MausoleumsPlots
+    b: Upgrade_PottersFieldPlots_4
+    pinned: 0
   - a: Upgrade_MausoleumsPlots_2
     b: Upgrade_MausoleumsPlots_3
     pinned: 0
@@ -2142,13 +2172,13 @@ MonoBehaviour:
     b: Upgrade_OpenOssuaryGarden
     pinned: 0
   - a: Upgrade_OldMineEntranceRicherVeins
-    b: Upgrade_OpenQuarryRicherVeins_2
-    pinned: 0
-  - a: Upgrade_OldMineEntranceRicherVeins_2
-    b: Upgrade_OpenQuarryRicherVeins_2
+    b: Upgrade_PottersFieldOlderDead
     pinned: 0
   - a: Upgrade_OldMineEntranceRicherVeins_2
     b: Upgrade_OssuaryGardenPlots
+    pinned: 0
+  - a: Upgrade_OldMineEntranceRicherVeins_2
+    b: Upgrade_PottersFieldOlderDead
     pinned: 0
   - a: Upgrade_OldMineEntranceRicherVeins_3
     b: Upgrade_OssuaryGardenPlots_2
@@ -2177,14 +2207,20 @@ MonoBehaviour:
   - a: Upgrade_OpenDeadwoodThicket
     b: Upgrade_OpenSouthField
     pinned: 0
+  - a: Upgrade_OpenDrownedAcre
+    b: Upgrade_OpenOpenQuarry
+    pinned: 0
+  - a: Upgrade_OpenDrownedAcre
+    b: Upgrade_PottersFieldPlots
+    pinned: 0
   - a: Upgrade_OpenFamilyTerraces
     b: Upgrade_OpenOssuaryGarden
     pinned: 0
   - a: Upgrade_OpenFamilyTerraces
-    b: Upgrade_PottersFieldPlots_3
+    b: Upgrade_OpenQuarryRicherVeins_2
     pinned: 0
   - a: Upgrade_OpenFamilyTerraces
-    b: Upgrade_WaitingListPlots_2
+    b: Upgrade_PottersFieldPlots_3
     pinned: 0
   - a: Upgrade_OpenHollowGrove
     b: Upgrade_OpenOldMineEntrance
@@ -2192,23 +2228,23 @@ MonoBehaviour:
   - a: Upgrade_OpenHollowGrove
     b: Upgrade_OpenProductionYard
     pinned: 0
+  - a: Upgrade_OpenHollowGrove
+    b: Upgrade_SouthFieldPlots
+    pinned: 0
   - a: Upgrade_OpenMausoleums
-    b: Upgrade_WaitingListPlots_3
+    b: Upgrade_PottersFieldPlots_4
     pinned: 0
   - a: Upgrade_OpenOldMineEntrance
     b: Upgrade_SouthFieldPlots
     pinned: 0
-  - a: Upgrade_OpenOpenQuarry
-    b: Upgrade_OpenWaitingList
-    pinned: 0
   - a: Upgrade_OpenOssuaryGarden
     b: Upgrade_OpenQuarryRicherVeins_2
     pinned: 0
-  - a: Upgrade_OpenOssuaryGarden
-    b: Upgrade_PottersFieldPlots_3
-    pinned: 0
   - a: Upgrade_OpenPottersField
     b: Upgrade_OpenSouthField
+    pinned: 0
+  - a: Upgrade_OpenProductionYard
+    b: Upgrade_SouthFieldPlots
     pinned: 0
   - a: Upgrade_OpenQuarryRicherVeins
     b: Upgrade_PottersFieldPlots_2
@@ -2217,19 +2253,19 @@ MonoBehaviour:
     b: Upgrade_OpenQuarryRicherVeins_3
     pinned: 0
   - a: Upgrade_OpenQuarryRicherVeins_2
+    b: Upgrade_PottersFieldOlderDead
+    pinned: 0
+  - a: Upgrade_OpenQuarryRicherVeins_2
     b: Upgrade_PottersFieldPlots_3
     pinned: 0
   - a: Upgrade_OpenQuarryRicherVeins_3
     b: Upgrade_OssuaryGardenPlots
     pinned: 0
-  - a: Upgrade_OpenQuarryRicherVeins_3
-    b: Upgrade_WaitingListPlots_2
-    pinned: 0
   - a: Upgrade_OpenQuarryRicherVeins_4
-    b: Upgrade_SouthFieldPlots_3
+    b: Upgrade_OssuaryGardenPlots_3
     pinned: 0
-  - a: Upgrade_OpenWaitingList
-    b: Upgrade_PottersFieldPlots
+  - a: Upgrade_OpenWorkshopRow
+    b: Upgrade_PottersFieldPlots_3
     pinned: 0
   - a: Upgrade_OssuaryGardenOlderDead
     b: Upgrade_SouthFieldPlots_3
@@ -2245,9 +2281,6 @@ MonoBehaviour:
     pinned: 0
   - a: Upgrade_OssuaryGardenPlots_3
     b: Upgrade_OssuaryGardenPlots_4
-    pinned: 0
-  - a: Upgrade_OssuaryGardenPlots_3
-    b: Upgrade_PottersFieldPlots_4
     pinned: 0
   - a: Upgrade_OssuaryGardenPlots_4
     b: Upgrade_SouthFieldPlots_4
@@ -2284,15 +2317,6 @@ MonoBehaviour:
     pinned: 0
   - a: Upgrade_PortalHunger_2
     b: Upgrade_PortalHunger_3
-    pinned: 0
-  - a: Upgrade_PottersFieldOlderDead
-    b: Upgrade_SouthFieldOlderDead
-    pinned: 0
-  - a: Upgrade_PottersFieldPlots_2
-    b: Upgrade_WaitingListPlots
-    pinned: 0
-  - a: Upgrade_PottersFieldPlots_4
-    b: Upgrade_SouthFieldPlots_4
     pinned: 0
   - a: Upgrade_Promotion_1
     b: Upgrade_Promotion_2

@@ -14,7 +14,7 @@ namespace GraveyardShift.EditorTools
     ///   yard:  x -18..18, z -15..15 (corners cut), the portal frame in the middle of its west edge, the crypt on its east
     ///          edge. Two 4 m openings in the west edge (z +-9) lead to a forecourt behind the frame (x -40..-19.5), with room kept for the portal's tomb.
     ///   row:   the lane runs west from the forecourt, dead straight along z 0: the Crypts' street (x -40..-104), the Mausoleums' round plaza (-104..-171).
-    ///   north: terraces step west and up along the row: Potter's Field (next to the yard, sunken to y -1), Waiting List (y 1.5),
+    ///   north: terraces step west and up along the row: Potter's Field (next to the yard, sunken to y -1), the Drowned Acre (level with it),
     ///          Ossuary Garden (beside the Mausoleums half, y 3).
     ///   south: South Field (the yard's width, y 0), Chapel Ruin (y 1.5), Family Terraces (y 3), each its own shape.
     ///   east:  a road z -4..4 from the yard's east gate to x 128 (no district; every east gate is on it). North of it
@@ -141,14 +141,21 @@ namespace GraveyardShift.EditorTools
             new(-10, 0, -28), new(-11.9f, 0, -22.8f), new(-10, 0, -18.5f), new(-10, 0, -11), new(-14, 0, -8), new(-14.2f, 0, -1f),
         };
 
-        // The Ossuary Garden's cart: out of its gate and down its ramp, round the south of the Waiting List (temporary
-        // until that district's round), down its ramp into the Potter's Field between the graves, and on up the field's ramp.
-        static readonly Vector3[] GardenTrack =
+        // The Ossuary Garden's cart: out of its gate and down its long ramp, over the Drowned Acre's south path, through the
+        // acre's gate (level) into the Potter's Field between the graves, and on up the field's ramp. The acre's own waits by
+        // its gate and runs on along the same rails.
+        static readonly Vector3 AcreJoin = new(-44, FieldFloor, 36.6f);
+        static readonly Vector3[] AcreToPortal =
         {
-            new(-85, 3, 53), new(-76.55f, 3, 53), new(-72.43f, 1.5f, 53), new(-71, 1.5f, 50), new(-71, 1.5f, 38), new(-64, 1.5f, 31), new(-48, 1.5f, 31), new(-42.5f, 1.5f, 34),
-            new(-40.9f, 1.5f, 35.8f), new(-37.57f, 1.5f, 34.88f), new(-30.96f, FieldFloor, 32.99f), new(-26, FieldFloor, 33), new(-22.5f, FieldFloor, 30.5f), new(-16, FieldFloor, 31),
+            new(-40.9f, FieldFloor, 35.8f), new(-35.1f, FieldFloor, 34.17f), new(-30.96f, FieldFloor, 32.99f), new(-26, FieldFloor, 33), new(-22.5f, FieldFloor, 30.5f), new(-16, FieldFloor, 31),
             new(-9, FieldFloor, FieldGateZ + SunkenRampRun + 0.5f), new(-9, 0, FieldGateZ + 0.5f), new(-9, 0, FieldGateZ), new(-9, 0, 11), new(-14, 0, 8), new(-14.2f, 0, 1f),
         };
+        static readonly Vector3[] GardenTrack = Concat(new[]
+        {
+            new Vector3(-85, 3, 53), new(AcreGreybox.RampTop, 3, 53), new(AcreGreybox.RampFoot, FieldFloor, 53), new(-64.6f, FieldFloor, 51), new(-64.8f, FieldFloor, 45), new(-58.8f, FieldFloor, 39.2f),
+            new(-51, FieldFloor, 37), AcreJoin,
+        }, AcreToPortal);
+        static readonly Vector3[] AcreTrack = Concat(new[] { new Vector3(-47.5f, FieldFloor, 39.4f), AcreJoin }, AcreToPortal);
 
         static readonly Vector3[] SouthTrack = { new(-16.5f, 0, -21), new(-10, 0, -18.5f), new(-10, 0, -11), new(-14, 0, -8), new(-14.2f, 0, -1f) };
         // From half way down the street (a short carry from both its ends), out through the Crypts' gate (x -40, z -1: 1.2 m clear of its
@@ -221,7 +228,7 @@ namespace GraveyardShift.EditorTools
             m.districts.Add(SouthField());
             m.districts.Add(DeadwoodThicket(m));
             m.districts.Add(OpenQuarry(m));
-            m.districts.Add(WaitingList());
+            m.districts.Add(DrownedAcre());
             m.districts.Add(ProductionYard());
             m.districts.Add(HollowGrove(m));
             m.districts.Add(OldMine());
@@ -319,14 +326,14 @@ namespace GraveyardShift.EditorTools
                 d.puddles.Add(new Vector4(c.x, FieldFloor, c.y, r));
             }
 
-            // What the graves keep off: the paths, the ramp down from the gate, the Waiting List's ramp down into the field
+            // What the graves keep off: the paths, the ramp down from the gate, the lane through to the Drowned Acre's gate
             // (a 2.5 m drop at 20 degrees from its gate), the cart track and its stop.
             var keepOff = new List<(Vector2 a, Vector2 b, float halfWidth)>();
             foreach (var path in d.paths)
                 for (int i = 1; i < path.points.Count; i++) keepOff.Add((path.points[i - 1], path.points[i], path.width * 0.5f));
             keepOff.Add((Flat(gate), foot, 2.6f));
             var wlGate = new Vector2(-38, 35);
-            var wlOut = new Vector2(14, -4).normalized; // out of the Waiting List through its east edge
+            var wlOut = new Vector2(14, -4).normalized; // out of the Drowned Acre through its east edge
             keepOff.Add((wlGate, wlGate + wlOut * 8f, 2.6f));
             for (int i = 1; i < 4; i++) keepOff.Add((Flat(NorthTrack[i - 1]), Flat(NorthTrack[i]), 1.5f));
             var discs = new List<(Vector2 c, float r)> { (d.rise, Mathf.Max(d.riseRadius, HeroRootSpread + 0.5f)), (Flat(NorthTrack[0]), 2.5f) };
@@ -525,13 +532,37 @@ namespace GraveyardShift.EditorTools
             return d;
         }
 
-        /// <summary>West of Potter's Field, a step up: two rings of family plots round a mourning angel.</summary>
-        static MapLayout.DistrictEntry WaitingList()
+        /// <summary>
+        /// West of the Potter's Field and level with it (map rework, piece 13: greybox): the Drowned Acre, 28 family graves on
+        /// the firm mud round four shallow pools, two paths meeting at the foot of the Ossuary Garden's ramp.
+        /// </summary>
+        static MapLayout.DistrictEntry DrownedAcre()
         {
-            var d = District("WaitingList", DistrictKind.Graves, Footprint.Family, 1.5f, new(-38, 1.5f, 35),
-                P(-40, 28, -36, 42, -42, 58, -60, 64, OssuaryGreybox.East, 56, OssuaryGreybox.East, 34, -64, 26));
-            d.landmark = new Vector3(-58, 1.5f, 45);
-            Fill(d, 12, Rings(Flat(d.landmark), 7f, d.footprint), clearing: 4.5f);
+            var d = District("DrownedAcre", DistrictKind.Graves, Footprint.Family, AcreGreybox.Floor, new(-38, AcreGreybox.Floor, 35), AcreGreybox.Outline());
+            d.landmark = AcreGreybox.Angel;
+            d.paths.Add(new MapLayout.PathEntry { points = P(-38, 35, -44, 36, -51, 36.5f, -59, 38.9f, -65.2f, 44.5f, -65, 51), width = FieldPathWidth });
+            d.paths.Add(new MapLayout.PathEntry { points = P(-44, 36, -45, 44, -47, 53, -52, 61, -61, 62, -65, 54), width = FieldPathWidth });
+            foreach (var line in AcreGreybox.Channels)
+                for (int i = 1; i < line.Length; i++)
+                    for (float f = 0.25f; f < 1f; f += 0.5f)
+                    {
+                        var c = Vector2.Lerp(line[i - 1], line[i], f);
+                        d.puddles.Add(new Vector4(c.x, AcreGreybox.Floor, c.y, AcreGreybox.ChannelWidth * 0.5f + 0.2f)); // no grass in the channels
+                    }
+            d.puddles.AddRange(AcreGreybox.Pools); // the ground map's bare mud round each pool (the greybox draws the water)
+
+            // Packed by hand (a search off the water, paths, rails, banks, the ramp and the ways through to the Potter's
+            // Field, 0.8 m between): the scatter wastes too much of the firm ground.
+            (float x, float z, float yaw)[] spots =
+            {
+                (-42.3f, 28.0f, 5), (-40.9f, 43.6f, 260), (-46.7f, 30.0f, 19), (-51.2f, 31.4f, 15), (-46.8f, 23.8f, 11), (-43.7f, 18.6f, 356), (-55.9f, 33.7f, 19),
+                (-55.0f, 26.8f, 25), (-48.7f, 18.8f, 4), (-59.9f, 35.1f, 18), (-59.2f, 29.1f, 9), (-53.9f, 19.3f, 18), (-61.9f, 24.3f, 9), (-59.0f, 19.2f, 1),
+                (-64.2f, 38.4f, 51), (-64.1f, 30.7f, 17), (-63.7f, 19.5f, 1), (-68.4f, 32.8f, 1), (-68.6f, 23.5f, 334), (-69.3f, 45.7f, 100), (-72.6f, 34.7f, 3),
+                (-55.0f, 65.8f, 204), (-74.0f, 29.2f, 6), (-51.3f, 69.3f, 130), (-68.7f, 58.8f, 187), (-62.4f, 66.3f, 159), (-58.2f, 70.2f, 203), (-74.0f, 58.9f, 182),
+            };
+            var cells = new List<MapLayout.PlotSpot>();
+            foreach (var (x, z, yaw) in spots) cells.Add(new MapLayout.PlotSpot { position = new Vector3(x, d.floorY, z), yaw = yaw });
+            d.plots.AddRange(NearestFirst(cells, d.gate, cells.Count));
             return d;
         }
 
@@ -806,14 +837,15 @@ namespace GraveyardShift.EditorTools
         // ───────────── cart stops ─────────────
 
         /// <summary>
-        /// The seven stops. Portal tracks end on the portal's base, within 1.5 m of the deposit point: the graves' from the
+        /// The stops. Portal tracks end on the portal's base, within 1.5 m of the deposit point: the graves' from the
         /// north and south through their districts' gates, the row's along the lane, out of its gate, down the forecourt
         /// and through the south opening. Depot tracks run along the road (z 0) and through the Production Yard's road
         /// gate onto the depot's pad; their early branch leaves the road for the east drop's pad.
         /// </summary>
         static void Stops(MapLayout m)
         {
-            m.stops.Add(Stop(m, "NorthGraves", CartDestination.Portal, new[] { "PottersField", "WaitingList" }, NorthTrack));
+            m.stops.Add(Stop(m, "NorthGraves", CartDestination.Portal, new[] { "PottersField" }, NorthTrack));
+            m.stops.Add(Stop(m, "Acre", CartDestination.Portal, new[] { "DrownedAcre" }, AcreTrack));
             m.stops.Add(Stop(m, "Garden", CartDestination.Portal, new[] { "OssuaryGarden" }, GardenTrack));
             m.stops.Add(Stop(m, "SouthGraves", CartDestination.Portal, new[] { "SouthField", "ChapelRuin" }, SouthTrack));
             m.stops.Add(Stop(m, "Terraces", CartDestination.Portal, new[] { "FamilyTerraces" }, TerraceTrack));

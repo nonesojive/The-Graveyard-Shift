@@ -23,7 +23,7 @@ namespace GraveyardShift.Tests
 
         static readonly string[] UnlockOrder =
         {
-            "StartYard", "PottersField", "SouthField", "DeadwoodThicket", "OpenQuarry", "WaitingList", "ProductionYard",
+            "StartYard", "PottersField", "SouthField", "DeadwoodThicket", "OpenQuarry", "DrownedAcre", "ProductionYard",
             "HollowGrove", "OldMineEntrance", "ChapelRuin", "OssuaryGarden", "FamilyTerraces", "WorkshopRow", "Crypts", "Mausoleums",
         };
 
@@ -40,7 +40,7 @@ namespace GraveyardShift.Tests
         {
             var expected = new Dictionary<string, int>
             {
-                ["StartYard"] = 6, ["PottersField"] = 40, ["SouthField"] = 40, ["WaitingList"] = 12, ["ChapelRuin"] = 32,
+                ["StartYard"] = 6, ["PottersField"] = 40, ["SouthField"] = 40, ["DrownedAcre"] = 28, ["ChapelRuin"] = 32,
                 ["OssuaryGarden"] = 28, ["FamilyTerraces"] = 24, ["Crypts"] = 24, ["Mausoleums"] = 10,
             };
             foreach (var d in _layout.districts)
@@ -56,7 +56,7 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(Footprint.Shallow, _layout.District("StartYard").footprint);
             Assert.AreEqual(Footprint.Plain, _layout.District("PottersField").footprint);
             Assert.AreEqual(Footprint.Plain, _layout.District("SouthField").footprint);
-            foreach (var id in new[] { "WaitingList", "ChapelRuin", "OssuaryGarden", "FamilyTerraces" })
+            foreach (var id in new[] { "DrownedAcre", "ChapelRuin", "OssuaryGarden", "FamilyTerraces" })
                 Assert.AreEqual(Footprint.Family, _layout.District(id).footprint, id);
             Assert.AreEqual(Footprint.Crypt, _layout.District("Crypts").footprint);
             Assert.AreEqual(Footprint.Mausoleum, _layout.District("Mausoleums").footprint);
@@ -106,7 +106,7 @@ namespace GraveyardShift.Tests
         [Test]
         public void EveryTrack_IsContinuous_FromItsStopToItsEnd()
         {
-            Assert.AreEqual(11, _layout.stops.Count, "with the garden's, the terraces', the thicket's, the quarry's Workshop Row's and the Production Yard's own");
+            Assert.AreEqual(12, _layout.stops.Count, "with the acre's, the garden's, the terraces', the thicket's, the quarry's Workshop Row's and the Production Yard's own");
             CollectionAssert.IsEmpty(LayoutChecks.BrokenTracks(_layout));
         }
 
@@ -149,7 +149,8 @@ namespace GraveyardShift.Tests
             var drop = _layout.Site("EastDrop");
             var serves = new Dictionary<string, string[]>
             {
-                ["NorthGraves"] = new[] { "PottersField", "WaitingList" },
+                ["NorthGraves"] = new[] { "PottersField" },
+                ["Acre"] = new[] { "DrownedAcre" },
                 ["Garden"] = new[] { "OssuaryGarden" },
                 ["SouthGraves"] = new[] { "SouthField", "ChapelRuin" },
                 ["Terraces"] = new[] { "FamilyTerraces" },
@@ -286,7 +287,7 @@ namespace GraveyardShift.Tests
                 }
                 Assert.IsTrue(angled, $"{d.id} has an angled edge");
             }
-            var graves = new[] { "PottersField", "SouthField", "WaitingList", "ChapelRuin", "OssuaryGarden", "FamilyTerraces" };
+            var graves = new[] { "PottersField", "SouthField", "DrownedAcre", "ChapelRuin", "OssuaryGarden", "FamilyTerraces" };
             var shapes = new HashSet<string>();
             var patterns = new HashSet<string>();
             foreach (var id in graves)
@@ -301,7 +302,7 @@ namespace GraveyardShift.Tests
         public void GraveTerraces_StepWestAndUpAlongTheRow_EarlyOnesNextToTheYard()
         {
             var yard = _layout.District("StartYard");
-            foreach (var side in new[] { new[] { "PottersField", "WaitingList", "OssuaryGarden" }, new[] { "SouthField", "ChapelRuin", "FamilyTerraces" } })
+            foreach (var side in new[] { new[] { "PottersField", "DrownedAcre", "OssuaryGarden" }, new[] { "SouthField", "ChapelRuin", "FamilyTerraces" } })
             {
                 Assert.IsTrue(Touches(_layout.District(side[0]), yard), $"{side[0]} opens off the yard");
                 for (int i = 1; i < side.Length; i++)
@@ -309,7 +310,8 @@ namespace GraveyardShift.Tests
                     var inner = _layout.District(side[i - 1]);
                     var outer = _layout.District(side[i]);
                     Assert.Less(Bounds(outer.outline).center.x, Bounds(inner.outline).center.x, $"{outer.id} lies west of {inner.id}");
-                    Assert.Greater(outer.floorY, inner.floorY, $"{outer.id} is higher than {inner.id}");
+                    if (outer.id == "DrownedAcre") Assert.AreEqual(inner.floorY, outer.floorY, "the acre lies level with the field it drains");
+                    else Assert.Greater(outer.floorY, inner.floorY, $"{outer.id} is higher than {inner.id}");
                     Assert.IsTrue(Touches(outer, inner), $"{outer.id} is reached through {inner.id}");
                 }
                 Assert.Less(Bounds(_layout.District(side[2]).outline).xMin, -94f, $"{side[2]} reaches beside the Mausoleums half");
@@ -628,15 +630,39 @@ namespace GraveyardShift.Tests
             Assert.IsTrue(Outline.Contains(d.outline, XZ(_layout.Stop("Terraces").position)), "its cart waits inside");
         }
 
+        /// <summary>Map rework, piece 13 (2026-12-10): the Drowned Acre, level with the Potter's Field, its graves on firm ground.</summary>
+        [Test]
+        public void DrownedAcre_HasItsShape()
+        {
+            var d = _layout.District("DrownedAcre");
+            Assert.AreEqual(-1f, d.floorY, 1e-4f, "level with the Potter's Field");
+            Assert.AreEqual(new Vector3(-38, -1, 35), d.gate);
+            float water = 0f;
+            foreach (var pool in GraveyardShift.EditorTools.AcreGreybox.Pools) water += Mathf.PI * pool.w * pool.w;
+            Assert.Less(water, 320f, "not too flooded (owner): most of its 1,600 m2 is firm");
+            var size = Footprints.Of(Footprint.Family);
+            foreach (var p in d.plots)
+            {
+                Assert.AreEqual(-1f, p.position.y, 1e-4f, "on its floor");
+                foreach (var pool in d.puddles) // the pools and the channels between them
+                    Assert.Greater(FieldLayout.DistanceToBox(new Vector2(pool.x, pool.z), XZ(p.position), size, p.yaw), pool.w, "on firm ground");
+                foreach (var path in d.paths)
+                    for (int i = 1; i < path.points.Count; i++)
+                        for (int k = 0; k <= 10; k++)
+                            Assert.Greater(FieldLayout.DistanceToBox(Vector2.Lerp(path.points[i - 1], path.points[i], k / 10f), XZ(p.position), size, p.yaw), path.width * 0.5f, "off the paths");
+            }
+            Assert.IsTrue(Outline.Contains(d.outline, XZ(_layout.Stop("Acre").position)), "its cart waits inside");
+        }
+
         /// <summary>Map rework, piece 12 (2026-12-10): beds of graves either side of the path from the gate to the fountain, each grave's open side clear.</summary>
         [Test]
         public void OssuaryGarden_HasItsShape()
         {
             var d = _layout.District("OssuaryGarden");
             Assert.AreEqual(new Vector3(-77, 3, 52), d.gate);
-            Assert.AreEqual(90f, d.gateYaw, 0.1f, "out onto the Waiting List");
-            var list = _layout.District("WaitingList").outline;
-            Assert.IsTrue(HasEdge(list, new Vector2(-77, 56), new Vector2(-77, 34)) || HasEdge(list, new Vector2(-77, 34), new Vector2(-77, 56)), "the Waiting List's west edge is the garden's east one");
+            Assert.AreEqual(90f, d.gateYaw, 0.1f, "out onto the Drowned Acre");
+            var list = _layout.District("DrownedAcre").outline;
+            Assert.IsTrue(HasEdge(list, new Vector2(-77, 56), new Vector2(-77, 34)) || HasEdge(list, new Vector2(-77, 34), new Vector2(-77, 56)), "the Drowned Acre's west edge is the garden's east one");
             var pool = XZ(GraveyardShift.EditorTools.OssuaryGreybox.Pool);
             foreach (var p in d.plots)
             {
@@ -699,7 +725,7 @@ namespace GraveyardShift.Tests
             float maxZ = float.MinValue;
             foreach (var v in d.outline) maxZ = Mathf.Max(maxZ, v.y);
             Assert.That(maxZ, Is.InRange(68f, 76f), "it runs north to about z 72");
-            Assert.IsTrue(HasEdge(d.outline, new Vector2(-40, 28), new Vector2(-36, 42)), "it keeps the shared edge with the Waiting List");
+            Assert.IsTrue(HasEdge(d.outline, new Vector2(-40, 28), new Vector2(-36, 42)), "it keeps the shared edge with the Drowned Acre");
 
             // Clear of every path (its half-width + 0.5 m), every puddle and the rise.
             var size = Footprints.Of(Footprint.Plain);

@@ -24,13 +24,13 @@ namespace GraveyardShift.Tests
         // id, open rank, plots on unlock, plots per node, plot nodes (the spec's table).
         static readonly (string id, int rank, int first, int per, int nodes)[] Graves =
         {
-            ("PottersField", 0, 12, 7, 4), ("SouthField", 1, 12, 7, 4), ("WaitingList", 1, 3, 3, 3), ("ChapelRuin", 2, 8, 6, 4),
+            ("PottersField", 0, 12, 7, 4), ("SouthField", 1, 12, 7, 4), ("DrownedAcre", 1, 8, 5, 4), ("ChapelRuin", 2, 8, 6, 4),
             ("OssuaryGarden", 3, 8, 5, 4), ("FamilyTerraces", 3, 8, 4, 4), ("Crypts", 4, 6, 6, 3), ("Mausoleums", 5, 4, 2, 3),
         };
 
         static readonly (string id, int rank)[] OpenRanks =
         {
-            ("PottersField", 0), ("SouthField", 1), ("DeadwoodThicket", 1), ("OpenQuarry", 1), ("WaitingList", 1), ("ProductionYard", 2),
+            ("PottersField", 0), ("SouthField", 1), ("DeadwoodThicket", 1), ("OpenQuarry", 1), ("DrownedAcre", 1), ("ProductionYard", 2),
             ("HollowGrove", 2), ("OldMineEntrance", 2), ("ChapelRuin", 2), ("OssuaryGarden", 3), ("FamilyTerraces", 3), ("WorkshopRow", 4),
             ("Crypts", 4), ("Mausoleums", 5),
         };
@@ -79,7 +79,7 @@ namespace GraveyardShift.Tests
                 var open = Node("Upgrade_Open" + d.name.Replace("District_", ""));
                 int expected = d.kind switch
                 {
-                    DistrictKind.Graves or DistrictKind.Row => d.name == "District_Mausoleums" ? 4 : d.name == "District_Crypts" ? 6 : d.name == "District_OssuaryGarden" ? 8 : d.name is "District_ChapelRuin" or "District_FamilyTerraces" ? 8 : d.name is "District_PottersField" or "District_SouthField" ? 12 : 3, // the 40-plot field opens 12 (map rework, piece 1)
+                    DistrictKind.Graves or DistrictKind.Row => d.name == "District_Mausoleums" ? 4 : d.name == "District_Crypts" ? 6 : d.name == "District_OssuaryGarden" || d.name == "District_DrownedAcre" ? 8 : d.name is "District_ChapelRuin" or "District_FamilyTerraces" ? 8 : d.name is "District_PottersField" or "District_SouthField" ? 12 : 3, // the 40-plot field opens 12 (map rework, piece 1)
                     DistrictKind.Forest or DistrictKind.Mine => open.district.name == "District_DeadwoodThicket" ? 12 : open.district.name == "District_HollowGrove" ? 8 : open.district.name == "District_OpenQuarry" ? 12 : 8, // the thicket opens 12 of its 40 (2026-12-08), the Grove 8 of its 24 (2026-12-09)
                     _ => 1,
                 };
@@ -259,7 +259,7 @@ namespace GraveyardShift.Tests
         [Test]
         public void TheWeb_Has383Nodes_AllPlaced_NoRejectedPins()
         {
-            Assert.AreEqual(385, _all.Length, "315 nodes before the map (283 powers + the 32 station nodes of piece 3) + 70 Land and Carts nodes (the Potter's Field's four Plots nodes, 2026-12-07; the thicket's four More Trees nodes, 2026-12-08; the Grove's, 2026-12-09)");
+            Assert.AreEqual(386, _all.Length, "315 nodes before the map (283 powers + the 32 station nodes of piece 3) + 71 Land and Carts nodes (the Potter's Field's four Plots nodes, 2026-12-07; the thicket's four More Trees nodes, 2026-12-08; the Grove's, 2026-12-09)");
             var layout = AssetDatabase.LoadAssetAtPath<TreeLayout>(GreyboxSetup.TreeLayoutPath);
             Assert.IsNotNull(layout);
             var cells = new Dictionary<string, Vector2Int>();
@@ -277,7 +277,7 @@ namespace GraveyardShift.Tests
             // The Land area sits as one block at rank 0 beside Production: its nodes are a connected set that touches the
             // web only through the Open Potter's Field node's neighbours and the area's own links.
             var land = _all.Where(u => u.area == TreeArea.Land).ToArray();
-            Assert.AreEqual(64, land.Length, "14 Open + 29 Plots + 5 Older Dead + 16 More");
+            Assert.AreEqual(65, land.Length, "14 Open + 30 Plots + 5 Older Dead + 16 More");
             var seen = new HashSet<UpgradeDef> { land[0] };
             var stack = new Stack<UpgradeDef>(); stack.Push(land[0]);
             while (stack.Count > 0) foreach (var l in stack.Pop().links) if (l.area == TreeArea.Land && seen.Add(l)) stack.Push(l);

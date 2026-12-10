@@ -37,7 +37,7 @@ namespace GraveyardShift.EditorTools
             R("SouthField", "South Field", DistrictKind.Graves, "Shallow", "Plain", 40, 0, 1),
             N("DeadwoodThicket", "Deadwood Thicket", DistrictKind.Forest, 1, new[] { ("DeadSapling", 3f), ("DeadTreeMedium", 2f), ("DeadTree", 1f), ("AutumnPine", 1f) }, MapLayoutDefaults.ThicketTrees),
             N("OpenQuarry", "Open Quarry", DistrictKind.Mine, 1, new[] { ("IronVein", 1f) }, MapLayoutDefaults.QuarryVeins),
-            R("WaitingList", "Waiting List", DistrictKind.Graves, "Plain", "FamilyPlot", 12, 0, 1),
+            R("DrownedAcre", "Drowned Acre", DistrictKind.Graves, "Plain", "FamilyPlot", 28, 0, 1),
             R("ProductionYard", "Production Yard", DistrictKind.Stations, null, null, 0, 0, 2),
             N("HollowGrove", "Hollow Grove", DistrictKind.Forest, 2, new[] { ("GreatDeadTree", 4f), ("DeadTree", 1f), ("AutumnPine", 1f) }, MapLayoutDefaults.GroveTrees),
             N("OldMineEntrance", "Old Mine Entrance", DistrictKind.Mine, 2, new[] { ("IronVein", 1f) }, MapLayoutDefaults.MineYardVeins + MapLayoutDefaults.MineCavernVeins),

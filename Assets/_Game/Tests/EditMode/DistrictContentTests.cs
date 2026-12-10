@@ -23,7 +23,7 @@ namespace GraveyardShift.Tests
             ("SouthField", DistrictKind.Graves, "Shallow", "Plain", 40, 1),
             ("DeadwoodThicket", DistrictKind.Forest, null, null, 0, 1),
             ("OpenQuarry", DistrictKind.Mine, null, null, 0, 1),
-            ("WaitingList", DistrictKind.Graves, "Plain", "FamilyPlot", 12, 1),
+            ("DrownedAcre", DistrictKind.Graves, "Plain", "FamilyPlot", 28, 1),
             ("ProductionYard", DistrictKind.Stations, null, null, 0, 2),
             ("HollowGrove", DistrictKind.Forest, null, null, 0, 2),
             ("OldMineEntrance", DistrictKind.Mine, null, null, 0, 2),

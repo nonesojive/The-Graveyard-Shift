@@ -30,8 +30,9 @@ MonoBehaviour:
   rank: 5
   isPromotion: 0
   links:
+  - {fileID: 11400000, guid: 239f8a8733d5171469045d497488b933, type: 2}
+  - {fileID: 11400000, guid: 892ee4380c8dd2e4ba4078759314a696, type: 2}
   - {fileID: 11400000, guid: ba43c54507fb689498f5a945d24e1997, type: 2}
-  - {fileID: 11400000, guid: c73eb984d5dcaf54d964db4ddb8df614, type: 2}
   - {fileID: 11400000, guid: 725a723774d144c4a9bbcb825d292a62, type: 2}
   treePosition: {x: -368, y: 1012}
   area: 13

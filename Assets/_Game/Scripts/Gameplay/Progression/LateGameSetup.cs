@@ -565,7 +565,7 @@ namespace GraveyardShift.Gameplay.Progression
         /// <list type="bullet">
         /// <item><c>stairtop_west</c>: the yard from the crypt stairs' top (<c>StairTop</c>), looking west at the portal,
         /// the forecourt and the row beyond;</item>
-        /// <item><c>north_terrace_at_the_row</c>: on the Waiting List's terrace, <see cref="TerraceInset"/> m in from its
+        /// <item><c>north_terrace_at_the_row</c>: in the Drowned Acre, <see cref="TerraceInset"/> m in from its
         /// outline corner nearest the row lane (toward the outline's centre), at the terrace's floor, looking at the
         /// Mausoleums' landmark (the row: crypts near, the mausoleums' domes past the fog);</item>
         /// <item><c>production_road_east</c>: on the Mine cart track's road, <see cref="RoadAhead"/> m east of the corner
@@ -586,11 +586,11 @@ namespace GraveyardShift.Gameplay.Progression
         }
 
         /// <summary>How far the terrace and road views stand from the layout points they are taken from (m).</summary>
-        public const float TerraceInset = 4f, RoadAhead = 2f, RoadAside = 1f;
+        public const float TerraceInset = 10f, RoadAhead = 2f, RoadAside = 1f;
 
         static (string, Vector3, Vector3) TerraceView(MapLayout layout)
         {
-            var terrace = layout.District("WaitingList");
+            var terrace = layout.District("DrownedAcre");
             var row = layout.District("Mausoleums");
             var lane = layout.Site("RowLane");
             Vector2 centre = Vector2.zero;

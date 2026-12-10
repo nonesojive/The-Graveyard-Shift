@@ -421,12 +421,43 @@ namespace GraveyardShift.Tests
             Assert.LessOrEqual(Mathf.Atan2(rb.size.y, run) * Mathf.Rad2Deg, 20f, "walkable: 20 degrees at most");
         }
 
+        /// <summary>The fill round two sunken fields that share a side covers exactly the box less both.</summary>
         [Test]
-        public void SunkenField_NoHoleAndNoRoof()
+        public void OutsideOf_TwoOutlines_LeavesBothOpen()
+        {
+            var layout = Layout();
+            var outlines = new List<IReadOnlyList<Vector2>> { layout.District("PottersField").outline, layout.District("DrownedAcre").outline };
+            float Area(IReadOnlyList<Vector2> o)
+            {
+                float a = 0f;
+                for (int i = 0, j = o.Count - 1; i < o.Count; j = i++) a += o[j].x * o[i].y - o[i].x * o[j].y;
+                return Mathf.Abs(a) * 0.5f;
+            }
+            var box = new Rect(-90, 10, 110, 75);
+            float filled = 0f;
+            foreach (var q in GraveyardShift.EditorTools.MapBuilder.OutsideOf(box, outlines)) filled += Area(q);
+            Assert.AreEqual(box.width * box.height - Area(outlines[0]) - Area(outlines[1]), filled, 1f);
+        }
+
+        /// <summary>The garden's wall over the acre is stone all the way down, and solid.</summary>
+        [Test]
+        public void OssuaryGarden_TerraceSide_ReachesTheDrownedAcre()
+        {
+            var side = GameObject.Find("Graveyard/Map/Terraces/Terrace_OssuaryGarden");
+            Assert.IsNotNull(side);
+            float lowest = float.MaxValue;
+            foreach (var v in side.GetComponent<MeshFilter>().sharedMesh.vertices) lowest = Mathf.Min(lowest, side.transform.TransformPoint(v).y);
+            Assert.LessOrEqual(lowest, -1f);
+            Assert.IsNotNull(side.GetComponent<MeshCollider>());
+        }
+
+        [TestCase("PottersField", -20f, 45f)]
+        [TestCase("DrownedAcre", -52f, 40f)]
+        public void SunkenField_NoHoleAndNoRoof(string id, float atX, float atZ)
         {
             Physics.SyncTransforms();
             var layout = Layout();
-            var d = layout.District("PottersField");
+            var d = layout.District(id);
             int outside = 0;
             for (int i = 0; i < d.outline.Count; i++)
             {
@@ -450,21 +481,49 @@ namespace GraveyardShift.Tests
             }
             Assert.GreaterOrEqual(outside, 12, "probed enough of the land round the field");
 
-            var at = new Vector2(-20, 45);
+            var at = new Vector2(atX, atZ);
             Assert.IsTrue(Outline.Contains(d.outline, at));
             foreach (var h in HitsDown(at))
                 Assert.IsFalse(h.collider.transform.parent != null && h.collider.transform.parent.name == "OuterGround" && h.point.y > -0.9f,
                     $"the outer ground ({h.collider.name}) roofs the sunken field at {at}");
         }
 
+        /// <summary>Map rework, piece 13 (greybox): the acre's floor runs level on from the field's, nothing roofs it, and its greybox leaves the paths and plots clear.</summary>
         [Test]
-        public void WaitingList_TerraceSide_ReachesTheSunkenField()
+        public void DrownedAcre_GreyboxIsBuilt()
         {
-            var side = GameObject.Find("Graveyard/Map/Terraces/Terrace_WaitingList");
-            Assert.IsNotNull(side);
-            float lowest = float.MaxValue;
-            foreach (var v in side.GetComponent<MeshFilter>().sharedMesh.vertices) lowest = Mathf.Min(lowest, side.transform.TransformPoint(v).y);
-            Assert.LessOrEqual(lowest, -1f, "the Waiting List's stone side reaches down to the field's floor");
+            Physics.SyncTransforms();
+            var d = Layout().District("DrownedAcre");
+            var greybox = GameObject.Find("Graveyard/Map/Districts/District_DrownedAcre/Dressing/Greybox");
+            Assert.IsNotNull(greybox, "the acre's greybox");
+            foreach (var name in new[] { "Water", "Planks", "SlumpedGraves", "RampBody", "DrownedAngel" }) Assert.IsNotNull(greybox.transform.Find(name), name);
+            Assert.IsEmpty(greybox.GetComponentsInChildren<Light>(true), "no lights");
+            Assert.IsEmpty(greybox.transform.Find("Water").GetComponentsInChildren<Collider>(true), "anyone can wade");
+            Assert.Greater(GameObject.Find("Silhouette_DrownedAngel").GetComponent<Renderer>().bounds.max.y, 5.5f, "the angel stands over the field");
+            Assert.IsNull(GameObject.Find("Graveyard/Map/Terraces/Ramp_DrownedAcre"), "its gate is level with the field");
+            for (float x = -75.3f; x < -33f; x += 3f)
+                for (float z = 16.4f; z < 74f; z += 3f)
+                {
+                    var p = new Vector2(x, z);
+                    bool acre = Outline.Contains(d.outline, p);
+                    if (!acre && !Outline.Contains(Layout().District("PottersField").outline, p)) continue;
+                    bool floor = false;
+                    foreach (var h in HitsDown(p)) if (h.point.y > -1.15f) floor = true;
+                    Assert.IsTrue(floor, $"the sunken ground has a floor at {p}");
+                    foreach (var h in HitsDown(p))
+                        Assert.IsFalse(h.collider.transform.parent != null && h.collider.transform.parent.name == "OuterGround" && h.point.y > -0.9f, $"{h.collider.name} roofs the sunken ground at {p}");
+                }
+            foreach (var path in d.paths)
+                for (int i = 1; i < path.points.Count; i++)
+                    for (int k = 0; k <= 8; k++)
+                    {
+                        var p = Vector2.Lerp(path.points[i - 1], path.points[i], k / 8f);
+                        if (Vector2.Distance(p, new Vector2(d.gate.x, d.gate.z)) < 1f) continue;
+                        Assert.IsFalse(Physics.CheckCapsule(new Vector3(p.x, -0.4f, p.y), new Vector3(p.x, 0.6f, p.y), 0.4f, ~0, QueryTriggerInteraction.Ignore), $"the path is clear at {p}");
+                    }
+            foreach (var plot in d.plots)
+                foreach (var c in Physics.OverlapBox(plot.position + Vector3.up, new Vector3(1.6f, 0.8f, 1.9f), Quaternion.Euler(0f, plot.yaw, 0f), ~0, QueryTriggerInteraction.Ignore))
+                    Assert.Fail($"{c.name} stands on the plot at {plot.position}");
         }
 
         [Test]

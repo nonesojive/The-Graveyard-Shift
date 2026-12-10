@@ -341,9 +341,13 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(before + 4, s.Contract, $"four coffins shipped within {budget:0.0} s");
         }
 
-        /// <summary>Map rework, piece 12: the garden's cart, down through the Waiting List and the Potter's Field, keeping to the field's ground (the raised gates' landings stand a hand proud of every cart's track).</summary>
+        /// <summary>Map rework, piece 12: the garden's cart, down through the Drowned Acre and the Potter's Field, keeping to the field's ground (the raised gates' landings stand a hand proud of every cart's track).</summary>
         [UnityTest, Timeout(180000)]
-        public IEnumerator GardenCart_ReachesThePortal() => CartKeepsToTheGround("Garden", "Upgrade_OpenOssuaryGarden", 3f, at => at.z > 14f && at.x > -36f);
+        public IEnumerator GardenCart_ReachesThePortal() => CartKeepsToTheGround("Garden", "Upgrade_OpenOssuaryGarden", 3f, at => at.z > 14f && at.x > -64f);
+
+        /// <summary>Map rework, piece 13: the acre's own cart, level through its gate and the field, then up the field's ramp.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator AcreCart_ReachesThePortal() => CartKeepsToTheGround("Acre", "Upgrade_OpenDrownedAcre", -1f, at => at.z > 14f);
 
         /// <summary>Map rework, piece 11: the lane's cart runs down the street and round the room kept for the portal's tomb.</summary>
         [UnityTest, Timeout(180000)]

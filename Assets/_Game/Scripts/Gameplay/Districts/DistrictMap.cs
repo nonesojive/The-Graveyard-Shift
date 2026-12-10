@@ -330,17 +330,20 @@ namespace GraveyardShift.Gameplay.Districts
             var pillars = new HashSet<(int, int, int)>();
             var passages = new List<(Vector2 a, Vector2 b)>(4);
             var skips = new List<(Vector2 a, Vector2 b)>(4);
+            var sunken = new List<(Vector2 a, Vector2 b)>(4);
             for (int i = 0; i < entries.Count; i++)
             {
                 var e = entries[i];
                 if (e.outline == null || e.outline.Count < 3) continue;
                 passages.Clear();
                 skips.Clear();
+                sunken.Clear();
                 for (int j = 0; j < entries.Count; j++)
                 {
                     if (j == i || entries[j].outline == null || entries[j].outline.Count < 3) continue;
                     foreach (var shared in OutlineFences.SharedEdges(e.outline, entries[j].outline))
                     {
+                        if (e.floorY < -0.01f && Mathf.Abs(e.floorY - entries[j].floorY) < 0.05f) sunken.Add(shared);
                         if (!FencesShared(entries, openEntry, i, j, shared)) { skips.Add(shared); continue; }
                         if (!openEntry[i] || !openEntry[j]) continue;
                         if (BackWay(e, entries[j], shared) is { } way) passages.Add((way, way));
@@ -358,11 +361,23 @@ namespace GraveyardShift.Gameplay.Districts
                 foreach (var (a, b, gap) in OutlineFences.Runs(e.outline, gate2, OutlineFences.GateWidth, passages, passageWidth, skips))
                 {
                     if (gap) continue; // the gate's leaves, a passage's open ground, a side the neighbour fences
-                    float y = Mathf.Max(e.EdgeFloor((a + b) * 0.5f), 0f);
-                    BuildFence(new Vector3(a.x, y, a.y), new Vector3(b.x, y, b.y), pillars, top - y); // a sunken district's fence stands on its bank top
+                    float y = e.EdgeFloor((a + b) * 0.5f);
+                    if (!On(sunken, (a + b) * 0.5f)) y = Mathf.Max(y, 0f);
+                    BuildFence(new Vector3(a.x, y, a.y), new Vector3(b.x, y, b.y), pillars, top - y); // a sunken district's fence stands on its bank top, but on the floor between two on the same one
                 }
                 if (gateOf[i] != null) PlaceGate(gateOf[i], e, openEntry[i]);
             }
+        }
+
+        static bool On(List<(Vector2 a, Vector2 b)> sides, Vector2 p)
+        {
+            foreach (var (a, b) in sides)
+            {
+                var ab = b - a;
+                float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(ab.sqrMagnitude, 1e-6f));
+                if (Vector2.Distance(p, a + ab * t) < 0.3f) return true;
+            }
+            return false;
         }
 
         /// <summary>Whether entry <paramref name="i"/> fences the side it shares with entry <paramref name="j"/> (see <see cref="BuildOutlineBoundary"/>).</summary>
@@ -371,7 +386,8 @@ namespace GraveyardShift.Gameplay.Districts
             bool iGate = GateOn(entries[i], shared), jGate = GateOn(entries[j], shared);
             if (iGate != jGate) return iGate;
             if (open[i] != open[j]) return !open[i];
-            return i < j;
+            float rise = entries[i].floorY - entries[j].floorY;
+            return Mathf.Abs(rise) > 0.05f ? rise > 0f : i < j; // the higher one: its fence guards the drop
         }
 
         /// <summary>The back way either district has on the side they share, if any.</summary>

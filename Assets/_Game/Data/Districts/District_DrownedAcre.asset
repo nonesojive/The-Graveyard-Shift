@@ -10,15 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5719eb50106fffd4d87ca07d40280921, type: 3}
-  m_Name: District_WaitingList
+  m_Name: District_DrownedAcre
   m_EditorClassIdentifier: GraveyardShift::GraveyardShift.Data.DistrictDef
-  displayName: Waiting List
+  displayName: Drowned Acre
   kind: 1
   description: Reserved plots for people who aren't dead yet. Yet. Please take a
     number.
-  nameKey: district.WaitingList.name
+  nameKey: district.DrownedAcre.name
   openRank: 1
-  plotCount: 12
+  plotCount: 28
   baseGrave: {fileID: 11400000, guid: 55d6ea461c7f27b4ca75171092974c14, type: 2}
   liftedGrave: {fileID: 11400000, guid: 3bdaddb021ecf4040ba85e4a39657677, type: 2}
   nodeCount: 0

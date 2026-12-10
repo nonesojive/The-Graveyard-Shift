@@ -314,7 +314,7 @@ namespace GraveyardShift.EditorTools
                 ("SouthField", "Gravestone", 1, 12, 4, 7, 3, 0), // 40 plots, like the Potter's Field (placeholders until playtesting)
                 ("DeadwoodThicket", "Tree_Dead_Large", 1, 12, 0, 0, 0, 7), // 40 trees: 12 open, four More Trees nodes of +7 (placeholders until playtesting)
                 ("OpenQuarry", "Node_IronVein", 1, 12, 0, 0, 0, 7), // 40 veins: 12 open, four Richer Veins nodes of +7 (placeholders until playtesting)
-                ("WaitingList", "Gravestone", 1, 3, 3, 3, 4, 0),
+                ("DrownedAcre", "Gravestone", 1, 8, 4, 5, 4, 0), // 28 plots: 8 open, four nodes of +5 (placeholders until playtesting)
                 ("ProductionYard", "Kiln", 2, 1, 0, 0, 0, 0),
                 ("HollowGrove", "Tree_Dead_Large", 2, 8, 0, 0, 0, 4),
                 ("OldMineEntrance", "Node_IronVein", 2, 8, 0, 0, 0, 6), // 32 veins: 8 open, four Richer Veins nodes of +6 (placeholders until playtesting)

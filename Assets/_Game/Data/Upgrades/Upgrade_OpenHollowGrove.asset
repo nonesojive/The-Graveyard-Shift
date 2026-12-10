@@ -30,8 +30,9 @@ MonoBehaviour:
   links:
   - {fileID: 11400000, guid: 33da59b1bec10dc41a2f37bff121b51c, type: 2}
   - {fileID: 11400000, guid: b0ee996e42c71024491b9c2e6197c984, type: 2}
+  - {fileID: 11400000, guid: 1e7efc97f9f957e46bf07ef4b7ac8135, type: 2}
   - {fileID: 11400000, guid: 2b7d8217f17ee1444b4e4a5684be3edd, type: 2}
-  treePosition: {x: -368, y: 552}
+  treePosition: {x: -276, y: 552}
   area: 13
   family: 
   big: 1

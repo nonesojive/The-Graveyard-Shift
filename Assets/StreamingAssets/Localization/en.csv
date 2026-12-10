@@ -435,7 +435,7 @@ district.PottersField.name,Potter's Field,"Name of the map district: a sunken, m
 district.SouthField.name,South Field,"Name of the map district: a graveyard district south of the start yard, behind the crypt. Shown on the upgrade tree and map. Short, a name only."
 district.DeadwoodThicket.name,Deadwood Thicket,"Name of the map district: a forest district of dead trees. Shown on the upgrade tree and map. Short, a name only."
 district.OpenQuarry.name,Open Quarry,"Name of the map district: a quarry district where iron ore is mined. Shown on the upgrade tree and map. Short, a name only."
-district.WaitingList.name,Waiting List,"Name of the map district: a graveyard district of reserved plots. Shown on the upgrade tree and map. Short, a name only."
+district.DrownedAcre.name,Drowned Acre,"Name of the map district: a soggy, half-flooded graveyard district. Shown on the upgrade tree and map. Short, a name only."
 district.ProductionYard.name,Production Yard,"Name of the map district: a district holding the kiln, sawmill and smelter. Shown on the upgrade tree and map. Short, a name only."
 district.HollowGrove.name,Hollow Grove,"Name of the map district: a forest district of huge dead trees. Shown on the upgrade tree and map. Short, a name only."
 district.OldMineEntrance.name,Old Mine Entrance,"Name of the map district: a mine district at an abandoned mine. Shown on the upgrade tree and map. Short, a name only."
@@ -461,12 +461,12 @@ upgrade.opendeadwoodthicket.name,Open Deadwood Thicket,Upgrade name in the upgra
 upgrade.opendeadwoodthicket.desc,"Opens Deadwood Thicket, a forest with 12 trees to chop.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.openopenquarry.name,Open the Quarry,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
 upgrade.openopenquarry.desc,"Opens the Open Quarry, a quarry with 12 iron veins to mine.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
-upgrade.openwaitinglist.name,Open Waiting List,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.openwaitinglist.desc,"Opens Waiting List, a graveyard with 3 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
-upgrade.waitinglistplots.name,Waiting List: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
-upgrade.waitinglistplots.desc,Waiting List gets 3 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
-upgrade.waitinglistolderdead.name,Waiting List: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
-upgrade.waitinglistolderdead.desc,"The graves of Waiting List are family ones, not plain.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.opendrownedacre.name,Open Drowned Acre,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
+upgrade.opendrownedacre.desc,"Opens Drowned Acre, a graveyard with 8 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.drownedacreplots.name,Drowned Acre: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
+upgrade.drownedacreplots.desc,Drowned Acre gets 5 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.drownedacreolderdead.name,Drowned Acre: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
+upgrade.drownedacreolderdead.desc,"The graves of Drowned Acre are family ones, not plain.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.openproductionyard.name,Open Production Yard,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
 upgrade.openproductionyard.desc,"Opens the Production Yard, home of the kiln, sawmill and smelter.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.openhollowgrove.name,Open Hollow Grove,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.

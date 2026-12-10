@@ -608,51 +608,115 @@ MonoBehaviour:
     riseRadius: 0
     ledges: []
     pinned: 0
-  - id: WaitingList
+  - id: DrownedAcre
     kind: 1
     footprint: 2
     outline:
+    - {x: -38, y: 15}
     - {x: -40, y: 28}
     - {x: -36, y: 42}
     - {x: -42, y: 58}
-    - {x: -60, y: 64}
+    - {x: -42, y: 71}
+    - {x: -57, y: 75}
+    - {x: -77, y: 70}
     - {x: -77, y: 56}
     - {x: -77, y: 34}
-    - {x: -64, y: 26}
-    floorY: 1.5
-    gate: {x: -38, y: 1.5, z: 35}
+    - {x: -77, y: 25}
+    - {x: -66, y: 16}
+    floorY: -1
+    gate: {x: -38, y: -1, z: 35}
     gateYaw: 105.9454
-    landmark: {x: -58, y: 1.5, z: 45}
+    landmark: {x: -56, y: -1, z: 49}
     plots:
-    - position: {x: -45.00962, y: 1.5, z: 37.5}
-      yaw: 300
-    - position: {x: -43.227882, y: 1.5, z: 42.39528}
-      yaw: 280
-    - position: {x: -50.205772, y: 1.5, z: 40.5}
-      yaw: 300
-    - position: {x: -43.227882, y: 1.5, z: 47.60472}
+    - position: {x: -42.3, y: -1, z: 28}
+      yaw: 5
+    - position: {x: -40.9, y: -1, z: 43.6}
       yaw: 260
-    - position: {x: -49.13673, y: 1.5, z: 46.56283}
-      yaw: 260
-    - position: {x: -54.92182, y: 1.5, z: 36.542767}
-      yaw: 340
-    - position: {x: -45.00962, y: 1.5, z: 52.5}
-      yaw: 240
-    - position: {x: -52.214912, y: 1.5, z: 51.8944}
-      yaw: 220
-    - position: {x: -61.078182, y: 1.5, z: 36.542767}
-      yaw: 20
-    - position: {x: -48.358185, y: 1.5, z: 56.490665}
-      yaw: 220
-    - position: {x: -58, y: 1.5, z: 54}
-      yaw: 180
-    - position: {x: -65.79423, y: 1.5, z: 40.5}
-      yaw: 60
+    - position: {x: -46.7, y: -1, z: 30}
+      yaw: 19
+    - position: {x: -51.2, y: -1, z: 31.4}
+      yaw: 15
+    - position: {x: -46.8, y: -1, z: 23.8}
+      yaw: 11
+    - position: {x: -43.7, y: -1, z: 18.6}
+      yaw: 356
+    - position: {x: -55.9, y: -1, z: 33.7}
+      yaw: 19
+    - position: {x: -55, y: -1, z: 26.8}
+      yaw: 25
+    - position: {x: -48.7, y: -1, z: 18.8}
+      yaw: 4
+    - position: {x: -59.9, y: -1, z: 35.1}
+      yaw: 18
+    - position: {x: -59.2, y: -1, z: 29.1}
+      yaw: 9
+    - position: {x: -53.9, y: -1, z: 19.3}
+      yaw: 18
+    - position: {x: -61.9, y: -1, z: 24.3}
+      yaw: 9
+    - position: {x: -59, y: -1, z: 19.2}
+      yaw: 1
+    - position: {x: -64.2, y: -1, z: 38.4}
+      yaw: 51
+    - position: {x: -64.1, y: -1, z: 30.7}
+      yaw: 17
+    - position: {x: -63.7, y: -1, z: 19.5}
+      yaw: 1
+    - position: {x: -68.4, y: -1, z: 32.8}
+      yaw: 1
+    - position: {x: -68.6, y: -1, z: 23.5}
+      yaw: 334
+    - position: {x: -69.3, y: -1, z: 45.7}
+      yaw: 100
+    - position: {x: -72.6, y: -1, z: 34.7}
+      yaw: 3
+    - position: {x: -55, y: -1, z: 65.8}
+      yaw: 204
+    - position: {x: -74, y: -1, z: 29.2}
+      yaw: 6
+    - position: {x: -51.3, y: -1, z: 69.3}
+      yaw: 130
+    - position: {x: -68.7, y: -1, z: 58.8}
+      yaw: 187
+    - position: {x: -62.4, y: -1, z: 66.3}
+      yaw: 159
+    - position: {x: -58.2, y: -1, z: 70.2}
+      yaw: 203
+    - position: {x: -74, y: -1, z: 58.9}
+      yaw: 182
     nodeSpots: []
     stations: []
-    cartStop: NorthGraves
-    paths: []
-    puddles: []
+    cartStop: Acre
+    paths:
+    - points:
+      - {x: -38, y: 35}
+      - {x: -44, y: 36}
+      - {x: -51, y: 36.5}
+      - {x: -59, y: 38.9}
+      - {x: -65.2, y: 44.5}
+      - {x: -65, y: 51}
+      width: 2.2
+    - points:
+      - {x: -44, y: 36}
+      - {x: -45, y: 44}
+      - {x: -47, y: 53}
+      - {x: -52, y: 61}
+      - {x: -61, y: 62}
+      - {x: -65, y: 54}
+      width: 2.2
+    puddles:
+    - {x: -51.4, y: -1, z: 55.325, w: 1.2}
+    - {x: -50.199997, y: -1, z: 56.575, w: 1.2}
+    - {x: -48.649998, y: -1, z: 58.775, w: 1.2}
+    - {x: -46.75, y: -1, z: 61.925, w: 1.2}
+    - {x: -61.75, y: -1, z: 44.375, w: 1.2}
+    - {x: -63.25, y: -1, z: 43.125, w: 1.2}
+    - {x: -65.875, y: -1, z: 42, w: 1.2}
+    - {x: -69.625, y: -1, z: 41, w: 1.2}
+    - {x: -56, y: -1, z: 49, w: 7}
+    - {x: -45.8, y: -1, z: 63.5, w: 2.8}
+    - {x: -71.5, y: -1, z: 40.5, w: 3}
+    - {x: -70, y: -1, z: 65.5, w: 3.2}
     backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
@@ -1403,7 +1467,29 @@ MonoBehaviour:
     earlyTrack: []
     serves:
     - PottersField
-    - WaitingList
+    pinned: 0
+  - id: Acre
+    position: {x: -47.5, y: -1, z: 39.4}
+    yaw: 128.65984
+    destination: 0
+    track:
+    - {x: -47.5, y: -1, z: 39.4}
+    - {x: -44, y: -1, z: 36.6}
+    - {x: -40.9, y: -1, z: 35.8}
+    - {x: -35.1, y: -1, z: 34.17}
+    - {x: -30.96, y: -1, z: 32.99}
+    - {x: -26, y: -1, z: 33}
+    - {x: -22.5, y: -1, z: 30.5}
+    - {x: -16, y: -1, z: 31}
+    - {x: -9, y: -1, z: 22.5}
+    - {x: -9, y: 0, z: 15.5}
+    - {x: -9, y: 0, z: 15}
+    - {x: -9, y: 0, z: 11}
+    - {x: -14, y: 0, z: 8}
+    - {x: -14.2, y: 0, z: 1}
+    earlyTrack: []
+    serves:
+    - DrownedAcre
     pinned: 0
   - id: Garden
     position: {x: -85, y: 3, z: 53}
@@ -1412,14 +1498,14 @@ MonoBehaviour:
     track:
     - {x: -85, y: 3, z: 53}
     - {x: -76.55, y: 3, z: 53}
-    - {x: -72.43, y: 1.5, z: 53}
-    - {x: -71, y: 1.5, z: 50}
-    - {x: -71, y: 1.5, z: 38}
-    - {x: -64, y: 1.5, z: 31}
-    - {x: -48, y: 1.5, z: 31}
-    - {x: -42.5, y: 1.5, z: 34}
-    - {x: -40.9, y: 1.5, z: 35.8}
-    - {x: -37.57, y: 1.5, z: 34.88}
+    - {x: -65.56, y: -1, z: 53}
+    - {x: -64.6, y: -1, z: 51}
+    - {x: -64.8, y: -1, z: 45}
+    - {x: -58.8, y: -1, z: 39.2}
+    - {x: -51, y: -1, z: 37}
+    - {x: -44, y: -1, z: 36.6}
+    - {x: -40.9, y: -1, z: 35.8}
+    - {x: -35.1, y: -1, z: 34.17}
     - {x: -30.96, y: -1, z: 32.99}
     - {x: -26, y: -1, z: 33}
     - {x: -22.5, y: -1, z: 30.5}
