@@ -15,8 +15,10 @@ namespace GraveyardShift.Core.Map
         public const int Sunken = 2;
         /// <summary>Districts raised above the yard (terraces).</summary>
         public const int Raised = 4;
+        /// <summary>The Family Terraces' middle and top ledges (6 m and 9 m up).</summary>
+        public const int Ledge = 8, HighLedge = 16;
 
         /// <summary>The stencil value for a floor at <paramref name="floorY"/> (yard level is 0).</summary>
-        public static int ForFloor(float floorY) => floorY < -0.01f ? Sunken : floorY > 0.01f ? Raised : Level;
+        public static int ForFloor(float floorY) => floorY < -0.01f ? Sunken : floorY > 7.5f ? HighLedge : floorY > 4.5f ? Ledge : floorY > 0.01f ? Raised : Level;
     }
 }

@@ -1120,6 +1120,8 @@ namespace GraveyardShift.EditorTools
             SetRef(generator, "summonMaterial", SummonMaterial());
             SetRef(generator, "sunkenOpening", GroundCutout.OpeningMaterial(GraveyardShift.Core.Map.GroundStencil.Sunken));
             SetRef(generator, "raisedOpening", GroundCutout.OpeningMaterial(GraveyardShift.Core.Map.GroundStencil.Raised));
+            SetRef(generator, "ledgeOpening", GroundCutout.OpeningMaterial(GraveyardShift.Core.Map.GroundStencil.Ledge));
+            SetRef(generator, "highLedgeOpening", GroundCutout.OpeningMaterial(GraveyardShift.Core.Map.GroundStencil.HighLedge));
             var yardEntry = layout != null ? layout.District("StartYard") : null;
             generator.SetYardPlots(yardEntry != null ? yardEntry.plots : null);
             EditorUtility.SetDirty(generator);

@@ -486,9 +486,9 @@ upgrade.ossuarygardenplots.desc,Ossuary Garden gets 3 more graves each night.,"U
 upgrade.ossuarygardenolderdead.name,Ossuary Garden: Older Dead,Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.ossuarygardenolderdead.desc,"The graves of Ossuary Garden are family ones, not plain.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.openfamilyterraces.name,Open Family Terraces,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.openfamilyterraces.desc,"Opens Family Terraces, a graveyard with 3 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openfamilyterraces.desc,"Opens Family Terraces, a graveyard with 8 graves to dig.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.familyterracesplots.name,Family Terraces: More Plots,Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
-upgrade.familyterracesplots.desc,Family Terraces gets 3 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.familyterracesplots.desc,Family Terraces gets 4 more graves each night.,"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.openworkshoprow.name,Open Workshop Row,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
 upgrade.openworkshoprow.desc,"Opens Workshop Row, home of the nail press and coffin bench.","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.opencrypts.name,Open Crypts,Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.

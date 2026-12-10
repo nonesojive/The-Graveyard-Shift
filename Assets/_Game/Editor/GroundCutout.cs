@@ -98,13 +98,18 @@ namespace GraveyardShift.EditorTools
             return mesh;
         }
 
+        static string FloorName(int stencil) => stencil switch
+        {
+            GroundStencil.Sunken => "_Sunken", GroundStencil.Ledge => "_Ledge", GroundStencil.HighLedge => "_HighLedge", _ => "_Raised",
+        };
+
         public static Material OpeningMaterial() => OpeningMaterial(GroundStencil.Level);
 
         /// <summary>The grave opening that writes <paramref name="stencilRef"/>: M_GraveOpening at yard level, M_GraveOpening_Sunken / _Raised for the other floors.</summary>
         public static Material OpeningMaterial(int stencilRef)
         {
             string path = stencilRef == GroundStencil.Level ? OpeningMaterialPath
-                : OpeningMaterialPath.Replace(".mat", stencilRef == GroundStencil.Sunken ? "_Sunken.mat" : "_Raised.mat");
+                : OpeningMaterialPath.Replace(".mat", FloorName(stencilRef) + ".mat");
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null)
             {
@@ -126,7 +131,7 @@ namespace GraveyardShift.EditorTools
             if (src == null || stencil == GroundStencil.Level) { MarkGround(src); return src; }
             string srcPath = AssetDatabase.GetAssetPath(src);
             string dir = srcPath.Substring(0, srcPath.LastIndexOf('/'));
-            string path = $"{dir}/{src.name}{(stencil == GroundStencil.Sunken ? "_Sunken" : "_Raised")}.mat";
+            string path = $"{dir}/{src.name}{FloorName(stencil)}.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, path); }
             else m.CopyPropertiesFromMaterial(src);

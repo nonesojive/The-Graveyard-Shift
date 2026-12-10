@@ -1572,7 +1572,7 @@ namespace GraveyardShift.EditorTools
         {
             public readonly List<Rect> Footprints = new(), Plots = new();
             public readonly List<List<Vector2>> Outlines = new();
-            public readonly List<float> Floors = new();
+            public readonly List<MapLayout.DistrictEntry> Entries = new();
             public readonly List<Bounds> Blockers = new();
             public readonly List<float> Density = new(); // per footprint
             public readonly List<int> Index = new();      // per footprint: its DistrictMap placement index
@@ -1591,7 +1591,7 @@ namespace GraveyardShift.EditorTools
                     var e = layout.districts[p.layoutIndex];
                     land.Footprints.Add(MapBuilder.BoundsOf(e.outline));
                     land.Outlines.Add(e.outline);
-                    land.Floors.Add(e.floorY);
+                    land.Entries.Add(e);
                     land.Density.Add(e.kind == DistrictKind.Mine ? 0.3f : e.kind == DistrictKind.Forest ? 1.15f : 1f);
                     land.Index.Add(pi);
                     land.Instances.Add(p.instance);
@@ -1683,7 +1683,6 @@ namespace GraveyardShift.EditorTools
                 int a0 = grassA.Count, b0 = grassB.Count, c0 = grassC.Count, p0 = pebbles.Count, t0 = twigs.Count, l0 = leaves.Count;
                 // Keep 1 m off the fence line.
                 float x0 = fp.xMin + 1f, x1 = fp.xMax - 1f, z0 = fp.yMin + 1f, z1 = fp.yMax - 1f;
-                float floorY = land.Floors[f];
                 float area = MapBuilder.Area(land.Outlines[f]);
                 int target = Mathf.RoundToInt(area * 0.85f * density);
                 int placed = 0;
@@ -1696,7 +1695,7 @@ namespace GraveyardShift.EditorTools
                     if (mm.r > 0.1f && mm.r <= 0.25f) keep += 0.35f; // a fringe along the paths
                     if (keep < 0.47f || mm.r > 0.25f || !Free(x, z, 0.5f)) continue;
                     float s = R(0.7f, 1.4f);
-                    var trs = Matrix4x4.TRS(new Vector3(x, floorY, z), Quaternion.Euler(0f, R(0f, 360f), 0f), new Vector3(s, s * R(0.8f, 1.3f), s));
+                    var trs = Matrix4x4.TRS(new Vector3(x, land.Entries[f].FloorAt(new Vector2(x, z)), z), Quaternion.Euler(0f, R(0f, 360f), 0f), new Vector3(s, s * R(0.8f, 1.3f), s));
                     double pick = rng.NextDouble();
                     (pick < 0.45 ? grassA : pick < 0.8 ? grassB : grassC).Add(new CombineInstance { mesh = tuft, transform = trs });
                     placed++;
@@ -1716,7 +1715,7 @@ namespace GraveyardShift.EditorTools
                     var mm = SampleMap(map, rect, x, z);
                     if (keep < 0.47f || mm.r > 0.25f || !Free(x, z, 0.5f)) continue;
                     float s = R(0.7f, 1.4f);
-                    var trs = Matrix4x4.TRS(new Vector3(x, floorY, z), Quaternion.Euler(0f, R(0f, 360f), 0f), new Vector3(s, s * R(0.8f, 1.3f), s));
+                    var trs = Matrix4x4.TRS(new Vector3(x, land.Entries[f].FloorAt(new Vector2(x, z)), z), Quaternion.Euler(0f, R(0f, 360f), 0f), new Vector3(s, s * R(0.8f, 1.3f), s));
                     double pick = rng.NextDouble();
                     (pick < 0.45 ? grassA : pick < 0.8 ? grassB : grassC).Add(new CombineInstance { mesh = tuft, transform = trs });
                     bandPlaced++;
@@ -1729,7 +1728,7 @@ namespace GraveyardShift.EditorTools
                     float x = R(x0, x1), z = R(z0, z1);
                     if (land.Inside(f, x, z) < 1f || SampleMap(map, rect, x, z).r > 0.25f || !Free(x, z, 0.1f)) continue;
                     double kind = rng.NextDouble();
-                    float yaw = R(0f, 360f);
+                    float yaw = R(0f, 360f), floorY = land.Entries[f].FloorAt(new Vector2(x, z));
                     if (kind < 0.4)
                     {
                         var s = new Vector3(R(0.07f, 0.16f), R(0.04f, 0.09f), R(0.06f, 0.14f));
@@ -1778,7 +1777,6 @@ namespace GraveyardShift.EditorTools
                 var old = inst.transform.Find(Gameplay.Districts.DistrictMap.DormantName);
                 if (old != null) Object.DestroyImmediate(old.gameObject);
                 var fp = land.Footprints[f];
-                float floorY = land.Floors[f];
                 bool graves = inst.def == null || inst.def.kind == DistrictKind.Graves || inst.def.kind == DistrictKind.Row;
                 int want = graves ? 6 : 3;
                 var spots = new List<Vector2>();
@@ -1796,7 +1794,7 @@ namespace GraveyardShift.EditorTools
                     foreach (var s in spots) if ((s - new Vector2(x, z)).sqrMagnitude < 16f) { near = true; break; }
                     if (near) continue;
                     spots.Add(new Vector2(x, z));
-                    float yaw = R(0f, 360f);
+                    float yaw = R(0f, 360f), floorY = land.Entries[f].FloorAt(new Vector2(x, z));
                     double kind = rng.NextDouble();
                     if (kind < 0.35)
                     {

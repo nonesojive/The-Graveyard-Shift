@@ -384,7 +384,7 @@ namespace GraveyardShift.Gameplay.Player
                     snapped = true;
                 }
             }
-            if (!snapped) land = GroundLanding(OnPortalBase(aimed) ? aimed : ShortOfWall(fwd), 4f, 8f);
+            if (!snapped) land = GroundLanding(OnPortalBase(aimed) ? aimed : ShortOfWall(fwd), 4f, 14f); // down past a ledge (the Family Terraces), even from a jump
             if (_carry.Toss(land + Vector3.up * 0.05f, 1.1f, 0.55f) == null) return false;
             GameAudio.Play(SoundId.TossWhoosh);
             return true;

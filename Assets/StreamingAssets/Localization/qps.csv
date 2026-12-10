@@ -486,9 +486,9 @@ upgrade.ossuarygardenplots.desc,[Össüárý Gárdéñ géts 3 möré grávés �
 upgrade.ossuarygardenolderdead.name,[Össüárý Gárdéñ: Öldér Déád~~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). One node.
 upgrade.ossuarygardenolderdead.desc,"[Thé grávés öf Össüárý Gárdéñ áré fámílý öñés, ñöt pláíñ.~~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.openfamilyterraces.name,[Öpéñ Fámílý Térráçés~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
-upgrade.openfamilyterraces.desc,"[Öpéñs Fámílý Térráçés, á grávéýárd wíth 3 grávés tö díg.~~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
+upgrade.openfamilyterraces.desc,"[Öpéñs Fámílý Térráçés, á grávéýárd wíth 8 grávés tö díg.~~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.familyterracesplots.name,[Fámílý Térráçés: Möré Plöts~~~~~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). Every node of the family shares it.
-upgrade.familyterracesplots.desc,[Fámílý Térráçés géts 3 möré grávés éáçh ñíght.~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
+upgrade.familyterracesplots.desc,[Fámílý Térráçés géts 4 möré grávés éáçh ñíght.~~~~~~~~~~~~~~~~~~~],"Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence."
 upgrade.openworkshoprow.name,[Öpéñ Wörkshöp Röw~~~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.
 upgrade.openworkshoprow.desc,"[Öpéñs Wörkshöp Röw, hömé öf thé ñáíl préss áñd çöffíñ béñçh.~~~~~~~~~~~~~~~~~~~~~~~~]","Upgrade description in the upgrade tree's popup (Land area), under the name. One short sentence. A big node."
 upgrade.opencrypts.name,[Öpéñ Çrýpts~~~~~],Upgrade name in the upgrade tree's popup (Land area). A big node: it opens a district.

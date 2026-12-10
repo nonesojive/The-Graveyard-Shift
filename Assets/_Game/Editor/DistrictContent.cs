@@ -43,7 +43,7 @@ namespace GraveyardShift.EditorTools
             N("OldMineEntrance", "Old Mine Entrance", DistrictKind.Mine, 2, new[] { ("IronVein", 1f) }, MapLayoutDefaults.MineYardVeins + MapLayoutDefaults.MineCavernVeins),
             R("ChapelRuin", "Chapel Ruin", DistrictKind.Graves, "Plain", "FamilyPlot", 32, 0, 2),
             R("OssuaryGarden", "Ossuary Garden", DistrictKind.Graves, "Plain", "FamilyPlot", 15, 0, 3),
-            R("FamilyTerraces", "Family Terraces", DistrictKind.Graves, "FamilyPlot", null, 15, 0, 3),
+            R("FamilyTerraces", "Family Terraces", DistrictKind.Graves, "FamilyPlot", null, 24, 0, 3),
             R("WorkshopRow", "Workshop Row", DistrictKind.Stations, null, null, 0, 0, 4),
             R("Crypts", "Crypts", DistrictKind.Row, "Crypt", null, 12, 0, 4),
             R("Mausoleums", "Mausoleums", DistrictKind.Row, "Mausoleum", null, 8, 0, 5),

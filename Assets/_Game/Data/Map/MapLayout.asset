@@ -50,6 +50,7 @@ MonoBehaviour:
     backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
+    ledges: []
     pinned: 0
   - id: PottersField
     kind: 1
@@ -236,6 +237,7 @@ MonoBehaviour:
     backWays: []
     rise: {x: -17, y: 66}
     riseRadius: 5
+    ledges: []
     pinned: 0
   - id: SouthField
     kind: 1
@@ -425,6 +427,7 @@ MonoBehaviour:
     backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
+    ledges: []
     pinned: 0
   - id: DeadwoodThicket
     kind: 2
@@ -515,6 +518,7 @@ MonoBehaviour:
     backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
+    ledges: []
     pinned: 0
   - id: OpenQuarry
     kind: 3
@@ -602,6 +606,7 @@ MonoBehaviour:
     backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
+    ledges: []
     pinned: 0
   - id: WaitingList
     kind: 1
@@ -651,6 +656,7 @@ MonoBehaviour:
     backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
+    ledges: []
     pinned: 0
   - id: ProductionYard
     kind: 4
@@ -698,6 +704,7 @@ MonoBehaviour:
     - {x: 76, y: -20.5}
     rise: {x: 0, y: 0}
     riseRadius: 0
+    ledges: []
     pinned: 0
   - id: HollowGrove
     kind: 2
@@ -769,6 +776,7 @@ MonoBehaviour:
     backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
+    ledges: []
     pinned: 0
   - id: OldMineEntrance
     kind: 3
@@ -854,6 +862,7 @@ MonoBehaviour:
     backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
+    ledges: []
     pinned: 0
   - id: ChapelRuin
     kind: 1
@@ -963,6 +972,7 @@ MonoBehaviour:
     backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
+    ledges: []
     pinned: 0
   - id: OssuaryGarden
     kind: 1
@@ -1018,6 +1028,7 @@ MonoBehaviour:
     backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
+    ledges: []
     pinned: 0
   - id: FamilyTerraces
     kind: 1
@@ -1025,54 +1036,124 @@ MonoBehaviour:
     outline:
     - {x: -80, y: -38}
     - {x: -78, y: -58}
-    - {x: -90, y: -78}
-    - {x: -110, y: -86}
-    - {x: -122, y: -68}
-    - {x: -116, y: -42}
-    - {x: -98, y: -32}
+    - {x: -83, y: -79}
+    - {x: -96, y: -84}
+    - {x: -109, y: -86}
+    - {x: -122, y: -79}
+    - {x: -129, y: -58}
+    - {x: -119, y: -37}
+    - {x: -109, y: -32}
+    - {x: -94, y: -29}
     floorY: 3
     gate: {x: -79, y: 3, z: -48}
     gateYaw: 84.289406
-    landmark: {x: -108, y: 3, z: -72}
+    landmark: {x: -122, y: 9, z: -58}
     plots:
-    - position: {x: -85.73473, y: 3, z: -46.304516}
-      yaw: 220.90909
-    - position: {x: -86.55076, y: 3, z: -54.001945}
-      yaw: 230
-    - position: {x: -83.75129, y: 3, z: -58}
-      yaw: 240
-    - position: {x: -90.001945, y: 3, z: -50.55076}
-      yaw: 220
-    - position: {x: -89.61821, y: 3, z: -43.39738}
-      yaw: 212.72728
-    - position: {x: -94, y: 3, z: -47.75129}
-      yaw: 210
-    - position: {x: -90.35329, y: 3, z: -58.86251}
-      yaw: 233.33333
-    - position: {x: -93.87589, y: 3, z: -41.072514}
-      yaw: 204.54546
-    - position: {x: -93.85867, y: 3, z: -55.147022}
-      yaw: 220
-    - position: {x: -87.79925, y: 3, z: -63.286247}
-      yaw: 246.66667
-    - position: {x: -98.42343, y: 3, z: -45.688606}
-      yaw: 200
-    - position: {x: -98.12642, y: 3, z: -52.34008}
-      yaw: 206.66667
-    - position: {x: -98.42109, y: 3, z: -39.37724}
-      yaw: 196.36363
-    - position: {x: -94.60534, y: 3, z: -63.24883}
-      yaw: 236.8421
-    - position: {x: -98.1726, y: 3, z: -59.373753}
-      yaw: 217.89473
+    - position: {x: -86, y: 3, z: -45}
+      yaw: 162
+    - position: {x: -84, y: 3, z: -39.5}
+      yaw: 166
+    - position: {x: -83, y: 3, z: -62}
+      yaw: -55
+    - position: {x: -89, y: 3, z: -36}
+      yaw: 163
+    - position: {x: -84, y: 3, z: -66.5}
+      yaw: -58
+    - position: {x: -88.5, y: 3, z: -70}
+      yaw: -16
+    - position: {x: -86.5, y: 3, z: -77}
+      yaw: -9
+    - position: {x: -91.5, y: 3, z: -75.5}
+      yaw: 2
+    - position: {x: -97, y: 6, z: -48.5}
+      yaw: -34
+    - position: {x: -99.5, y: 6, z: -52.5}
+      yaw: -26
+    - position: {x: -97.5, y: 6, z: -60.5}
+      yaw: -30
+    - position: {x: -97, y: 6, z: -34}
+      yaw: 187
+    - position: {x: -102.5, y: 6, z: -36.5}
+      yaw: 143
+    - position: {x: -104.5, y: 6, z: -40.5}
+      yaw: 143
+    - position: {x: -100.5, y: 6, z: -71}
+      yaw: -11
+    - position: {x: -100, y: 6, z: -81.5}
+      yaw: -12
+    - position: {x: -110, y: 9, z: -50.5}
+      yaw: -153
+    - position: {x: -113, y: 9, z: -54.5}
+      yaw: -145
+    - position: {x: -114, y: 9, z: -43.5}
+      yaw: -163
+    - position: {x: -117.5, y: 9, z: -51.5}
+      yaw: -165
+    - position: {x: -116.5, y: 9, z: -64.5}
+      yaw: 29
+    - position: {x: -114, y: 9, z: -72}
+      yaw: 24
+    - position: {x: -112, y: 9, z: -80.5}
+      yaw: 16
+    - position: {x: -115.5, y: 9, z: -77.5}
+      yaw: 17
     nodeSpots: []
     stations: []
-    cartStop: SouthGraves
-    paths: []
+    cartStop: Terraces
+    paths:
+    - points:
+      - {x: -79, y: -48}
+      - {x: -85, y: -50}
+      - {x: -91.2, y: -59}
+      width: 2.2
+    - points:
+      - {x: -91.2, y: -45}
+      - {x: -98, y: -44}
+      - {x: -104.8, y: -50}
+      width: 2.2
+    - points:
+      - {x: -104.8, y: -64.5}
+      - {x: -110, y: -63}
+      - {x: -121, y: -58}
+      width: 2.2
     puddles: []
     backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
+    ledges:
+    - floorY: 6
+      outline:
+      - {x: -94, y: -29}
+      - {x: -109, y: -32}
+      - {x: -107.3, y: -42}
+      - {x: -107, y: -50}
+      - {x: -107, y: -63}
+      - {x: -102.7, y: -63}
+      - {x: -102.7, y: -67.4}
+      - {x: -107, y: -67.4}
+      - {x: -108.5, y: -76}
+      - {x: -109, y: -86}
+      - {x: -96, y: -84}
+      - {x: -95, y: -70}
+      - {x: -93.4, y: -60}
+      - {x: -93.4, y: -46}
+      - {x: -89.1, y: -46}
+      - {x: -89.1, y: -41.6}
+      - {x: -93.4, y: -41.6}
+    - floorY: 9
+      outline:
+      - {x: -109, y: -32}
+      - {x: -119, y: -37}
+      - {x: -129, y: -58}
+      - {x: -122, y: -79}
+      - {x: -109, y: -86}
+      - {x: -108.5, y: -76}
+      - {x: -107, y: -67.4}
+      - {x: -102.7, y: -67.4}
+      - {x: -102.7, y: -63}
+      - {x: -107, y: -63}
+      - {x: -107, y: -50}
+      - {x: -107.3, y: -42}
     pinned: 0
   - id: WorkshopRow
     kind: 4
@@ -1122,6 +1203,7 @@ MonoBehaviour:
     backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
+    ledges: []
     pinned: 0
   - id: Crypts
     kind: 5
@@ -1170,6 +1252,7 @@ MonoBehaviour:
     backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
+    ledges: []
     pinned: 0
   - id: Mausoleums
     kind: 5
@@ -1210,6 +1293,7 @@ MonoBehaviour:
     backWays: []
     rise: {x: 0, y: 0}
     riseRadius: 0
+    ledges: []
     pinned: 0
   stops:
   - id: NorthGraves
@@ -1244,6 +1328,36 @@ MonoBehaviour:
     serves:
     - SouthField
     - ChapelRuin
+    pinned: 0
+  - id: Terraces
+    position: {x: -84, y: 3, z: -54}
+    yaw: 19.334806
+    destination: 0
+    track:
+    - {x: -84, y: 3, z: -54}
+    - {x: -82, y: 3, z: -48.3}
+    - {x: -78.55, y: 3, z: -47.96}
+    - {x: -74.45, y: 1.5, z: -47.54}
+    - {x: -74.6, y: 1.5, z: -45}
+    - {x: -74.6, y: 1.5, z: -34.2}
+    - {x: -62, y: 1.5, z: -28}
+    - {x: -46, y: 1.5, z: -28}
+    - {x: -31, y: 1.5, z: -31.5}
+    - {x: -28, y: 1.5, z: -40}
+    - {x: -24.46, y: 1.5, z: -41.49}
+    - {x: -21.06, y: 1.5, z: -40.93}
+    - {x: -17, y: 0, z: -40.25}
+    - {x: -14.8, y: 0, z: -38}
+    - {x: -14.4, y: 0, z: -33.5}
+    - {x: -12.7, y: 0, z: -31.1}
+    - {x: -10, y: 0, z: -28}
+    - {x: -11.9, y: 0, z: -22.8}
+    - {x: -10, y: 0, z: -18.5}
+    - {x: -10, y: 0, z: -11}
+    - {x: -14, y: 0, z: -8}
+    - {x: -14.2, y: 0, z: -1}
+    earlyTrack: []
+    serves:
     - FamilyTerraces
     pinned: 0
   - id: Row

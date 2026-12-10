@@ -32,6 +32,8 @@ namespace GraveyardShift.Gameplay
         [SerializeField] Material sunkenOpening;
         [Tooltip("The grave opening for raised districts: writes GroundStencil.Raised (3).")]
         [SerializeField] Material raisedOpening;
+        [Tooltip("The grave openings for the Family Terraces' two upper ledges (GroundStencil.Ledge, HighLedge).")]
+        [SerializeField] Material ledgeOpening, highLedgeOpening;
 
         /// <summary>The opening material for a grave on a floor at <paramref name="floorY"/>; null at yard level (the prefab's own, stencil 1).</summary>
         public Material OpeningFor(float floorY)
@@ -40,6 +42,8 @@ namespace GraveyardShift.Gameplay
             {
                 case GroundStencil.Sunken: return sunkenOpening;
                 case GroundStencil.Raised: return raisedOpening;
+                case GroundStencil.Ledge: return ledgeOpening;
+                case GroundStencil.HighLedge: return highLedgeOpening;
                 default: return null;
             }
         }

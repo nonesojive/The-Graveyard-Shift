@@ -393,6 +393,29 @@ namespace GraveyardShift.Tests
             Write("chapel_above", Render(cam), "01-above.png", "chapel-ruin");
         }
 
+        /// <summary>Map rework, piece 10 (greybox): the Family Terraces from the gate, each ledge, the top looking back and above.</summary>
+        [UnityTest, Explicit]
+        public IEnumerator FamilyTerracesShots()
+        {
+            LogAssert.ignoreFailingMessages = true; // the first render in a batch run can log a URP editor shader import error, not ours
+            yield return PrepareNodes("Upgrade_OpenSouthField", "Upgrade_OpenChapelRuin", "Upgrade_OpenFamilyTerraces", "Upgrade_FamilyTerracesPlots", "Upgrade_FamilyTerracesPlots_2", "Upgrade_FamilyTerracesPlots_3", "Upgrade_FamilyTerracesPlots_4");
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var cam = player.Camera;
+            foreach (var (name, at, look, concept) in new[]
+            {
+                ("terraces_gate", new Vector3(-81f, 3.05f, -48f), new Vector3(-1f, 0.15f, -0.15f), "02-gate.png"), ("terraces_middle", new Vector3(-92f, 6.05f, -43.8f), new Vector3(-1f, 0.15f, -0.4f), "06-ledges-crumbling.png"),
+                ("terraces_vault", new Vector3(-109f, 9.05f, -60f), new Vector3(-1f, 0.28f, 0.15f), "09-vault-hillface.png"), ("terraces_view", new Vector3(-111f, 9.05f, -58f), new Vector3(1f, -0.12f, 0.15f), "03-view.png"),
+                ("terraces_from_chapel", new Vector3(-72f, 1.55f, -52f), new Vector3(-1f, 0.2f, -0.1f), "02-gate.png"), ("terraces_from_field", new Vector3(-8f, 0.05f, -30f), new Vector3(-1f, 0.1f, -0.25f), "02-gate.png"),
+            })
+            {
+                Settle(player, at, look);
+                for (int i = 0; i < 20; i++) yield return null;
+                Write(name, Render(cam), concept, "family-terraces");
+            }
+            cam.transform.SetPositionAndRotation(new Vector3(-66f, 34f, -52f), Quaternion.LookRotation(new Vector3(-104f, 4f, -58f) - new Vector3(-66f, 34f, -52f)));
+            Write("terraces_above", Render(cam), "01-above.png", "family-terraces");
+        }
+
         static string Folder(string district) =>  district == "OpenQuarry" ? "open-quarry" : "map-rework";
 
         /// <summary>A forest from outside its gate, from half way up its path toward its landmark, and from high over its slot.</summary>

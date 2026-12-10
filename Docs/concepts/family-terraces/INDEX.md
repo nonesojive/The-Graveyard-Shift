@@ -1,0 +1,9 @@
+- `01-above.png` — Above the Family Terraces — A high eastern overview shows the gate, all three grave ledges, their linked ramps, and the great family vault crowning the hill.
+- `02-gate.png` — From the Eastern Gate — At player height just inside the gate, the overgrown, railed, and monumental ledges rise one behind another toward the moonlit vault.
+- `03-view.png` — East from the Vault — Looking down from the top ledge, the two lower terraces lead back through the gate to the misty graveyard and ruined chapel beyond.
+- `04-ledges-curved.png` — Curved Terraces — Three concentric stone ledges wrap the hill while one broad S-shaped ramp winds upward through the family plots.
+- `05-ledges-squared.png` — Formal Terraces — Straight walls, balustrades, urns, and a grand central stair-ramp turn the burial hill into a severe symmetrical procession.
+- `06-ledges-crumbling.png` — Broken Terraces — Collapsed retaining walls expose closed coffin ends while broad zig-zag ramps cross the fallen stone without breaking the route uphill.
+- `07-vault-temple.png` — Temple Vault — A cracked columned portico and slightly open bronze double doors give the hilltop vault the dignity of a ruined funerary temple.
+- `08-vault-tree.png` — Ancestor Vault — A domed circular stone drum is encircled by solemn hooded ancestor statues with bowed and hidden faces.
+- `09-vault-hillface.png` — Hill-Face Vault — A calm closed-eyed mourning face carved above a bronze door makes the ivy-covered cliff itself into the family tomb.

@@ -679,6 +679,33 @@ namespace GraveyardShift.Tests
                     Assert.Fail($"{c.name} stands on the plot at {plot.position}");
         }
 
+        /// <summary>Map rework, piece 10 (greybox): both ramps climb to their ledges, each ledge's fence stands on it, and nothing stands on a plot.</summary>
+        [Test]
+        public void FamilyTerraces_GreyboxIsBuilt()
+        {
+            Physics.SyncTransforms();
+            var d = Layout().District("FamilyTerraces");
+            var greybox = GameObject.Find("Graveyard/Map/Districts/District_FamilyTerraces/Dressing/Greybox");
+            Assert.IsNotNull(greybox, "the terraces' greybox");
+            foreach (var name in new[] { "LedgeWalls", "LedgeRamp_Middle", "LedgeRamp_Top", "FamilyVault", "CliffRock" }) Assert.IsNotNull(greybox.transform.Find(name), name);
+            Assert.IsEmpty(greybox.GetComponentsInChildren<Light>(true), "no lights");
+            var face = GameObject.Find("Silhouette_StoneFace").GetComponent<Renderer>().bounds;
+            Assert.Greater(face.max.y, 18f, "the face stands well over the top ledge");
+            var way = new[] { new Vector3(-80f, 3f, -48.2f), new Vector3(-91.2f, 3f, -60.5f), new Vector3(-91.2f, 4.5f, -52.5f), new Vector3(-91.2f, 6f, -45f), new Vector3(-95f, 6f, -44f),
+                new Vector3(-104.8f, 6f, -48.5f), new Vector3(-104.8f, 7.5f, -56.5f), new Vector3(-104.8f, 9f, -64.5f), new Vector3(-109f, 9f, -64f), new Vector3(-118f, 9f, -58f) };
+            foreach (var at in way)
+            {
+                Assert.IsTrue(Physics.Raycast(at + Vector3.up * 1.5f, Vector3.down, out var hit, 3f) && Mathf.Abs(hit.point.y - at.y) < 0.25f, $"the floor at {at}");
+                Assert.IsFalse(Physics.CheckCapsule(at + Vector3.up * 1f, at + Vector3.up * 1.6f, 0.4f), $"head room at {at}");
+            }
+            // Walking off a ledge's outer edge meets its fence's blocker.
+            foreach (var (from, dir) in new[] { (new Vector3(-101f, 7f, -33f), new Vector3(0.2f, 0f, 1f)), (new Vector3(-103f, 7f, -82f), new Vector3(0f, 0f, -1f)), (new Vector3(-113f, 10f, -37f), new Vector3(-0.45f, 0f, 0.9f)), (new Vector3(-112f, 10f, -81f), new Vector3(-0.5f, 0f, -0.9f)) })
+                Assert.IsTrue(Physics.Raycast(from, dir, 8f, ~0, QueryTriggerInteraction.Ignore), $"a fence past {from}");
+            foreach (var plot in d.plots)
+                foreach (var c in Physics.OverlapBox(plot.position + Vector3.up, new Vector3(0.7f, 0.8f, 1.4f), Quaternion.Euler(0f, plot.yaw, 0f), ~0, QueryTriggerInteraction.Ignore))
+                    Assert.Fail($"{c.name} stands on the plot at {plot.position}");
+        }
+
         /// <summary>Map rework, piece 8 (greybox): the scarecrow, the walk-in barn with the tree through it and the windmill.</summary>
         [Test]
         public void SouthField_GreyboxIsBuilt()

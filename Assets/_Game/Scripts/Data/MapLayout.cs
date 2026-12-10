@@ -55,6 +55,14 @@ namespace GraveyardShift.Data
             public float width;
         }
 
+        /// <summary>A part of a district on a higher floor of its own (the Family Terraces' ledges).</summary>
+        [Serializable]
+        public class LedgeEntry
+        {
+            public float floorY;
+            public List<Vector2> outline = new();
+        }
+
         [Serializable]
         public class DistrictEntry
         {
@@ -79,7 +87,29 @@ namespace GraveyardShift.Data
             /// <summary>A raised mound for the landmark (x, z) and its radius; 0 = none.</summary>
             public Vector2 rise;
             public float riseRadius;
+            /// <summary>Higher floors inside the outline; where one meets the outline, both have a vertex.</summary>
+            public List<LedgeEntry> ledges = new();
             public bool pinned;
+
+            /// <summary>The floor height at (x, z): its ledge's, else the district's.</summary>
+            public float FloorAt(Vector2 at)
+            {
+                foreach (var l in ledges) if (Core.Map.Outline.Contains(l.outline, at)) return l.floorY;
+                return floorY;
+            }
+
+            /// <summary>The floor height along the outline at <paramref name="at"/> (a point on it).</summary>
+            public float EdgeFloor(Vector2 at)
+            {
+                foreach (var l in ledges)
+                    for (int i = 0, j = l.outline.Count - 1; i < l.outline.Count; j = i++)
+                    {
+                        var ab = l.outline[i] - l.outline[j];
+                        float t = Mathf.Clamp01(Vector2.Dot(at - l.outline[j], ab) / Mathf.Max(ab.sqrMagnitude, 1e-6f));
+                        if (Vector2.Distance(at, l.outline[j] + ab * t) < 0.1f) return l.floorY;
+                    }
+                return floorY;
+            }
         }
 
         /// <summary><c>track[0]</c> is the stop; the last point is where it tips. <c>earlyTrack</c> (Depot stops only) runs from the stop to the EastDrop site.</summary>

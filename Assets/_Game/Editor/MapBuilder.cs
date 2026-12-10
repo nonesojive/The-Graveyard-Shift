@@ -180,6 +180,12 @@ namespace GraveyardShift.EditorTools
                     var crypt = new List<Vector2> { new(c.xMin, c.yMin), new(ChapelGreybox.Stairs.xMin, c.yMin), new(ChapelGreybox.Stairs.xMin, c.yMax), new(c.xMin, c.yMax) };
                     Slab(ground, "Slab_ChapelCrypt", crypt, ChapelGreybox.CryptFloor, GroundCutout.FloorGround(mat, ChapelGreybox.CryptFloor));
                 }
+                else if (e.id == "FamilyTerraces")
+                {
+                    Slab(ground, "Slab_" + e.id, TerraceGreybox.BottomFloor(), e.floorY, GroundCutout.FloorGround(mat, e.floorY));
+                    Slab(ground, "Slab_TerraceMiddle", TerraceGreybox.MiddleFloor(), TerraceGreybox.Middle, GroundCutout.FloorGround(mat, TerraceGreybox.Middle));
+                    Slab(ground, "Slab_TerraceTop", TerraceGreybox.TopFloor(), TerraceGreybox.Top, GroundCutout.FloorGround(mat, TerraceGreybox.Top));
+                }
                 else Slab(ground, "Slab_" + e.id, e.outline, e.floorY, GroundCutout.FloorGround(mat, e.floorY));
                 if (e.floorY > 0.01f) TerraceSides(terraces, layout, e, terraceStone);
                 if (e.floorY > 0.01f) Ramp(terraces, layout, e, terraceStone);
@@ -541,7 +547,6 @@ namespace GraveyardShift.EditorTools
         {
             { "WaitingList", ("PF_Gravestone", 2.6f) },      // stands in for the mourning angel
             { "OssuaryGarden", ("PF_Shrine_Candles", 1.6f) },
-            { "FamilyTerraces", ("PF_Gravestone", 2.8f) },   // stands in for the family vault
         };
 
         static District DistrictRoot(Transform parent, MapLayout layout, MapLayout.DistrictEntry e)
@@ -559,7 +564,7 @@ namespace GraveyardShift.EditorTools
             dressing.SetParent(go.transform, false);
             d.dressing = dressing;
             if (e.id == "PottersField") FieldDressing.Dress(dressing, e); // its tree on a rise, lanterns, puddles, urns
-            else if (e.id == "ChapelRuin" || e.id == "SouthField" || e.id == "DeadwoodThicket" || e.id == "HollowGrove" || e.id == "OpenQuarry" || e.id == "OldMineEntrance" || e.id == "WorkshopRow" || e.id == "ProductionYard") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
+            else if (e.id == "FamilyTerraces" || e.id == "ChapelRuin" || e.id == "SouthField" || e.id == "DeadwoodThicket" || e.id == "HollowGrove" || e.id == "OpenQuarry" || e.id == "OldMineEntrance" || e.id == "WorkshopRow" || e.id == "ProductionYard") DistrictGreybox.Build(dressing, layout, e); // greybox stand-ins until its art pass
             else if (e.kind == DistrictKind.Graves && Landmarks.TryGetValue(e.id, out var lm))
             {
                 var mark = YardDressing.Nest(lm.prefab, dressing, e.landmark, Hash(e.id) * 360f, Vector3.one * lm.scale, "Landmark");
@@ -1081,6 +1086,7 @@ namespace GraveyardShift.EditorTools
             Chimney(root, layout, stations, "smelter", SmelterChimney, 11f, 0.55f, brick);
 
             ChapelGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_Chapel", "#7C7898")); // the leaning bell tower
+            TerraceGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_TerraceRock", "#4C4966"), SilhouetteMaterial("M_Toon_Silhouette_StoneFace", "#A8A0C8"));
             FarmGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_Farm", "#A59CC4")); // pale, to show on the night sky
 
             // The mausoleum domes: a drum, a dome and a finial on the roof of each Mausoleums plot's mausoleum.

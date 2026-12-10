@@ -387,6 +387,28 @@ namespace GraveyardShift.Tests
             "Upgrade_ChapelRuinPlots_4", "Upgrade_ChapelRuinOlderDead",
         };
 
+        /// <summary>Map rework, piece 10: the Family Terraces' 24, up both ramps.</summary>
+        [UnityTest]
+        public IEnumerator FamilyTerraces_AllPlots_AreDugAndReachable() => AllPlots("FamilyTerraces", 24,
+            "Upgrade_OpenSouthField", "Upgrade_OpenChapelRuin", "Upgrade_OpenFamilyTerraces", "Upgrade_FamilyTerracesPlots", "Upgrade_FamilyTerracesPlots_2", "Upgrade_FamilyTerracesPlots_3",
+            "Upgrade_FamilyTerracesPlots_4");
+
+        /// <summary>Review (piece 10): loot tossed off the top of a ledge, even from a hop, lands on the ledge below.</summary>
+        [UnityTest]
+        public IEnumerator FamilyTerraces_ATossOffALedge_LandsBelow()
+        {
+            yield return LoadScene();
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            player.Teleport(new Vector3(-95.2f, 7.4f, -55f), Quaternion.LookRotation(new Vector3(1f, 0f, -0.6f)));
+            var bone = LootPickup.SpawnBuried(new LootItem(Loot("Loot_Bones")), player.transform.position, Quaternion.identity);
+            bone.Unbury();
+            Assert.IsTrue(player.GetComponentInChildren<CarryStack>().TryAdd(bone), "a bone in your arms");
+            player.Teleport(new Vector3(-94.6f, 7.6f, -64f), Quaternion.LookRotation(Vector3.right)); // a hop's height over the middle ledge's edge
+            Assert.IsTrue(Object.FindFirstObjectByType<PlayerVerbs>().Toss(), "tossed");
+            for (float t = 0f; t < 3f && !bone.IsCollectable; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(3f, bone.transform.position.y, 0.6f, "it lies on the bottom ledge");
+        }
+
         /// <summary>Map rework, piece 9: loot tossed down in the crypt stays there (the toss's cast from above used to find the churchyard over its roof).</summary>
         [UnityTest]
         public IEnumerator ChapelCrypt_ATossLandsOnItsFloor()

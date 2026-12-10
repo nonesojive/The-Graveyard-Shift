@@ -327,7 +327,7 @@ namespace GraveyardShift.Gameplay.Districts
                 gateOf.Add(p);
             }
 
-            var pillars = new HashSet<(int, int)>();
+            var pillars = new HashSet<(int, int, int)>();
             var passages = new List<(Vector2 a, Vector2 b)>(4);
             var skips = new List<(Vector2 a, Vector2 b)>(4);
             for (int i = 0; i < entries.Count; i++)
@@ -353,10 +353,13 @@ namespace GraveyardShift.Gameplay.Districts
                 if (e == yard)
                     foreach (var u in yardUnfenced) skips.Add((new Vector2(u.x, u.y), new Vector2(u.z, u.w)));
                 var gate2 = new Vector2(e.gate.x, e.gate.z);
+                float top = Mathf.Max(e.floorY, 0f); // every blocker reaches as high as the highest ledge's, so nothing is thrown over a lower one from beside it
+                foreach (var l in e.ledges) top = Mathf.Max(top, l.floorY);
                 foreach (var (a, b, gap) in OutlineFences.Runs(e.outline, gate2, OutlineFences.GateWidth, passages, passageWidth, skips))
                 {
                     if (gap) continue; // the gate's leaves, a passage's open ground, a side the neighbour fences
-                    BuildFence(new Vector3(a.x, Mathf.Max(e.floorY, 0f), a.y), new Vector3(b.x, Mathf.Max(e.floorY, 0f), b.y), pillars); // a sunken district's fence stands on its bank top
+                    float y = Mathf.Max(e.EdgeFloor((a + b) * 0.5f), 0f);
+                    BuildFence(new Vector3(a.x, y, a.y), new Vector3(b.x, y, b.y), pillars, top - y); // a sunken district's fence stands on its bank top
                 }
                 if (gateOf[i] != null) PlaceGate(gateOf[i], e, openEntry[i]);
             }
@@ -408,7 +411,7 @@ namespace GraveyardShift.Gameplay.Districts
             if (p.gate.IsOpen != open) p.gate.SetOpen(open, Application.isPlaying);
         }
 
-        void BuildFence(Vector3 from, Vector3 to, HashSet<(int, int)> pillars)
+        void BuildFence(Vector3 from, Vector3 to, HashSet<(int, int, int)> pillars, float blockerRise)
         {
             var d = to - from;
             float len = d.magnitude;
@@ -443,7 +446,7 @@ namespace GraveyardShift.Gameplay.Districts
             {
                 var p = from + d * ((float)i / n);
                 // Corners and joints between edges share a pillar.
-                if (!pillars.Add((Mathf.RoundToInt(p.x * 100f), Mathf.RoundToInt(p.z * 100f)))) continue;
+                if (!pillars.Add((Mathf.RoundToInt(p.x * 100f), Mathf.RoundToInt(p.z * 100f), Mathf.RoundToInt(p.y)))) continue;
                 if (fencePillarPrefab != null)
                 {
                     var pillar = Instantiate(fencePillarPrefab, _boundary);
@@ -461,9 +464,9 @@ namespace GraveyardShift.Gameplay.Districts
 
             var blocker = new GameObject("Blocker");
             blocker.transform.SetParent(_boundary, false);
-            blocker.transform.localPosition = (from + to) * 0.5f + Vector3.up * (blockerHeight * 0.5f);
+            blocker.transform.localPosition = (from + to) * 0.5f + Vector3.up * ((blockerHeight + blockerRise) * 0.5f);
             blocker.transform.localRotation = rot;
-            blocker.AddComponent<BoxCollider>().size = new Vector3(len + blockerThickness, blockerHeight, blockerThickness);
+            blocker.AddComponent<BoxCollider>().size = new Vector3(len + blockerThickness, blockerHeight + blockerRise, blockerThickness);
         }
 
         void Restyle(GameObject go)

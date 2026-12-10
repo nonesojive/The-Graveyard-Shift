@@ -41,7 +41,7 @@ namespace GraveyardShift.Tests
             var expected = new Dictionary<string, int>
             {
                 ["StartYard"] = 6, ["PottersField"] = 40, ["SouthField"] = 40, ["WaitingList"] = 12, ["ChapelRuin"] = 32,
-                ["OssuaryGarden"] = 15, ["FamilyTerraces"] = 15, ["Crypts"] = 12, ["Mausoleums"] = 8,
+                ["OssuaryGarden"] = 15, ["FamilyTerraces"] = 24, ["Crypts"] = 12, ["Mausoleums"] = 8,
             };
             foreach (var d in _layout.districts)
             {
@@ -86,7 +86,7 @@ namespace GraveyardShift.Tests
             foreach (var d in _layout.districts)
             {
                 if (d.id == "StartYard") continue; // the yard has no gate: its six spots are all open from Night 1
-                for (int i = 1; i < d.plots.Count && d.plots[i].position.y > d.floorY - 1f; i++) // the Chapel Ruin's crypt comes last whatever its distance
+                for (int i = 1; i < d.plots.Count && Mathf.Abs(d.plots[i].position.y - d.floorY) < 1f; i++) // another floor (the Chapel Ruin's crypt, the terraces' ledges) comes later whatever its distance
                     Assert.LessOrEqual(Flat(d.plots[i - 1].position - d.gate), Flat(d.plots[i].position - d.gate) + 1e-3f, $"{d.id} plot {i}");
             }
         }
@@ -106,7 +106,7 @@ namespace GraveyardShift.Tests
         [Test]
         public void EveryTrack_IsContinuous_FromItsStopToItsEnd()
         {
-            Assert.AreEqual(9, _layout.stops.Count, "with the thicket's, the quarry's Workshop Row's and the Production Yard's own");
+            Assert.AreEqual(10, _layout.stops.Count, "with the terraces', the thicket's, the quarry's Workshop Row's and the Production Yard's own");
             CollectionAssert.IsEmpty(LayoutChecks.BrokenTracks(_layout));
         }
 
@@ -150,7 +150,8 @@ namespace GraveyardShift.Tests
             var serves = new Dictionary<string, string[]>
             {
                 ["NorthGraves"] = new[] { "PottersField", "WaitingList", "OssuaryGarden" },
-                ["SouthGraves"] = new[] { "SouthField", "ChapelRuin", "FamilyTerraces" },
+                ["SouthGraves"] = new[] { "SouthField", "ChapelRuin" },
+                ["Terraces"] = new[] { "FamilyTerraces" },
                 ["Row"] = new[] { "Crypts", "Mausoleums" },
                 ["Forest"] = new[] { "DeadwoodThicket" },
                 ["Grove"] = new[] { "HollowGrove" },
@@ -602,6 +603,28 @@ namespace GraveyardShift.Tests
                     for (int k = 1; k < path.points.Count; k++)
                         Assert.Greater(FieldLayout.DistanceToBox(path.points[k], XZ(p), Footprints.Of(Footprint.Family), d.plots[i].yaw), path.width * 0.5f, $"plot {i} keeps off the trails");
             }
+        }
+
+        /// <summary>Map rework, piece 10 (2026-12-10): the family hill, eight graves to a ledge, the bottom one's first.</summary>
+        [Test]
+        public void FamilyTerraces_HasItsShape()
+        {
+            var d = _layout.District("FamilyTerraces");
+            var b = Bounds(d.outline);
+            Assert.That(b.size.x, Is.InRange(48f, 54f), "about 50 m wide");
+            Assert.That(b.size.y, Is.InRange(52f, 60f), "about 56 m deep");
+            for (int i = 0; i < d.plots.Count; i++)
+            {
+                var p = d.plots[i].position;
+                float want = i < 8 ? 3f : i < 16 ? 6f : 9f;
+                Assert.AreEqual(want, p.y, 1e-4f, $"plot {i}'s ledge");
+                foreach (var q in new[] { new Vector3(-1.65f, 0f, -2f), new Vector3(1.65f, 0f, -2f), new Vector3(1.65f, 0f, 2f), new Vector3(-1.65f, 0f, 2f) })
+                    Assert.AreEqual(want, d.FloorAt(XZ(p + Quaternion.Euler(0f, d.plots[i].yaw, 0f) * q)), $"plot {i} at {p} lies whole on its ledge");
+                foreach (var path in d.paths)
+                    for (int k = 1; k < path.points.Count; k++)
+                        Assert.Greater(FieldLayout.DistanceToBox(path.points[k], XZ(p), Footprints.Of(Footprint.Family), d.plots[i].yaw), path.width * 0.5f, $"plot {i} keeps off the trails");
+            }
+            Assert.IsTrue(Outline.Contains(d.outline, XZ(_layout.Stop("Terraces").position)), "its cart waits inside");
         }
 
         [Test]

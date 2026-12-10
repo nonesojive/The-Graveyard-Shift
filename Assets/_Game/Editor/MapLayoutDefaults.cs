@@ -113,6 +113,7 @@ namespace GraveyardShift.EditorTools
         /// <summary>The forgotten farm's landmarks: the scarecrow, the barn (its door faces north), the windmill beside it, the dry well and the old plough.</summary>
         public static readonly Vector3 Scarecrow = new(6, 0, -38), Barn = new(10, 0, -65.5f), Windmill = new(-3, 0, -65), Well = new(21, 0, -36), Plough = new(-6, 0, -41);
         static readonly Vector3 ChapelGate = new(-21.5f, 1.5f, -41);
+        static readonly Vector3 TerraceGate = new(-79f, TerraceGreybox.Bottom, -48);
         const uint SouthSeed = 22; // a seed whose scatter fits all 40
 
         /// <summary>Plots in a grave district: the gap across (between graves in a row) and the walking lane between rows, on top of the footprint.</summary>
@@ -131,6 +132,15 @@ namespace GraveyardShift.EditorTools
             new(-9, 0, 11), new(-14, 0, 8), new(-14.2f, 0, 1f),
         };
         // Through South Field's gate (x -10), the same way on the south side.
+        // The Family Terraces' cart: out of their gate and down its ramp, along the Chapel Ruin's north trail, out of its
+        // gate and down, along the South Field's west trail and on with the South Field's cart to the portal.
+        static readonly Vector3[] TerraceTrack =
+        {
+            new(-84, 3, -54), new(-82, 3, -48.3f), new(-78.55f, 3, -47.96f), new(-74.45f, 1.5f, -47.54f), new(-74.6f, 1.5f, -45), new(-74.6f, 1.5f, -34.2f), new(-62, 1.5f, -28), new(-46, 1.5f, -28),
+            new(-31, 1.5f, -31.5f), new(-28, 1.5f, -40), new(-24.46f, 1.5f, -41.49f), new(-21.06f, 1.5f, -40.93f), new(-17, 0, -40.25f), new(-14.8f, 0, -38), new(-14.4f, 0, -33.5f), new(-12.7f, 0, -31.1f),
+            new(-10, 0, -28), new(-11.9f, 0, -22.8f), new(-10, 0, -18.5f), new(-10, 0, -11), new(-14, 0, -8), new(-14.2f, 0, -1f),
+        };
+
         static readonly Vector3[] SouthTrack = { new(-16.5f, 0, -21), new(-10, 0, -18.5f), new(-10, 0, -11), new(-14, 0, -8), new(-14.2f, 0, -1f) };
         // Down the lane, out through the Crypts' gate (x -24, z -1: 1.2 m clear of its pillars, whose inner faces stand at
         // z +-2.2; the leaves swing in, 2026-12-07), east, south
@@ -557,15 +567,33 @@ namespace GraveyardShift.EditorTools
             return d;
         }
 
-        /// <summary>Furthest west and highest on the south side: curved terraces, rings round the family vault.</summary>
+        /// <summary>Furthest west and highest on the south side (map rework, piece 10: greybox): the family hill, three ledges of eight graves each, the stone face over the vault at the top.</summary>
         static MapLayout.DistrictEntry FamilyTerraces()
         {
-            var d = District("FamilyTerraces", DistrictKind.Graves, Footprint.Family, 3f, new(-79, 3f, -48),
-                P(-80, -38, -78, -58, -90, -78, -110, -86, -122, -68, -116, -42, -98, -32));
-            d.landmark = new Vector3(-108, 3f, -72);
-            Fill(d, 15, Rings(Flat(d.landmark), 8f, d.footprint), clearing: 5.5f);
+            var d = District("FamilyTerraces", DistrictKind.Graves, Footprint.Family, TerraceGreybox.Bottom, TerraceGate, TerraceGreybox.Outline());
+            d.landmark = TerraceGreybox.Vault;
+            d.ledges.Add(new MapLayout.LedgeEntry { floorY = TerraceGreybox.Middle, outline = TerraceGreybox.MiddleFloor() });
+            d.ledges.Add(new MapLayout.LedgeEntry { floorY = TerraceGreybox.Top, outline = TerraceGreybox.TopLedge() });
+            foreach (var line in new[] { P(-79, -48, -85, -50, -91.2f, -59), P(-91.2f, -45, -98, -44, -104.8f, -50), P(-104.8f, -64.5f, -110, -63, -121, -58) })
+                d.paths.Add(new MapLayout.PathEntry { points = line, width = FieldPathWidth });
+            // Ledge by ledge, so each pair of Plots nodes opens the next one up.
+            foreach (float y in new[] { TerraceGreybox.Bottom, TerraceGreybox.Middle, TerraceGreybox.Top })
+            {
+                var spots = new List<MapLayout.PlotSpot>();
+                foreach (var (x, z, yaw) in s_terraces)
+                    if (Mathf.Approximately(d.FloorAt(new Vector2(x, z)), y)) spots.Add(new MapLayout.PlotSpot { position = new Vector3(x, y, z), yaw = yaw });
+                d.plots.AddRange(NearestFirst(spots, d.gate, spots.Count));
+            }
             return d;
         }
+
+        /// <summary>The terraces' graves (x, z, yaw), eight to a ledge, facing their ledge's trail.</summary>
+        static readonly (float x, float z, float yaw)[] s_terraces =
+        {
+            (-88.5f, -70f, -16), (-83f, -62f, -55), (-86f, -45f, 162), (-89f, -36f, 163), (-91.5f, -75.5f, 2), (-84f, -66.5f, -58), (-84f, -39.5f, 166), (-86.5f, -77f, -9),
+            (-100.5f, -71f, -11), (-99.5f, -52.5f, -26), (-97f, -34f, 187), (-102.5f, -36.5f, 143), (-100f, -81.5f, -12), (-97.5f, -60.5f, -30), (-97f, -48.5f, -34), (-104.5f, -40.5f, 143),
+            (-114f, -72f, 24), (-114f, -43.5f, -163), (-113f, -54.5f, -145), (-110f, -50.5f, -153), (-117.5f, -51.5f, -165), (-112f, -80.5f, 16), (-116.5f, -64.5f, 29), (-115.5f, -77.5f, 17),
+        };
 
         // ───────────── the row ─────────────
 
@@ -757,7 +785,8 @@ namespace GraveyardShift.EditorTools
         static void Stops(MapLayout m)
         {
             m.stops.Add(Stop(m, "NorthGraves", CartDestination.Portal, new[] { "PottersField", "WaitingList", "OssuaryGarden" }, NorthTrack));
-            m.stops.Add(Stop(m, "SouthGraves", CartDestination.Portal, new[] { "SouthField", "ChapelRuin", "FamilyTerraces" }, SouthTrack));
+            m.stops.Add(Stop(m, "SouthGraves", CartDestination.Portal, new[] { "SouthField", "ChapelRuin" }, SouthTrack));
+            m.stops.Add(Stop(m, "Terraces", CartDestination.Portal, new[] { "FamilyTerraces" }, TerraceTrack));
             m.stops.Add(Stop(m, "Row", CartDestination.Portal, new[] { "Crypts", "Mausoleums" }, RowTrack));
 
             var forest = Stop(m, "Forest", CartDestination.Depot, new[] { "DeadwoodThicket" }, ThicketToDepot);

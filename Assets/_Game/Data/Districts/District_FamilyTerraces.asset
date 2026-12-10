@@ -18,7 +18,7 @@ MonoBehaviour:
     gets mixed up.
   nameKey: district.FamilyTerraces.name
   openRank: 3
-  plotCount: 15
+  plotCount: 24
   baseGrave: {fileID: 11400000, guid: 3bdaddb021ecf4040ba85e4a39657677, type: 2}
   liftedGrave: {fileID: 0}
   nodeCount: 0

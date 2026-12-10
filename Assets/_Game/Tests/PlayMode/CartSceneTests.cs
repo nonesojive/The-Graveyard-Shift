@@ -341,6 +341,22 @@ namespace GraveyardShift.Tests
             Assert.AreEqual(before + 4, s.Contract, $"four coffins shipped within {budget:0.0} s");
         }
 
+        /// <summary>Map rework, piece 10: the Family Terraces' cart runs through the Chapel Ruin and the South Field to the portal.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator TerracesCart_ReachesThePortal()
+        {
+            yield return Night("Upgrade_OpenSouthField", "Upgrade_OpenChapelRuin", "Upgrade_OpenFamilyTerraces");
+            var s = GameSession.Current;
+            var stop = Stop("Terraces");
+            Assert.IsTrue(stop.Open, "the terraces' stop is open with them");
+            long before = s.Contract;
+            FillBin(stop, Loot("Loot_CoffinCrate"), 4); // a full cart, easy to count at the portal
+            float budget = Core.Map.Outline.Length(stop.Track) / Mathf.Max(GhostCart.MinSpeed, s.Stats.Get(StatId.CartSpeed)) + 12f;
+            float t = 0f;
+            while (s.Contract < before + 4 && t < budget) { t += Time.deltaTime; yield return null; }
+            Assert.AreEqual(before + 4, s.Contract, $"its load reached the portal within {budget:0.0} s");
+        }
+
         /// <summary>Review, 2026-12-09: what rides a portal cart counts for the order, so the next nails feed the bench instead of following it.</summary>
         [UnityTest, Timeout(180000)]
         public IEnumerator NailsOnTheCart_FillTheOrder_TheNextGoToTheBench()

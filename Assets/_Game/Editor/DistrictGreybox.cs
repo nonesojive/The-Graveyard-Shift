@@ -16,9 +16,14 @@ namespace GraveyardShift.EditorTools
         /// <summary>Builds <paramref name="e"/>'s blocks under a <c>Greybox</c> child of <paramref name="dressing"/> (the Deadwood Thicket's, the Hollow Grove's and the Open Quarry's the Old Mine's and Workshop Row's today).</summary>
         public static void Build(Transform dressing, MapLayout layout, MapLayout.DistrictEntry e)
         {
-            if (e.id != "ChapelRuin" && e.id != "SouthField" && e.id != "DeadwoodThicket" && e.id != "HollowGrove" && e.id != "OpenQuarry" && e.id != "OldMineEntrance" && e.id != "WorkshopRow" && e.id != "ProductionYard") return;
+            if (e.id != "FamilyTerraces" && e.id != "ChapelRuin" && e.id != "SouthField" && e.id != "DeadwoodThicket" && e.id != "HollowGrove" && e.id != "OpenQuarry" && e.id != "OldMineEntrance" && e.id != "WorkshopRow" && e.id != "ProductionYard") return;
             var root = new GameObject("Greybox").transform;
             root.SetParent(dressing, false);
+            if (e.id == "FamilyTerraces")
+            {
+                TerraceGreybox.Build(root);
+                return;
+            }
             if (e.id == "ChapelRuin")
             {
                 ChapelGreybox.Build(root);
