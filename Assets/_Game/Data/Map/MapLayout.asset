@@ -17,14 +17,14 @@ MonoBehaviour:
     kind: 0
     footprint: 0
     outline:
-    - {x: -18, y: -12}
-    - {x: -15, y: -15}
+    - {x: -18, y: -13}
+    - {x: -16, y: -15}
     - {x: 15, y: -15}
     - {x: 18, y: -12}
     - {x: 18, y: 12}
     - {x: 15, y: 15}
-    - {x: -15, y: 15}
-    - {x: -18, y: 12}
+    - {x: -16, y: 15}
+    - {x: -18, y: 13}
     floorY: 0
     gate: {x: 18, y: 0, z: 9}
     gateYaw: 90
@@ -1757,7 +1757,7 @@ MonoBehaviour:
   - id: Forecourt
     position: {x: -29.75, y: 0, z: 0}
     yaw: 90
-    size: {x: 26, y: 20.5}
+    size: {x: 30, y: 20.5}
     pinned: 0
   - id: PortalTomb
     position: {x: -27.25, y: 0, z: 0}

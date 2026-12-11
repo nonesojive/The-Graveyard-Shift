@@ -37,6 +37,8 @@ namespace GraveyardShift.Tests
             "Silhouette_DrownedAngel",
             "Silhouette_GreatSkull",
             "Silhouette_DomedTomb",
+            "Silhouette_PortalTomb",
+            "Silhouette_Mourners",
             "Silhouette_Windmill",
             "Silhouette_BarnTree",
             "Silhouette_MineRock",

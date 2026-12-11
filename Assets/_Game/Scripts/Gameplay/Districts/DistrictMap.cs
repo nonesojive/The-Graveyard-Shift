@@ -45,6 +45,16 @@ namespace GraveyardShift.Gameplay.Districts
         [Tooltip("Stretches of the yard's outline left unfenced (x0, z0, x1, z1 in this map's space): the portal wall stands there and is the boundary, its two openings the way through.")]
         [SerializeField] List<Vector4> yardUnfenced = new();
 
+        [Tooltip("Fences outside every outline (x0, z0, x1, z1 in this map's space): the forecourt's, between its neighbours' own.")]
+        [SerializeField] List<Vector4> extraFences = new();
+
+        /// <summary>The scene build: fences that belong to no district.</summary>
+        public void SetExtraFences(IEnumerable<(Vector2 a, Vector2 b)> sides)
+        {
+            extraFences.Clear();
+            foreach (var (a, b) in sides) extraFences.Add(new Vector4(a.x, a.y, b.x, b.y));
+        }
+
         /// <summary>The scene build: stretches of the yard's outline that get no fence (the portal wall's side).</summary>
         public void SetYardUnfenced(IEnumerable<(Vector2 a, Vector2 b)> sides)
         {
@@ -367,6 +377,7 @@ namespace GraveyardShift.Gameplay.Districts
                 }
                 if (gateOf[i] != null) PlaceGate(gateOf[i], e, openEntry[i]);
             }
+            foreach (var f in extraFences) BuildFence(new Vector3(f.x, 0f, f.y), new Vector3(f.z, 0f, f.w), pillars, 0f);
         }
 
         static bool On(List<(Vector2 a, Vector2 b)> sides, Vector2 p)

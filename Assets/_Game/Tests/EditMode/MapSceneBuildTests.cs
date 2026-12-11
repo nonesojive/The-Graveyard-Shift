@@ -286,7 +286,7 @@ namespace GraveyardShift.Tests
                 fences++;
             }
             Assert.Greater(fences, 20, "fence runs were found");
-            foreach (var root in new[] { "Graveyard/YardCore/Walls", "Graveyard/YardCore/Decor/Crypt" })
+            foreach (var root in new[] { "Graveyard/YardCore/PortalTomb", "Graveyard/YardCore/Decor/Crypt" })
             {
                 var go = GameObject.Find(root);
                 Assert.IsNotNull(go, root);
@@ -756,6 +756,34 @@ namespace GraveyardShift.Tests
             foreach (var plot in Layout().District("OssuaryGarden").plots)
                 foreach (var c in Physics.OverlapBox(plot.position + Vector3.up, new Vector3(1.6f, 0.8f, 1.9f), Quaternion.Euler(0f, plot.yaw, 0f), ~0, QueryTriggerInteraction.Ignore))
                     Assert.Fail($"{c.name} stands on the plot at {plot.position}");
+        }
+
+        /// <summary>The portal's sealed tomb (2026-12-10, greybox): nothing blocks the way to the drop spot or past it on either side, the old wall is gone, the forecourt is fenced in, and the tomb shows over the crypt street's gate.</summary>
+        [Test]
+        public void PortalTomb_GreyboxIsBuilt()
+        {
+            Physics.SyncTransforms();
+            var tomb = GameObject.Find("Graveyard/YardCore/PortalTomb");
+            Assert.IsNotNull(tomb, "the portal's tomb");
+            Assert.IsNull(GameObject.Find("Graveyard/YardCore/Walls"), "the tall wall is gone");
+            Assert.IsEmpty(tomb.GetComponentsInChildren<Light>(true), "no lights");
+            bool Blocked(float x, float z, float high) => Physics.CheckCapsule(new Vector3(x, 0.75f, z), new Vector3(x, high, z), 0.4f, ~0, QueryTriggerInteraction.Ignore);
+            foreach (float z in new[] { -2.5f, 0f, 2.5f })
+                for (float x = -8f; x > -14.5f; x -= 0.5f)
+                    Assert.IsFalse(Blocked(x, z, 9f), $"the way in to the drop spot, with a tall stack, at ({x}, {z})");
+            foreach (float z in new[] { -12f, -9f, 9f, 12f })
+                for (float x = -16f; x > -38f; x -= 0.5f)
+                    Assert.IsFalse(Blocked(x, z, 2f), $"the way past at ({x}, {z})");
+            foreach (float s in new[] { -1f, 1f })
+                Assert.IsTrue(Blocked(-11.8f, s * 5.5f, 2f), "a mourner is solid");
+            Assert.IsTrue(Blocked(-26f, 0f, 2f) && Blocked(-32.5f, 6f, 2f), "the hall is solid");
+            // Nobody walks out of the forecourt into the dark.
+            foreach (var (a, b) in new[] { (new Vector2(-30, 12), new Vector2(-30, 18)), (new Vector2(-30, -12), new Vector2(-30, -18)), (new Vector2(-37, 10), new Vector2(-43, 10)), (new Vector2(-37, -10), new Vector2(-43, -10)),
+                (new Vector2(-37, 11), new Vector2(-41, 17)), (new Vector2(-37, -11), new Vector2(-41, -17)) })
+                Assert.IsTrue(Physics.Linecast(new Vector3(a.x, 1f, a.y), new Vector3(b.x, 1f, b.y), ~0, QueryTriggerInteraction.Ignore), $"fenced between {a} and {b}");
+            var roof = GameObject.Find("Silhouette_PortalTomb").GetComponent<Renderer>().bounds;
+            Assert.That(roof.max.y, Is.InRange(15f, 18f), "its top spire");
+            Assert.Less(roof.center.x, -18f, "behind the portal, over its porch");
         }
 
         /// <summary>Map rework, piece 11 (greybox): the street's house walls, the fountain and the tomb, whose dome shows over the second gate from the first; the way down the middle is clear.</summary>

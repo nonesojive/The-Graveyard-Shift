@@ -114,16 +114,15 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>
-        /// The walkways at y 0 outside every district: the forecourt behind the portal (to the yard's west edge, through the
-        /// wall's openings), the east road from the yard to the mine, its spur north to the thicket's gate (as far as the Hollow Grove), and
+        /// The walkways at y 0 outside every district: the forecourt round the portal's tomb (to the yard's west edge), the east road from the yard to the mine, its spur north to the thicket's gate (as far as the Hollow Grove), and
         /// the row's lane (painted as path only: the row's own slabs are its ground).
         /// </summary>
         public static List<(string name, Rect rect, bool path, bool slab)> Walkways(MapLayout layout)
         {
             var list = new List<(string, Rect, bool, bool)>();
             var fore = layout != null ? layout.Site("Forecourt") : null;
-            var foreRect = fore != null ? BoxBounds(fore.position, fore.size, fore.yaw) : Rect.MinMaxRect(-40f, -13f, -19.5f, 13f);
-            // On to the yard core's ground (its west end is at x -18.5): the wall's openings stand over this strip.
+            var foreRect = fore != null ? BoxBounds(fore.position, fore.size, fore.yaw) : Rect.MinMaxRect(-40f, -15f, -19.5f, 15f);
+            // On to the yard core's ground (its west end is at x -18.5).
             list.Add(("Forecourt", Rect.MinMaxRect(foreRect.xMin, foreRect.yMin, YardEastWestEdge.x, foreRect.yMax), true, true));
             var mine = layout != null ? layout.District("OldMineEntrance") : null;
             float roadEnd = mine != null ? BoundsOf(mine.outline).xMin : 128f;
@@ -133,6 +132,26 @@ namespace GraveyardShift.EditorTools
             list.Add(("Spur", Rect.MinMaxRect(YardEastWestEdge.y, 4f, spurEnd, 20f), false, true));
             var lane = layout != null ? layout.Site("RowLane") : null;
             if (lane != null) list.Add(("Lane", BoxBounds(lane.position, lane.size, lane.yaw), true, false));
+            return list;
+        }
+
+        /// <summary>
+        /// The forecourt's own fences, its two west corners: from the neighbours' fence corners (the Drowned Acre's and the
+        /// South Field's) to the crypt street's. Its long sides are those neighbours' own fences (the south's as far as the South Field's corner).
+        /// </summary>
+        public static List<(Vector2 a, Vector2 b)> ForecourtFences(MapLayout layout)
+        {
+            var list = new List<(Vector2, Vector2)>();
+            var fore = layout != null ? layout.Site("Forecourt") : null;
+            if (fore == null) return list;
+            var r = BoxBounds(fore.position, fore.size, fore.yaw);
+            Vector2 north = new(-38f, r.yMax), south = new(-20f, r.yMin); // where the Potter's Field's and the South Field's yard-side fences end
+            const float lane = 7f, cut = 3f;                              // the crypt street's fence stands this far either side of its gate
+            list.Add((north, new Vector2(r.xMin, r.yMax - cut)));
+            list.Add((new Vector2(r.xMin, r.yMax - cut), new Vector2(r.xMin, lane)));
+            list.Add((south, new Vector2(r.xMin + 2f, r.yMin)));
+            list.Add((new Vector2(r.xMin + 2f, r.yMin), new Vector2(r.xMin, r.yMin + cut)));
+            list.Add((new Vector2(r.xMin, r.yMin + cut), new Vector2(r.xMin, -lane)));
             return list;
         }
 
@@ -1105,6 +1124,7 @@ namespace GraveyardShift.EditorTools
             AcreGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_StoneFace", "#A8A0C8"));
             OssuaryGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_StoneFace", "#A8A0C8"));
             LaneGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_DomedTomb", "#8E89B4"));
+            PortalTomb.Skyline(root, layout, SilhouetteMaterial("M_Toon_Silhouette_PortalTomb", "#55517A"), SilhouetteMaterial("M_Toon_Silhouette_PortalTombRoof", "#68648A"), SilhouetteMaterial("M_Toon_Silhouette_Mourners", "#9A94BC"));
             FarmGreybox.Skyline(root, SilhouetteMaterial("M_Toon_Silhouette_Farm", "#A59CC4")); // pale, to show on the night sky
 
             var b = LayoutBounds(layout);
@@ -1340,6 +1360,17 @@ namespace GraveyardShift.EditorTools
                         else if (r0 < 1e-4f) Tri(P(0f, y0, 0f), P(r1, y1, a0), P(r1, y1, a1));
                         else Quad(P(r0, y0, a0), P(r1, y1, a0), P(r1, y1, a1), P(r0, y0, a1));
                     }
+            }
+
+            /// <summary>The triangle a, b, c drawn out along <paramref name="along"/>, closed at both ends (its faces turned outward whichever way it is wound).</summary>
+            public void Prism(Vector3 a, Vector3 b, Vector3 c, Vector3 along)
+            {
+                if (Vector3.Dot(Vector3.Cross(b - a, c - a), along) > 0f) (b, c) = (c, b); // the near end faces back along it
+                Tri(a, b, c);
+                Tri(a + along, c + along, b + along);
+                Quad(a, a + along, b + along, b);
+                Quad(b, b + along, c + along, c);
+                Quad(c, c + along, a + along, a);
             }
 
             void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d) { Tri(a, b, c); Tri(a, c, d); }

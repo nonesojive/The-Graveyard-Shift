@@ -166,7 +166,7 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>The mana: unlit and over-bright, so bloom catches it (no light).</summary>
-        static Material Mana()
+        internal static Material Mana()
         {
             const string path = "Assets/_Game/Art/Materials/Greybox/M_Greybox_Mana.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);

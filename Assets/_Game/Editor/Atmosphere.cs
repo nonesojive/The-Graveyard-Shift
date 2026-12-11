@@ -90,69 +90,15 @@ namespace GraveyardShift.EditorTools
         // ───────────────────────────── architecture ─────────────────────────────
 
         /// <summary>
-        /// The north wall in the toon look with outlines (it was flat greybox), dark enough that the portal pops,
-        /// hanging lanterns on its piers, and warm light spilling up out of the crypt stairwell.
+        /// The breakroom crypt's passes, the lantern posts, and light spilling up out of its stairwell.
         /// </summary>
         static void Architecture(Transform yard, float yardW, float yardL)
         {
-            var walls = yard.Find("Walls");
-            if (walls != null)
-            {
-                var body = StoneMaterial("M_Toon_WallStone", "#36344C");
-                var plinth = StoneMaterial("M_Toon_WallPlinth", "#2C3D36");
-                var cap = StoneMaterial("M_Toon_WallCap", "#5C5A76"); // a lighter top edge against the sky
-                var pier = StoneMaterial("M_Toon_WallPier", "#3D3B55");
-                var back = StoneMaterial("M_Toon_WallBack", "#4A4768"); // critic re-check 2: it faces away from the moon
-                foreach (var r in walls.GetComponentsInChildren<MeshRenderer>())
-                    r.sharedMaterial = r.name switch
-                    {
-                        "WallBack" => back,
-                        "WallPlinth" or "WallBackFooting" => plinth,
-                        "WallCoping" or "WallPierCap" => cap,
-                        "WallPier" => pier,
-                        _ => body,
-                    };
-
-                // A lantern hung on the front of each pier, on a short iron arm, with its pool of light below.
-                var iron = StoneMaterial("M_Toon_Iron", "#1E1D28");
-                foreach (Transform t in walls)
-                {
-                    if (t.name != "WallPier") continue;
-                    float face = t.position.z - t.lossyScale.z * 0.5f;
-                    var arm = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    arm.name = "LanternArm";
-                    Object.DestroyImmediate(arm.GetComponent<Collider>());
-                    arm.transform.SetParent(t.parent, true);
-                    arm.transform.position = new Vector3(t.position.x, 3.25f, face - 0.3f);
-                    arm.transform.localScale = new Vector3(0.08f, 0.08f, 0.6f);
-                    arm.GetComponent<MeshRenderer>().sharedMaterial = iron;
-                    var lantern = YardDressing.Nest("PF_Lantern_Hanging", t.parent, Vector3.zero, 0f, Vector3.one, "WallLantern");
-                    if (lantern != null) lantern.transform.position = new Vector3(t.position.x, 3.25f - 0.78f, face - 0.55f);
-                    // Its warm light washing the stone above and around it.
-                    var washMat = LoadOrCreateMaterial("M_GlowWash_Warm", "GraveyardShift/GlowDecal");
-                    washMat.SetColor("_Color", new Color(1f, 0.68f, 0.3f, 0.32f));
-                    washMat.SetFloat("_Falloff", 1.8f);
-                    washMat.SetFloat("_Wobble", 0.08f);
-                    var wash = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                    wash.name = "WallWash";
-                    Object.DestroyImmediate(wash.GetComponent<Collider>());
-                    wash.transform.SetParent(t.parent, true);
-                    wash.transform.position = new Vector3(t.position.x, 2.6f, face - 0.03f);
-                    wash.transform.localScale = new Vector3(3.6f, 3.6f, 1f);
-                    var wr = wash.GetComponent<MeshRenderer>();
-                    wr.sharedMaterial = washMat;
-                    wr.shadowCastingMode = ShadowCastingMode.Off;
-                }
-
-                // The wall's foot reads as moss through the plinth's colour (moss boxes read as placeholder blocks).
-            }
-
             CryptRoof(yard);
             CryptLights(yard, yardL);
             CryptGrime(yard);
             CryptDetail(yard);
             LanternPosts(yard);
-            if (walls != null) { WallBanners(walls, yardW, yardL); WallStains(walls, yardW, yardL); WallCourses(walls, yardW, yardL); }
 
             // Warm light up the crypt stairwell (the workshop below is lit): an additive ellipse over the opening.
             // Playtest 2026-11-21 (night 6): the warm yellow haze over the steps and in the doorway read as weird. Now a
@@ -664,41 +610,6 @@ namespace GraveyardShift.EditorTools
         }
 
         /// <summary>
-        /// The tall north wall either side of the portal was blank (critic, 2026-11-18): the Necromancer's green
-        /// banners hang between the piers, from just under the coping.
-        /// </summary>
-        static void WallBanners(Transform walls, float yardW, float yardL)
-        {
-            float face = yardL * 0.5f;
-            foreach (float x in new[] { -12.5f, -7.6f, 7.6f, 12.5f })
-            {
-                if (Mathf.Abs(x) > yardW * 0.5f) continue;
-                // The crypt front (CryptFacade) covers the wall round the portal and hangs its own banners on its towers.
-                if (walls.parent != null && walls.parent.Find("PortalCrypt") != null && Mathf.Abs(x) < CryptFacade.HalfWidth + 2.4f) continue;
-                if (Mathf.Abs(x) > GreyboxSetup.WallOpeningInner - 0.5f && Mathf.Abs(x) < GreyboxSetup.WallOpeningOuter + 0.5f) continue; // the openings
-
-                var b = YardDressing.Nest("PF_Dungeon_Banner_Green", walls, Vector3.zero, 0f, Vector3.one * 1.4f, "WallBanner");
-                if (b == null) continue;
-                b.transform.position = new Vector3(x, 0f, face - 0.1f);
-                // Hang it by its top, just under the coping (KayKit banners face -Z: toward the yard).
-                var rs = b.GetComponentsInChildren<Renderer>();
-                if (rs.Length == 0) continue;
-                var bounds = rs[0].bounds;
-                foreach (var r in rs) bounds.Encapsulate(r.bounds);
-                b.transform.position += Vector3.up * (8.6f - bounds.max.y);
-                b.transform.position += Vector3.forward * (face - 0.06f - bounds.max.z);
-                foreach (var r in rs)
-                {
-                    r.shadowCastingMode = ShadowCastingMode.Off;
-                    // Bright yellow-green banners outshone the portal (critic, 2026-11-18): a dark, unlit copy.
-                    // Pass 11: a little less saturated again (critic: the green fights the portal).
-                    // Pass 12: green pulled down against red and blue, so it reads as dull cloth rather than a logo.
-                    r.sharedMaterial = DarkCopy(r.sharedMaterial, "M_Toon_Palette_BannerDark", new Color(0.7f, 0.56f, 0.66f));
-                }
-            }
-        }
-
-        /// <summary>
         /// Grime on the crypt (critic pass 12: no base, no grime, no edge wear): the wall's stain streaks hung under the
         /// eaves on both long sides and the back.
         /// </summary>
@@ -809,150 +720,6 @@ namespace GraveyardShift.EditorTools
             m.SetFloat("_ShadowFloor", 1.0f); // cloth in shadow still reads as cloth, not a hole
             EditorUtility.SetDirty(m);
             return m;
-        }
-
-        /// <summary>
-        /// Moss and water stains running down the tall north wall from under the coping (critic, 2026-11-18: the
-        /// panels either side of the portal were flat and empty). Alpha-blended quads just off the wall face,
-        /// behind the banners.
-        /// </summary>
-        static void WallStains(Transform walls, float yardW, float yardL)
-        {
-            float face = yardL * 0.5f;
-            var mat = LoadOrCreateMaterial("M_WallStains", "Universal Render Pipeline/Particles/Unlit");
-            mat.SetTexture("_BaseMap", StainTexture());
-            mat.SetColor("_BaseColor", Color.white);
-            mat.SetFloat("_Surface", 1f);
-            mat.SetFloat("_Blend", 0f);
-            mat.SetOverrideTag("RenderType", "Transparent");
-            mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
-            mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
-            mat.SetInt("_ZWrite", 0);
-            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            mat.renderQueue = (int)RenderQueue.Transparent - 10;
-            EditorUtility.SetDirty(mat);
-            int i = 0;
-            // Piece 4: the panels between the wall's two openings (x 7..11) and its ends.
-            foreach (float x in new[] { -13.4f, 13.4f })
-            {
-                if (Mathf.Abs(x) > yardW * 0.5f) continue;
-                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                q.name = "WallStains";
-                Object.DestroyImmediate(q.GetComponent<Collider>());
-                q.transform.SetParent(walls, true);
-                q.transform.SetPositionAndRotation(new Vector3(x + (i % 2 == 0 ? 0.3f : -0.4f), 6.4f, face - 0.03f), Quaternion.identity);
-                // Mirror every other one so the four panels don't repeat.
-                q.transform.localScale = new Vector3(i % 2 == 0 ? 4.4f : -4.4f, 5.6f, 1f);
-                var r = q.GetComponent<MeshRenderer>();
-                r.sharedMaterial = mat;
-                r.shadowCastingMode = ShadowCastingMode.Off;
-                r.receiveShadows = false;
-                i++;
-            }
-        }
-
-        /// <summary>
-        /// Stone courses on the tall north wall (critic pass 11: the panels either side of the portal were dead flat):
-        /// dark mortar lines every 0.6 m with staggered joints, a few blocks a shade darker, all one combined mesh
-        /// just off the wall face. The piers stand in front and hide the lines behind them; the portal frame is skipped.
-        /// </summary>
-        static void WallCourses(Transform walls, float yardW, float yardL)
-        {
-            var cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
-            float face = yardL * 0.5f - 0.012f;
-            const float frameHalf = 5.3f, bottom = 1.3f, top = 8.2f, course = 0.6f, joint = 0.035f;
-            var lines = new List<CombineInstance>();
-            var blocks = new List<CombineInstance>();
-            var rng = new System.Random(911);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float x0 = side < 0 ? -yardW * 0.5f : frameHalf, x1 = side < 0 ? -frameHalf : yardW * 0.5f;
-                int row = 0;
-                for (float y = bottom; y < top; y += course, row++)
-                {
-                    // Piece 4: the wall's openings (x 7..11 either side) are cut out of the courses.
-                    if (x1 - x0 > 4f)
-                    {
-                        float o0 = side < 0 ? -GreyboxSetup.WallOpeningOuter : GreyboxSetup.WallOpeningInner;
-                        float o1 = side < 0 ? -GreyboxSetup.WallOpeningInner : GreyboxSetup.WallOpeningOuter;
-                        if (y < GreyboxSetup.WallOpeningHeight)
-                        {
-                            foreach (var (a0, a1) in new[] { (x0, o0), (o1, x1) })
-                                if (a1 > a0) lines.Add(new CombineInstance { mesh = cube, transform = Matrix4x4.TRS(new Vector3((a0 + a1) * 0.5f, y, face),
-                                    Quaternion.identity, new Vector3(a1 - a0, joint, 0.02f)) });
-                            continue;
-                        }
-                    }
-                    lines.Add(new CombineInstance { mesh = cube, transform = Matrix4x4.TRS(new Vector3((x0 + x1) * 0.5f, y, face),
-                        Quaternion.identity, new Vector3(x1 - x0, joint, 0.02f)) });
-                    float blockW = 1.1f, start = x0 + (row % 2 == 0 ? 0f : blockW * 0.5f);
-                    for (float x = start; x < x1; x += blockW)
-                    {
-                        if (x > x0 + 0.05f)
-                            lines.Add(new CombineInstance { mesh = cube, transform = Matrix4x4.TRS(new Vector3(x, y + course * 0.5f, face),
-                                Quaternion.identity, new Vector3(joint, course, 0.02f)) });
-                        // About one block in seven a shade darker.
-                        if (rng.NextDouble() < 0.14 && x + blockW < x1)
-                            blocks.Add(new CombineInstance { mesh = cube, transform = Matrix4x4.TRS(new Vector3(x + blockW * 0.5f, y + course * 0.5f, face + 0.002f),
-                                Quaternion.identity, new Vector3(blockW - joint, course - joint, 0.016f)) });
-                    }
-                }
-            }
-            // The meshes are in world space: keep the root at the world origin under the walls.
-            var root = new GameObject("WallCourses").transform;
-            root.SetParent(walls, true);
-            var mortar = StoneMaterial("M_Toon_WallMortar", "#24223A");
-            mortar.SetFloat("_OutlineWidth", 0f);
-            var dark = StoneMaterial("M_Toon_WallBlockDark", "#2E2C44");
-            dark.SetFloat("_OutlineWidth", 0f);
-            Combined(root, "WallMortar", lines, mortar);
-            Combined(root, "WallBlocksDark", blocks, dark);
-        }
-
-        static Texture2D StainTexture()
-        {
-            string path = $"{Dir}/T_WallStains.png";
-            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            if (tex != null) return tex;
-            const int w = 128, h = 192;
-            var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
-            var rng = new System.Random(4242);
-            var moss = H("#2E4A34");
-            var damp = H("#1E1C2A");
-            var a = new float[w];
-            var kind = new float[w];
-            // Drips: runs of columns of varying length from the top, some moss, some dark water.
-            for (int x = 0; x < w; )
-            {
-                int run = 1 + rng.Next(4);
-                float len = (float)(0.15 + rng.NextDouble() * 0.8);
-                float k = (float)rng.NextDouble();
-                for (int j = 0; j < run && x < w; j++, x++) { a[x] = rng.NextDouble() < 0.35 ? 0f : len * (0.85f + (float)rng.NextDouble() * 0.3f); kind[x] = k; }
-            }
-            for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
-            {
-                float fromTop = 1f - (y + 0.5f) / h;         // 0 at the top
-                float alpha = 0f;
-                if (a[x] > 0f && fromTop < a[x]) alpha = Mathf.Lerp(0.55f, 0.1f, fromTop / a[x]);
-                // A band of moss right under the coping, ragged.
-                float band = Mathf.Clamp01(1f - fromTop / (0.08f + 0.05f * Mathf.PerlinNoise(x * 0.15f, 3f)));
-                alpha = Mathf.Max(alpha, band * 0.6f);
-                // Soft sides so the quad's edges never show.
-                float side = Mathf.Clamp01(Mathf.Min(x, w - 1 - x) / 14f);
-                alpha *= side;
-                var c = kind[x] < 0.6f ? moss : damp;
-                t.SetPixel(x, y, new Color(c.r, c.g, c.b, alpha));
-            }
-            File.WriteAllBytes(path, t.EncodeToPNG());
-            Object.DestroyImmediate(t);
-            AssetDatabase.ImportAsset(path);
-            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
-            imp.alphaIsTransparency = true;
-            imp.wrapMode = TextureWrapMode.Clamp;
-            imp.filterMode = FilterMode.Point; // crisp, painted drips like the rest of the low-poly look
-            imp.SaveAndReimport();
-            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         /// <summary>
@@ -1094,9 +861,9 @@ namespace GraveyardShift.EditorTools
             foreach (int s in new[] { -1, 1 })
             {
                 Put("PF_Post_Skull", s * 4.0f, portal.z + 0.6f, s > 0 ? -90f : 90f, 0.3f);
-                Put("PF_Pumpkin_Yellow_Jackolantern", s * 4.3f, portal.z - 2.6f, 180f - 20f * s, 0.3f);
-                Put("PF_Pumpkin_Orange", s * 5.0f, portal.z - 1.9f, 40f * s, 0.3f);
-                Put("PF_Pumpkin_Yellow_Small", s * 4.9f, portal.z - 3.2f, 10f * s, 0.25f);
+                Put("PF_Pumpkin_Yellow_Jackolantern", s * 7.6f, portal.z - 4.2f, 180f - 20f * s, 0.3f);
+                Put("PF_Pumpkin_Orange", s * 8.3f, portal.z - 3.5f, 40f * s, 0.3f);
+                Put("PF_Pumpkin_Yellow_Small", s * 7.9f, portal.z - 4.9f, 10f * s, 0.25f);
             }
 
             // Along the walls: two benches, a shrine with a candle plaque, a scarecrow in the far corner.

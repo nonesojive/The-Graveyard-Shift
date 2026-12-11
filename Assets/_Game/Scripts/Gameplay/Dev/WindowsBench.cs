@@ -129,7 +129,7 @@ namespace GraveyardShift.Gameplay.Dev
             }
             if (args.Contains("-off-crypt"))
             {
-                var crypt = GameObject.Find("PortalCrypt");
+                var crypt = GameObject.Find("PortalTomb");
                 if (crypt != null) crypt.SetActive(false);
                 sb.Append(crypt != null ? " crypt" : " crypt(not found)");
             }

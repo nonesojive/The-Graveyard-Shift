@@ -503,6 +503,29 @@ namespace GraveyardShift.Tests
             RenderSettings.fogStartDistance = fogStart; RenderSettings.fogEndDistance = fogEnd;
         }
 
+        /// <summary>The portal's sealed tomb (greybox): from the stairs, the yard, the drop spot, its side, the crypt street's gate and above.</summary>
+        [UnityTest, Explicit]
+        public IEnumerator PortalTombShots()
+        {
+            LogAssert.ignoreFailingMessages = true; // the first render in a batch run can log a URP editor shader import error, not ours
+            yield return PrepareNodes("Upgrade_OpenCrypts", "Upgrade_OpenMausoleums");
+            var player = Object.FindFirstObjectByType<FirstPersonMotor>();
+            var cam = player.Camera;
+            foreach (var (name, at, look, concept) in new[]
+            {
+                ("tomb_stairs", new Vector3(13f, 0.05f, 0f), new Vector3(-1f, 0.1f, 0f), "01-front.png"), ("tomb_front", new Vector3(1f, 0.05f, -1.2f), new Vector3(-1f, 0.16f, 0.05f), "06-front-mourners.png"),
+                ("tomb_porch", new Vector3(-8.5f, 0.05f, 1f), new Vector3(-1f, 0.35f, -0.1f), "06-front-mourners.png"), ("tomb_side", new Vector3(-9f, 0.05f, 12.5f), new Vector3(-1f, 0.15f, -0.45f), "03-above.png"),
+                ("tomb_back", new Vector3(-43f, 0.05f, 0.5f), new Vector3(1f, 0.2f, 0f), "07-back-chains.png"), ("tomb_street", new Vector3(-70f, 0.05f, 0.5f), new Vector3(1f, 0.08f, 0f), "02-back.png"),
+            })
+            {
+                Settle(player, at, look);
+                for (int i = 0; i < 20; i++) yield return null;
+                Write(name, Render(cam), concept, "portal-tomb");
+            }
+            cam.transform.SetPositionAndRotation(new Vector3(4f, 24f, 22f), Quaternion.LookRotation(new Vector3(-24f, 3f, 0f) - new Vector3(4f, 24f, 22f)));
+            Write("tomb_above", Render(cam), "03-above.png", "portal-tomb");
+        }
+
         static string Folder(string district) =>  district == "OpenQuarry" ? "open-quarry" : "map-rework";
 
         /// <summary>A forest from outside its gate, from half way up its path toward its landmark, and from high over its slot.</summary>

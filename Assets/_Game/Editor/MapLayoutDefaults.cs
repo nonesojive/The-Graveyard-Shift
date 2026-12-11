@@ -12,7 +12,7 @@ namespace GraveyardShift.EditorTools
     /// the asset and pins them.
     /// <code>
     ///   yard:  x -18..18, z -15..15 (corners cut), the portal frame in the middle of its west edge, the crypt on its east
-    ///          edge. Two 4 m openings in the west edge (z +-9) lead to a forecourt behind the frame (x -40..-19.5), with room kept for the portal's tomb.
+    ///          edge. The portal burns in the front of a sealed tomb (x -18.5..-33, z +-7); a way past it on each side leads to a forecourt behind (x -40..-19.5).
     ///   row:   the lane runs west from the forecourt, dead straight along z 0: the Crypts' street (x -40..-104), the Mausoleums' round plaza (-104..-171).
     ///   north: terraces step west and up along the row: Potter's Field (next to the yard, sunken to y -1), the Drowned Acre (level with it),
     ///          Ossuary Garden (beside the Mausoleums half, y 3).
@@ -160,7 +160,7 @@ namespace GraveyardShift.EditorTools
         static readonly Vector3[] SouthTrack = { new(-16.5f, 0, -21), new(-10, 0, -18.5f), new(-10, 0, -11), new(-14, 0, -8), new(-14.2f, 0, -1f) };
         // From half way down the street (a short carry from both its ends), out through the Crypts' gate (x -40, z -1: 1.2 m clear of its
         // pillars, whose inner faces stand at z +-2.2; the leaves swing in, 2026-12-07), round the south of the room kept
-        // for the portal's tomb (x -35..-19.5, z +-8), then through the wall's south opening onto the base.
+        // for the portal's tomb (x -35..-19.5, z +-8), then in from the south onto the base.
         static readonly Vector3[] RowTrack = { new(-72, 0, -1f), new(-37, 0, -1f), new(-37, 0, -9), new(-16, 0, -9), new(-15.6f, 0, -1.2f) };
         // Down the middle of the road, then square through the Production Yard's road gate (55, -4) to the dock's edge, where it tips down the chutes onto the depot's pad.
         static readonly Vector3[] RoadToDepot = { RoadGate, DockMiddle, DockTip };
@@ -270,8 +270,8 @@ namespace GraveyardShift.EditorTools
             m.sites.Add(Site("PortalFrame", FrameAt, 90, new Vector2(10, 2)));    // the stone frame: nothing walkable inside
             m.sites.Add(Site("WestGateNorth", new Vector3(-18, 0, 9), 90, new Vector2(4, 1)));  // openings in the yard's west
             m.sites.Add(Site("WestGateSouth", new Vector3(-18, 0, -9), 90, new Vector2(4, 1))); // edge, either side of the frame
-            m.sites.Add(Site("Forecourt", new Vector3(-29.75f, 0, 0), 90, new Vector2(26, 20.5f))); // x -40..-19.5, z -13..13
-            m.sites.Add(Site("PortalTomb", new Vector3(-27.25f, 0, 0), 90, new Vector2(16, 15.5f))); // kept clear for the portal's tomb building (owner, 2026-12-10)
+            m.sites.Add(Site("Forecourt", new Vector3(-29.75f, 0, 0), 90, new Vector2(30, 20.5f))); // x -40..-19.5, z -15..15
+            m.sites.Add(Site("PortalTomb", new Vector3(-27.25f, 0, 0), 90, new Vector2(16, 15.5f))); // the portal's tomb (PortalTomb) stands in it
             m.sites.Add(Site("Crypt", CryptAt, 270, new Vector2(7, 10)));          // faces west
             m.sites.Add(Site("Depot", DepotAt, 0, new Vector2(8, 6)));           // faces the road
             m.sites.Add(Site("EastDrop", EastDropAt, 90, new Vector2(4, 4)));
@@ -287,7 +287,7 @@ namespace GraveyardShift.EditorTools
         static MapLayout.DistrictEntry Yard()
         {
             var d = District("StartYard", DistrictKind.Start, Footprint.Shallow, 0f, YardEastGate,
-                P(-18, -12, -15, -15, 15, -15, 18, -12, 18, 12, 15, 15, -15, 15, -18, 12));
+                P(-18, -13, -16, -15, 15, -15, 18, -12, 18, 12, 15, 15, -16, 15, -18, 13));
             d.landmark = TreeAt;
             (float x, float z, float yaw)[] spots = { (-8, 5, -6), (-6, -10.5f, 8), (0, -10.5f, -10), (1, 9, 5), (8, 10.5f, -4), (9, -9, 12) };
             foreach (var (x, z, yaw) in spots) d.plots.Add(new MapLayout.PlotSpot { position = new Vector3(x, 0, z), yaw = yaw });

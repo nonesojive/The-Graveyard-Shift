@@ -387,7 +387,7 @@ namespace GraveyardShift.EditorTools
             so.FindProperty("brokenFencePrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Prefabs/PF_Fence_Broken.prefab");
             so.FindProperty("fencePillarPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Prefabs/PF_Fence_Pillar.prefab");
             so.ApplyModifiedPropertiesWithoutUndo();
-            // The portal wall is the yard's west boundary (its openings beside the frame are the way to the row).
+            // The yard's west side is open onto the forecourt, either side of the portal's tomb.
             var yardEntry = layout != null ? layout.District("StartYard") : null;
             if (yardEntry != null)
             {
@@ -418,6 +418,7 @@ namespace GraveyardShift.EditorTools
                 }
                 else Debug.LogWarning("[GreyboxSetup] no YardCore/Decor/Crypt to keep the yard's fence out of"); // loc-ok
                 map.SetYardUnfenced(sides);
+                map.SetExtraFences(MapBuilder.ForecourtFences(layout));
             }
             map.EnsureInstances();
             map.ApplyActive();
@@ -1008,8 +1009,6 @@ namespace GraveyardShift.EditorTools
 
             BuildGround(core, w, l, cryptHl);
 
-            BuildWalls(core, w, l);
-
             var graves = new GameObject("Graves").transform;
             graves.SetParent(yard.transform, false);
             // Fixed set dressing (KayKit via AssetForge).
@@ -1084,8 +1083,8 @@ namespace GraveyardShift.EditorTools
             portalSo.FindProperty("trailMaterial").objectReferenceValue = vfx.Trail;
             portalSo.ApplyModifiedPropertiesWithoutUndo();
 
-            // The portal's wall as the front of a big crypt (playtest 2026-11-23).
-            CryptFacade.Build(core, portalGo.transform, l);
+            // The sealed tomb the portal burns in (map rework, 2026-12-10).
+            PortalTomb.Build(core, portalGo.transform, l);
 
             // The yard core's own visual passes, still at the identity (Atmosphere keeps the yard's numbers), the ground
             // map painted in world space through the pose it is about to get.
@@ -1679,9 +1678,8 @@ namespace GraveyardShift.EditorTools
         {
             var roots = new (Transform root, string prefix)[]
             {
-                (yard.Find("PortalCrypt"), "Scene_PortalCrypt"),
+                (yard.Find("PortalTomb"), "Scene_PortalTomb"),
                 (yard.Find("Decor"), "Scene_Decor"),
-                (yard.Find("Walls"), "Scene_Walls"),
                 (GameObject.Find("Workshop")?.transform, "Scene_Workshop"),
                 (map.Find("Terraces"), "Scene_MapTerraces"),
                 // Not Map/Rails: each stop's rails swap between the metal and the locked material at runtime (Task 10);
@@ -1695,61 +1693,6 @@ namespace GraveyardShift.EditorTools
             }
             if (cam != null && !cam.TryGetComponent<Gameplay.Rendering.LayerCullDistances>(out _))
                 cam.gameObject.AddComponent<Gameplay.Rendering.LayerCullDistances>();
-        }
-
-        /// <summary>The portal wall's two openings either side of the frame (local |x|, = world |z| on the piece 4 map): the way to the forecourt and the row.</summary>
-        public const float WallOpeningInner = 7f, WallOpeningOuter = 11f;
-        /// <summary>The openings are cut through the wall's whole height (coping included).</summary>
-        public const float WallOpeningHeight = 100f;
-
-        static void BuildWalls(Transform yard, float w, float l)
-        {
-            var walls = new GameObject("Walls").transform;
-            walls.SetParent(yard, false);
-            const float t = 0.6f, tall = 9f;
-            var stone = new Color(0.3f, 0.29f, 0.36f);
-            float wallZ = l * 0.5f + t * 0.5f;
-            float end = w * 0.5f + t;
-            // The wall in three spans: the openings (piece 4) either side of the frame are cut through its whole height.
-            var spans = new[] { (-end, -WallOpeningOuter), (-WallOpeningInner, WallOpeningInner), (WallOpeningOuter, end) };
-            var plinth = new Color(0.22f, 0.21f, 0.27f);
-            var coping = new Color(0.38f, 0.36f, 0.44f);
-            foreach (var (a, b) in spans)
-            {
-                float cx = (a + b) * 0.5f, span = b - a;
-                Block("Wall", walls, new Vector3(cx, tall * 0.5f, wallZ), new Vector3(span, tall, t), stone);
-                // Break up the slab: a darker plinth, a coping course on top and buttress piers, so it reads
-                // as a mausoleum wall rather than a box.
-                Block("WallPlinth", walls, new Vector3(cx, 0.45f, wallZ - 0.2f), new Vector3(span, 0.9f, t + 0.4f), plinth);
-                float capA = a <= -end + 0.01f ? a - 0.2f : a, capB = b >= end - 0.01f ? b + 0.2f : b;
-                Block("WallCoping", walls, new Vector3((capA + capB) * 0.5f, tall + 0.2f, wallZ), new Vector3(capB - capA, 0.4f, t + 0.5f), coping);
-            }
-            const float pierSpacing = 5f, portalGap = 5.2f;
-            for (float x = -w * 0.5f; x <= w * 0.5f + 0.01f; x += pierSpacing)
-            {
-                if (Mathf.Abs(x) < portalGap) continue;
-                if (Mathf.Abs(x) > WallOpeningInner - 0.7f && Mathf.Abs(x) < WallOpeningOuter + 0.7f) continue; // the openings
-                float shade = 0.92f + 0.08f * Mathf.Sin(x * 1.7f); // a little variation per pier
-                Block("WallPier", walls, new Vector3(x, (tall + 0.6f) * 0.5f, wallZ - 0.35f),
-                    new Vector3(1f, tall + 0.6f, t + 0.5f), stone * shade);
-                Block("WallPierCap", walls, new Vector3(x, tall + 0.75f, wallZ - 0.35f),
-                    new Vector3(1.3f, 0.3f, t + 0.8f), coping);
-            }
-            // The wall's back (it faces the forecourt now): a facing a value lighter (#4A4768), since it faces away from the
-            // moon, with a darker footing, on the spans outside the openings.
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float cx = side * (WallOpeningOuter + end) * 0.5f, span = end - WallOpeningOuter;
-                Block("WallBack", walls, new Vector3(cx, tall * 0.5f, wallZ + t * 0.5f + 0.02f), new Vector3(span, tall, 0.04f), new Color(0.29f, 0.278f, 0.408f));
-                Block("WallBackFooting", walls, new Vector3(cx, 0.45f, wallZ + t * 0.5f + 0.15f), new Vector3(span, 0.9f, 0.3f), plinth);
-            }
-            float inner = CryptFacade.HalfWidth + 1.6f;
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float cx = side * (inner + WallOpeningInner) * 0.5f, span = WallOpeningInner - inner;
-                if (span <= 0.05f) continue;
-                Block("WallBack", walls, new Vector3(cx, tall * 0.5f, wallZ + t * 0.5f + 0.02f), new Vector3(span, tall, 0.04f), new Color(0.29f, 0.278f, 0.408f));
-            }
         }
 
         /// <summary>The greybox portal (before the owner's models): stone pillars, lintel and step, and an

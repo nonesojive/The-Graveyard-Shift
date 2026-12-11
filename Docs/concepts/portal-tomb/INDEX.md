@@ -1,0 +1,9 @@
+- `01-front.png` — Front Establishing View — The complete sealed tomb presents its deep open-sided porch, preserved furnace-like portal, flush rune slab, and twin paved side passages.
+- `02-back.png` — Rear Establishing View — A monumental sealed double door leaks necro-green through its seam while the portal's glow spills around both sides from the unseen front.
+- `03-above.png` — High Corner Overview — An elevated three-quarter view explains the solid roof mass, porch, portal forecourt, flanking passages, rear court, and crypt-street gate as one site.
+- `04-front-spires.png` — Spires — A steep skull-gabled front and rhythm of tall thin roof spires give the tomb its sharpest, most ceremonial moonlit silhouette.
+- `05-front-vault.png` — The Vault — A squat stepped strongbox of battered stone, huge iron bands, and massive low porch supports makes the portal feel physically contained.
+- `06-front-mourners.png` — The Mourners — Two enormous faceless hooded stone figures bow toward the portal while carrying the porch roof in place of ordinary columns.
+- `07-back-chains.png` — Chains — Bulging rear double doors are cinched by crisscrossing giant chains and one central lock, with green pressure burning through the seam.
+- `08-back-window.png` — The Window — A huge barred circular window replaces the rear door and reveals the portal's dim reverse spiral turning behind grimy sealed glass.
+- `09-back-coffins.png` — Coffins — A great rear opening is packed floor-to-lintel with plain coffins, green light threading the gaps and one lid sitting slightly ajar.
